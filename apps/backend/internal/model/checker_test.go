@@ -16,7 +16,7 @@ import (
 
 func TestCheckValidPassViolationUnsure(t *testing.T) {
 	const content = `{"results":[` +
-		`{"constraintId":"C2","verdict":"violation","evidence":[{"line":3,"text":"std::sort"}]},` +
+		`{"constraintId":"C2","verdict":"violation","evidence":[{"line":3,"text":"  std::sort(a, a + n);"}]},` +
 		`{"constraintId":"C3","verdict":"unsure","evidence":[]},` +
 		`{"constraintId":"C1","verdict":"pass","evidence":[]}]}`
 
@@ -67,8 +67,8 @@ func TestCheckValidPassViolationUnsure(t *testing.T) {
 	}
 	if got := result.Constraints[1]; got.ConstraintID != "C2" || got.Verdict != model.VerdictViolation {
 		t.Fatalf("C2 result = %+v, want violation", got)
-	} else if len(got.Evidence) != 1 || got.Evidence[0].Line != 3 || got.Evidence[0].Text != "std::sort" {
-		t.Fatalf("C2 evidence = %+v, want line 3 std::sort", got.Evidence)
+	} else if len(got.Evidence) != 1 || got.Evidence[0].Line != 3 || got.Evidence[0].Text != "  std::sort(a, a + n);" {
+		t.Fatalf("C2 evidence = %+v, want the exact full line 3", got.Evidence)
 	}
 	if got := result.Constraints[2]; got.ConstraintID != "C3" || got.Verdict != model.VerdictUnsure {
 		t.Fatalf("C3 result = %+v, want model-declared unsure", got)

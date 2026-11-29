@@ -163,24 +163,24 @@ func validateModelOutput(content string, request Request, lines []string) ([]Con
 	return results, outputValid, ""
 }
 
-// validateEvidence requires every cited line to exist and every text to
-// appear on that line. Trimmed text is compared against the source line;
-// the original text is retained in the result.
+// validateEvidence requires every citation to be the complete sanitized
+// source line. In particular, whitespace is significant: accepting a trimmed
+// substring would let a citation omit stripped/comment-only portions of a
+// line and would weaken the sanitizer's evidence boundary.
 func validateEvidence(evidence []Evidence, lines []string) ([]Evidence, outputKind, string) {
 	validated := make([]Evidence, 0, len(evidence))
 	for i, item := range evidence {
 		if item.Line < 1 || item.Line > len(lines) {
 			return nil, outputEvidenceInvalid, fmt.Sprintf("evidence %d references line %d, which does not exist", i, item.Line)
 		}
-		text := strings.TrimSpace(item.Text)
-		if text == "" {
+		if strings.TrimSpace(item.Text) == "" {
 			return nil, outputEvidenceInvalid, fmt.Sprintf("evidence %d has no text", i)
 		}
 		if utf8.RuneCountInString(item.Text) > MaxEvidenceTextRune {
 			return nil, outputEvidenceInvalid, fmt.Sprintf("evidence %d text exceeds %d characters", i, MaxEvidenceTextRune)
 		}
-		if !strings.Contains(lines[item.Line-1], text) {
-			return nil, outputEvidenceInvalid, fmt.Sprintf("evidence %d text is not present on line %d", i, item.Line)
+		if item.Text != lines[item.Line-1] {
+			return nil, outputEvidenceInvalid, fmt.Sprintf("evidence %d does not exactly match sanitized line %d", i, item.Line)
 		}
 		validated = append(validated, item)
 	}
