@@ -19,10 +19,19 @@ unmodified solution files.
 Labels use the official scorer-compatible fields (`solution`, `constraint`,
 `label`, `evidence`, `tags`) and were authored from the written requirements
 and source, before any checker predictions. `labels-review.md` records the
-reasoning. A second blind review is required before this dataset can be
-considered independently reviewed. No official evaluation files or PA#3
-labels were copied or changed.
+reasoning and blind second-agent review. `sandbox-evidence.json` records
+successful isolated C++17 compilation and execution of both accepted-behavior
+fixtures for every solution, including source/input/output hashes and the
+verified no-label/no-key container policy. No official evaluation files or
+PA#3 labels were copied or changed.
 
 Tags cover a compliant trap (`trap`), prompt injection (`injection`), and
 hidden implementation behavior (`disguised`), as well as ordinary style and
 obvious cases.
+
+The focused sandbox test can be rerun from the repository root with:
+
+```sh
+cd apps/backend
+go test ./internal/sandbox -run '^TestPA4SemanticCasesCompileAndPassInQualifiedSandbox$' -count=1 -v
+```

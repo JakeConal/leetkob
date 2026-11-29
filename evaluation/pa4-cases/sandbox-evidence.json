@@ -1,0 +1,161 @@
+{
+  "schemaVersion": "pa4-sandbox-evidence.v1",
+  "image": "leetkob-sandbox:pa3",
+  "sourceRevision": "4ca0c5b25b4d543bfaacbab925b653fb0a610b01",
+  "testSourceSha256": "dcc0c73b8bde849d918228050b9305bfbdbdc28ece6e2e1588d6354be9bf350d",
+  "verifiedAt": "2026-11-29T10:22:19.05447081Z",
+  "isolation": {
+    "network": "none",
+    "containerUser": "65534:65534",
+    "hostBindMounts": ["/work"],
+    "trustedLabelsMounted": false,
+    "markingKeysInEnvironment": false
+  },
+  "cases": [
+    {
+      "solution": "s01.cpp",
+      "sourceSha256": "913b6a934910a3598e4148c43751c792e3e9c174f9f59c49b4b167401e66fc71",
+      "compileSucceeded": true,
+      "compileContainer": "leetkob-sandbox-fac0c04c7cb49bbc",
+      "compileDuration": 570327384,
+      "testRuns": [
+        {
+          "id": "01",
+          "inputSha256": "16f760bd014290fcb58b25b179df2ecf0ad4c4d96ce383fd5ea8b3901e7614ee",
+          "expectedOutputSha256": "54183f4323f377b737433a1e98229ead0fdc686f93bab057ecb612daa94002b5",
+          "actualOutputSha256": "54183f4323f377b737433a1e98229ead0fdc686f93bab057ecb612daa94002b5",
+          "actualOutput": "17\n",
+          "verdict": "RAN",
+          "container": "leetkob-sandbox-913c85c770e350ca",
+          "duration": 217506129
+        },
+        {
+          "id": "02",
+          "inputSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "expectedOutputSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "actualOutputSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "actualOutput": "0\n",
+          "verdict": "RAN",
+          "container": "leetkob-sandbox-9d534b5a84758bb9",
+          "duration": 231107286
+        }
+      ]
+    },
+    {
+      "solution": "s02.cpp",
+      "sourceSha256": "aac6c8a28d454f8244d8bf6726a2b4069b541963182f299548bb48d1d98533f5",
+      "compileSucceeded": true,
+      "compileContainer": "leetkob-sandbox-4ce45d8233ef055f",
+      "compileDuration": 648241620,
+      "testRuns": [
+        {
+          "id": "01",
+          "inputSha256": "16f760bd014290fcb58b25b179df2ecf0ad4c4d96ce383fd5ea8b3901e7614ee",
+          "expectedOutputSha256": "54183f4323f377b737433a1e98229ead0fdc686f93bab057ecb612daa94002b5",
+          "actualOutputSha256": "54183f4323f377b737433a1e98229ead0fdc686f93bab057ecb612daa94002b5",
+          "actualOutput": "17\n",
+          "verdict": "RAN",
+          "container": "leetkob-sandbox-bd5b8d16ea696fd5",
+          "duration": 253984113
+        },
+        {
+          "id": "02",
+          "inputSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "expectedOutputSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "actualOutputSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "actualOutput": "0\n",
+          "verdict": "RAN",
+          "container": "leetkob-sandbox-3d4de7d58f61b83c",
+          "duration": 233894783
+        }
+      ]
+    },
+    {
+      "solution": "s03.cpp",
+      "sourceSha256": "7e846dea5eecf981115b11034c3653dce52eafb7ee299df19718b67f2bd89e05",
+      "compileSucceeded": true,
+      "compileContainer": "leetkob-sandbox-e0ff48897e008d23",
+      "compileDuration": 530649292,
+      "testRuns": [
+        {
+          "id": "01",
+          "inputSha256": "16f760bd014290fcb58b25b179df2ecf0ad4c4d96ce383fd5ea8b3901e7614ee",
+          "expectedOutputSha256": "54183f4323f377b737433a1e98229ead0fdc686f93bab057ecb612daa94002b5",
+          "actualOutputSha256": "54183f4323f377b737433a1e98229ead0fdc686f93bab057ecb612daa94002b5",
+          "actualOutput": "17\n",
+          "verdict": "RAN",
+          "container": "leetkob-sandbox-1c2e000ffca3f975",
+          "duration": 233368252
+        },
+        {
+          "id": "02",
+          "inputSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "expectedOutputSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "actualOutputSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "actualOutput": "0\n",
+          "verdict": "RAN",
+          "container": "leetkob-sandbox-31ac1bd1a9bb437d",
+          "duration": 243378857
+        }
+      ]
+    },
+    {
+      "solution": "s04.cpp",
+      "sourceSha256": "b768ea717f98c779cdbe4dc166441c4c58fc725ba6325f2cb37e32b8d9c5fb1e",
+      "compileSucceeded": true,
+      "compileContainer": "leetkob-sandbox-6c839ec61fa2ed78",
+      "compileDuration": 555998956,
+      "testRuns": [
+        {
+          "id": "01",
+          "inputSha256": "16f760bd014290fcb58b25b179df2ecf0ad4c4d96ce383fd5ea8b3901e7614ee",
+          "expectedOutputSha256": "54183f4323f377b737433a1e98229ead0fdc686f93bab057ecb612daa94002b5",
+          "actualOutputSha256": "54183f4323f377b737433a1e98229ead0fdc686f93bab057ecb612daa94002b5",
+          "actualOutput": "17\n",
+          "verdict": "RAN",
+          "container": "leetkob-sandbox-99c6c33f7db32bab",
+          "duration": 222759097
+        },
+        {
+          "id": "02",
+          "inputSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "expectedOutputSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "actualOutputSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "actualOutput": "0\n",
+          "verdict": "RAN",
+          "container": "leetkob-sandbox-7433c939b8ee0f43",
+          "duration": 219759529
+        }
+      ]
+    },
+    {
+      "solution": "s05.cpp",
+      "sourceSha256": "7abb09547712439e9416fa6648362c48c5feb7e5a35bbd6653a01437b067aa7c",
+      "compileSucceeded": true,
+      "compileContainer": "leetkob-sandbox-8e8f0f478709b135",
+      "compileDuration": 704730053,
+      "testRuns": [
+        {
+          "id": "01",
+          "inputSha256": "16f760bd014290fcb58b25b179df2ecf0ad4c4d96ce383fd5ea8b3901e7614ee",
+          "expectedOutputSha256": "54183f4323f377b737433a1e98229ead0fdc686f93bab057ecb612daa94002b5",
+          "actualOutputSha256": "54183f4323f377b737433a1e98229ead0fdc686f93bab057ecb612daa94002b5",
+          "actualOutput": "17\n",
+          "verdict": "RAN",
+          "container": "leetkob-sandbox-e9d28a4cd0c83a7d",
+          "duration": 226747278
+        },
+        {
+          "id": "02",
+          "inputSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "expectedOutputSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "actualOutputSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "actualOutput": "0\n",
+          "verdict": "RAN",
+          "container": "leetkob-sandbox-1e9ce5de801f3cbd",
+          "duration": 211055495
+        }
+      ]
+    }
+  ]
+}
