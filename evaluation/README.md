@@ -157,3 +157,39 @@ tokens against the case tests. On 2026-11-23 the checker image with
 `MODEL_OFF=1` under `--network none` produced 10 predictions for these cases and
 matched the independent labels **exactly (0 mismatches, 0 model calls)**, so the
 labels are not tuned to predictions.
+
+## Three-run comparison (task 7.4)
+
+The reporter consumes a standalone JSON manifest assembled from three retained
+run artifacts; it does not invoke a checker, scorer, or model, and does not read
+official/team datasets. Each run must have `id`, `complete: true`,
+and an `identity` object containing `codeRevision`, `dataRevision`,
+`promptRevision`, and `modelConfigIdentity`. Use non-secret commit/hash/revision
+IDs and a non-secret provider/model/configuration label (never a credential).
+All four identity values must match exactly across all three runs; otherwise
+comparison fails because the runs are not comparable.
+`artifacts: ["predictions","scorer","attempts"]`, normalized scorer metrics
+(`recall` and `unsure` as fractions from 0 to 1), predictions as
+`{solution,constraint,verdict}` records (`pass|violation|unsure`), and every
+provider attempt as `{costUsd}`. Include attempts from both datasets and all
+repairs. Never estimate or synthesize run evidence: omitted/incomplete artifacts
+fail validation.
+
+```bash
+node scripts/evaluation/compare-runs.mjs /path/to/three-runs.json /path/to/comparison.json
+node --test scripts/evaluation/compare-runs.test.mjs
+```
+
+The report retains all three run costs, each of the three pairwise changed-pair
+lists, the union of unstable pairs, min/max recall and unsure with run IDs, and
+the total measured attempt cost. A missing pair in a run is reported as `null`
+and treated as a change, not silently discarded.
+
+For an owner-managed checker configuration, the non-secret model-host settings
+are `MODEL_BASE_URL` and `MODEL_NAME`. Credentials, API keys, tokens, and other
+secrets must never appear in identity metadata, fixtures, manifests, reports, or
+committed files. `MODEL_API_KEY` is provisioned only in the trusted
+dispatcher/owner environment, never in candidate/parser environments. Do not
+use a real provider while testing the reporter; these tests use synthetic run
+records only. No three-run evidence is asserted by this reporter or
+documentation.

@@ -213,3 +213,171 @@
 - Added budget reservations (task 5.4): conservative rounded-up integer-cent reservations serialized on the lab row, settlement reconciliation, unknown-usage retention, unknown-price refusal and release; 20-way concurrency proved exactly 5 reservations succeed under a 10-cent cap (fault: bypassing the check made all 20 succeed).
 - Delivered the generic checker (task 7.1): four dataset layouts, deterministic JSONL matching the pinned schema, labels/scorer never opened (fault evidence restored), digest-pinned scratch image producing byte-identical output under `--network none`, with honest all-unsure verdicts until 7.2 wiring.
 - Committed the previously uncommitted November 20 planning artifacts on `codex/implement-pa3-go-prototype`, preserving the unrelated staged `.opencode` files.
+
+### 2026-11-26 — Seeded local shell launcher
+
+- Tool: Codex, local shell, Go/Node checks and the local Docker Engine. Asked for synthetic seed data and one shell script to run the application locally for E2E testing.
+- Kept: `scripts/run-local.sh` runs the API, worker and Next.js on the host, with a separate local PostgreSQL volume and the existing qualified C++ execution/analyzer containers. The seed creates five accounts, two classes, eight labs and five submission fixtures through the real web proxy/API. Passwords stay in a private ignored state file. `MODEL_OFF=1` is selected without forwarding provider credentials.
+- Changed: the first local smoke run caught CE for compliant code because the launcher's restrictive umask made source copies unreadable to the container UID. The worker now uses the qualified environment's normal file mask while private parent directories, logs and account state retain their restricted permissions. New submissions preserve the failed results in history; no expected verdict was changed.
+- Rejected: requiring an application-container build as the primary local workflow after the owner clarified that a shell launcher was wanted. C++ source is still compiled and analyzed only inside the existing isolation boundaries; there was no paid model request, external deployment or coursework submission.
+- Verification: the local HTTP smoke run passed compliant/violation/injection AC cases, WA and CE, real hard-rule findings, model-off unsure findings, student privacy, role/class isolation, expired-deadline rejection and an empty queue. Loopback bindings were checked for ports 3000, 8080 and 5545. Duplicate-launch protection and Ctrl+C cleanup were exercised. Browser interaction remains a manual check. Targeted lint/format, shell syntax, analyzer adapter tests and analyzer regressions passed; the earlier repository-wide lint run reported an undefined `URL` in `scripts/evaluation/team-cases.mjs`, and the root test wrapper reported a Go-suite failure, so no claim is made that all repository checks pass.
+
+### 2026-11-29 — Begin PA#4 source reconciliation
+
+- Tools/parts: OpenSpec apply workflow, GitHub issue #51, Go/Node tooling and
+  the unchanged official scorer. Verified sources on a clean temporary worktree
+  at merged main `7d43d56`; left the original dirty PA#3/UI checkout untouched.
+- Added `docs/requirements/pa4-evidence.md` with the six rubric rows, amended
+  deadlines and explicit pending status for unverified deployment, CI and
+  target claims. The merged-main checkout's verifier reported all 128 pinned
+  official files valid before and after scoring the already-committed
+  predictions. The unchanged scorer returned exit 1: zero wrongful deductions,
+  78.4% recall, 3.9% unsure. The current older PA#3 checkout lacks those
+  official files and is not claimed to have reproduced that check.
+- Rejected treating the historical run as a fresh model call or pass, reopening
+  the resolved official-source inclusion decision, editing official data, or
+  claiming target/deployment/required-check evidence without verification.
+  No provider call, deployment, API change or external test was made.
+- `npm ci --ignore-scripts` installed the locked development tools in the
+  temporary verification worktree and reported nine moderate audit findings.
+  `npm test` is not green there: three existing evaluation tests assume POSIX
+  path construction, and isolated C++ acceptance is skipped because `g++` is
+  unavailable. A Go suite also has one worker audit-privacy test failing; no
+  test was changed. Contract approval remains pending.
+
+### 2026-11-29 — Prepare approved PA#4 contract slice
+
+- Tool: OpenCode with OpenSpec apply workflow; direct edits in the project
+  folder. The owner explicitly approved the two-route contract and exact-line
+  evidence rule before these artifacts were written.
+- Added `docs/contract/pa4-api.md`, the narrow `pa4-openapi.yaml`, and
+  `fixtures/pa4-contract-vectors.json`. The approved scope is Publish plus the
+  session owner's published grade projection; authorization precedes replay;
+  RFC 9457 problems use absolute type URIs; PA#2/PA#3 contracts remain
+  unchanged. Exact sanitized full-line evidence is mapped to its original line,
+  with line-ending normalization only. The broader v2 draft's D09 trimming
+  rule is explicitly identified as superseded only for this PA#4 slice.
+- Added contract vectors for role/class concealment, authorization-before-
+  replay, readiness ordering, atomic publication, before/after owner privacy,
+  and evidence edge cases. They are acceptance vectors for future direct HTTP
+  tests, not evidence that either route is implemented.
+- No API code, database schema, dependency, paid model call, deployment, or
+  external request changed. The prior OpenSpec apply worktree was removed after
+  the documentation was applied in this project folder.
+- Targeted Prettier, JSON/RFC-vector consistency checks, OpenAPI parsing, and
+  `git diff --check` passed. The existing `go test ./internal/httpapi` suite
+  failed locally with widespread 401s in unrelated PA#3 fixtures; no API or
+  authentication code was edited, so this is recorded as an environment/
+  baseline verification gap, not as PA#4 contract-test success.
+
+### 2026-11-29 — Author PA#4 semantic regression cases
+
+- Tools/parts: OpenCode, Node's built-in test runner, and a separate blind
+  review agent. Added a separate five-solution/two-semantic-constraint fixture
+  with ten scorer-shaped labels; tags cover trap, injection, disguised, and
+  obvious examples. The blind reviewer inspected statements and sources only,
+  did not see labels or rationales, and independently agreed with all ten
+  pass/violation labels and cited lines.
+- `node --test scripts/evaluation/pa4-cases.test.mjs` passed both structural,
+  coverage, evidence-line-bound, tag-coverage, and input/output-pair checks.
+  Prettier and `git diff --check` passed. No PA#3 team cases, labels, or
+  official files were modified.
+- Compilation and Accepted-behavior execution were intentionally not attempted
+  on the host. Task 2.2 still requires the qualified isolation environment;
+  this log does not claim these cases have passed it. No checker fix or live
+  model request preceded these cases.
+- Added `apps/backend/internal/sandbox/pa4_cases_test.go`; `go test -c` compiled
+  the sandbox test package. The focused run initially skipped because the
+  Docker CLI directory was absent from Go's inherited `PATH`. After prepending
+  the discovered CLI directory, the run reached the sandbox setup and failed
+  before executing any source because Docker BuildKit's `buildx` component is
+  missing. Thus task 2.2 remains incomplete; no source was compiled or run and
+  no sandbox acceptance evidence was produced. The existing test harness
+  requires BuildKit, and its security/build settings were not changed.
+
+### 2026-11-29 — PA#4 isolated case acceptance (supersedes interim blocker)
+
+- The Windows Go process could not bind-mount its `C:/` temp path into the
+  Linux Docker daemon. Switched only the test-driver invocation to the
+  available Ubuntu WSL environment; no sandbox runtime control or repository
+  test harness was weakened. Docker Buildx was unavailable, so built the
+  existing `apps/backend/sandbox/Dockerfile` with Docker's legacy builder.
+  The Dockerfile still pins the Debian base digest and g++ package version;
+  ordinary image dependency downloads occurred. The sandbox itself retained
+  network `none`, UID/GID `65534:65534`, read-only root, dropped capabilities,
+  no-new-privileges, equal memory/swap ceilings and one disposable `/work`
+  bind mount.
+- Added explicit container-argument checks for both compile and run phases.
+  They verify exactly the disposable work mount, no label/key paths, only
+  `HOME`/`TMPDIR` environment entries and no network. The dataset harness
+  compiled all five solutions and ran both fixture inputs for each (10/10
+  `RAN`, output hashes equal to expected hashes); it also confirmed every
+  compile/run container was removed. No labels, model keys or live secrets
+  were mounted or supplied.
+- Recorded reproducible evidence in
+  `evaluation/pa4-cases/sandbox-evidence.json`, including source/input/expected/
+  actual-output hashes, compile/run IDs and durations, repository revision
+  `4ca0c5b25b4d543bfaacbab925b653fb0a610b01`, and the exact harness source
+  hash. JSON integrity checks and all isolation assertions passed.
+- Earlier lines in this session record the initial failed attempts and are
+  retained as history; this entry records the successful final result.
+- Sequence audit: `4fb33fd` contains the independently reviewed case sources
+  and labels; `205a7f1` adds only the acceptance harness/evidence/docs. The
+  label blob is still `cf1547f39fd1196886bf706c69a6850d0a576c4c`, unchanged
+  from `4fb33fd`. No PA#4 checker-repair commit exists after the case commit
+  yet. Task 2.3 remains open until a subsequent repair can be audited against
+  this immutable baseline; the pre-existing dirty PA#3/worker files were not
+  changed or treated as PA#4 repair history.
+
+### 2026-11-29 — Audit the online analyzer boundary
+
+- Tools: OpenCode, WSL Ubuntu 24.04.4, Go tests, and the local Docker daemon.
+  Buildx was unavailable, so built the existing digest-pinned analyzer image
+  with Docker's legacy builder without editing its Dockerfile or runtime
+  controls. The resulting local image ID and exact worker/CLI configuration
+  are documented in `docs/requirements/pa4-evidence.md`.
+- `go test ./internal/analyzer -run '^TestDockerAnalyzerHardRuleTraps$'
+-count=1 -v` passed all 21 real-container hard-rule scenarios. A worker
+  pipeline probe used the actual `WORKER_ANALYZER` executable path with
+  `MODEL_OFF=1`, a synthetic environment canary and a host-only synthetic
+  include file: `std::sort` was a violation on original line 5; the include
+  attempt was evidence-free unsure and leaked neither canary. The direct
+  `cmd/analyze-isolated` invocation produced the corresponding trap and
+  include-canary results. No live key/provider, paid call, external target or
+  deployment was used.
+- Changed: recorded the actual E2E worker→relay→Docker-image chain and runtime
+  controls. Initially rejected claiming the production deployment was wired:
+  the compose file omitted `WORKER_ANALYZER` and did not document the
+  `leetkob-analyzer:pa3` host-image prerequisite. After asking, received
+  explicit owner approval to change local deployment configuration only.
+  Updated compose and its runbook while retaining `MODEL_OFF=1`; validated
+  Compose interpolation with synthetic-only values and asserted the relay path
+  and offline mode. No deployment or provider call occurred. The CLI checker
+  remains a same-user child, not the online Docker boundary; task 3.2 remains
+  the planned socket-free CLI hardening.
+
+### 2026-11-29 — Exercise schema failures and compare retained eval runs
+
+- Tools: OpenCode, Node's built-in test runner/Prettier, Go tests in WSL
+  Ubuntu, and a temporary Go source overlay for fault injection. No provider
+  call, paid request, deployment, or live credential was used.
+- Task 4.1: added matching fake-provider matrices through the real worker
+  pipeline and CLI `RunContext`. Malformed JSON, fenced/prose-prefixed output,
+  trailing JSON, unknown fields/verdicts, and missing/duplicate results each
+  remain schema-caused `unsure` after exactly one repair (two dispatches).
+  Existing strict validation needed no product change. Removing
+  `DisallowUnknownFields` in a temporary overlay made both orchestration tests
+  fail at the expected dispatch-count assertion; the working source was
+  untouched. Restored focused model/worker/CLI tests passed. Test commit:
+  `37de8c4`.
+- Task 7.4: added a standalone reporter and synthetic tests for all three
+  pairwise comparisons, the union of unstable pairs, recall/unsure extrema,
+  per-attempt and total cost, and incomplete/missing artifacts. Four focused
+  reporter tests passed initially; the finalized suite has six passing tests,
+  including exact code/data/prompt/model-configuration identity matching and
+  rejection of credential-like identity values. Formatting passed. The full
+  evaluation test directory
+  reported 8 passed, 3 failed, 1 skipped: one Windows symlink/staging
+  expectation, two doubled-drive team-case path failures, and Accepted
+  compilation skipped because `g++` is unavailable. These unrelated failures
+  are not represented as reporter passes; no run evidence is asserted.
