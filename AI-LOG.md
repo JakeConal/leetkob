@@ -408,3 +408,22 @@
   analyzer subprocess test is platform-incompatible. The final task-specific
   focused suites and mutations above were run in WSL; broader final checks
   remain outstanding.
+
+### 2026-11-29 — Stage and score evaluation inputs offline
+
+- Task 7.1: extended the trusted evaluation coordinator to create fresh
+  allowlisted official/team input trees, run a fixed wrapper with only staged
+  inputs and a new predictions path, and invoke the unchanged scorer afterward
+  in a separate process. Official bytes are verified before and after scoring;
+  missing outputs and all nonzero scorer exits fail. Candidate mode is forced
+  offline until the trusted broker exists; only `MODEL_OFF=1` (and Windows'
+  required `SystemRoot`) reaches it. Arbitrary launcher arguments and
+  environment overrides are rejected to prevent label/key mounts or
+  credential-file exposure.
+- Requirement checks used synthetic datasets and process fakes: **11 passed,
+  1 skipped** (Windows refused symlink creation with `EPERM`). ESLint,
+  Prettier and `git diff --check` passed. Existing verifier tests reject
+  changed official bytes. No pinned official checkout was available for a
+  real before/after byte run; no checker, scorer, live model or paid service
+  was run. Isolation remains the responsibility of the qualified wrapper and
+  is not claimed by this coordinator.

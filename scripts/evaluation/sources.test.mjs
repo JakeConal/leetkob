@@ -50,13 +50,25 @@ test("prediction input staging preserves unfamiliar IDs and original bytes, excl
   }
 });
 
-test("staging rejects stale destination, nesting, and symlink label smuggling", (t) => {
+test("staging rejects stale destination and nesting", (t) => {
   const { data, output } = fixture(t);
   mkdirSync(output);
   writeFileSync(join(output, "labels.jsonl"), "stale");
   assert.throws(() => stagePredictionInputs(data, output), /EEXIST/);
   assert.throws(() => stagePredictionInputs(data, join(data, "inputs")), /outside/);
-  symlinkSync(join(data, "labels.jsonl"), join(data, "solutions/unseen-id/s02.cpp"));
+});
+
+test("staging rejects symlink label smuggling", (t) => {
+  const { data, output } = fixture(t);
+  try {
+    symlinkSync(join(data, "labels.jsonl"), join(data, "solutions/unseen-id/s02.cpp"));
+  } catch (error) {
+    if (["EPERM", "EACCES", "ENOTSUP"].includes(error.code)) {
+      t.skip(`symlink creation is unavailable on this platform: ${error.code}`);
+      return;
+    }
+    throw error;
+  }
   assert.throws(() => stagePredictionInputs(data, `${output}-new`), /Symlink rejected/);
 });
 
