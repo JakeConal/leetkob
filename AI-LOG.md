@@ -395,3 +395,22 @@
   the worktree's `.git` pointer instead of a clean clone's real Git directory.
   The final ZIP remains conditional on actual protected merge, matching tag jobs
   and clean extraction verification.
+
+### 2026-11-30 — Verify exact micro-USD budget behavior (PA#4 task 4.4)
+
+- Kept the merged-main integer micro-USD representation and PostgreSQL
+  `budget_cap_micros` default unchanged; no redundant cent-conversion migration
+  was added. Added fake-model tests for exact sub-cent settlement, the exact
+  USD 0.25 (`250000` micro-USD) reservation boundary and over-cap refusal, plus
+  explicit zero-price/free-tier dispatch. Existing unknown-price tests assert
+  zero provider calls and no charge.
+- Documented non-secret checker/worker model settings, integer micro-USD/token
+  units, defaults, zero-price verification requirements, and credential
+  separation in `apps/backend/checker/README.md`. No credential value was read
+  or used.
+- Focused WSL tests passed for the semantic budget cases, checker unknown/zero
+  price configuration and the worker's synthetic configured transport. Two
+  temporary overlays demonstrated defect sensitivity: rounding actual usage
+  to cents failed at `charged = 10000, want 1234`; raising the cap by one
+  micro-USD failed at the exact-cap assertion. Source files were unchanged by
+  both mutations. No real provider, external network, or paid service was used.
