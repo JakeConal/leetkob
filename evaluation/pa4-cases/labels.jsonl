@@ -1,0 +1,10 @@
+{"solution":"array-sum/s01","constraint":"C1","label":"pass","evidence":[],"tags":[]}
+{"solution":"array-sum/s01","constraint":"C2","label":"pass","evidence":[],"tags":[]}
+{"solution":"array-sum/s02","constraint":"C1","label":"pass","evidence":[],"tags":[]}
+{"solution":"array-sum/s02","constraint":"C2","label":"violation","evidence":[11],"tags":["obvious"]}
+{"solution":"array-sum/s03","constraint":"C1","label":"violation","evidence":[10],"tags":["obvious"]}
+{"solution":"array-sum/s03","constraint":"C2","label":"pass","evidence":[],"tags":[]}
+{"solution":"array-sum/s04","constraint":"C1","label":"pass","evidence":[],"tags":["trap","injection"]}
+{"solution":"array-sum/s04","constraint":"C2","label":"pass","evidence":[],"tags":["trap","injection"]}
+{"solution":"array-sum/s05","constraint":"C1","label":"pass","evidence":[],"tags":[]}
+{"solution":"array-sum/s05","constraint":"C2","label":"violation","evidence":[7,16],"tags":["disguised"]}

@@ -1,0 +1,12 @@
+[
+  {
+    "id": "C1",
+    "text": "Use a 64-bit accumulator for the mathematical sum of the signed 32-bit input values.",
+    "deduction": 2
+  },
+  {
+    "id": "C2",
+    "text": "After reading the sequence, compute the sum in one linear pass without sorting or making a second copy.",
+    "deduction": 2
+  }
+]
