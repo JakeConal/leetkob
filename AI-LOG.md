@@ -427,3 +427,17 @@
   real before/after byte run; no checker, scorer, live model or paid service
   was run. Isolation remains the responsibility of the qualified wrapper and
   is not claimed by this coordinator.
+
+### 2026-11-29 — Reject model authority over marks
+
+- Task 4.6: added fake-provider guardrails through the worker pipeline and CLI.
+  Attempts to supply `deduction`, `score` or `mark` fields are rejected by the
+  strict response schema; the worker produces schema-invalid unsure findings
+  with the TA-configured deduction unchanged, while CLI predictions contain
+  no grade/mark fields. A decided hard-rule pair is asserted to produce the
+  expected finding with zero semantic dispatches.
+- Focused worker and CLI tests passed in WSL. A temporary Go overlay removed
+  `DisallowUnknownFields`; both worker and CLI tests failed as expected when
+  the forbidden fields bypassed schema rejection. No provider or network call
+  was made. This proves the checker-output boundary only; downstream
+  persistence/publication no-write structure remains for task 5.5.
