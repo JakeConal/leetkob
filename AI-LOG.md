@@ -381,3 +381,28 @@
   expectation, two doubled-drive team-case path failures, and Accepted
   compilation skipped because `g++` is unavailable. These unrelated failures
   are not represented as reporter passes; no run evidence is asserted.
+
+### 2026-11-29 — Tighten evidence and total-call timeout guardrails
+
+- Task 4.2: changed shared model validation from trimmed-substring acceptance
+  to exact sanitized full-line equality, preserving CRLF normalization and
+  requiring full-line evidence before the worker/CLI maps it to the original
+  source. Added negative evidence matrices through model, worker and CLI for
+  substrings/omitted whitespace, wrong line, comment-only and stripped-comment
+  support, plus positive identity/comment mapping and CRLF cases. Focused
+  model/worker/CLI tests passed. A temporary Go overlay restored
+  `strings.Contains` behavior; both worker and CLI substring tests failed at
+  their expected `unsure` assertions. Restored source passed. Commit:
+  `c8ac5f1`.
+- Task 4.3: added worker-pipeline and CLI tests for blocked initial calls and
+  malformed-first-response/blocked-repair under one 300 ms total deadline.
+  Both assert timeout-caused unsure, bounded dispatch counts and elapsed time.
+  Focused WSL tests passed. A temporary overlay removed the internal
+  `WithTimeout`; both tests failed at the expected elapsed-bound assertion
+  after the outer two-second safety context. Restored tests passed in about
+  0.6 seconds each. No provider, external network or credential was used.
+- The complete Go package suites were not used as passing evidence: concurrent
+  test development exposed a temporary type error/hang, and the native Windows
+  analyzer subprocess test is platform-incompatible. The final task-specific
+  focused suites and mutations above were run in WSL; broader final checks
+  remain outstanding.
