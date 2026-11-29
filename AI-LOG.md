@@ -414,3 +414,22 @@
   to cents failed at `charged = 10000, want 1234`; raising the cap by one
   micro-USD failed at the exact-cap assertion. Source files were unchanged by
   both mutations. No real provider, external network, or paid service was used.
+
+### 2026-11-30 — Prove per-dispatch budget guardrails (PA#4 task 4.5)
+
+- Added fake-only regression assertions that each schema-repair dispatch makes
+  its own full-cost reservation and that both calls settle independently;
+  incomplete/partial token usage retains the conservative hold across rechecks.
+  Existing concurrent reservation/check tests remain in place.
+- Added tests that the CLI bounds the complete serialized system-plus-user
+  request before transport, each discovered problem supplies a separate CLI
+  budget bucket, and online budget exhaustion persists as an unsure
+  `budget-exhausted` finding with review required for TA awareness. The worker's
+  pre-dispatch input-bound test also passed.
+- Focused tests passed for semantic concurrency, retry and incomplete-usage
+  cases, the TA-facing saved finding, CLI request/bucket checks, and worker
+  request bounds. The broader four-package Go run passed semantic, checking
+  and worker packages but the checker package's image/label integration test
+  stopped because Node is unavailable in WSL (`Node is required for the dataset
+  boundary preparer`); no dependency installation or external model call was
+  attempted.

@@ -3,6 +3,7 @@ package checker_test
 import (
 	"context"
 	"errors"
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -88,6 +89,47 @@ func TestRunSemanticFailureBecomesUnsure(t *testing.T) {
 		if prediction.Constraint == "C2" && prediction.Verdict != schema.VerdictUnsure {
 			t.Fatalf("semantic pair after provider failure = %s, want unsure", prediction.Verdict)
 		}
+	}
+}
+
+func TestSemanticBudgetBucketIsScopedPerDiscoveredProblem(t *testing.T) {
+	root := writeDataset(t, 4)
+	problem2 := filepath.Join(root, "problems", "p2")
+	if err := os.MkdirAll(filepath.Join(problem2, "solutions"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"statement.md", "constraints.json"} {
+		data, err := os.ReadFile(filepath.Join(root, "problems", "p1", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(problem2, name), data, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, name := range []string{"a.cpp", "b.cpp"} {
+		data, err := os.ReadFile(filepath.Join(root, "problems", "p1", "solutions", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(problem2, "solutions", name), data, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	engine := &fakeSemantic{findings: []semantic.Finding{{ConstraintID: "C2", Verdict: semantic.VerdictUnsure, UnsureCause: semantic.CauseBudget}}}
+	output := filepath.Join(t.TempDir(), predictionsFile)
+	if _, err := checker.Run(context.Background(), checker.RunOptions{
+		Root: root, Predictions: output, Engine: fakeEngine{referenceLine: 4}, Semantic: engine,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	counts := map[string]int{}
+	for _, input := range engine.inputs {
+		counts[input.LabID]++
+	}
+	if len(engine.inputs) != 4 || counts["p1"] != 2 || counts["p2"] != 2 {
+		t.Fatalf("semantic bucket inputs = %+v (counts %v), want two calls in each problem bucket", engine.inputs, counts)
 	}
 }
 
