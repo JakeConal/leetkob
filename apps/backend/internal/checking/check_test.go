@@ -92,6 +92,39 @@ func TestHardRuleUnsureDoesNotCallTheModel(t *testing.T) {
 	}
 }
 
+func TestBudgetExhaustionCauseIsPersistedForTAAwareness(t *testing.T) {
+	store := &memoryStore{sub: baseSubmission()}
+	model := &scriptedModel{}
+	checkerService := service(store, model, func(context.Context, string) ([]byte, error) {
+		return analyzerDocument(t), nil
+	})
+	preexisting, err := checkerService.Checker.Store.Reserve(context.Background(), store.sub.LabID,
+		semantic.LabCapMicroUSD-119, semantic.LabCapMicroUSD)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := checkerService.Checker.Store.Keep(context.Background(), preexisting.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	outcome, err := checkerService.Run(context.Background(), store.sub.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !outcome.Persisted || outcome.ModelCalls != 0 || model.calls != 0 {
+		t.Fatalf("outcome=%+v model calls=%d; expected persisted budget unsure without dispatch", outcome, model.calls)
+	}
+	var semanticFinding *Finding
+	for i := range store.saved {
+		if store.saved[i].ConstraintID == "prints" {
+			semanticFinding = &store.saved[i]
+		}
+	}
+	if semanticFinding == nil || semanticFinding.Verdict != VerdictUnsure || semanticFinding.UnsureCause != string(semantic.CauseBudget) || !semanticFinding.RequiredReview {
+		t.Fatalf("TA-facing semantic budget finding = %+v, want reviewed budget-exhausted unsure", semanticFinding)
+	}
+}
+
 func TestFakeModelSemanticFindingKeepsConfiguredDeduction(t *testing.T) {
 	store := &memoryStore{sub: baseSubmission()}
 	model := &scriptedModel{responses: []semantic.ModelResponse{{

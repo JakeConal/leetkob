@@ -201,6 +201,32 @@ func TestUnknownUsageKeepsReservationAcrossRecheck(t *testing.T) {
 	}
 }
 
+func TestPartialUsageKeepsReservationAcrossRecheck(t *testing.T) {
+	blockNetwork(t)
+	store := NewMemoryStore()
+	in := sampleInput()
+	in.Price = Price{Known: true, MaxInputTokens: 200_000, MaxOutputTokens: 0, InputMicroUSDPerToken: 1, OutputMicroUSDPerToken: 0}
+	partial := &scriptedModel{responses: []ModelResponse{{
+		Content: passJSON("c1"), TokensKnown: true, InputTokens: 10, OutputTokens: -1,
+	}}}
+	result, err := (&Checker{Model: partial, Store: store, Timeout: time.Second}).Check(context.Background(), in)
+	if err != nil || len(result.Findings) != 1 || result.Findings[0].Verdict != VerdictPass {
+		t.Fatalf("partial-usage result = %+v err=%v", result, err)
+	}
+	assertCharged(t, store, "lab-1", 200_000)
+
+	recheck := &scriptedModel{responses: []ModelResponse{{Content: passJSON("c1"), TokensKnown: true, InputTokens: 1, OutputTokens: 0}}}
+	result, err = (&Checker{Model: recheck, Store: store, Timeout: time.Second}).Check(context.Background(), in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if recheck.calls() != 0 {
+		t.Fatalf("recheck dispatched despite retained incomplete-usage hold: %d calls", recheck.calls())
+	}
+	assertUnsure(t, result, "c1", CauseBudget)
+	assertCharged(t, store, "lab-1", 200_000)
+}
+
 func TestRetryStopsWhenTheSecondReservationDoesNotFit(t *testing.T) {
 	blockNetwork(t)
 	store := NewMemoryStore()

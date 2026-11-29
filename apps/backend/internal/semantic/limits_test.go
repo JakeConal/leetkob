@@ -113,7 +113,7 @@ func TestFabricatedEvidenceBecomesUnsure(t *testing.T) {
 
 func TestSchemaRepairAcceptsTheSecondReply(t *testing.T) {
 	blockNetwork(t)
-	store := NewMemoryStore()
+	store := &reservationTrace{MemoryStore: NewMemoryStore()}
 	fake := &scriptedModel{responses: []ModelResponse{
 		{Content: `not json`, TokensKnown: true, InputTokens: 4, OutputTokens: 0},
 		{Content: passJSON("c1"), TokensKnown: true, InputTokens: 4, OutputTokens: 1},
@@ -131,6 +131,23 @@ func TestSchemaRepairAcceptsTheSecondReply(t *testing.T) {
 	if len(res.Findings[0].Evidence) != 0 {
 		t.Fatalf("pass evidence = %+v, want none", res.Findings[0].Evidence)
 	}
+	if len(store.reservations) != 2 || store.reservations[0] != samplePrice().mustMax() || store.reservations[1] != samplePrice().mustMax() {
+		t.Fatalf("per-dispatch reservations = %v, want two independent %d holds", store.reservations, samplePrice().mustMax())
+	}
+	if got := fake.requests(); len(got) != 2 || got[0].Repair || !got[1].Repair {
+		t.Fatalf("repair requests = %+v, want original call followed by one repair", got)
+	}
+	assertCharged(t, store.MemoryStore, "lab-1", 9)
+}
+
+type reservationTrace struct {
+	*MemoryStore
+	reservations []int64
+}
+
+func (s *reservationTrace) Reserve(ctx context.Context, labID string, amountMicroUSD, capMicroUSD int64) (Reservation, error) {
+	s.reservations = append(s.reservations, amountMicroUSD)
+	return s.MemoryStore.Reserve(ctx, labID, amountMicroUSD, capMicroUSD)
 }
 
 func TestProviderFailureIsNotASchemaRetry(t *testing.T) {
