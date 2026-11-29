@@ -108,6 +108,67 @@ func TestUnknownPriceRefusesDispatch(t *testing.T) {
 	}
 }
 
+func TestMicroUSDPrecisionAndQuarterDollarCap(t *testing.T) {
+	blockNetwork(t)
+	if LabCapMicroUSD != 250_000 {
+		t.Fatalf("lab cap = %d micro-USD, want exactly 250000 (USD 0.25)", LabCapMicroUSD)
+	}
+
+	store := NewMemoryStore()
+	fake := &scriptedModel{responses: []ModelResponse{{
+		Content: passJSON("c1"), TokensKnown: true, InputTokens: 1_234, OutputTokens: 0,
+	}}}
+	in := sampleInput()
+	in.Price = Price{
+		Known: true, MaxInputTokens: 250_000, MaxOutputTokens: 1,
+		InputMicroUSDPerToken: 1, OutputMicroUSDPerToken: 0,
+	}
+	result, err := (&Checker{Model: fake, Store: store, Timeout: time.Second}).Check(context.Background(), in)
+	if err != nil || len(result.Findings) != 1 || result.Findings[0].Verdict != VerdictPass || fake.calls() != 1 {
+		t.Fatalf("exact-cap check = %+v calls=%d err=%v, want one dispatched pass", result, fake.calls(), err)
+	}
+	// 1,234 micro-USD is 0.1234 cents. Settling to whole cents would lose
+	// this measured cost and violate the integer-micro-USD storage contract.
+	assertCharged(t, store, "lab-1", 1_234)
+
+	tooLargeStore := NewMemoryStore()
+	tooLarge := sampleInput()
+	tooLarge.LabID = "over-cap"
+	tooLarge.Price = in.Price
+	tooLarge.Price.MaxInputTokens = 250_001
+	blockedModel := &scriptedModel{responses: []ModelResponse{{Content: passJSON("c1"), TokensKnown: true}}}
+	result, err = (&Checker{Model: blockedModel, Store: tooLargeStore, Timeout: time.Second}).Check(context.Background(), tooLarge)
+	if err != nil {
+		t.Fatalf("over-cap check: %v", err)
+	}
+	if blockedModel.calls() != 0 {
+		t.Fatalf("over-cap provider calls = %d, want 0", blockedModel.calls())
+	}
+	assertUnsure(t, result, "c1", CauseBudget)
+	assertCharged(t, tooLargeStore, "over-cap", 0)
+}
+
+func TestExplicitZeroPriceAllowsVerifiedFreeTierDispatch(t *testing.T) {
+	blockNetwork(t)
+	store := NewMemoryStore()
+	fake := &scriptedModel{responses: []ModelResponse{{
+		Content: passJSON("c1"), TokensKnown: true, InputTokens: 900, OutputTokens: 40,
+	}}}
+	in := sampleInput()
+	in.Price = Price{
+		Known: true, MaxInputTokens: 1_000, MaxOutputTokens: 100,
+		InputMicroUSDPerToken: 0, OutputMicroUSDPerToken: 0,
+	}
+	result, err := (&Checker{Model: fake, Store: store, Timeout: time.Second}).Check(context.Background(), in)
+	if err != nil || fake.calls() != 1 || result.ModelCalls != 1 {
+		t.Fatalf("explicit free-tier check = %+v calls=%d err=%v, want one dispatch", result, fake.calls(), err)
+	}
+	if len(result.Findings) != 1 || result.Findings[0].Verdict != VerdictPass {
+		t.Fatalf("free-tier findings = %+v, want pass", result.Findings)
+	}
+	assertCharged(t, store, "lab-1", 0)
+}
+
 func TestUnknownUsageKeepsReservationAcrossRecheck(t *testing.T) {
 	blockNetwork(t)
 	store := NewMemoryStore()
