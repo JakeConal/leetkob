@@ -324,10 +324,12 @@
 - Sequence audit: `4fb33fd` contains the independently reviewed case sources
   and labels; `205a7f1` adds only the acceptance harness/evidence/docs. The
   label blob is still `cf1547f39fd1196886bf706c69a6850d0a576c4c`, unchanged
-  from `4fb33fd`. No PA#4 checker-repair commit exists after the case commit
-  yet. Task 2.3 remains open until a subsequent repair can be audited against
-  this immutable baseline; the pre-existing dirty PA#3/worker files were not
-  changed or treated as PA#4 repair history.
+  from `4fb33fd`. Task 2.3 was later verified on November 29: the genuine
+  checker repair `c8ac5f1` follows the case/label commit, and both the HEAD
+  blob and worktree file still hash to
+  `cf1547f39fd1196886bf706c69a6850d0a576c4c`. The repair changed only evidence
+  validation/tests; no expected label changed. The pre-existing dirty
+  PA#3/worker files were not treated as PA#4 repair history.
 
 ### 2026-11-29 — Audit the online analyzer boundary
 
