@@ -106,11 +106,13 @@ function redact(text, secret) {
   return String(text).split(secret).join("[redacted]");
 }
 
-function run(command, args, { allowFailure = false, secret = "" } = {}) {
+function run(command, args, { allowFailure = false, secret = "", timeout = 0 } = {}) {
   const result = spawnSync(command, args, {
     encoding: "utf8",
     env: safeChildEnvironment(),
     maxBuffer: 32 * 1024 * 1024,
+    timeout,
+    killSignal: "SIGKILL",
   });
   if (result.error) throw new Error(`${command} could not start`);
   const output = redact(`${result.stdout ?? ""}${result.stderr ?? ""}`, secret);
@@ -121,7 +123,7 @@ function run(command, args, { allowFailure = false, secret = "" } = {}) {
 }
 
 function docker(args, options = {}) {
-  return run("docker", args, options);
+  return run("docker", args, { timeout: 120_000, ...options });
 }
 
 function sleep(milliseconds) {
@@ -215,13 +217,13 @@ function main() {
   const outputPrice = integerEnv("REAL_EVAL_OUTPUT_MICRO_USD_PER_TOKEN");
   const maxInputTokens = integerEnv("REAL_EVAL_MAX_INPUT_TOKENS", 120_000);
   const maxOutputTokens = integerEnv("REAL_EVAL_MAX_OUTPUT_TOKENS", 1_500);
-  const timeoutSeconds = integerEnv("REAL_EVAL_TIMEOUT_SECONDS", 120);
+  const timeoutSeconds = integerEnv("REAL_EVAL_TIMEOUT_SECONDS", 30);
   const runCapMicroUsd = integerEnv("REAL_EVAL_RUN_CAP_MICRO_USD", 200_000);
   const labCapMicroUsd = integerEnv("REAL_EVAL_LAB_CAP_MICRO_USD", 250_000);
   const maxCallsPerLab = integerEnv("REAL_EVAL_MAX_CALLS_PER_LAB", 200);
   const maxCallsPerRun = integerEnv("REAL_EVAL_MAX_CALLS_PER_RUN", 200);
   const capabilityTtlSeconds = integerEnv("REAL_EVAL_CAPABILITY_TTL_SECONDS", 7_200);
-  const runTimeoutSeconds = integerEnv("REAL_EVAL_RUN_TIMEOUT_SECONDS", 3_600);
+  const runTimeoutSeconds = integerEnv("REAL_EVAL_RUN_TIMEOUT_SECONDS", 1_500);
 
   if (labCapMicroUsd > 250_000) {
     throw trustedEvaluationError("REAL_EVAL_LAB_CAP_MICRO_USD exceeds the repository USD 0.25 cap");
@@ -270,6 +272,7 @@ function main() {
     ];
     const brokerEnvArgs = envArguments(broker);
 
+    console.log("real-eval: starting trusted broker");
     docker(["network", "create", "--internal", network]);
     docker([
       "run",
@@ -303,6 +306,7 @@ function main() {
     // joins the default bridge so it can reach the allowlisted provider.
     docker(["network", "connect", "bridge", brokerName]);
     waitForBroker(brokerName);
+    console.log("real-eval: trusted broker ready");
 
     const issued = docker([
       "run",
@@ -348,6 +352,7 @@ function main() {
       callLog: "/out/call-log.jsonl",
     });
 
+    console.log("real-eval: running candidate prediction");
     candidateStarted = true;
     const candidateRun = docker(
       [
@@ -383,8 +388,9 @@ function main() {
         "--predictions",
         "/out/predictions.jsonl",
       ],
-      { allowFailure: true, secret: providerKey },
+      { allowFailure: true, secret: providerKey, timeout: (runTimeoutSeconds + 120) * 1000 },
     );
+    console.log("real-eval: candidate prediction finished; scoring");
     removeOutput(join(out, "candidate.log"));
     writeFileSync(join(out, "candidate.log"), candidateRun.output);
     if (candidateRun.status !== 0) {
