@@ -35,8 +35,7 @@ on branch `codex/implement-pa4-trust-gates` after commit `866e6ad`.
 The working tree was corrected so the red-team plan no longer contains a
 key-shaped synthetic marker. The scanner still reports the same synthetic
 marker in historical commit `e007e61` for `docs/red-team/pa4-plan.md`.
-It is the deliberately fake value `PA4-SYNTHETIC-NOT-A-REAL-KEY-0000`, not a
-live credential. The secret scanner and its rules were **not** weakened or
-skipped. The historical finding remains an explicit release blocker until the
-owner decides whether to rewrite that local-only docs commit or accept the
-documented false positive.
+It is a deliberately fake key-shaped marker, not a live credential. The secret
+scanner and its rules were **not** weakened or skipped. The historical finding
+remains an explicit release blocker until the owner decides whether to rewrite
+that local-only docs commit or accept the documented false positive.
