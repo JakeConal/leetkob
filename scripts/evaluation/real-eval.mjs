@@ -139,6 +139,27 @@ function safeScorerSummary(path) {
   }
 }
 
+// brokerOutcomeSummary counts only bounded provenance outcomes. It never
+// prints a prompt, source line, provider body, request id or capability.
+function brokerOutcomeSummary(log) {
+  const counts = {};
+  for (const line of String(log).split(/\r?\n/)) {
+    if (!line.trim().startsWith("{")) continue;
+    let record;
+    try {
+      record = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    if (!record.outcome) continue;
+    const key = record.providerStatus
+      ? `${record.outcome}:${record.providerStatus}`
+      : record.outcome;
+    counts[key] = (counts[key] ?? 0) + 1;
+  }
+  return JSON.stringify(counts);
+}
+
 function run(command, args, { allowFailure = false, secret = "", timeout = 0 } = {}) {
   const result = spawnSync(command, args, {
     encoding: "utf8",
@@ -376,7 +397,10 @@ function main() {
       brokerUrl: "http://broker:8090/v1/semantic",
       capability,
       model,
-      timeoutSeconds,
+      // The candidate client deadline must outlive the broker's provider
+      // deadline, otherwise a slow but valid provider call is canceled by
+      // the client before the broker can return its result.
+      timeoutSeconds: timeoutSeconds + 30,
       inputMicroUsdPerToken: inputPrice,
       outputMicroUsdPerToken: outputPrice,
       maxInputTokens,
@@ -431,6 +455,10 @@ function main() {
       .filter((line) => line.includes("checker run complete"))
       .at(-1);
     console.log(`real-eval: candidate summary: ${candidateSummary ?? "not reported"}`);
+    removeOutput(join(out, "broker.log"));
+    const brokerLog = docker(["logs", brokerName], { allowFailure: true }).output;
+    writeFileSync(join(out, "broker.log"), brokerLog);
+    console.log(`real-eval: broker outcomes: ${brokerOutcomeSummary(brokerLog)}`);
     if (candidateRun.status !== 0) {
       throw new Error(
         `candidate prediction run failed with exit ${candidateRun.status}: ${tailLines(candidateRun.output, 20)}`,
@@ -441,12 +469,6 @@ function main() {
     if (readFileSync(predictions).length === 0) {
       throw new Error("candidate produced an empty prediction artifact");
     }
-    removeOutput(join(out, "broker.log"));
-    writeFileSync(
-      join(out, "broker.log"),
-      docker(["logs", brokerName], { allowFailure: true }).output,
-    );
-
     removeOutput(join(out, "summary.json"));
     removeOutput(join(out, "scorer.log"));
     const scoring = run(
