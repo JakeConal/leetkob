@@ -8,9 +8,24 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
+	"strings"
+	"time"
 )
 
 const maxProviderBody = 1 << 20
+
+// ProviderStatusError exposes only a numeric HTTP status and a bounded
+// Retry-After hint, never provider bodies, credentials or arbitrary headers.
+// Operators can diagnose auth/rate failures safely.
+type ProviderStatusError struct {
+	Status     int
+	RetryAfter time.Duration
+}
+
+func (e ProviderStatusError) Error() string {
+	return fmt.Sprintf("semantic: provider status %d", e.Status)
+}
 
 // HTTPAdapter is the standard-library provider transport. Token is sent
 // only when the caller set it; the adapter never reads credentials from
@@ -88,7 +103,10 @@ func (h *HTTPAdapter) Complete(ctx context.Context, req CompletionRequest) (Mode
 		return ModelResponse{}, fmt.Errorf("semantic: provider response exceeds 1MiB")
 	}
 	if resp.StatusCode != http.StatusOK {
-		return ModelResponse{}, fmt.Errorf("semantic: provider status %d", resp.StatusCode)
+		return ModelResponse{}, ProviderStatusError{
+			Status:     resp.StatusCode,
+			RetryAfter: retryAfterDelay(resp.Header.Get("Retry-After")),
+		}
 	}
 	var decoded providerResponse
 	if err := json.Unmarshal(body, &decoded); err != nil || len(decoded.Choices) == 0 {
@@ -106,11 +124,43 @@ func (h *HTTPAdapter) Complete(ctx context.Context, req CompletionRequest) (Mode
 	return out, nil
 }
 
+// retryAfterDelay parses a bounded Retry-After hint. Values above 30s are
+// clamped; an unparseable or absent header yields zero.
+func retryAfterDelay(raw string) time.Duration {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return 0
+	}
+	if seconds, err := strconv.Atoi(raw); err == nil && seconds >= 0 {
+		delay := time.Duration(seconds) * time.Second
+		if delay > 30*time.Second {
+			return 30 * time.Second
+		}
+		return delay
+	}
+	if when, err := http.ParseTime(raw); err == nil {
+		delay := time.Until(when)
+		if delay < 0 {
+			return 0
+		}
+		if delay > 30*time.Second {
+			return 30 * time.Second
+		}
+		return delay
+	}
+	return 0
+}
+
 func (h *HTTPAdapter) client() *http.Client {
 	if h.Client != nil {
 		return h.Client
 	}
 	// ProxyFromEnvironment would forward the prompt to whatever proxy the
 	// process inherited. A fresh transport does not.
-	return &http.Client{Transport: &http.Transport{Proxy: nil}}
+	return &http.Client{
+		Transport: &http.Transport{Proxy: nil},
+		// A configured provider endpoint must not redirect credentials or data
+		// to a different endpoint, including an HTTPS-to-HTTP downgrade.
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
 }

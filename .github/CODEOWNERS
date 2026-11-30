@@ -1,0 +1,13 @@
+# PA#4 ownership for protected workflows, evaluation inputs and trusted code.
+# The repository owner must enable "Require review from Code Owners" in the
+# active branch ruleset/protection after this file lands.
+
+/.github/                     @JakeConal
+/scripts/evaluation/          @JakeConal
+/evaluation/                  @JakeConal
+/apps/backend/internal/broker/ @JakeConal
+/apps/backend/broker/         @JakeConal
+/apps/backend/native/         @JakeConal
+/apps/backend/checker/        @JakeConal
+/apps/backend/internal/checker/ @JakeConal
+/apps/backend/db/             @JakeConal

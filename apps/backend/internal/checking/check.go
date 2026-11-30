@@ -12,7 +12,6 @@ import (
 
 	"github.com/JakeConal/leetkob/backend/internal/checker/hardrule"
 	"github.com/JakeConal/leetkob/backend/internal/checker/schema"
-	"github.com/JakeConal/leetkob/backend/internal/review"
 	"github.com/JakeConal/leetkob/backend/internal/semantic"
 )
 
@@ -39,6 +38,9 @@ var (
 	ErrStale = errors.New("checking: stale revision")
 	// ErrAlreadyChecked means this revision already has a finding set.
 	ErrAlreadyChecked = errors.New("checking: findings already stored")
+	// ErrPublished means the lab already has an immutable publication
+	// snapshot, so findings and required-review membership are frozen.
+	ErrPublished = errors.New("checking: lab is already published")
 )
 
 // Evidence is one original source line.
@@ -197,7 +199,7 @@ func (s *Service) Run(ctx context.Context, submissionID string) (Outcome, error)
 		}
 		findings = append(findings, fromSemantic(constraint, got))
 	}
-	markObligations(sub.ID, findings)
+	markObligations(findings)
 	if err := s.Store.Save(ctx, sub, findings); err != nil {
 		if errors.Is(err, ErrStale) {
 			return Outcome{ModelCalls: calls, Stale: true}, ErrStale
@@ -246,13 +248,12 @@ func fromSemantic(constraint Constraint, got semantic.Finding) Finding {
 	return finding
 }
 
-func markObligations(submissionID string, findings []Finding) {
-	pairs := make([]review.Pair, len(findings))
-	for i, finding := range findings {
-		pairs[i] = review.Pair{ConstraintID: finding.ConstraintID, Verdict: string(finding.Verdict)}
-	}
-	required := review.Obligations(submissionID, pairs)
+// markObligations marks every violation and unsure as mandatory review.
+// Pass sampling is lab-wide and is finalized by the durable store after all
+// current findings are visible, so this submission cannot choose its own
+// sample from an incomplete population.
+func markObligations(findings []Finding) {
 	for i := range findings {
-		findings[i].RequiredReview = required[findings[i].ConstraintID]
+		findings[i].RequiredReview = findings[i].Verdict != VerdictPass
 	}
 }

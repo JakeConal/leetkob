@@ -40,6 +40,15 @@ export function isNotFound(error: unknown): boolean {
   return error instanceof ApiProblem && error.status === 404;
 }
 
+/** A 404 that means "no published grade", not "resource does not exist". */
+export function isGradeNotFound(error: unknown): boolean {
+  return (
+    error instanceof ApiProblem &&
+    error.status === 404 &&
+    error.problem.type.endsWith("/grade-not-found")
+  );
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -161,6 +170,27 @@ export interface ReviewQueue {
   readonly nextCursor: string | null;
   readonly processingPending: boolean;
   readonly reviewPending: number;
+}
+
+export interface Publication {
+  readonly labId: string;
+  readonly status: "published";
+  readonly publishedAt: string;
+  readonly publishedBy: string;
+}
+
+export interface ConfirmedDeduction {
+  readonly constraintId: string;
+  readonly amount: string;
+  readonly reason: string;
+}
+
+/** The owner-only published grade projection. Nothing else may be rendered. */
+export interface MyGrade {
+  readonly labId: string;
+  readonly grade: string;
+  readonly formulaGrade: string;
+  readonly deductions: readonly ConfirmedDeduction[];
 }
 
 export interface SubmissionAccept {
@@ -337,6 +367,81 @@ export function parseReviewQueue(value: unknown): ReviewQueue {
   };
 }
 
+export function parsePublication(value: unknown): Publication {
+  const record = expectRecord(value);
+  if (record["status"] !== "published") throw new ContractError();
+  return {
+    labId: expectString(record, "labId"),
+    status: "published",
+    publishedAt: expectString(record, "publishedAt"),
+    publishedBy: expectString(record, "publishedBy"),
+  };
+}
+
+const POINTS = /^(?:10\.00|[0-9]\.\d{2})$/;
+
+function parsePoints(record: Record<string, unknown>, key: string): string {
+  const value = record[key];
+  if (typeof value !== "string" || !POINTS.test(value)) throw new ContractError();
+  return value;
+}
+
+// These fields belong to TA review or provisional grading. A published
+// student projection must never carry them, even as ignored extras.
+const PRIVATE_GRADE_KEYS = new Set([
+  "checkerVerdict",
+  "evidence",
+  "source",
+  "unsureCause",
+  "decision",
+  "findings",
+  "finding",
+  "requiredReview",
+  "sample",
+  "sampleMembership",
+  "sampleTests",
+  "reviewHistory",
+  "provenance",
+  "modelCall",
+  "modelVerdict",
+  "provisionalDeduction",
+  "deduction",
+]);
+
+function assertNoPrivateGradeKeys(value: unknown): void {
+  if (Array.isArray(value)) {
+    for (const item of value) assertNoPrivateGradeKeys(item);
+    return;
+  }
+  if (!isRecord(value)) return;
+  for (const [key, item] of Object.entries(value)) {
+    if (PRIVATE_GRADE_KEYS.has(key)) throw new ContractError();
+    assertNoPrivateGradeKeys(item);
+  }
+}
+
+export function parseMyGrade(value: unknown): MyGrade {
+  const record = expectRecord(value);
+  assertNoPrivateGradeKeys(record);
+  if (!Array.isArray(record["deductions"])) throw new ContractError();
+  const deductions: ConfirmedDeduction[] = record["deductions"].map((item) => {
+    const row = expectRecord(item);
+    const reason = row["reason"];
+    if (typeof reason !== "string") throw new ContractError();
+    return {
+      constraintId: expectString(row, "constraintId"),
+      amount: parsePoints(row, "amount"),
+      reason,
+    };
+  });
+  return {
+    labId: expectString(record, "labId"),
+    grade: parsePoints(record, "grade"),
+    formulaGrade: parsePoints(record, "formulaGrade"),
+    deductions,
+  };
+}
+
 export function expectedFindingRevision(
   finding: Pick<Finding, "revision" | "constraintRevision">,
 ): number {
@@ -376,9 +481,14 @@ export async function listClasses(): Promise<{ items: ClassSummary[]; nextCursor
 
 export async function listLabs(
   classId: string,
+  cursor: string | null = null,
 ): Promise<{ items: LabSummary[]; nextCursor: string | null }> {
   return parseLabList(
-    await liveFetch({ method: "GET", path: liveApi.classLabs(classId), expect: 200 }),
+    await liveFetch({
+      method: "GET",
+      path: withCursor(liveApi.classLabs(classId), cursor),
+      expect: 200,
+    }),
   );
 }
 
@@ -450,6 +560,32 @@ export async function decideFinding(
       body,
       csrfToken,
       idempotencyKey,
+      expect: 200,
+    }),
+  );
+}
+
+export async function publishLab(
+  labId: string,
+  csrfToken: string,
+  idempotencyKey: string,
+): Promise<Publication> {
+  return parsePublication(
+    await liveFetch({
+      method: "POST",
+      path: liveApi.publish(labId),
+      csrfToken,
+      idempotencyKey,
+      expect: 200,
+    }),
+  );
+}
+
+export async function readMyGrade(labId: string): Promise<MyGrade> {
+  return parseMyGrade(
+    await liveFetch({
+      method: "GET",
+      path: liveApi.myGrade(labId),
       expect: 200,
     }),
   );

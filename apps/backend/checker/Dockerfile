@@ -18,9 +18,11 @@ ENV CGO_ENABLED=0 \
 
 COPY go.mod go.sum ./
 COPY cmd/checker ./cmd/checker
+COPY cmd/analyze-isolated ./cmd/analyze-isolated
 COPY internal ./internal
 
-RUN go build -o /checker ./cmd/checker
+RUN go build -o /checker ./cmd/checker \
+    && go build -o /analyze-isolated ./cmd/analyze-isolated
 
 FROM debian@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2
 
@@ -30,6 +32,7 @@ RUN apt-get update \
         clang \
         libclang-dev \
         libstdc++-14-dev \
+        linux-libc-dev \
     && rm -rf /var/lib/apt/lists/*
 
 COPY native/cpp-analyzer/analyzer.c /tmp/analyzer.c
@@ -38,9 +41,20 @@ RUN LIBDIR="$(dirname "$(clang -print-file-name=libclang.so)")" \
         -L"$LIBDIR" -lclang -Wl,-rpath,"$LIBDIR" \
     && rm /tmp/analyzer.c
 
-COPY --from=build /checker /checker
+# Fixed socket-free parser launcher. It applies Landlock, seccomp, descriptor
+# closure and rlimits before executing the analyzer. Kernel support is
+# mandatory and checked at runtime; there is no raw-parser fallback.
+COPY native/parser-launcher/launcher.c /tmp/launcher.c
+RUN clang -O2 -std=c11 -static -DANALYZER_PATH='"/usr/local/bin/cpp-analyzer"' \
+        /tmp/launcher.c -o /usr/local/bin/parser-launcher \
+    && chmod 0755 /usr/local/bin/parser-launcher \
+    && rm /tmp/launcher.c
 
-ENV CHECKER_ANALYZER=/usr/local/bin/cpp-analyzer
+COPY --from=build /checker /checker
+COPY --from=build /analyze-isolated /analyze-isolated
+
+ENV CHECKER_ANALYZER=/usr/local/bin/parser-launcher \
+    CHECKER_REQUIRE_PARSER_ISOLATION=1
 
 USER 65534:65534
 ENTRYPOINT ["/checker"]

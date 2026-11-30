@@ -9,6 +9,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -70,8 +71,12 @@ func run(logger *slog.Logger) error {
 		port = parsed
 	}
 
+	host := os.Getenv("API_HOST")
+	if host != "" && net.ParseIP(host) == nil {
+		return errors.New("invalid API_HOST: expected an IP address")
+	}
 	server := &http.Server{
-		Addr:              ":" + strconv.Itoa(port),
+		Addr:              net.JoinHostPort(host, strconv.Itoa(port)),
 		Handler:           mux,
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
@@ -117,9 +122,15 @@ func mountProductionRoutes(mux *http.ServeMux, store *postgres.Store, origin str
 		Auth:      authn,
 		WebOrigin: origin,
 	}).Register(mux)
-	reviews := &httpapi.ReviewsHandler{Auth: authn, Reviews: &postgres.ReviewRepo{Store: store}, WebOrigin: origin}
+	reviewRepo := &postgres.ReviewRepo{Store: store}
+	reviews := &httpapi.ReviewsHandler{Auth: authn, Reviews: reviewRepo, WebOrigin: origin}
 	mux.Handle("GET /v2/labs/{labId}/reviews", reviews)
 	mux.Handle("POST /v2/labs/{labId}/reviews/{findingId}/decision", reviews)
+	publications := &httpapi.PublicationHandler{
+		Auth: authn, Reviews: reviewRepo, Publications: &postgres.PublicationRepo{Store: store}, WebOrigin: origin,
+	}
+	mux.Handle("POST /v2/labs/{labId}/publish", publications)
+	mux.Handle("GET /v2/labs/{labId}/grades/me", publications)
 }
 
 type sessionAuth struct {

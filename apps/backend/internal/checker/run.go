@@ -4,13 +4,17 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
 	"time"
 	"unicode/utf8"
 
 	"github.com/JakeConal/leetkob/backend/internal/checker/hardrule"
 	"github.com/JakeConal/leetkob/backend/internal/checker/schema"
+	"github.com/JakeConal/leetkob/backend/internal/sandbox"
 	"github.com/JakeConal/leetkob/backend/internal/semantic"
 )
 
@@ -31,10 +35,14 @@ type HardRuleEngine interface {
 type NativeAnalyzer struct {
 	Binary       string
 	CompilerArgs []string
+	Isolated     func(context.Context, string) ([]byte, error)
 }
 
 // Analyze executes the analyzer against one temporary source file.
 func (n *NativeAnalyzer) Analyze(ctx context.Context, source string) ([]byte, error) {
+	if n != nil && n.Isolated != nil {
+		return n.Isolated(ctx, source)
+	}
 	if n == nil || n.Binary == "" {
 		return nil, errors.New("checker: analyzer binary is not configured")
 	}
@@ -56,9 +64,34 @@ func (n *NativeAnalyzer) Analyze(ctx context.Context, source string) ([]byte, er
 // binary bundled in the image). It returns (nil, nil) when the variable is
 // empty so the CLI reports unsure hard-rule outcomes instead of failing.
 func NewNativeAnalyzer(ctx context.Context) (*NativeAnalyzer, error) {
+	// Broker mode is the secret-free candidate boundary: it has no provider
+	// key and no Docker socket, so parsing must use the fixed in-image parser
+	// launcher rather than the trusted Docker analyzer boundary. The direct
+	// live-provider path still requires the isolated analyzer.
+	brokerMode := strings.TrimSpace(os.Getenv("MODEL_BROKER_URL")) != ""
+	if !ModelOff() && !brokerMode {
+		if os.Getenv("CHECKER_ISOLATED_ANALYZER") != "1" {
+			return nil, errors.New("checker: live evaluation requires CHECKER_ISOLATED_ANALYZER=1")
+		}
+		boundary := sandbox.New()
+		boundary.Image = "leetkob-local-analyzer:pa3"
+		return &NativeAnalyzer{Isolated: boundary.Analyze}, nil
+	}
 	binary := os.Getenv("CHECKER_ANALYZER")
 	if binary == "" {
 		return nil, nil
+	}
+	if os.Getenv("CHECKER_REQUIRE_PARSER_ISOLATION") == "1" {
+		if filepath.Base(binary) != "parser-launcher" {
+			return nil, errors.New("checker: hardened image requires the fixed parser launcher")
+		}
+		checkCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		defer cancel()
+		check := exec.CommandContext(checkCtx, binary, "--check")
+		out, err := check.CombinedOutput()
+		if err != nil {
+			return nil, fmt.Errorf("checker: parser launcher self-check failed: %w: %s", err, strings.TrimSpace(string(out)))
+		}
 	}
 	args, err := hardrule.CompilerArgs(ctx)
 	if err != nil {
@@ -89,6 +122,10 @@ type Summary struct {
 	Pass        int
 	Violation   int
 	Unsure      int
+	// UnsureCauses counts why an unsure prediction stayed undecided. The
+	// keys are bounded semantic causes or checker-local reasons; no source
+	// text, constraint text or label is included.
+	UnsureCauses map[string]int
 }
 
 // Run discovers the dataset, decides every pair the offline core can
@@ -104,12 +141,15 @@ func Run(ctx context.Context, options RunOptions) (Summary, error) {
 	if err != nil {
 		return Summary{}, err
 	}
-	summary := Summary{Problems: len(problems)}
+	summary := Summary{Problems: len(problems), UnsureCauses: map[string]int{}}
 	predictions := make([]schema.Prediction, 0, 64)
 	for _, problem := range problems {
-		found, err := analyseProblem(ctx, options, problem)
+		found, causes, err := analyseProblem(ctx, options, problem)
 		if err != nil {
 			return Summary{}, err
+		}
+		for cause, count := range causes {
+			summary.UnsureCauses[cause] += count
 		}
 		summary.Solutions += len(problem.Solutions)
 		summary.Constraints += len(problem.Constraints)
@@ -138,41 +178,77 @@ func summarise(summary *Summary, predictions []schema.Prediction) {
 
 // analyseProblem produces the predictions for every solution of one
 // problem.
-func analyseProblem(ctx context.Context, options RunOptions, problem Problem) ([]schema.Prediction, error) {
+func analyseProblem(ctx context.Context, options RunOptions, problem Problem) ([]schema.Prediction, map[string]int, error) {
 	statement, err := readText(problem.StatementPath, maxStatementBytes, ErrStatementTooLarge)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	predictions := make([]schema.Prediction, 0, len(problem.Solutions)*len(problem.Constraints))
+	causes := map[string]int{}
 	for _, solution := range problem.Solutions {
-		found, err := analyseSolution(ctx, options, problem, statement, solution)
+		found, solutionCauses, err := analyseSolution(ctx, options, problem, statement, solution)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
+		}
+		for cause, count := range solutionCauses {
+			causes[cause] += count
 		}
 		predictions = append(predictions, found...)
 	}
-	return predictions, nil
+	return predictions, causes, nil
 }
 
 // analyseSolution labels one solution against every constraint.
-func analyseSolution(ctx context.Context, options RunOptions, problem Problem, statement string, solution Solution) ([]schema.Prediction, error) {
+func analyseSolution(ctx context.Context, options RunOptions, problem Problem, statement string, solution Solution) ([]schema.Prediction, map[string]int, error) {
 	source, err := readSolutionSource(solution.Path)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	raw, analyzerErr := analyze(ctx, options.Engine, source)
 	decisions, semanticConstraints := classifyConstraints(problem.Constraints, source, raw, analyzerErr)
-	semanticFindings := checkSemantics(ctx, options.Semantic, problem, statement, source, semanticConstraints)
+	semanticFindings, semanticErr := checkSemantics(ctx, options.Semantic, problem, statement, source, semanticConstraints)
+	if semanticErr != nil {
+		// The engine error is a bounded diagnostic: it names no source text
+		// and keeps the affected pairs unsure rather than guessing.
+		slog.Warn("semantic check failed; affected pairs stay unsure",
+			"lab", problem.ID, "solution", solution.ID, "error", semanticErr)
+	}
+	semanticIDs := make(map[string]struct{}, len(semanticConstraints))
+	for _, constraint := range semanticConstraints {
+		semanticIDs[constraint.ID] = struct{}{}
+	}
 
+	causes := map[string]int{}
 	predictions := make([]schema.Prediction, 0, len(problem.Constraints))
 	for _, constraint := range problem.Constraints {
 		prediction := predice(solution, constraint, decisions, semanticFindings)
+		if prediction.Verdict == schema.VerdictUnsure {
+			causes[unsureCause(constraint, semanticIDs, decisions, semanticFindings, semanticErr)]++
+		}
 		if err := schema.ValidatePrediction(prediction); err != nil {
-			return nil, fmt.Errorf("checker: %s/%s: %w", prediction.Solution, prediction.Constraint, err)
+			return nil, nil, fmt.Errorf("checker: %s/%s: %w", prediction.Solution, prediction.Constraint, err)
 		}
 		predictions = append(predictions, prediction)
 	}
-	return predictions, nil
+	return predictions, causes, nil
+}
+
+// unsureCause names why one prediction stayed unsure without copying any
+// source, constraint text or model output.
+func unsureCause(constraint Constraint, semanticIDs map[string]struct{}, decisions map[string]hardrule.Decision, findings map[string]semantic.Finding, semanticErr error) string {
+	if finding, ok := findings[constraint.ID]; ok && finding.UnsureCause != "" {
+		return string(finding.UnsureCause)
+	}
+	if _, ok := semanticIDs[constraint.ID]; ok {
+		if semanticErr != nil {
+			return "engine-error"
+		}
+		return "semantic-missing"
+	}
+	if _, ok := decisions[constraint.ID]; ok {
+		return "hard-rule-unsure"
+	}
+	return "hard-rule-unavailable"
 }
 
 // classifyConstraints splits the constraints into hard-rule decisions and
@@ -195,22 +271,22 @@ func classifyConstraints(constraints []Constraint, source string, raw []byte, an
 }
 
 // checkSemantics runs the optional semantic engine once per solution.
-func checkSemantics(ctx context.Context, engine SemanticEngine, problem Problem, statement, source string, constraints []semantic.Constraint) map[string]semantic.Finding {
+func checkSemantics(ctx context.Context, engine SemanticEngine, problem Problem, statement, source string, constraints []semantic.Constraint) (map[string]semantic.Finding, error) {
 	findings := map[string]semantic.Finding{}
 	if engine == nil || len(constraints) == 0 {
-		return findings
+		return findings, nil
 	}
 	result, err := engine.Check(ctx, semantic.Input{
 		LabID: problem.ID, Statement: statement,
 		Constraints: constraints, Source: source,
 	})
 	if err != nil {
-		return findings
+		return findings, err
 	}
 	for _, finding := range result.Findings {
 		findings[finding.ConstraintID] = finding
 	}
-	return findings
+	return findings, nil
 }
 
 // predice assembles one prediction from the hard-rule and semantic results.

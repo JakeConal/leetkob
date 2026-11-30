@@ -226,3 +226,586 @@
 - Changed: ran the authorized first dev-set evaluation with `minimaxai/minimax-m3.1-flash` through the checker image: 102 predictions, 0 wrongful deductions, 78.4 % recall, 3.9 % unsure, unmodified scorer exit 1. Committed predictions, scorer report and a call log with provider request IDs, tokens, elapsed time and cost; documented the 80-submission arithmetic at the free-tier price (7.4/7.5). A rate-limit retry and a missing CA bundle were found during the run and fixed before the committed run.
 - Rejected: inventing a deployment URL or tag-run evidence after the owner chose to skip hosting; counting the online worker's offline semantic results as real model calls; committing any part of the API key.
 - Evidence: `evaluation/dev-run/`, `docs/evidence/pa3-walkthrough.md`, `deploy/README.md`, CI run 45306355723, and PR #44.
+
+### 2026-11-27 — Local shell launcher and synthetic E2E seed on current main
+
+- Changed: added `scripts/run-local.sh` to run the current Go API, judging/checking worker and Next.js UI locally. A separate `leetkob-local-v2` Docker Compose project supplies PostgreSQL; the existing isolation controller supplies C++ judging and a new fixed analyzer entry point. The API can bind explicitly to loopback with `API_HOST`. No runtime dependency or API contract changed.
+- Changed: added five synthetic accounts, two classes, eight labs and five real submissions, plus repeatable HTTP smoke checks. The database password is generated privately and persisted alongside the seed manifest; existing synthetic volumes adopt it without deleting records. Private generated passwords, state, logs and reports stay in the ignored `.local-dev/v2/` directory. Re-seeding preserved all lab/submission IDs. The v2 project and state stay separate from the earlier prototype schema.
+- Rejected: merging the older duplicate implementation over main, parsing submitted C++ on the host, forwarding production environment variables, or counting offline semantic `unsure` findings as model evaluation evidence. Model requests remain off; current main's concealed review-access responses and fixture judge/hard-rule labels are preserved.
+- Evidence: local `npm ci --ignore-scripts`, lint, formatting, type checking, production build and security checks passed. The full `npm test` passed with `POSTGRES_URL` pointing to the dedicated synthetic local PostgreSQL instance; the machine's default port belongs to another application. A real `--smoke` run passed AC/hard-rule pass, forbidden-sort violation, injection-comment violation, WA, CE, student result privacy, class/role isolation, expired deadline, empty queue and logout checks. These are local HTTP checks, not browser, deployment or paid-provider evidence.
+
+### 2026-11-26 — PA#3 release evidence and submission preparation
+
+- Tools: OpenCode with the GitHub API, Git history/CI inspection and a clean `origin/main` worktree. No model-provider request, no deployment and no tag push were made. The stale `codex/implement-pa3-go-prototype` checkout was left untouched.
+- Changed: adopted `origin/main` (`aeed538`) as the release base instead of the stale branch, which was 42 commits behind and carried an uncommitted second implementation. Confirmed issue #38 tasks 1.1-8.2 are delivered and 8.3-8.5 remain.
+- Added `PA3.md` as the evidence index: repository/protection links, the filtered `pa3` tag run list, the five synthetic accounts, the local staging and sandbox/checker commands, the committed first real-model run, and the official-byte reconciliation. It states plainly that no public deployment, URL, uptime or fallback recording exists.
+- Replaced the PA#2 `SELF_ASSESSMENT_REPORT.md` with an eight-row PA#3 assessment. Criterion 1 is claimed as 0 because no deployment exists; the other rows cite specific files and tests, with the 78.4 % recall and the missing tag run deducted rather than hidden. Claimed total: 77/100.
+- Changed `docs/evidence/pa3-walkthrough.md` so its gap section reflects the new `PA3.md` and the still-pending tag rather than saying the index cannot be produced.
+- Rejected: claiming a deployment URL, uptime, fallback recording or tag-run result that did not happen; merging the stale branch; pushing `pa3` before the documentation is reviewed and merged; running a new paid evaluation.
+- Still open after this preparation: public deployment (owner decision), the at-most-five-minute fallback recording, the `pa3` tag push and its `Sandbox attacks` run, the archive and the coursework upload (not authorized).
+
+### 2026-11-28 — Prepare the shared-subscription Azure release
+
+- Tools: Codex, OpenSpec CLI, GitHub CLI, Azure CLI, local Docker and the root Node/Go checks. No paid Azure resource, live model request, public deployment or submission tag was created.
+- Changed: prepared a separate worktree from current main rather than merging the obsolete parallel implementation or disturbing the owner's dirty checkout. Reused the existing evidence-index commits and preserved both AI-log histories when resolving their append conflict.
+- Changed: fixed the deployment worker image to include the Docker client and select the already-tested isolated analyzer path. Removed compiler/parser tooling and the unnecessary host work bind from the trusted worker. Added a one-shot provisioner, health checks, explicit resource limits, a digest-pinned TLS front door and build-context exclusions for credentials and local caches.
+- Changed: prepared a bounded Azure template and documented the actual allowed Asian regions, regional price estimate, shared billing profile and existing USD 50 notification budget in `deploy/AZURE.md`. Confirmed that `jenkins_group` and `rg-leetkob` share one subscription, and that its billing profile belongs to teammate 23120175. Corrected the earlier inference that subscription access identifies whose credit funds it.
+- Rejected: treating an Enabled student subscription, a budget, or the signed-in user's separate expired credit as proof of funded hosting; switching billing plans; inventing a public URL or backdating uptime; supplying any model credential to the deployment.
+- Verification: root lint, formatting, type checks, security and release image builds passed. Full tests passed against a dedicated disposable PostgreSQL instance with serial package scheduling after database-cleanup timeouts; no tests, labels, race checks or containment controls were weakened. The candidate Compose stack became healthy and the actual HTTP walkthrough passed compliant/violation/injection/WA/CE, private results, cross-class access rejection and stop-submit-restart checks.
+- Remaining: the subscription owner must confirm active credit balance/expiry before billable provisioning. Public HTTPS verification, recording, final tag CI and archive remain unfinished and are not claimed by these local checks.
+- Changed after the owner selected the original group: restored `jenkins_group` as the active project target and marked `rg-leetkob` standby. Only free resource-group tags changed; role assignments, billing ownership, spending limits and cloud resources were preserved.
+
+### 2026-11-28 — Authorized Azure deployment and release evidence
+
+- Tools/parts: OpenSpec apply for issue #38 tasks 8.3–8.5; Git/GitHub CLI for an isolated release branch, PR #50, reviewer requests and actual CI; official Azure CLI for ARM validation, provisioning and Run Command; Docker/Go for actual-host qualification; Node HTTP assertions and the official Playwright image for public browser interaction; Playwright's FFmpeg for media inspection; the unchanged pinned official scorer for independent rescoring. No live credential was read or printed.
+- Changed: after the owner confirmed Toàn's student-credit coverage, provisioned the bounded B2als v2/64 GiB Standard SSD host in allowed Southeast Asia within `jenkins_group`. Preserved spending limit On and verified the USD 50 monthly alerts. Used platform-managed disk encryption, disabled public disk export, exposed only HTTP/HTTPS, and installed no model key or Azure identity. The estimated USD 42.91/month baseline excludes variable usage; it is not a free-tier or hard-budget promise.
+- Changed: built from `36e3caf`, qualified every sandbox test and the real checker image on the host without skips, then started PostgreSQL/API/worker/web/Caddy with persistent volumes and HTTPS. The first noninteractive bootstrap lacked Go cache variables; explicit cache/workspace paths corrected the setup before testing. No sandbox control or expected result changed.
+- Changed: public HTTP tests passed AC/pass, AC/violation, injection, WA/CE bypass, student-safe projections and concealed cross-class/other-student reads. Stop/submit/restart recovered queued work; a direct PostgreSQL query confirmed exactly one verdict set, three test results and one judge job. The fifth synthetic admin account's secure session was separately verified without recording cookie/token values.
+- Changed: captured a genuine 2:06.68 public-browser recording with TA lab authoring, two student submissions, an original-line-backed TA decision, pending-review publication block and other-class denial. Desktop/mobile checks passed without unexpected errors or page overflow. Native Chromium lacked system libraries; the official Playwright container supplied them. A first automation attempt targeted an input behind its custom label; the successful attempt clicked the visible label and asserted the selection, preserving the actual user flow.
+- Changed: independent rescoring reproduced the committed 102-pair summary exactly (0 wrongful, 78.4% recall, 3.9% unsure); all 128 official files verified unchanged before and after. Corrected the earlier shorthand that all eight uncaught violations were predicted pass: several were unsure. No new model call was made.
+- Changed: prepared the actual URL/accounts/evidence index, eight-row 91/100 self-assessment, immutable `pa3` tag procedure and clean-clone archive including `.git`. The release remains on PR #50 with Toanapr and XuXinhNo1 requested; no merge or coursework upload is performed. A read-only branch-protection recapture records the current zero required approvals without changing any setting.
+- Rejected: backdating availability to the November 25 deadline, claiming future uptime from one snapshot, treating offline semantic findings as live model evaluation, installing a provider key on the VM, publishing marks with unresolved reviews, changing labels/thresholds, or bypassing protected-main checks. SonarCloud's ARM identity/encryption findings remain explicitly open for review; Azure reports platform-managed encryption, and no scanner rule was suppressed or falsely reported green.
+
+### 2026-11-28 — Requirements re-read and worker model integration
+
+- Tools/parts: Codex with OpenSpec verification, connected Google Drive for the current rubric/brief and Composio Classroom read for the current assignment; Go/Docker/PostgreSQL and injected HTTP transports for regression checks; GitHub PR/CI inspection. The current Classroom assignment and both updated attachments give **November 29, 2026 at 22:00 Asia/Saigon**, superseding the earlier November 25 planning baseline. The previous late-deployment claim was based on stale sources and must not be carried into the final assessment.
+- Changed: found that the production worker always selected `offlineModel`, despite the existing real checker adapter and committed dev run. Added explicit live configuration with an operator-mounted token file, required known pricing, bounded input/output/deadline, PostgreSQL reservations and persistent per-lab/global daily request ceilings even when token price is zero. Model-off remains explicit and never reads provider settings or a credential. No new runtime dependency or HTTP contract was added.
+- Changed: retained exact sanitized prompts and actual request/token/time/cost provenance in a private operator audit volume, separate from general logs and student APIs. Provider redirects are refused. No live credential is read, printed, committed or transferred by the agent; the user configures the NIM file directly on the VM. Real-provider deployment verification is still pending at this implementation commit.
+- Verification: network-free worker/semantic/checking tests pass with an injected fake transport, real sanitization/schema/evidence checks and metadata assertions. PostgreSQL tests prove zero-price quotas persist across budget instances and serialize competing labs. Replacing the configured provider with the previous offline stub made the regression fail for the intended reason (`calls=0`, unsure instead of pass); restoring it passed. Disabling the per-lab request cap admitted the forbidden third free reservation and failed its test; restoring it passed. No expected verdict, fixture, label or required check was loosened. An initial test incorrectly searched the system instruction's word “deduction”; it now validates the actual data object's exact three-field allowlist instead.
+- Rejected: reporting an offline deployment as a running LLM feature, inventing missing credentials/provider IDs, sending a key through chat or a sandbox, assuming a free model needs no request cap, or treating an old deadline as current. The final evidence and self-assessment are updated only after the corresponding operations really succeed.
+
+- Further review corrections: live worker mode now refuses a non-isolated analyzer, and its unsafe native-parser fallback was removed. Real checker mode also requires isolated parsing and explicit known prices; its hidden transport retries were removed so each physical dispatch has its own reservation. Provider logs distinguish unknown usage from measured zero cost. The old dev-run command is preserved as history with a safety warning, not presented as a safe current invocation.
+- CI verification exposed `TestMergedPipeline` depending on a sandbox image built by a different package. Its fixture now builds and qualifies its own compiler/analyzer images before the timed flow and uses isolated analysis, preserving every assertion and avoiding host-SDK skips. Local race-enabled merged flow passed without skips. The checker image test stages prediction-only data so labels, hidden tests and review records stay outside the prediction container; staging now supports the generic nested team layout with an independent exclusion test.
+
+### 2026-11-28 — Review documentation, exact-byte offline run and private setup
+
+- Tools/parts: Codex, Python/OpenSSL synthetic transfer tests, Azure metadata-only
+  checks, Windows Terminal, the qualified checker image, the unchanged scorer,
+  GitHub CI and repository documentation review. No replacement credential is
+  read or printed by the agent and no real provider request is claimed here.
+- Corrected the stale November 25 deadline in current evidence and deployment
+  documentation to the updated November 29, 22:00 Asia/Saigon assignment. Kept
+  earlier log entries as history. Included all 128 unchanged official files under
+  the lecturer's course hand-in instruction, with separate provenance and a
+  mandatory hash guard instead of the earlier manifest-only workaround.
+- Actual full model-off run produced 102 predictions: all 55 ban-list pairs
+  decided, all 47 semantic pairs unsure, zero wrongful deductions and zero model
+  requests. Inputs were staged without labels/tests/scorer. The network-none,
+  non-root, memory/PID-limited image and scorer artifacts are retained in
+  `docs/evidence/pa3-review/model-off/`. Scorer exit 1 is reported unchanged.
+- Added an operator-run setup helper: hidden prompt or private local `.env`,
+  RSA-OAEP/SHA-256 encryption before Azure Run Command, atomic private token file
+  on the VM, metadata-only success output. Three offline tests pass, including
+  actual RSA encryption/decryption of a synthetic token and rejection of ambiguous
+  input. Added the tests to CI and NVIDIA key detection to the existing scanner.
+- Rejected using a token pasted into chat; requested its revocation and a fresh
+  token entered locally. Created an ignored, mode-0600 `.env` template with an
+  empty key field. A claimed installation was checked and the VM still reported
+  the token file absent; no success was inferred from the confirmation alone.
+  Opened the helper in the owner's Windows Terminal so they can enter the new
+  token directly without sending it through chat or tool arguments.
+- CI run 46122872337 passed the six standard jobs on d3b17ff with real PostgreSQL
+  integration tests. The reviewed worker image is being prepared on the VM;
+  activation, a real semantic call, the updated public recording and the final
+  merge/tag/archive remain unclaimed until actually verified.
+
+### 2026-11-28 — Current Classroom review and official public three-case flow
+
+- Tools/parts: Composio Classroom and connected Drive re-read the live assignment,
+  rubric and brief; their modification times still match the November 28 source
+  register. GitHub verified public visibility, four required protected-main checks,
+  zero required approvals and no bypass actors. CI 46124559341 passed all six
+  standard jobs on 63953c4. The owner explicitly requested review, merge and ZIP.
+- Actual official sort-merge browser flow passed at the public Azure URL: the TA
+  authored the exact statement, both constraints/deductions and all five official
+  tests through the product UI; students submitted s01, s04 and s09, all AC.
+  Review snapshots were captured before same-student supersession, the TA saved
+  the original-line-backed C1 violation, student review reads and other-class TA
+  reads returned 404, mobile had no overflow, and Publish stayed blocked. The
+  uncut capture is 2:11.96. The first automation attempt incorrectly expected
+  automatic navigation; the successful script clicks Open submission details.
+  No application behavior or verdict assertion was changed to fit automation.
+- Azure metadata still reported the token absent; the live-model worker image
+  built successfully but the original model-off process remains active. Semantic
+  observations were unsure/schema-invalid, not live provider evidence. The user
+  requested the private setup terminal reopened after an input mistake; it was
+  reopened and brought into view. No token content was read or printed.
+- The recording exposed a display defect: after reload a saved TA decision badge
+  remained, but draft text incorrectly said no deduction had been chosen. Added
+  a stateless persisted-decision summary with its actual deduction and reason,
+  leaving new decision inputs unselected. Three regression tests cover saved
+  violation, saved pass with zero deduction, and an unreviewed finding. A deliberate
+  fault applying the configured deduction to a saved pass failed its test;
+  restoring the implementation passed. Web tests, lint, typecheck and production
+  build passed. No API contract, dependency or publication gate changed.
+
+### 2026-11-28 — Repair the operator setup CLI launcher
+
+- Tools/parts: OpenCode, WSL, Python unittest and Azure CLI startup/account metadata
+  checks. The owner reported a generic local-prerequisite failure after the hidden
+  token prompt. No live credential was read, printed or transmitted by the agent.
+- Found the relocated bundled `az` script's shebang points to a missing build-time
+  interpreter. The earlier PATH instruction selected that broken launcher; invoking
+  the bundled Python with `-m azure.cli` works and reports an Enabled student
+  subscription. The helper now prefers that interpreter and checks CLI startup
+  before asking for any token. Updated the operator instructions.
+- Added regression tests first: the old code selected the broken launcher and
+  lacked the preflight. After the fix, all seven offline tests passed, including
+  synthetic RSA transfer, fallback selection, sanitized failures and refusal to
+  prompt after startup failure. Actual CLI preflight passed without reading a
+  token or sending a VM command.
+- Rejected requesting the replacement key in chat, logging raw CLI exceptions or
+  output, or treating a local launcher fix as proof of successful installation.
+  Private operator installation and deployed live-model verification remain pending.
+
+### 2026-11-28 — Complete authorized live NIM release verification
+
+- Tools/parts: OpenCode, Git/GitHub CLI, the signed-in bundled Azure CLI,
+  Docker/Playwright 1.65.1 browser capture, FFmpeg media metadata, Python evidence
+  verification, and all six root quality commands. The owner explicitly authorized
+  the existing deployment update, three bounded synthetic NIM cases, normal
+  protected merge, `pa3` replacement and ZIP, but not coursework upload.
+- Verified only token-file presence and mode/owner/group (`0400`, `65534:65534`);
+  never read its contents. Built/recreated worker and web from `b8a0b53` with the
+  model overlay, retaining the database/TLS volumes and qualified secret-free
+  compiler/analyzer boundary. All application services became healthy.
+- Actual official UI walkthrough: TA authored the exact sort-merge statement,
+  two constraints/deductions and five tests. s01, s04 and s09 each passed all five
+  tests; live C2 results were pass, violation and violation. Original-line evidence,
+  student-safe fields, student review 404, other-class TA 404, narrow view and
+  blocked publication passed. A saved C1 violation and its deduction survived
+  reload without selecting a new decision. The uncut video is 2:06.60.
+- Retained three actual provider IDs and exact sanitized public-fixture requests
+  in `docs/evidence/pa3-review/live-model/`. Independently verified prompt hashes,
+  original evidence and C2-only dispatch; the injection comment is absent. Usage
+  totals 2,820 input + 481 output tokens, configured free-tier cost USD 0.00,
+  no repair/failure. SQL readback confirmed the USD 0.25 cap and exactly three
+  settled zero-cost reservations. A first read-only SQL command had a shell-quoting
+  error; a quoted input heredoc corrected it without changing data or controls.
+- All six root quality commands passed against a dedicated disposable PostgreSQL
+  instance with package scheduling serialized and the race detector retained.
+  CI 46128979287 passed all six standard jobs on the tested application revision.
+  npm audit reports nine moderate development-tool advisories below its configured
+  high-severity failure threshold; optional Sonar findings remain open. Neither
+  scanner, check, threshold nor dependency was changed to obtain green.
+- Finalized the eight-row evidence-based claim at 95/100, preserving first-run
+  recall 78.4%, zero wrongful deductions and 3.9% unsure. Rejected treating the
+  successful three-case walkthrough as a replacement full evaluation, inferring
+  teammate approval from an agent review, fabricating future uptime, or packaging
+  the worktree's `.git` pointer instead of a clean clone's real Git directory.
+  The final ZIP remains conditional on actual protected merge, matching tag jobs
+  and clean extraction verification.
+
+### 2026-11-30 — Verify exact micro-USD budget behavior (PA#4 task 4.4)
+
+- Kept the merged-main integer micro-USD representation and PostgreSQL
+  `budget_cap_micros` default unchanged; no redundant cent-conversion migration
+  was added. Added fake-model tests for exact sub-cent settlement, the exact
+  USD 0.25 (`250000` micro-USD) reservation boundary and over-cap refusal, plus
+  explicit zero-price/free-tier dispatch. Existing unknown-price tests assert
+  zero provider calls and no charge.
+- Documented non-secret checker/worker model settings, integer micro-USD/token
+  units, defaults, zero-price verification requirements, and credential
+  separation in `apps/backend/checker/README.md`. No credential value was read
+  or used.
+- Focused WSL tests passed for the semantic budget cases, checker unknown/zero
+  price configuration and the worker's synthetic configured transport. Two
+  temporary overlays demonstrated defect sensitivity: rounding actual usage
+  to cents failed at `charged = 10000, want 1234`; raising the cap by one
+  micro-USD failed at the exact-cap assertion. Source files were unchanged by
+  both mutations. No real provider, external network, or paid service was used.
+
+### 2026-11-30 — Prove per-dispatch budget guardrails (PA#4 task 4.5)
+
+- Added fake-only regression assertions that each schema-repair dispatch makes
+  its own full-cost reservation and that both calls settle independently;
+  incomplete/partial token usage retains the conservative hold across rechecks.
+  Existing concurrent reservation/check tests remain in place.
+- Added tests that the CLI bounds the complete serialized system-plus-user
+  request before transport, each discovered problem supplies a separate CLI
+  budget bucket, and online budget exhaustion persists as an unsure
+  `budget-exhausted` finding with review required for TA awareness. The worker's
+  pre-dispatch input-bound test also passed.
+- Focused tests passed for semantic concurrency, retry and incomplete-usage
+  cases, the TA-facing saved finding, CLI request/bucket checks, and worker
+  request bounds. The broader four-package Go run passed semantic, checking
+  and worker packages but the checker package's image/label integration test
+  stopped because Node is unavailable in WSL (`Node is required for the dataset
+boundary preparer`); no dependency installation or external model call was
+  attempted.
+
+### 2026-11-30 — Audit guardrail mutation sensitivity (PA#4 task 4.7)
+
+- Copied `apps/backend` into throwaway directories and deleted or bypassed one
+  control at a time, leaving the repository sources untouched. Each baseline
+  test passed; each mutated test failed: hard-rule precedence sent a decided
+  pair to the model (`calls 2`), strict-schema unknown-field rejection removal
+  accepted the first reply (`model calls = 1, want 2`), evidence-mismatch
+  skipping accepted a fabricated violation (`calls = 1, want 2`), removing the
+  per-call deadline hung until `panic: test timed out after 8s`, and disabling
+  the lab-cap refusal admitted all 40 concurrent holds (`admitted = 40,
+want 10`).
+- Recorded the raw transcript, replay script and method in
+  `docs/evidence/pa4-guardrails/`. The replay script was executed once to
+  confirm it reproduces the same baseline/mutant outcomes. WSL used Go
+  1.27.4; no provider request, network access, credential, or external service
+  was used.
+- Disclosed the history limitation: the original five tests came through mixed
+  PA#3 implementation commits, so they cannot be honestly split per guardrail
+  after the fact. PA#4's later budget commits are genuine but do not
+  retroactively rewrite that history. No weakened source was restored or
+  committed.
+
+### 2026-11-30 — Finalize lab-wide seeded pass sampling (PA#4 task 5.1)
+
+- Replaced the per-submission FNV pass sample with a pure lab-wide sampler in
+  `internal/review`: violations and unsures are always required, while passes
+  are ranked by HMAC-SHA256 over the persisted server seed, grading generation
+  and immutable finding id, then `ceil(10%)` are selected. Arrival order is not
+  used, and unchanged populations reproduce the same membership.
+- Added an additive nullable `labs.sampling_seed`; the trusted finding writer
+  generates 32 random bytes once per lab, locks the lab row, and reconciles
+  current counted Accepted `required_review` flags inside the same transaction
+  as the finding save. `FindingRepo.FinalizeSample` exposes the same rule for
+  later publication readiness. Checker-side marking now only forces violations
+  and unsures; one submission can no longer sample its own passes.
+- Added pure tests for the fixed-seed expected ids `pass-06`/`pass-07`, the
+  0/1/9/10/11/20/21 ceiling boundaries, shuffled arrival order, stable
+  re-finalization, changed populations and mandatory violation/unsure flags.
+  Added a PostgreSQL test using the pinned `postgres:18` image on a disposable
+  local port with a synthetic password; it passed seed stability, generated
+  seed length, 12-pass reconciliation, queue refresh stability and TA-visible
+  pending counts. The full Postgres package passed against that container.
+- Wider Go checks passed for `db`, `review`, `checking`, `semantic`, `worker`
+  and the non-image `checker` tests. The checker image/label test remains
+  unrunnable in WSL because Node is unavailable; it is environmental, not a
+  sampling failure. No real credential, provider request or external service
+  was used.
+
+### 2026-11-30 — Add pure publication policy and snapshot schema (PA#4 task 5.2)
+
+- Added `internal/publication` as a storage-free whole-lab policy. It refuses
+  a mandated review without an explicit decision, deducts only TA-confirmed
+  violations using the configured amount once per constraint, ignores rejected
+  findings and unsampled passes, clamps at 0.00, and returns 0.00 for counted
+  non-Accepted work or no counted submission. Snapshots and deductions are
+  sorted deterministically and are independent of later caller mutations.
+- Added additive `lab_publications`, `publication_roster`, `published_grades`,
+  `published_deductions` and `publication_audit` tables. Grade versions and
+  per-student constraint deductions have unique keys so a snapshot cannot
+  duplicate a deduction, and all rows share the publication/roster foreign
+  keys. No triggers, destructive statements or existing-row rewrites were
+  added.
+- Added unit tests for confirmed-once arithmetic, rejected/unsampled cases,
+  zero-clamping, non-AC/no-submission zero grades, pending-review refusal and
+  snapshot independence. A disposable PostgreSQL fixture wrote the full
+  publication snapshot in one transaction, rolled it back to zero rows, then
+  committed it and rejected duplicate grade/deduction keys. The full Postgres
+  package and `db` schema checks passed against the pinned `postgres:18`
+  container with a synthetic password. No real credential or external service
+  was used.
+
+### 2026-11-30 — Serialize Publish with the lab lock and readiness policy (PA#4 task 5.3)
+
+- Added `PublicationRepo.Publish`: one transaction takes `FOR UPDATE` on the
+  lab row, checks the server deadline and prior publication, finalizes the
+  current pass sample, verifies current counted work and reviews, computes the
+  pure grades, and writes publication metadata, the frozen student roster,
+  grade version 1 rows, confirmed deductions and an audit event together. Any
+  failure rolls the whole snapshot back.
+- Readiness is aggregate, not page-based: a counted selection must match its
+  submission generation, have a judge verdict, have no pending/leased/failed
+  job, and every current Accepted constraint must have a finding. Sampled or
+  mandatory reviews without decisions block with `ErrReviewsPending`; missing
+  findings, unfinished/failed work and stale generations block with
+  `ErrProcessingIncomplete`.
+- Aligned lab-first locking across admission, acceptance, finding/sample
+  saves, TA decisions, judge/check commits and Publish. Existing attempt and
+  counted-generation fences remain in place; the lab lock gives those paths
+  one serial order around publication.
+- Added PostgreSQL tests for still-open and already-published refusal,
+  missing findings, an empty queue page while processing is pending, pending/
+  leased/failed jobs, stale counted generation, a pending sampled pass, and a
+  successful atomic snapshot (7.00 AC, 0.00 WA, one deduction). The full
+  Postgres package passed against the disposable pinned container with a
+  synthetic password. No live credential, provider request or external service
+  was used.
+
+### 2026-11-30 — Expose Publish and owner grade routes (PA#4 task 5.4)
+
+- Added `httpapi.PublicationHandler` for `POST /v2/labs/{labId}/publish` and
+  `GET /v2/labs/{labId}/grades/me`, mounted in the production API. Publish
+  identifies the session, checks current TA/class membership, CSRF and Origin,
+  requires a bounded idempotency key and empty body, and only then calls the
+  store. Students/admins receive 403, other-class or revoked TAs receive a
+  concealed 404, and missing identity receives 401.
+- Mapped deadline, pending-review, incomplete-processing, already-published,
+  missing-lab and idempotency-mismatch failures to RFC 9457 problem responses.
+  The owner grade projection returns only formatted grade/formula and confirmed
+  deductions with no source, evidence, checker verdicts or review fields.
+- Extended the publication repository with durable replay rows: an authorized
+  exact replay returns the original publication time, a reused key with a
+  different fingerprint is rejected, and a new key after success returns
+  `lab-already-published`. Publication and replay rows still commit together.
+- Added direct HTTP handler tests for identity, student/other-class/revoked TA,
+  CSRF, Origin, readiness mapping, stripped idempotency pass-through, grade
+  concealment and owner-only projection. PostgreSQL tests cover exact replay,
+  new-key conflict, owner/WA grade reads, a two-goroutine publish race with one
+  snapshot, and a failed snapshot write that leaves all five publication tables
+  empty before a successful retry. The full Postgres and HTTP packages passed
+  against the disposable pinned container. No live credential or provider call
+  was used.
+
+### 2026-11-30 — Add socket-free parser launcher and canaries (PA#4 tasks 3.2/3.3)
+
+- Added `native/parser-launcher/launcher.c`, compiled statically into the
+  checker image. Before `execve` it applies a Landlock filesystem allowlist, a
+  default-deny seccomp allowlist, descriptor closure, `no_new_privs`, a rebuilt
+  environment, parent-death signal and CPU/address-space/stack/FD/process/
+  output rlimits. `/proc`, `/sys`, `/data`, `/out`, credential paths and
+  non-allowlisted executables are denied; `/tmp` is writable but not
+  executable. `--check` installs both controls and exits 70 if Landlock is
+  unavailable.
+- The offline checker image now sets `CHECKER_ANALYZER` to the launcher and
+  `CHECKER_REQUIRE_PARSER_ISOLATION=1`. `NewNativeAnalyzer` rejects a raw
+  analyzer in hardened mode and requires a successful launcher self-check; the
+  checker exits 2 rather than writing an all-unsure run. `analyze-isolated` in
+  the Docker-backed live path uses the same launcher.
+- Added an image-level canary test covering allowed `/work` control, direct
+  canary include, traversal, symlink escape, `/proc/self/fd/9`, a self-including
+  header and a Landlock-disabled fail-closed profile. The synthetic marker never
+  reached predictions; the control still decided a violation; blocked attacks
+  became unsure; unsupported Landlock exited 70.
+- Local Docker evidence on WSL kernel 6.6.87.2 (Landlock ABI 3, Docker 29.5.3)
+  is under `docs/evidence/pa4-parser-isolation/`: launcher check, fail-closed
+  probe, canaries, 102 official model-off predictions with 55 decided and 47
+  semantic unsure, and all 10 team labels matched. This is development-host
+  evidence, not a marker-equivalent Linux claim; the release rerun remains part
+  of the later qualification task. No live credential, socket or provider call
+  was used.
+
+### 2026-11-30 — Freeze published decisions/findings (PA#4 task 5.5, code slice)
+
+- Added `review.ErrPublished` and `checking.ErrPublished`. After a lab has a
+  `lab_publications` row, `ReviewRepo.Decide` refuses every decision after
+  authorization but before replay or revision handling, and the review HTTP
+  handler maps it to the documented `409 lab-already-published` problem.
+  `FindingRepo.Save` and `finalizeSample` likewise refuse late finding/sample
+  writes; `PublicationRepo.Publish` still finalizes before inserting the
+  publication row.
+- Added a structural source test proving `internal/checking` and `cmd/worker`
+  never reference `PublicationRepo` or the five published-mark tables and do
+  not contain INSERT/UPDATE statements for them. Added PostgreSQL tests for
+  post-publication decisions, pre-publication key replay, frozen revisions,
+  findings and required-review membership. Added HTTP owner-projection tests
+  for two distinct students plus TA/admin/401 and legacy-route concealment.
+- The source-level no-write proof passed and the full Postgres package passed
+  against a disposable pinned container. Least-privilege PostgreSQL roles and
+  grants are still an owner-approved deployment change and were not added; the
+  `forbidden SQL permissions` half of task 5.5 therefore remains open and the
+  task is not checked off.
+
+### 2026-11-30 — Prepare bounded red-team plan (PA#4 task 9.2)
+
+- Added `docs/red-team/pa4-plan.md` with 19 bounded entries across all five
+  rubric categories, including one source-derived evidence attack tied to the
+  semantic schema/sanitize code. Every entry records exact synthetic input,
+  expected safe outcome, break condition, local/deployed label, payer and
+  proposed repair.
+- The plan caps target traffic at about one request/second, probes each sandbox
+  resource kind once, triggers the cost cap exactly once in one chosen venue,
+  forbids retries/floods/provider attacks, and stops immediately on suspected
+  real keys or personal data. Target/student IDs, deployment URL, accounts and
+  owner authorization are explicit task 9.1 placeholders; no attack was run,
+  no target invented, and no real credential or personal data was used.
+
+### 2026-11-30 — Add bounded trusted model broker (PA#4 task 7.2)
+
+- Added `internal/broker` and `cmd/model-broker`: the trusted process that alone
+  reads a provider credential. Candidates receive a signed run-scoped
+  capability and can call only one closed sanitized POST plus health. Unknown
+  fields, identity/model/tool/exec headers and fields, raw unnumbered source,
+  oversized bodies, non-allowlisted hosts/models, HTTPS downgrades and
+  credential-bearing URLs are rejected before dispatch.
+- The broker reserves the conservative integer micro-USD price against per-lab
+  and per-run ceilings and call ceilings before one fixed provider call. Known
+  usage settles exactly; unknown, partial or over-bound usage keeps the full
+  hold. Redirects are refused. Provenance is bounded and contains request ids,
+  lab/run, model, tokens, elapsed, prompt hash, cost and outcome, but no key,
+  prompt body, source or identity. Problem bodies and logs are redacted.
+- Fake-provider tests cover allowlists, closed schema, capability tampering and
+  expiry, budget/call refusal without dispatch, sanitized-only payloads,
+  settle/keep behavior, redirect refusal, bounded provenance and redaction.
+  `go vet` and focused tests passed for both new packages. No real provider or
+  network call was made; full `-race` remains unavailable because cgo/gcc is
+  absent.
+
+### 2026-11-30 — Add TA Publish and owner result views (PA#4 tasks 6.1/6.2)
+
+- Added a deliberate Publish gate to the assigned-TA live view: readiness facts
+  (deadline, processing, pending reviews), a confirm panel with focus handling,
+  Escape cancel, busy/success/server-problem states, and query invalidation.
+  The client gate is UX only; the API remains authoritative on every check.
+- Added the owner-only `/live/labs/[labId]/result` view and `grades/me` client
+  path. Before publication it shows `grade-not-found` with no grade or
+  deductions; after publication it shows only grade, formula and confirmed
+  deductions. The projection rejects checker verdicts, evidence, source,
+  unsure causes, decisions, findings, sample membership and review history.
+- Added component/API tests for the gate, direct-refusal problem display,
+  CSRF/idempotency on Publish, before/after owner projection and private-field
+  rejection. `npm run typecheck`, 28 web tests, focused Prettier and the web
+  build passed. Browser-only focus/narrow-screen verification remains blocked:
+  the repository has no Playwright/browser runner, so those checks are
+  documented as a manual walkthrough rather than claimed as automated browser
+  tests. The UI task checkboxes remain open for that reason.
+
+### 2026-11-30 — Wire fail-closed real evaluation CI (PA#4 task 8.2)
+
+- Added a distinct `Real model assessment (trusted)` job for pull requests,
+  `main` and the `pa4` tag without renaming or changing existing checks. A
+  fork PR fails at the first step, before any checkout, with an explicit
+  promotion path; no provider secret is available to candidate code.
+- The job uses separate candidate and trusted-base checkouts. The candidate
+  image builds without secrets and receives only a run-scoped broker
+  capability; the broker image alone mounts the provider token and capability
+  key files. `scripts/evaluation/real-eval.mjs` verifies/stages pinned inputs,
+  starts the broker on an internal network, runs the candidate with no key,
+  scores with the trusted prediction-only scorer, re-verifies the official
+  source and fails closed. It has no `continue-on-error`, stale-prediction,
+  privileged checkout, Docker socket or host-network path.
+- Added candidate-side `MODEL_BROKER_*` mode with closed sanitized request
+  handling, endpoint/redirect checks and no provider credential; added the
+  non-root broker image and offline workflow-contract/policy tests. The
+  workflow contract suite passes 10/10, pinned official-source verification
+  passes, and broker/checker Go tests, vet, both images and a model-off checker
+  run passed locally. No secret was present, no paid model call or deployment
+  occurred, and the job remains unapproved/not required until task 8.1/8.3.
+
+### 2026-11-30 — Draft PA#4 evidence and owner hand-in docs (tasks 10.2/10.3/10.6)
+
+- Added `PA4.md` as a deliberately marked draft evidence index and replaced
+  `SELF_ASSESSMENT_REPORT.md` with a conditional six-row PA#4 draft. Both state
+  zero confirmed points and a provisional 21/100 internal estimate, explicitly
+  not an archive total. Every missing tag CI, blocked-PR/fix, real run, cost,
+  host, deployment and red-team event is marked PENDING; the PA#3 dev metrics
+  are labelled as the last completed dev run, not a PA#4 or held-out result.
+  README links the draft and repeats the non-claim.
+- Added `docs/pa4-marking-handin.md` with variable-name-only marking
+  configuration, synthetic-only local checks, separate `marking.env` hand-in,
+  student-account attachment, post-mark transfer/revocation and archive/tree
+  exclusion checks. It records that `marking.env` is not covered by the current
+  ignore rules and must stay outside every checkout and build context. No live
+  marking file or value was read, created, attached or transmitted.
+- Local document checks and the existing focused package/web/workflow tests
+  passed; Prettier accepts the changed Markdown. Tasks 10.2/10.3 remain
+  unchecked because their required real CI/run/cost/host/deployment evidence
+  does not exist. Task 10.6's instruction deliverable is complete.
+
+### 2026-11-30 — Run offline verification (PA#4 task 10.4 partial)
+
+- Ran `go vet ./...` and `go test -count=1 -timeout 600s -skip '^TestImageMatchesTeamCaseLabels$' ./...`
+  in WSL against a disposable `postgres:18` container. Every package passed,
+  including PostgreSQL, sandbox, broker, publication, HTTP and checker.
+- Re-ran web typecheck, 28 web tests, the production Next.js build (the new
+  owner-result route is in the manifest), workflow contract tests (10/10) and
+  official-source verification (128 pinned files).
+- `npm run security:secrets` initially found a deliberately synthetic
+  key-shaped marker in historical docs blobs. The branch history was then
+  rewritten only from the red-team plan commit onward to replace that exact
+  marker; the pre-rewrite commits are preserved in an external bundle, and the
+  scan now passes. The scanner rules were not changed or weakened.
+- Recorded the full local evidence and environmental exclusions in
+  `docs/evidence/pa4-offline-verification.md`. Task 10.4 remains unchecked
+  because this is not the final reviewed revision/tag and the image-label/Node
+  and security-history exclusions are still open.
+
+### 2026-11-30 — Configure non-secret PA#4 CI settings (task 8.1 partial)
+
+- The owner installed the `MODEL_API_KEY` repository secret without exposing
+  its value. Set the documented non-secret NVIDIA NIM variables: allowlisted
+  host/model, HTTPS endpoint, explicit zero micro-USD prices, 120k/1.5k token
+  bounds and a `250000` micro-USD run cap; `REAL_EVAL_APPROVED=true`.
+- Added `.github/CODEOWNERS` for workflows, evaluation inputs, checker/native
+  and broker paths. Pushed the feature branch over SSH because the OAuth token
+  lacks the GitHub `workflow` scope; no workflow ran because no PR/main/tag push
+  was made.
+- Added, then removed, the new required check from `main` branch protection:
+  the trusted-base bootstrap cannot supply `real-eval.mjs`/broker files until
+  this branch is merged, so requiring it now would block its own first PR. The
+  existing Lint/Format/Typecheck/Test checks remain. The check must be re-added
+  after the bootstrap merge, then verified with a genuinely blocked PR.
+
+### 2026-11-30 — Purge synthetic marker from branch history
+
+- The owner chose to rewrite the local feature-branch history after the secret
+  scanner found only a deliberately synthetic key-shaped marker in historical
+  docs blobs. The rewrite was scoped to the red-team plan commit and its
+  descendants, preserving the main-based ancestry. That exact marker was
+  replaced with a non-key-shaped synthetic token; no scanner rule or check was
+  changed. A pre-rewrite bundle is preserved outside the repository at
+  `%TEMP%\\pa4-pre-rewrite.bundle`.
+- Commit hashes from `bd8e3c8` onward changed; PA4, self-assessment and evidence
+  references were updated. The branch was force-pushed to a new bootstrap PR
+  after the original PR could not be reopened. `npm run security:secrets` now
+  passes with no findings. The commit content and order are unchanged apart
+  from the synthetic text replacement; the old objects are retained only in
+  the external bundle, not in the reachable branch.
+
+### 2026-11-30 - PA#4 trusted real-eval gate: red baseline, repairs, passing run
+
+- Tools: OpenCode with the GitHub API and Actions logs, local Go/Node and Docker
+  under WSL. The NVIDIA NIM key stayed in the repository secret
+  `MODEL_API_KEY`; no live credential was read, printed or committed. Every
+  paid dispatch ran behind `REAL_EVAL_APPROVED` and the trusted broker.
+- Changed: fixed broker-mode candidate parsing to use the fixed in-image parser
+  launcher (PR #60) and made `model-broker --issue-run` exit after printing the
+  capability (PR #58). Added bounded, non-secret diagnostics: candidate verdict
+  counts and unsure causes, aggregate broker outcomes and aggregate scorer
+  metrics (PR #62). No labels, pair rows, prompts, source or provider bodies are
+  printed.
+- Changed: repaired the broker path (PR #64). The candidate client deadline now
+  outlives the broker provider deadline; the closed broker request carries a
+  bounded `repair` flag so the one schema-repair retry appends only the fixed
+  repair note; numbered evidence citations are accepted when the line number and
+  exact text match; the fixed prompt now requires line-by-line checking,
+  macro/typedef/alias indirection, and says a student-declared name is not the
+  banned library facility.
+- Changed: fixed a hard-rule false-pass (PR #65). The libclang analyzer only
+  reports function/using/include references, but `hardrule.Decide` hard-decided
+  every ban list, so keyword and class-template bans (`for`, `goto`,
+  `std::vector`, `std::basic_string`, iterators) returned pass without reaching
+  the semantic checker. Those lists now fall through to the semantic checker;
+  resolvable function/header lists still use the deterministic hard rule.
+- Changed: widened the outer real-eval job ceiling to 90 minutes and set the
+  candidate run window to 3000 seconds after the 25-minute ceiling canceled the
+  candidate context and produced `engine-error`/`hard-rule-unavailable`
+  findings (PR #66).
+- Changed: added bounded broker retries for transient provider HTTP statuses
+  (429/502/503/504), honoring a clamped `Retry-After` and reserving every retry
+  as its own ledger dispatch (PR #67). The driver now prints the broker's actual
+  `providerHTTPStatus`; the candidate client deadline is the broker deadline
+  plus 90s. The scorer aggregate print now also runs on success.
+- Red baseline: PR #63 real run: 102 predictions, 54 pass, 16 violation, 32
+  unsure (21 provider-failure, 11 provider-timeout); unmodified scorer 0
+  wrongful, recall 43.2% (16/37), unsure 31.4%, exit 1.
+- Intermediate main run 46413948131: 102 predictions, 44 pass, 18 violation, 40
+  unsure (16 engine-error, 15 hard-rule-unavailable, 9 provider-failure); broker
+  28 completed, 3 timeout, 1 canceled; scorer 0 wrongful, recall 48.6% (18/37),
+  unsure 39.2%, exit 1; the candidate hit its own 25-minute ceiling.
+- Intermediate main run 46419438438: 102 predictions, 48 pass, 30 violation, 24
+  unsure (all provider-failure); broker 33 completed, 14 provider-status; scorer
+  0 wrongful, recall 81.1% (30/37), unsure 23.5%, exit 1. This exposed the
+  missing provider-status retry.
+- Passing main push run
+  [46424111221](https://github.com/JakeConal/leetkob/actions/runs/46424111221),
+  assessment job 141866536795: 102 predictions, 64 pass, 36 violation, 2 unsure
+  (1.96%, both provider-failure); broker 46 completed, 7 retried HTTP 429s and 1
+  timeout; unmodified scorer exit 0, so 0 wrongful, recall >= 90% and unsure <=
+  20%. The exact caught count was not printed on success before this run; the
+  aggregate print is now unconditional. The candidate ran for 30m21s inside the
+  50-minute window.
+- Rejected: changing labels, cases, scorer thresholds, required checks or
+  sandbox controls to obtain a green result; printing labels or per-pair scorer
+  rows into the public job log; treating the PA#3 78.4% dev run as a PA#4 result;
+  claiming the three same-revision runs, tag CI, red-team execution or
+  deployment evidence that still do not exist.

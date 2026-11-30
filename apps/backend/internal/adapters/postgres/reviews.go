@@ -227,6 +227,11 @@ func (r *ReviewRepo) Decide(ctx context.Context, req review.DecisionRequest) (re
 	}
 	var result review.DecisionResult
 	err := r.Store.Within(ctx, func(ctx context.Context, tx *Tx) error {
+		// The lab lock precedes finding access so Publish, decisions,
+		// admission and worker commits observe one serial order.
+		if err := tx.Exec(ctx, `SELECT 1 FROM labs WHERE id = $1::uuid FOR UPDATE`, req.LabID); err != nil {
+			return err
+		}
 		access, err := accessInTx(ctx, tx, req.LabID, req.ActorID)
 		if err != nil {
 			return err
@@ -236,6 +241,15 @@ func (r *ReviewRepo) Decide(ctx context.Context, req review.DecisionRequest) (re
 		}
 		if !review.Allowed(access) {
 			return review.ErrNotAssigned
+		}
+		// Publication state precedes idempotency replay and expectedRevision:
+		// every decision after publication is refused without writing.
+		published, err := labPublished(ctx, tx, req.LabID)
+		if err != nil {
+			return err
+		}
+		if published {
+			return review.ErrPublished
 		}
 		if _, err := tx.pg.Exec(ctx, `SELECT pg_advisory_xact_lock($1)`, advisoryKey(req.ActorID, decideOperation, req.LabID, req.FindingID, req.IdempotencyKey)); err != nil {
 			return err

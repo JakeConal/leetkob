@@ -4,11 +4,15 @@ import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { ApiConnectionError } from "../lib/live/api.js";
+import { ApiConnectionError, ApiProblem } from "../lib/live/api.js";
 import { liveApiPathTemplates } from "../lib/live/paths.js";
 import { CSRF_STORAGE_KEY, clearProtectedSession } from "../lib/live/session.js";
-import { projectStudentLab, projectStudentStatus } from "../lib/live/view-rules.js";
-import { PublishControl } from "../components/live/publish-control.js";
+import {
+  livePublicationGate,
+  projectStudentLab,
+  projectStudentStatus,
+} from "../lib/live/view-rules.js";
+import { PublishGate } from "../components/live/publish-control.js";
 import { StudentSubmissionStatus } from "../components/live/student-submission-status.js";
 import { LiveError } from "../components/live/live-status.js";
 
@@ -132,14 +136,14 @@ test("student lab view keeps sample tests and drops hidden tests", () => {
   assert.equal("hiddenTests" in lab, false);
 });
 
-test("publish control stays disabled while pending reviews remain", () => {
-  const html = renderToStaticMarkup(
-    createElement(PublishControl, {
-      reviewPending: 3,
-      processingPending: false,
-      deadlinePassed: true,
-    }),
-  );
+test("publish gate stays disabled while pending reviews remain", () => {
+  const gate = livePublicationGate({
+    reviewPending: 3,
+    processingPending: false,
+    deadlinePassed: true,
+  });
+  const html = renderToStaticMarkup(createElement(PublishGate, { gate }));
+  assert.equal(gate.publishable, false);
   assert.match(html, /<button[^>]*disabled/);
   assert.match(html, /Publish lab/);
   assert.match(html, /Publication blocked/);
@@ -147,26 +151,105 @@ test("publish control stays disabled while pending reviews remain", () => {
   assert.match(html, /\b3\b/);
 });
 
-test("publish control stays disabled when processing is unfinished and when nothing is pending", () => {
-  const processing = renderToStaticMarkup(
-    createElement(PublishControl, {
-      reviewPending: 0,
-      processingPending: true,
-      deadlinePassed: true,
-    }),
-  );
-  assert.match(processing, /<button[^>]*disabled/);
-  assert.match(processing, /Processing incomplete/);
+test("publish gate blocks unfinished processing, an unloaded deadline and an open lab", () => {
+  const processing = livePublicationGate({
+    reviewPending: 0,
+    processingPending: true,
+    deadlinePassed: true,
+  });
+  const processingHtml = renderToStaticMarkup(createElement(PublishGate, { gate: processing }));
+  assert.equal(processing.publishable, false);
+  assert.match(processingHtml, /<button[^>]*disabled/);
+  assert.match(processingHtml, /Processing incomplete/);
 
-  const clear = renderToStaticMarkup(
-    createElement(PublishControl, {
-      reviewPending: 0,
-      processingPending: false,
-      deadlinePassed: true,
+  const deadlineUnknown = livePublicationGate({
+    reviewPending: 0,
+    processingPending: false,
+    deadlinePassed: null,
+  });
+  assert.equal(deadlineUnknown.publishable, false);
+  assert.match(deadlineUnknown.explanation, /deadline has not been loaded/);
+
+  const stillOpen = livePublicationGate({
+    reviewPending: 0,
+    processingPending: false,
+    deadlinePassed: false,
+  });
+  assert.equal(stillOpen.publishable, false);
+  assert.match(stillOpen.explanation, /deadline has not passed/);
+});
+
+test("a ready gate requires a deliberate confirmation and shows keyboard controls", () => {
+  const gate = livePublicationGate({
+    reviewPending: 0,
+    processingPending: false,
+    deadlinePassed: true,
+  });
+  const ready = renderToStaticMarkup(createElement(PublishGate, { gate }));
+  assert.equal(gate.publishable, true);
+  assert.match(ready, /Ready to publish/);
+  assert.doesNotMatch(ready, /<button[^>]*disabled[^>]*>Publish lab/);
+  assert.match(ready, /Publish lab/);
+
+  const confirming = renderToStaticMarkup(
+    createElement(PublishGate, { gate, confirming: true, onConfirm: () => {} }),
+  );
+  assert.match(confirming, /Confirm publication/);
+  assert.match(confirming, /It cannot be undone/);
+  assert.match(confirming, /Publish final grades/);
+  assert.match(confirming, /Press Escape to cancel/);
+
+  const busy = renderToStaticMarkup(
+    createElement(PublishGate, { gate, confirming: true, pending: true }),
+  );
+  assert.match(busy, /Publishing…/);
+  assert.match(busy, /<button[^>]*disabled[^>]*>Publishing…/);
+});
+
+test("a server refusal is displayed and never becomes a published state", () => {
+  const gate = livePublicationGate({
+    reviewPending: 0,
+    processingPending: false,
+    deadlinePassed: true,
+  });
+  const html = renderToStaticMarkup(
+    createElement(PublishGate, {
+      gate,
+      error: new ApiProblem({
+        type: "https://leetkob.example/problems/reviews-pending",
+        title: "Reviews pending",
+        status: 409,
+        detail: "All required reviews must be resolved before marks can be published.",
+        instance: `/v2/labs/${labId}/publish`,
+      }),
     }),
   );
-  assert.match(clear, /<button[^>]*disabled/);
-  assert.match(clear, /Production publication is unavailable/);
+  assert.match(html, /All required reviews must be resolved/);
+  assert.equal(html.includes("Publication complete"), false);
+  assert.match(html, /Publish lab/);
+});
+
+test("a completed publication reports its server timestamp", () => {
+  const gate = livePublicationGate({
+    reviewPending: 0,
+    processingPending: false,
+    deadlinePassed: true,
+  });
+  const html = renderToStaticMarkup(
+    createElement(PublishGate, {
+      gate,
+      published: {
+        labId,
+        status: "published",
+        publishedAt: "2026-11-30T10:15:00.000Z",
+        publishedBy: "ta-1",
+      },
+    }),
+  );
+  assert.match(html, /Publication complete/);
+  assert.match(html, /visible to students in this class/);
+  assert.match(html, /30 Nov 2026/);
+  assert.doesNotMatch(html, />Publish lab</);
 });
 
 test("a failed API call renders a connection error and no judged submission", () => {

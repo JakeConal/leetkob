@@ -123,6 +123,9 @@ addLab({
 const submissions = new Map();
 const findings = new Map();
 const sessions = new Map();
+const publications = new Map();
+
+const points = (value) => Math.max(0, Math.min(10, value)).toFixed(2);
 
 // ---------- canned judge and checker (UI preview only) ----------
 
@@ -502,6 +505,102 @@ async function route(req, res) {
         labId: lab.id,
         state: "queued",
         receivedAt: submission.receivedAt,
+      });
+    }
+
+    if (method === "POST" && rest === "/publish") {
+      if (user.role !== "ta")
+        return problem(
+          res,
+          403,
+          "TA role required",
+          "Only a teaching assistant can publish.",
+          path,
+        );
+      if (publications.has(lab.id))
+        return problem(
+          res,
+          409,
+          "Lab already published",
+          "The lab already has a publication.",
+          path,
+        );
+      if (Date.now() < Date.parse(lab.deadline))
+        return problem(
+          res,
+          409,
+          "Submissions still open",
+          "Marks cannot be published before the submission deadline.",
+          path,
+        );
+      if ([...submissions.values()].some((s) => s.labId === lab.id && stateOf(s) !== "judged"))
+        return problem(
+          res,
+          409,
+          "Lab processing incomplete",
+          "Counted work, judge results or checker findings are unfinished.",
+          path,
+        );
+      const pending = [...findings.values()].filter(
+        (f) => f.labId === lab.id && f.requiredReview && !f.decision,
+      ).length;
+      if (pending > 0)
+        return problem(
+          res,
+          409,
+          "Reviews pending",
+          "All required reviews must be resolved before marks can be published.",
+          path,
+        );
+      const publishedAt = new Date().toISOString();
+      publications.set(lab.id, { publishedAt, publishedBy: user.id });
+      return send(res, 200, {
+        labId: lab.id,
+        status: "published",
+        publishedAt,
+        publishedBy: user.id,
+      });
+    }
+
+    if (method === "GET" && rest === "/grades/me") {
+      if (user.role !== "student")
+        return problem(
+          res,
+          403,
+          "Student role required",
+          "Only an enrolled student can read their published result.",
+          path,
+        );
+      const publication = publications.get(lab.id);
+      if (!publication)
+        return problem(
+          res,
+          404,
+          "Grade not found",
+          "No published grade is visible to this account.",
+          path,
+        );
+      const counted = [...submissions.values()]
+        .filter((s) => s.labId === lab.id && s.userId === user.id)
+        .sort((a, b) => Date.parse(b.receivedAt) - Date.parse(a.receivedAt))[0];
+      const deductions = counted
+        ? [...findings.values()]
+            .filter((f) => f.submissionId === counted.id && f.decision?.verdict === "violation")
+            .map((f) => ({
+              constraintId: f.constraintId,
+              amount: points(f.deduction),
+              reason: f.decision.reason,
+            }))
+        : [];
+      const formula =
+        counted?.judge?.verdict === "AC"
+          ? Math.max(0, 10 - deductions.reduce((sum, item) => sum + Number(item.amount), 0))
+          : 0;
+      return send(res, 200, {
+        labId: lab.id,
+        grade: points(formula),
+        formulaGrade: points(formula),
+        deductions,
       });
     }
 

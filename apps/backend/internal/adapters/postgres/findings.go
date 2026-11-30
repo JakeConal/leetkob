@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"fmt"
 
@@ -9,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/JakeConal/leetkob/backend/internal/checking"
+	"github.com/JakeConal/leetkob/backend/internal/review"
 )
 
 // FindingRepo stores checker findings for the current counted submission.
@@ -96,9 +98,21 @@ func (r *FindingRepo) Save(ctx context.Context, sub checking.Submission, finding
 		return errors.New("postgres: finding store is not configured")
 	}
 	return r.Store.Within(ctx, func(ctx context.Context, tx *Tx) error {
+		if err := tx.Exec(ctx, `SELECT 1 FROM labs WHERE id = $1::uuid FOR UPDATE`, sub.LabID); err != nil {
+			return err
+		}
+		// Publication freezes findings and required-review membership, so a
+		// late checker write is refused before any insert or sample reconcile.
+		published, err := labPublished(ctx, tx, sub.LabID)
+		if err != nil {
+			return err
+		}
+		if published {
+			return checking.ErrPublished
+		}
 		var verdict, hash string
 		var generation, testRevision, constraintRevision int
-		err := tx.QueryRow(ctx, `
+		err = tx.QueryRow(ctx, `
 			SELECT COALESCE(judge_verdict, ''), generation, test_revision, constraint_revision, source_sha256
 			FROM submissions
 			WHERE id = $1::uuid
@@ -139,8 +153,119 @@ func (r *FindingRepo) Save(ctx context.Context, sub checking.Submission, finding
 				return err
 			}
 		}
-		return nil
+		return finalizeSample(ctx, tx, sub.LabID)
 	})
+}
+
+// FinalizeSample reconciles the current lab-wide pass sample. Publication and
+// tests call it after all current findings are visible; the save path calls
+// the same transaction-local rule.
+func (r *FindingRepo) FinalizeSample(ctx context.Context, labID string) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if r == nil || r.Store == nil {
+		return errors.New("postgres: finding store is not configured")
+	}
+	return r.Store.Within(ctx, func(ctx context.Context, tx *Tx) error {
+		return finalizeSample(ctx, tx, labID)
+	})
+}
+
+// finalizeSample persists the lab seed once and reconciles required_review for
+// the current counted Accepted population. The lab row lock serializes
+// concurrent saves so no submission samples an incomplete population. A lab
+// that already has a publication row is refused; Publish calls this before it
+// inserts that row.
+func finalizeSample(ctx context.Context, tx *Tx, labID string) error {
+	var seed []byte
+	var generation int64
+	if err := tx.QueryRow(ctx, `
+		SELECT sampling_seed, generation FROM labs WHERE id = $1::uuid FOR UPDATE`, labID).Scan(&seed, &generation); err != nil {
+		return err
+	}
+	published, err := labPublished(ctx, tx, labID)
+	if err != nil {
+		return err
+	}
+	if published {
+		return checking.ErrPublished
+	}
+	if len(seed) == 0 {
+		seed = make([]byte, 32)
+		if _, err := rand.Read(seed); err != nil {
+			return fmt.Errorf("postgres: generate sampling seed: %w", err)
+		}
+		if err := tx.Exec(ctx, `UPDATE labs SET sampling_seed = $2 WHERE id = $1::uuid`, labID, seed); err != nil {
+			return err
+		}
+	}
+	rows, err := tx.Query(ctx, `
+		SELECT f.id::text, f.verdict
+		FROM findings f
+		JOIN submissions s ON s.id = f.submission_id
+		JOIN counted_selections c ON c.submission_id = s.id AND c.lab_id = f.lab_id
+		WHERE f.lab_id = $1::uuid
+		  AND s.judge_verdict = 'AC'
+		  AND f.generation = s.generation
+		  AND f.test_revision = s.test_revision
+		  AND f.constraint_revision = s.constraint_revision`, labID)
+	if err != nil {
+		return err
+	}
+	pairs := make([]review.Pair, 0, 32)
+	for rows.Next() {
+		var pair review.Pair
+		if err := rows.Scan(&pair.FindingID, &pair.Verdict); err != nil {
+			rows.Close()
+			return err
+		}
+		pairs = append(pairs, pair)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	required := review.Sample(seed, generation, pairs)
+	selected := make([]string, 0, len(required)/10+1)
+	for _, pair := range pairs {
+		if pair.Verdict == "pass" && required[pair.FindingID] {
+			selected = append(selected, pair.FindingID)
+		}
+	}
+	if err := tx.Exec(ctx, `
+		UPDATE findings f
+		SET required_review = (f.id::text = ANY($2::text[]))
+		WHERE f.lab_id = $1::uuid
+		  AND f.verdict = 'pass'
+		  AND EXISTS (
+		      SELECT 1
+		      FROM submissions s
+		      JOIN counted_selections c ON c.submission_id = s.id AND c.lab_id = f.lab_id
+		      WHERE s.id = f.submission_id
+		        AND s.judge_verdict = 'AC'
+		        AND f.generation = s.generation
+		        AND f.test_revision = s.test_revision
+		        AND f.constraint_revision = s.constraint_revision
+		  )`, labID, selected); err != nil {
+		return err
+	}
+	err = tx.Exec(ctx, `
+		UPDATE findings f
+		SET required_review = true
+		WHERE f.lab_id = $1::uuid
+		  AND f.verdict <> 'pass'
+		  AND EXISTS (
+		      SELECT 1
+		      FROM submissions s
+		      JOIN counted_selections c ON c.submission_id = s.id AND c.lab_id = f.lab_id
+		      WHERE s.id = f.submission_id
+		        AND s.judge_verdict = 'AC'
+		        AND f.generation = s.generation
+		        AND f.test_revision = s.test_revision
+		        AND f.constraint_revision = s.constraint_revision
+		  )`, labID)
+	return err
 }
 
 func insertFinding(ctx context.Context, tx *Tx, sub checking.Submission, finding checking.Finding) error {

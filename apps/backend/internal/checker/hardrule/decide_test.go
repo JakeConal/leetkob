@@ -9,6 +9,19 @@ import (
 	"github.com/JakeConal/leetkob/backend/internal/checker/schema"
 )
 
+func TestKeywordAndContainerBansFallThroughToSemantic(t *testing.T) {
+	for _, constraint := range []string{
+		"Do not use loop statements: `for`, `while`, `do`-`while`, range-based `for`, or `goto`.",
+		"Do not use any of these standard containers: `std::vector`, `std::string`, `std::array`.",
+		"Do not use a library facility that iterates for you: `std::accumulate`, `std::istream_iterator`.",
+	} {
+		got := Decide(constraint, "int main() { return 0; }\n", okResult())
+		if got.HardRule {
+			t.Fatalf("%q was hard-decided (%s); want semantic fallthrough", constraint, got.Reason)
+		}
+	}
+}
+
 func TestCompliantTrapsAreNotViolations(t *testing.T) {
 	own := readFixture(t, "own_namespace.cpp")
 	ownLine := lineContaining(t, own, "marker-own-sort")
