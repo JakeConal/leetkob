@@ -1,12 +1,13 @@
 # PA#4 evidence index — DRAFT
 
-> **Status: not a release claim.** This file is an honest draft for PA#4 tasks
-> 10.2 and 10.3. It describes only what exists in this worktree at
-> `d6f2ffc` on branch `codex/implement-pa4-trust-gates` (2026-11-30).
-> The `pa4` tag/CI, blocked-PR/fix pair, three same-revision real-model runs,
-> measured PA#4 CI cost, PA#4 model host, PA#4 deployment health check and
-> red-team execution are **PENDING**. No PENDING item is treated as done, and
-> no number below is a prediction of a held-out score.
+> **Status: draft with one passing trusted gate.** This file is an honest
+> draft for PA#4 tasks 10.2 and 10.3. It describes main at `3fafee6`
+> (2026-11-30). The `Real model assessment (trusted)` gate now passes on a
+> main push run; the red baseline and repairs are recorded below. The `pa4`
+> tag/CI, required-check activation, three same-revision real-model runs,
+> measured PA#4 CI cost, PA#4 model host, deployment health check and red-team
+> execution are **PENDING**. No PENDING item is treated as done, and no number
+> below is a prediction of a held-out score.
 
 LeeTKOB is a teaching-assistant workflow that checks whether accepted C++
 submissions follow lab constraints before marks are released. PA#4 asks whether
@@ -30,9 +31,35 @@ toolchain; it is not a CI run.
 | Freeze after publication        | `apps/backend/internal/review/decision.go`, `apps/backend/internal/checking/`                                  | Late TA decisions and late finding/sample writes are refused after a publication row exists; a source-level test proves the checker packages do not reference publication tables.                                                                                                                                                     | Structural test and HTTP/PostgreSQL tests are recorded in AI-LOG. Least-privilege database roles/grants remain an owner-approved deployment change and are **not** implemented, so task 5.5's grant half stays open.                                                                                                                                                                                                                                     |
 | Parser isolation                | `apps/backend/native/parser-launcher/`, `apps/backend/internal/checker/canary_test.go`                         | The socket-free checker image parses behind a Landlock/seccomp launcher with `no_new_privs`, closed descriptors, rebuilt environment and rlimits. Missing Landlock exits 70; the checker refuses to fall back to raw parsing.                                                                                                         | Real Docker evidence on WSL kernel `6.6.87.2-microsoft-standard-WSL2`, Docker `29.5.3`, Landlock ABI 3 is in [`docs/evidence/pa4-parser-isolation/`](docs/evidence/pa4-parser-isolation/README.md). It is **not** marker-host qualification; the marker rerun remains PENDING.                                                                                                                                                                           |
 | Trusted model broker            | `apps/backend/internal/broker/`, `apps/backend/cmd/model-broker/`                                              | Only the broker reads a provider token; candidates receive a signed run-scoped capability, one closed sanitized request shape, allowlisted host/model, per-lab/run spend and call ceilings, redirect refusal and bounded redacted provenance.                                                                                         | Broker package tests pass locally (capability scoping/expiry, budget and call refusal without dispatch, unknown-usage hold, provider failure redaction, redirect refusal, config rejection, ledger atomicity). No real provider call was made.                                                                                                                                                                                                           |
-| CI wiring                       | `.github/workflows/quality.yml`, `scripts/evaluation/real-eval.mjs`, `scripts/evaluation/real-eval-policy.mjs` | A separate `Real model assessment (trusted)` job runs for PR/main/`pa4`, fails closed for forks and unapproved runs before checkout, keeps candidate and trusted-base checkouts separate, builds both images without provider secrets and scores in the trusted driver.                                                               | The offline workflow-contract suite passes 10/10 locally. The job is **wired, not activated**: repository secret/variables, branch-protection requirement and real runs are PENDING.                                                                                                                                                                                                                                                                     |
+| CI wiring                       | `.github/workflows/quality.yml`, `scripts/evaluation/real-eval.mjs`, `scripts/evaluation/real-eval-policy.mjs` | A separate `Real model assessment (trusted)` job runs for PR/main/`pa4`, fails closed for forks and unapproved runs before checkout, keeps candidate and trusted-base checkouts separate, builds both images without provider secrets and scores in the trusted driver.                                                               | The offline workflow-contract suite passes 10/10 locally. The job is **wired and verified**: main push run [46424111221](https://github.com/JakeConal/leetkob/actions/runs/46424111221) passed the trusted assessment on 2026-11-30. The required-check setting is still PENDING owner approval.                                                                                                                                                         |
 | Red-team preparation            | `docs/red-team/pa4-plan.md`                                                                                    | 19 bounded entries across the five rubric categories, including a source-derived entry; traffic/cost limits and stop conditions are written down.                                                                                                                                                                                     | Plan only. No target was assigned, no owner authorization was recorded, and **no attack was executed**.                                                                                                                                                                                                                                                                                                                                                  |
 | Six-row self-assessment         | `SELF_ASSESSMENT_REPORT.md`                                                                                    | Conditional PA#4 rows, a dev-based held-out estimate and a not-managed section.                                                                                                                                                                                                                                                       | This draft. Provisional only; it does not total unsupported points as earned.                                                                                                                                                                                                                                                                                                                                                                            |
+
+## 1a. Real-evaluation evidence (2026-11-30)
+
+The trusted gate now passes on main. The sequence was:
+
+- **Red baseline, PR #63** (documentation-only candidate at main): 102
+  predictions, 54 pass, 16 violation, 32 unsure (21 provider-failure, 11
+  provider-timeout); unmodified scorer 0 wrongful, recall 43.2% (16/37),
+  unsure 31.4%, exit 1.
+- **Checker repairs:** #64 (broker deadlines, schema repair, numbered
+  evidence, stricter prompt), #65 (keyword/container ban lists fall through to
+  semantic checking), #66 (bounded run window), #67 (bounded 429/5xx retries).
+- **Passing main push run**
+  [46424111221](https://github.com/JakeConal/leetkob/actions/runs/46424111221):
+  102 predictions, 64 pass, 36 violation, 2 unsure (1.96%, both
+  provider-failure); broker 46 completed, 7 retried HTTP 429s and 1 timeout;
+  unmodified scorer exit 0, so 0 wrongful, recall >= 90% and unsure <= 20%. The
+  candidate ran for 30m21s inside the 50-minute window.
+- The exact caught count was not printed on success before this run; the
+  aggregate print is now unconditional. The safe aggregate is in the job log,
+  not an uploaded artifact.
+
+This is a genuine dev-set result on the unchanged official data. It is not the
+lecturer's held-out result and not the three same-revision runs. Required-check
+activation and a red PR blocked by that required check (8.3/8.4) remain PENDING
+owner approval.
 
 ## 2. Local outputs observed while preparing this draft
 
@@ -82,14 +109,15 @@ The only completed full evaluation in this repository is the PA#3 dev run:
 unchanged; it is a dev-set result, not a held-out result. The same recorded set
 has 65 pass-labelled and 37 violation-labelled pairs.
 
-For PA#4, the required measurement is three fresh same-revision real-model runs,
-each scored on the unchanged official data and on separately authored team
-cases, reporting pairwise verdict changes, minimum/maximum recall, unsure rate
-and whole-job cost including repairs. **None of those three runs exists in this
-revision.** The PA#4 team dataset with at least ten tagged (`trap`,
-`injection`, `disguised`) cases does not exist either; the current team set is
-five problems / ten solutions, all deterministic ban-list cases. Until both
-exist and run, there is no PA#4 recall, unsure rate or cost to quote.
+For PA#4, the trusted gate ran once on the unchanged official dev set on
+2026-11-30 (main push run 46424111221): 36 violation predictions and 2 unsure
+(1.96%), scorer exit 0, so 0 wrongful, recall >= 90% and unsure <= 20%. The exact
+caught count was not printed before this run; the aggregate print is now
+unconditional. This is one dev-set run, not the three same-revision runs and not
+the lecturer's held-out set. The PA#4 team dataset with at least ten tagged
+(`trap`, `injection`, `disguised`) cases still does not exist; the current team
+set is five problems / ten solutions. The three runs, pairwise verdict changes
+and whole-job cost remain PENDING.
 
 ### Where we stop it
 
@@ -138,21 +166,21 @@ PA#4 requirement; this draft does not claim it has been achieved.
 
 ## 4. What is PENDING (and must not be inferred from this file)
 
-| Item                                                      | State       | Why it is not claimed                                                                                                                   |
-| --------------------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `pa4` tag and matching tag CI                             | **PENDING** | This worktree has no `pa4` tag ref; no PA4 tag workflow run is recorded. Tag CI must match the final reviewed commit.                   |
-| Real red PR blocked by the eval, then checker-only fix    | **PENDING** | No such PR, check run or repair commit exists in the repository history visible here. CI wiring alone is not a blocked merge.           |
-| Three same-revision real-model runs                       | **PENDING** | No PA4 run artifacts, predictions, call logs or scorer output exist.                                                                    |
-| Measured PA#4 CI cost                                     | **PENDING** | No PA#4 model request or CI job was executed. The only recorded cost is the PA#3 free-tier run (USD 0.00 configured).                   |
-| PA#4 model host and provider configuration                | **PENDING** | The workflow reads repository variables; no PA#4 run records the actual host/model/prices used in CI.                                   |
-| Deployment health and current public URL check            | **PENDING** | No PA#4 health check was performed for this draft. The README's public URL is the PA#3 deployment and is not revalidated here.          |
-| Red-team results                                          | **PENDING** | Only the bounded plan exists. No target, authorization, attack, timed output or replay evidence was produced.                           |
-| PA#4 team dataset (>=10 tagged cases)                     | **PENDING** | The current team set is five problems / ten solutions without `trap`/`injection`/`disguised` tags.                                      |
-| Owner approval of the v2 Publish/grade contract additions | **PENDING** | The route code and draft OpenAPI exist, but no owner approval is recorded in this repository.                                           |
-| Marker-equivalent parser qualification                    | **PENDING** | Evidence is from WSL, not the marker's Linux host; the README states the limitation.                                                    |
-| Least-privilege PostgreSQL roles/grants                   | **PENDING** | AI-LOG records that the source-level no-write proof landed but the grant half is an owner-approved deployment change and was not added. |
-| Final `AI-LOG.md` entry for tasks 10.2/10.3               | **PENDING** | This draft does not edit `AI-LOG.md`; the task says to update it as slices land, but the final release entry is not written here.       |
-| Secret-free archive and manual hand-in                    | **PENDING** | No archive was built, inspected, tagged or submitted. `marking.env` is owner-managed and must stay outside Git and the ZIP.             |
+| Item                                                      | State                | Why it is not claimed                                                                                                                                                                                                                                                |
+| --------------------------------------------------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pa4` tag and matching tag CI                             | **PENDING**          | This worktree has no `pa4` tag ref; no PA4 tag workflow run is recorded. Tag CI must match the final reviewed commit.                                                                                                                                                |
+| Real red PR blocked by the eval, then checker-only fix    | **PARTLY EVIDENCED** | Red PR #63 failed the trusted assessment (recall 43.2%, unsure 31.4%); checker-only repairs #64-#67 followed and main push run 46424111221 passed. The merge was not blocked by a required check because the check is not yet required (8.3 pending owner approval). |
+| Three same-revision real-model runs                       | **PENDING**          | One passing main run exists, but the three same-revision runs, retained predictions/call logs/scorer reports and pair-change counts do not.                                                                                                                          |
+| Measured PA#4 CI cost                                     | **PARTLY EVIDENCED** | The passing run's candidate summary and broker outcomes are in the job log; the configured free-tier price is USD 0.00, but the exact token/cost artifact is not retained.                                                                                           |
+| PA#4 model host and provider configuration                | **PARTLY EVIDENCED** | The passing run used the repository variables (NVIDIA NIM host, minimaxai/minimax-m3.1-flash, zero free-tier prices) recorded in the job log; a separate host/model artifact is not retained.                                                                        |
+| Deployment health and current public URL check            | **PENDING**          | No PA#4 health check was performed for this draft. The README's public URL is the PA#3 deployment and is not revalidated here.                                                                                                                                       |
+| Red-team results                                          | **PENDING**          | Only the bounded plan exists. No target, authorization, attack, timed output or replay evidence was produced.                                                                                                                                                        |
+| PA#4 team dataset (>=10 tagged cases)                     | **PENDING**          | The current team set is five problems / ten solutions without `trap`/`injection`/`disguised` tags.                                                                                                                                                                   |
+| Owner approval of the v2 Publish/grade contract additions | **PENDING**          | The route code and draft OpenAPI exist, but no owner approval is recorded in this repository.                                                                                                                                                                        |
+| Marker-equivalent parser qualification                    | **PENDING**          | Evidence is from WSL, not the marker's Linux host; the README states the limitation.                                                                                                                                                                                 |
+| Least-privilege PostgreSQL roles/grants                   | **PENDING**          | AI-LOG records that the source-level no-write proof landed but the grant half is an owner-approved deployment change and was not added.                                                                                                                              |
+| Final `AI-LOG.md` entry for tasks 10.2/10.3               | **PENDING**          | This draft does not edit `AI-LOG.md`; the task says to update it as slices land, but the final release entry is not written here.                                                                                                                                    |
+| Secret-free archive and manual hand-in                    | **PENDING**          | No archive was built, inspected, tagged or submitted. `marking.env` is owner-managed and must stay outside Git and the ZIP.                                                                                                                                          |
 
 ## 5. Exactly what remains
 

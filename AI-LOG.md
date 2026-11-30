@@ -750,3 +750,62 @@ want 10`).
   passes with no findings. The commit content and order are unchanged apart
   from the synthetic text replacement; the old objects are retained only in
   the external bundle, not in the reachable branch.
+
+### 2026-11-30 - PA#4 trusted real-eval gate: red baseline, repairs, passing run
+
+- Tools: OpenCode with the GitHub API and Actions logs, local Go/Node and Docker
+  under WSL. The NVIDIA NIM key stayed in the repository secret
+  `MODEL_API_KEY`; no live credential was read, printed or committed. Every
+  paid dispatch ran behind `REAL_EVAL_APPROVED` and the trusted broker.
+- Changed: fixed broker-mode candidate parsing to use the fixed in-image parser
+  launcher (PR #60) and made `model-broker --issue-run` exit after printing the
+  capability (PR #58). Added bounded, non-secret diagnostics: candidate verdict
+  counts and unsure causes, aggregate broker outcomes and aggregate scorer
+  metrics (PR #62). No labels, pair rows, prompts, source or provider bodies are
+  printed.
+- Changed: repaired the broker path (PR #64). The candidate client deadline now
+  outlives the broker provider deadline; the closed broker request carries a
+  bounded `repair` flag so the one schema-repair retry appends only the fixed
+  repair note; numbered evidence citations are accepted when the line number and
+  exact text match; the fixed prompt now requires line-by-line checking,
+  macro/typedef/alias indirection, and says a student-declared name is not the
+  banned library facility.
+- Changed: fixed a hard-rule false-pass (PR #65). The libclang analyzer only
+  reports function/using/include references, but `hardrule.Decide` hard-decided
+  every ban list, so keyword and class-template bans (`for`, `goto`,
+  `std::vector`, `std::basic_string`, iterators) returned pass without reaching
+  the semantic checker. Those lists now fall through to the semantic checker;
+  resolvable function/header lists still use the deterministic hard rule.
+- Changed: widened the outer real-eval job ceiling to 90 minutes and set the
+  candidate run window to 3000 seconds after the 25-minute ceiling canceled the
+  candidate context and produced `engine-error`/`hard-rule-unavailable`
+  findings (PR #66).
+- Changed: added bounded broker retries for transient provider HTTP statuses
+  (429/502/503/504), honoring a clamped `Retry-After` and reserving every retry
+  as its own ledger dispatch (PR #67). The driver now prints the broker's actual
+  `providerHTTPStatus`; the candidate client deadline is the broker deadline
+  plus 90s. The scorer aggregate print now also runs on success.
+- Red baseline: PR #63 real run: 102 predictions, 54 pass, 16 violation, 32
+  unsure (21 provider-failure, 11 provider-timeout); unmodified scorer 0
+  wrongful, recall 43.2% (16/37), unsure 31.4%, exit 1.
+- Intermediate main run 46413948131: 102 predictions, 44 pass, 18 violation, 40
+  unsure (16 engine-error, 15 hard-rule-unavailable, 9 provider-failure); broker
+  28 completed, 3 timeout, 1 canceled; scorer 0 wrongful, recall 48.6% (18/37),
+  unsure 39.2%, exit 1; the candidate hit its own 25-minute ceiling.
+- Intermediate main run 46419438438: 102 predictions, 48 pass, 30 violation, 24
+  unsure (all provider-failure); broker 33 completed, 14 provider-status; scorer
+  0 wrongful, recall 81.1% (30/37), unsure 23.5%, exit 1. This exposed the
+  missing provider-status retry.
+- Passing main push run
+  [46424111221](https://github.com/JakeConal/leetkob/actions/runs/46424111221),
+  assessment job 141866536795: 102 predictions, 64 pass, 36 violation, 2 unsure
+  (1.96%, both provider-failure); broker 46 completed, 7 retried HTTP 429s and 1
+  timeout; unmodified scorer exit 0, so 0 wrongful, recall >= 90% and unsure <=
+  20%. The exact caught count was not printed on success before this run; the
+  aggregate print is now unconditional. The candidate ran for 30m21s inside the
+  50-minute window.
+- Rejected: changing labels, cases, scorer thresholds, required checks or
+  sandbox controls to obtain a green result; printing labels or per-pair scorer
+  rows into the public job log; treating the PA#3 78.4% dev run as a PA#4 result;
+  claiming the three same-revision runs, tag CI, red-team execution or
+  deployment evidence that still do not exist.
