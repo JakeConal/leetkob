@@ -1,0 +1,26 @@
+PA#4 parser isolation qualification (development host, not marker claim)
+date=2026-11-30T01:58:40Z
+kernel=6.6.87.2-microsoft-standard-WSL2
+image=sha256:92655f732b156bfc426670117702c566d700750ef15b223de1eca217ca167ac8
+docker=29.5.3
+
+== launcher self-check under capability drop ==
+parser-launcher: landlock ABI=3 seccomp=installed
+exit=0
+
+== fail closed when Landlock syscalls are denied ==
+parser-launcher: Landlock unavailable: Function not implemented
+exit=70
+
+== canary image test ==
+=== RUN   TestParserLauncherCanaries
+--- PASS: TestParserLauncherCanaries (2.17s)
+PASS
+ok  	github.com/JakeConal/leetkob/backend/internal/checker	2.177s
+
+== official model-off checker run ==
+{"time":"2026-11-30T02:00:49.014924007Z","level":"INFO","msg":"checker run complete","command":"checker","problems":6,"solutions":47,"constraints":13,"predictions":102,"pass":45,"violation":10,"unsure":47}
+predictions=102
+
+== team-case label comparison ==
+checked=10 mismatches=[]
