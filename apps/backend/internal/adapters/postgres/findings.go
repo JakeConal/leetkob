@@ -101,9 +101,18 @@ func (r *FindingRepo) Save(ctx context.Context, sub checking.Submission, finding
 		if err := tx.Exec(ctx, `SELECT 1 FROM labs WHERE id = $1::uuid FOR UPDATE`, sub.LabID); err != nil {
 			return err
 		}
+		// Publication freezes findings and required-review membership, so a
+		// late checker write is refused before any insert or sample reconcile.
+		published, err := labPublished(ctx, tx, sub.LabID)
+		if err != nil {
+			return err
+		}
+		if published {
+			return checking.ErrPublished
+		}
 		var verdict, hash string
 		var generation, testRevision, constraintRevision int
-		err := tx.QueryRow(ctx, `
+		err = tx.QueryRow(ctx, `
 			SELECT COALESCE(judge_verdict, ''), generation, test_revision, constraint_revision, source_sha256
 			FROM submissions
 			WHERE id = $1::uuid
@@ -165,13 +174,22 @@ func (r *FindingRepo) FinalizeSample(ctx context.Context, labID string) error {
 
 // finalizeSample persists the lab seed once and reconciles required_review for
 // the current counted Accepted population. The lab row lock serializes
-// concurrent saves so no submission samples an incomplete population.
+// concurrent saves so no submission samples an incomplete population. A lab
+// that already has a publication row is refused; Publish calls this before it
+// inserts that row.
 func finalizeSample(ctx context.Context, tx *Tx, labID string) error {
 	var seed []byte
 	var generation int64
 	if err := tx.QueryRow(ctx, `
 		SELECT sampling_seed, generation FROM labs WHERE id = $1::uuid FOR UPDATE`, labID).Scan(&seed, &generation); err != nil {
 		return err
+	}
+	published, err := labPublished(ctx, tx, labID)
+	if err != nil {
+		return err
+	}
+	if published {
+		return checking.ErrPublished
 	}
 	if len(seed) == 0 {
 		seed = make([]byte, 32)

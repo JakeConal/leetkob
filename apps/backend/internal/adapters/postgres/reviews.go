@@ -242,6 +242,15 @@ func (r *ReviewRepo) Decide(ctx context.Context, req review.DecisionRequest) (re
 		if !review.Allowed(access) {
 			return review.ErrNotAssigned
 		}
+		// Publication state precedes idempotency replay and expectedRevision:
+		// every decision after publication is refused without writing.
+		published, err := labPublished(ctx, tx, req.LabID)
+		if err != nil {
+			return err
+		}
+		if published {
+			return review.ErrPublished
+		}
 		if _, err := tx.pg.Exec(ctx, `SELECT pg_advisory_xact_lock($1)`, advisoryKey(req.ActorID, decideOperation, req.LabID, req.FindingID, req.IdempotencyKey)); err != nil {
 			return err
 		}

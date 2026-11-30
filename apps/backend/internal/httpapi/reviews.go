@@ -320,6 +320,8 @@ func writeStoreError(w http.ResponseWriter, instance string, err error) {
 		reviewWriteInvalid(w, instance)
 	case errors.Is(err, review.ErrNotFound), errors.Is(err, review.ErrNotAssigned):
 		reviewWriteNotFound(w, instance)
+	case errors.Is(err, review.ErrPublished):
+		reviewWriteAlreadyPublished(w, instance)
 	default:
 		reviewWriteInternal(w, instance)
 	}
@@ -343,6 +345,10 @@ func reviewWriteInvalid(w http.ResponseWriter, instance string) {
 
 func reviewWriteInternal(w http.ResponseWriter, instance string) {
 	writeProblem(w, http.StatusInternalServerError, "internal-error", "Internal server error", "An unexpected error occurred. The request can be safely retried.", instance)
+}
+
+func reviewWriteAlreadyPublished(w http.ResponseWriter, instance string) {
+	writeProblem(w, http.StatusConflict, "lab-already-published", "Lab already published", "The lab already has a publication snapshot.", instance)
 }
 
 func writeMethodNotAllowed(w http.ResponseWriter, instance string) {

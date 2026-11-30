@@ -14,6 +14,15 @@ import (
 
 const publishOperation = "publishLab"
 
+// labPublished reports whether the lab already has its immutable publication
+// snapshot. Callers run it while holding the lab row lock.
+func labPublished(ctx context.Context, tx *Tx, labID string) (bool, error) {
+	var published bool
+	err := tx.QueryRow(ctx, `
+		SELECT EXISTS (SELECT 1 FROM lab_publications WHERE lab_id = $1::uuid)`, labID).Scan(&published)
+	return published, err
+}
+
 type publishReplay struct {
 	LabID       string    `json:"labId"`
 	Status      string    `json:"status"`

@@ -38,6 +38,9 @@ var (
 	ErrStale = errors.New("checking: stale revision")
 	// ErrAlreadyChecked means this revision already has a finding set.
 	ErrAlreadyChecked = errors.New("checking: findings already stored")
+	// ErrPublished means the lab already has an immutable publication
+	// snapshot, so findings and required-review membership are frozen.
+	ErrPublished = errors.New("checking: lab is already published")
 )
 
 // Evidence is one original source line.
