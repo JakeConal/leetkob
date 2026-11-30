@@ -9,7 +9,9 @@ import (
 // Decide applies one constraint to a parsed analyzer result.
 // source is read only to copy an evidence line verbatim. Banned names come
 // from backtick pairs in the constraint, matched against resolved
-// declarations. Submission text is not searched.
+// declarations. Submission text is not searched. A ban list that names a
+// keyword or class template is left undecided so the semantic checker can
+// inspect it; the analyzer would otherwise return a false pass.
 func Decide(constraintText, source string, result Result) Decision {
 	if !isBanList(constraintText) {
 		return Decision{}
@@ -17,6 +19,13 @@ func Decide(constraintText, source string, result Result) Decision {
 	names, namesOK := bannedNames(constraintText)
 	if !namesOK || len(names) == 0 {
 		return Decision{HardRule: true, Verdict: schema.VerdictUnsure, Reason: "ban-list"}
+	}
+	if !resolvableByAnalyzer(names) {
+		// Keywords and class templates never appear in the analyzer's
+		// function-reference list. Hard-deciding them from an empty list
+		// would silently pass a real violation, so leave the constraint to
+		// the semantic checker.
+		return Decision{}
 	}
 	if len(source) > MaxSourceBytes {
 		return Decision{HardRule: true, Verdict: schema.VerdictUnsure, Reason: "source-too-large"}
@@ -80,6 +89,36 @@ func Evaluate(constraintText, source string, raw []byte) Decision {
 		return Decision{HardRule: true, Verdict: schema.VerdictUnsure, Reason: "analyzer-result"}
 	}
 	return Decide(constraintText, source, result)
+}
+
+// analyzerCannotResolve lists ban names the libclang reference analyzer
+// never reports: language keywords and standard class templates. A ban list
+// naming any of them must fall through to the semantic checker.
+var analyzerCannotResolve = map[string]struct{}{
+	"for": {}, "while": {}, "do": {}, "goto": {},
+	"if": {}, "switch": {}, "case": {}, "default": {}, "else": {},
+	"break": {}, "continue": {}, "return": {}, "try": {}, "catch": {},
+	"throw": {}, "new": {}, "delete": {}, "sizeof": {}, "typeid": {},
+	"std::vector": {}, "std::deque": {}, "std::list": {}, "std::forward_list": {},
+	"std::array": {}, "std::basic_string": {}, "std::string": {}, "std::stack": {},
+	"std::queue": {}, "std::valarray": {}, "std::map": {}, "std::set": {},
+	"std::unordered_map": {}, "std::unordered_set": {}, "std::multimap": {},
+	"std::multiset": {}, "std::bitset": {}, "std::pair": {}, "std::tuple": {},
+	"std::optional": {}, "std::variant": {}, "std::function": {},
+	"std::istream_iterator": {}, "std::ostream_iterator": {},
+}
+
+func resolvableByAnalyzer(names []string) bool {
+	for _, name := range names {
+		normalized := normalizeQualified(name)
+		if _, blocked := analyzerCannotResolve[name]; blocked {
+			return false
+		}
+		if _, blocked := analyzerCannotResolve[normalized]; blocked {
+			return false
+		}
+	}
+	return true
 }
 
 func isBanList(text string) bool {
