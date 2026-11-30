@@ -530,3 +530,28 @@
   Postgres package passed against the disposable pinned container with a
   synthetic password. No live credential, provider request or external service
   was used.
+
+### 2026-11-30 — Expose Publish and owner grade routes (PA#4 task 5.4)
+
+- Added `httpapi.PublicationHandler` for `POST /v2/labs/{labId}/publish` and
+  `GET /v2/labs/{labId}/grades/me`, mounted in the production API. Publish
+  identifies the session, checks current TA/class membership, CSRF and Origin,
+  requires a bounded idempotency key and empty body, and only then calls the
+  store. Students/admins receive 403, other-class or revoked TAs receive a
+  concealed 404, and missing identity receives 401.
+- Mapped deadline, pending-review, incomplete-processing, already-published,
+  missing-lab and idempotency-mismatch failures to RFC 9457 problem responses.
+  The owner grade projection returns only formatted grade/formula and confirmed
+  deductions with no source, evidence, checker verdicts or review fields.
+- Extended the publication repository with durable replay rows: an authorized
+  exact replay returns the original publication time, a reused key with a
+  different fingerprint is rejected, and a new key after success returns
+  `lab-already-published`. Publication and replay rows still commit together.
+- Added direct HTTP handler tests for identity, student/other-class/revoked TA,
+  CSRF, Origin, readiness mapping, stripped idempotency pass-through, grade
+  concealment and owner-only projection. PostgreSQL tests cover exact replay,
+  new-key conflict, owner/WA grade reads, a two-goroutine publish race with one
+  snapshot, and a failed snapshot write that leaves all five publication tables
+  empty before a successful retry. The full Postgres and HTTP packages passed
+  against the disposable pinned container. No live credential or provider call
+  was used.
