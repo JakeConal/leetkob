@@ -248,6 +248,8 @@ jobs:
           REAL_EVAL_OUTPUT_MICRO_USD_PER_TOKEN: ${{ vars.REAL_EVAL_OUTPUT_MICRO_USD_PER_TOKEN }}
           REAL_EVAL_MAX_INPUT_TOKENS: ${{ vars.REAL_EVAL_MAX_INPUT_TOKENS }}
           REAL_EVAL_MAX_OUTPUT_TOKENS: ${{ vars.REAL_EVAL_MAX_OUTPUT_TOKENS }}
+          REAL_EVAL_TIMEOUT_SECONDS: ${{ vars.REAL_EVAL_TIMEOUT_SECONDS }}
+          REAL_EVAL_RUN_TIMEOUT_SECONDS: ${{ vars.REAL_EVAL_RUN_TIMEOUT_SECONDS }}
           REAL_EVAL_RUN_CAP_MICRO_USD: ${{ vars.REAL_EVAL_RUN_CAP_MICRO_USD }}
         run: |
           if [ ! -f trusted/scripts/evaluation/real-eval.mjs ]; then
