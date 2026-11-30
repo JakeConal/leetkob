@@ -152,9 +152,8 @@ function brokerOutcomeSummary(log) {
       continue;
     }
     if (!record.outcome) continue;
-    const key = record.providerStatus
-      ? `${record.outcome}:${record.providerStatus}`
-      : record.outcome;
+    const status = record.providerHTTPStatus ?? record.providerStatus;
+    const key = status ? `${record.outcome}:${status}` : record.outcome;
     counts[key] = (counts[key] ?? 0) + 1;
   }
   return JSON.stringify(counts);
@@ -398,9 +397,9 @@ function main() {
       capability,
       model,
       // The candidate client deadline must outlive the broker's provider
-      // deadline, otherwise a slow but valid provider call is canceled by
-      // the client before the broker can return its result.
-      timeoutSeconds: timeoutSeconds + 30,
+      // deadline plus the bounded retry backoff, otherwise a slow but valid
+      // provider call is canceled by the client before the broker answers.
+      timeoutSeconds: timeoutSeconds + 90,
       inputMicroUsdPerToken: inputPrice,
       outputMicroUsdPerToken: outputPrice,
       maxInputTokens,
