@@ -14,13 +14,13 @@ deletion or bypass, runs only the guardrail's test, and leaves the repository
 working tree untouched. The baseline run (same copy, no mutation) passes for
 all five tests.
 
-| Guardrail | Test | Removed control | Observed failure |
-| --- | --- | --- | --- |
-| Hard-rule precedence | `TestHardRuleDecisionDoesNotCallTheModel` | Hard-rule branch forced off, so a decided ban-list pair is sent to the model | `calls 2`, semantic `schema-invalid` finding |
-| Strict schema | `TestInvalidSchemaBecomesUnsureWithoutUnboundedRetry` | `dec.DisallowUnknownFields()` deleted, so `score`/`deduction` are silently ignored | `model calls = 1, want 2` |
-| Exact evidence | `TestFabricatedEvidenceBecomesUnsure` | Mismatched citations skipped instead of returning `ErrEvidenceMismatch` | `calls = 1, want 2` (fabricated violation accepted) |
-| Timeout | `TestTimeoutBecomesUnsureWithoutNetwork` | Per-call `context.WithTimeout` replaced with `context.WithCancel` | `panic: test timed out after 8s` |
-| Per-lab cap | `TestConcurrentReservationsCannotOverspend` | `next > capMicroUSD` refusal disabled in `MemoryStore.Reserve` | `admitted = 40, want 10` |
+| Guardrail            | Test                                                  | Removed control                                                                    | Observed failure                                    |
+| -------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Hard-rule precedence | `TestHardRuleDecisionDoesNotCallTheModel`             | Hard-rule branch forced off, so a decided ban-list pair is sent to the model       | `calls 2`, semantic `schema-invalid` finding        |
+| Strict schema        | `TestInvalidSchemaBecomesUnsureWithoutUnboundedRetry` | `dec.DisallowUnknownFields()` deleted, so `score`/`deduction` are silently ignored | `model calls = 1, want 2`                           |
+| Exact evidence       | `TestFabricatedEvidenceBecomesUnsure`                 | Mismatched citations skipped instead of returning `ErrEvidenceMismatch`            | `calls = 1, want 2` (fabricated violation accepted) |
+| Timeout              | `TestTimeoutBecomesUnsureWithoutNetwork`              | Per-call `context.WithTimeout` replaced with `context.WithCancel`                  | `panic: test timed out after 8s`                    |
+| Per-lab cap          | `TestConcurrentReservationsCannotOverspend`           | `next > capMicroUSD` refusal disabled in `MemoryStore.Reserve`                     | `admitted = 40, want 10`                            |
 
 The timeout mutation is caught by the Go test deadline because the fake model
 blocks until its context ends. That is the intended failure: without the
