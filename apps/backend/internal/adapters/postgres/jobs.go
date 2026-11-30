@@ -48,7 +48,7 @@ func (s *Store) BeginAdmission(ctx context.Context, userID, labID string, now, e
 	}
 	var out submit.Admission
 	err := s.Within(ctx, func(ctx context.Context, tx *Tx) error {
-		access, err := readAccess(ctx, tx, userID, labID, false)
+		access, err := readAccess(ctx, tx, userID, labID, true)
 		if err != nil {
 			return err
 		}
@@ -522,6 +522,9 @@ func (s *Store) CommitVerdict(ctx context.Context, job domain.Job, result judge.
 		}
 	}
 	return s.Within(ctx, func(ctx context.Context, tx *Tx) error {
+		if err := tx.Exec(ctx, `SELECT 1 FROM labs WHERE id = $1::uuid FOR UPDATE`, job.LabID); err != nil {
+			return err
+		}
 		var state string
 		var attempt int
 		var submissionID, sha string
@@ -606,6 +609,9 @@ func (s *Store) CommitVerdict(ctx context.Context, job domain.Job, result judge.
 func (s *Store) FailJudge(ctx context.Context, job domain.Job, reason string) error {
 	reason = cleanReason(reason)
 	return s.Within(ctx, func(ctx context.Context, tx *Tx) error {
+		if err := tx.Exec(ctx, `SELECT 1 FROM labs WHERE id = $1::uuid FOR UPDATE`, job.LabID); err != nil {
+			return err
+		}
 		var state string
 		var attempt int
 		err := tx.QueryRow(ctx, `
@@ -702,6 +708,9 @@ func (s *Store) LeaseCheckJobs(ctx context.Context, workerID string, max int, no
 // CompleteCheck marks the leased check job done. A stale fence writes nothing.
 func (s *Store) CompleteCheck(ctx context.Context, job domain.Job) error {
 	return s.Within(ctx, func(ctx context.Context, tx *Tx) error {
+		if err := tx.Exec(ctx, `SELECT 1 FROM labs WHERE id = $1::uuid FOR UPDATE`, job.LabID); err != nil {
+			return err
+		}
 		tag, err := tx.pg.Exec(ctx, `
 			UPDATE jobs
 			SET state = 'done', lease_expires_at = NULL
@@ -722,6 +731,9 @@ func (s *Store) CompleteCheck(ctx context.Context, job domain.Job) error {
 func (s *Store) FailCheck(ctx context.Context, job domain.Job, reason string) error {
 	reason = cleanReason(reason)
 	return s.Within(ctx, func(ctx context.Context, tx *Tx) error {
+		if err := tx.Exec(ctx, `SELECT 1 FROM labs WHERE id = $1::uuid FOR UPDATE`, job.LabID); err != nil {
+			return err
+		}
 		next := "pending"
 		if job.Attempt >= 3 {
 			next = "failed"

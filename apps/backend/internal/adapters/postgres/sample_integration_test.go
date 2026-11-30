@@ -86,7 +86,7 @@ func TestLabWideSeedSampleFinalizesAndReconciles(t *testing.T) {
 	}
 }
 
-func insertReviewFinding(t *testing.T, ctx context.Context, store *Store, fx reviewFixture, sourceHash, id, constraint, verdict string, cause *string, required bool) {
+func insertReviewFinding(t *testing.T, ctx context.Context, store *Store, fx reviewFixture, sourceHash, id, constraint, verdict string, cause *string, required bool) string {
 	t.Helper()
 	if err := store.Within(ctx, func(ctx context.Context, tx *Tx) error {
 		return tx.Exec(ctx, `
@@ -98,6 +98,7 @@ func insertReviewFinding(t *testing.T, ctx context.Context, store *Store, fx rev
 	}); err != nil {
 		t.Fatalf("insert finding %s: %v", constraint, err)
 	}
+	return id
 }
 
 func requiredPassIDs(t *testing.T, ctx context.Context, store *Store, labID string) []string {
