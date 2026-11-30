@@ -2,13 +2,24 @@ package postgres
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/JakeConal/leetkob/backend/internal/publication"
 )
+
+const publishOperation = "publishLab"
+
+type publishReplay struct {
+	LabID       string    `json:"labId"`
+	Status      string    `json:"status"`
+	PublishedAt time.Time `json:"publishedAt"`
+	PublishedBy string    `json:"publishedBy"`
+}
 
 // PublicationRepo commits one whole-lab snapshot. Every read, readiness
 // check, and write runs under the lab row lock in one transaction.
@@ -41,6 +52,32 @@ func (r *PublicationRepo) Publish(ctx context.Context, in publication.PublishInp
 			}
 			return err
 		}
+		if in.IdempotencyKey != "" {
+			var storedFP string
+			var storedStatus int
+			var storedBody []byte
+			err := tx.QueryRow(ctx, `
+				SELECT request_fingerprint, status_code, response_body
+				FROM replays
+				WHERE actor_user_id = $1::uuid AND operation = $2 AND resource = $3 AND idempotency_key = $4
+				FOR UPDATE`, in.ActorID, publishOperation, in.LabID, in.IdempotencyKey).Scan(&storedFP, &storedStatus, &storedBody)
+			if err == nil {
+				if storedFP != in.Fingerprint || storedStatus != 200 {
+					return publication.ErrIdempotencyMismatch
+				}
+				var replay publishReplay
+				if err := json.Unmarshal(storedBody, &replay); err != nil {
+					return err
+				}
+				result = publication.Result{
+					LabID: replay.LabID, PublishedAt: replay.PublishedAt, PublishedBy: replay.PublishedBy, Replay: true,
+				}
+				return nil
+			}
+			if !errors.Is(err, pgx.ErrNoRows) {
+				return err
+			}
+		}
 		var published bool
 		if err := tx.QueryRow(ctx, `
 			SELECT EXISTS (SELECT 1 FROM lab_publications WHERE lab_id = $1::uuid)`, in.LabID).Scan(&published); err != nil {
@@ -66,6 +103,10 @@ func (r *PublicationRepo) Publish(ctx context.Context, in publication.PublishInp
 		if err := tx.Exec(ctx, `
 			INSERT INTO lab_publications (lab_id, grading_generation, published_at, published_by)
 			VALUES ($1::uuid, $2, $3, $4::uuid)`, in.LabID, generation, publishedAt, in.ActorID); err != nil {
+			var pgErr *pgconn.PgError
+			if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+				return publication.ErrAlreadyPublished
+			}
 			return err
 		}
 		for _, work := range works {
@@ -105,6 +146,25 @@ func (r *PublicationRepo) Publish(ctx context.Context, in publication.PublishInp
 			VALUES ($1::uuid, $2::uuid, 'publish')`, in.LabID, in.ActorID); err != nil {
 			return err
 		}
+		replayBody, err := json.Marshal(publishReplay{
+			LabID: in.LabID, Status: "published", PublishedAt: publishedAt, PublishedBy: in.ActorID,
+		})
+		if err != nil {
+			return err
+		}
+		if in.IdempotencyKey == "" || in.Fingerprint == "" {
+			return publication.ErrIdempotencyMismatch
+		}
+		if err := tx.Exec(ctx, `
+			INSERT INTO replays (actor_user_id, operation, resource, idempotency_key, request_fingerprint, status_code, response_body)
+			VALUES ($1::uuid, $2, $3, $4, $5, 200, $6)`,
+			in.ActorID, publishOperation, in.LabID, in.IdempotencyKey, in.Fingerprint, replayBody); err != nil {
+			var pgErr *pgconn.PgError
+			if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+				return publication.ErrIdempotencyMismatch
+			}
+			return err
+		}
 		result = publication.Result{
 			LabID: in.LabID, PublishedAt: publishedAt, PublishedBy: in.ActorID, Snapshots: snapshots,
 		}
@@ -114,6 +174,61 @@ func (r *PublicationRepo) Publish(ctx context.Context, in publication.PublishInp
 		return publication.Result{}, err
 	}
 	return result, nil
+}
+
+// Grade reads one owner's latest published grade and confirmed deductions.
+// An unpublished lab or a user outside the frozen roster is concealed.
+func (r *PublicationRepo) Grade(ctx context.Context, labID, userID string) (publication.GradeView, error) {
+	if err := ctx.Err(); err != nil {
+		return publication.GradeView{}, err
+	}
+	if r == nil || r.Store == nil {
+		return publication.GradeView{}, errors.New("postgres: publication store is not configured")
+	}
+	var view publication.GradeView
+	err := r.Store.Within(ctx, func(ctx context.Context, tx *Tx) error {
+		var published bool
+		if err := tx.QueryRow(ctx, `
+			SELECT EXISTS (SELECT 1 FROM lab_publications WHERE lab_id = $1::uuid)`, labID).Scan(&published); err != nil {
+			return err
+		}
+		if !published {
+			return publication.ErrGradeNotFound
+		}
+		if err := tx.QueryRow(ctx, `
+			SELECT formula_hundredths, grade_hundredths
+			FROM published_grades
+			WHERE lab_id = $1::uuid AND user_id = $2::uuid
+			ORDER BY version DESC
+			LIMIT 1`, labID, userID).Scan(&view.FormulaHundredths, &view.GradeHundredths); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return publication.ErrGradeNotFound
+			}
+			return err
+		}
+		view.LabID = labID
+		rows, err := tx.Query(ctx, `
+			SELECT constraint_id, amount_hundredths, reason
+			FROM published_deductions
+			WHERE lab_id = $1::uuid AND user_id = $2::uuid
+			ORDER BY constraint_id`, labID, userID)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var deduction publication.GradeDeduction
+			if err := rows.Scan(&deduction.ConstraintID, &deduction.AmountHundredths, &deduction.Reason); err != nil {
+				return err
+			}
+			view.Deductions = append(view.Deductions, deduction)
+		}
+		return rows.Err()
+	})
+	if err != nil {
+		return publication.GradeView{}, err
+	}
+	return view, nil
 }
 
 type countedWork struct {

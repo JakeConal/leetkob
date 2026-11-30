@@ -44,7 +44,9 @@ func TestPublishBlocksReviewAndCommitsSnapshot(t *testing.T) {
 	}
 	insertDecision(t, ctx, store, fx, pass, "pass")
 
-	result, err := repo.Publish(ctx, publication.PublishInput{LabID: fx.labID, ActorID: fx.ta, Now: after})
+	result, err := repo.Publish(ctx, publication.PublishInput{
+		LabID: fx.labID, ActorID: fx.ta, Now: after, IdempotencyKey: "publish-success-0001", Fingerprint: "fixture-fingerprint",
+	})
 	if err != nil {
 		t.Fatalf("publish: %v", err)
 	}
@@ -76,7 +78,9 @@ func TestPublishBlocksReviewAndCommitsSnapshot(t *testing.T) {
 	if got := countRows(t, ctx, store, "SELECT count(*) FROM publication_audit WHERE lab_id = $1::uuid AND action = 'publish'", fx.labID); got != 1 {
 		t.Fatalf("audit rows = %d, want 1", got)
 	}
-	if _, err := repo.Publish(ctx, publication.PublishInput{LabID: fx.labID, ActorID: fx.ta, Now: after}); !errors.Is(err, publication.ErrAlreadyPublished) {
+	if _, err := repo.Publish(ctx, publication.PublishInput{
+		LabID: fx.labID, ActorID: fx.ta, Now: after, IdempotencyKey: "publish-success-0002", Fingerprint: "fixture-fingerprint-2",
+	}); !errors.Is(err, publication.ErrAlreadyPublished) {
 		t.Fatalf("second publish err = %v, want ErrAlreadyPublished", err)
 	}
 }
