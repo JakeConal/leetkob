@@ -70,8 +70,13 @@ CREATE TABLE IF NOT EXISTS labs (
     test_revision integer NOT NULL DEFAULT 1,
     constraint_revision integer NOT NULL DEFAULT 1,
     generation integer NOT NULL DEFAULT 1,
+    sampling_seed bytea,
     created_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- Additive for installations created before PA#4 sampling. Existing rows keep
+-- a null seed until the trusted finding writer generates one.
+ALTER TABLE labs ADD COLUMN IF NOT EXISTS sampling_seed bytea;
 
 CREATE TABLE IF NOT EXISTS lab_revisions (
     lab_id uuid NOT NULL REFERENCES labs (id),
@@ -241,6 +246,56 @@ CREATE TABLE IF NOT EXISTS replays (
     response_body jsonb NOT NULL,
     created_at timestamptz NOT NULL DEFAULT now(),
     UNIQUE (actor_user_id, operation, resource, idempotency_key)
+);
+
+CREATE TABLE IF NOT EXISTS lab_publications (
+    lab_id uuid PRIMARY KEY REFERENCES labs (id),
+    grading_generation integer NOT NULL,
+    published_at timestamptz NOT NULL,
+    published_by uuid NOT NULL REFERENCES users (id),
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS publication_roster (
+    lab_id uuid NOT NULL REFERENCES lab_publications (lab_id),
+    user_id uuid NOT NULL REFERENCES users (id),
+    submission_id uuid REFERENCES submissions (id),
+    judge_verdict text,
+    eligible boolean NOT NULL,
+    frozen_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (lab_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS published_grades (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    lab_id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    version integer NOT NULL,
+    formula_hundredths integer NOT NULL CHECK (formula_hundredths BETWEEN 0 AND 1000),
+    grade_hundredths integer NOT NULL CHECK (grade_hundredths BETWEEN 0 AND 1000),
+    created_at timestamptz NOT NULL DEFAULT now(),
+    UNIQUE (lab_id, user_id, version),
+    FOREIGN KEY (lab_id, user_id) REFERENCES publication_roster (lab_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS published_deductions (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    lab_id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    constraint_id text NOT NULL,
+    amount_hundredths integer NOT NULL CHECK (amount_hundredths BETWEEN 0 AND 1000),
+    reason text NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    UNIQUE (lab_id, user_id, constraint_id),
+    FOREIGN KEY (lab_id, user_id) REFERENCES publication_roster (lab_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS publication_audit (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    lab_id uuid NOT NULL REFERENCES lab_publications (lab_id),
+    actor_user_id uuid NOT NULL REFERENCES users (id),
+    action text NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
 );
 
 CREATE TABLE IF NOT EXISTS budget_reservations (

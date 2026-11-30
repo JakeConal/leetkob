@@ -45,6 +45,17 @@ The deployed worker's actual three-case NIM calls, sanitized prompts and
 2:06.60 fallback recording are in
 [live release evidence](docs/evidence/pa3-review/live-model/README.md).
 
+## PA#4 trust-gate draft
+
+The `codex/implement-pa4-trust-gates` branch adds fail-closed guardrails, a
+trusted real-model assessment job, seeded pass sampling and a durable `/v2`
+Publish/owner-result boundary. [PA4.md](PA4.md) is a clearly marked **draft**
+evidence index: it records only local code, tests and captured transcripts, and
+marks the `pa4` tag CI, blocked-PR/fix, three same-revision real-model runs,
+measured PA#4 CI cost, model host, deployment health and red-team results as
+`PENDING`. This worktree contains no `pa4` tag ref and no PA#4 tag run is
+recorded; do not read the draft as a release or held-out score claim.
+
 Run `./scripts/run-local.sh` to start the local API, worker, Next.js and synthetic seed data. See [local setup](scripts/LOCAL.md).
 
 LeeTKOB is a teaching-assistant workflow for checking whether accepted C++ submissions follow lab constraints before marks are published. PA#2 establishes the repository harness, implements the contract of the irreversible publication step, and provides a reviewer-facing status dashboard.

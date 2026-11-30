@@ -1,76 +1,101 @@
-# Self-assessment — PA#3
+# Self-assessment — PA#4 (DRAFT, not submitted)
 
-Submitted by:
+> **This is not a claimed mark and has no archive total.** It is a six-row draft
+> for PA#4 tasks 10.2/10.3 at `d6f2ffc`, 2026-11-30. The only points marked
+> "confirmed" are zero, because the rubric-required external evidence (tag CI,
+> blocked-PR/fix, three real runs, measured CI cost, model host, deployment
+> health and red-team results) does not exist yet. The provisional numbers are
+> an internal estimate of what the current local evidence might support after
+> owner/reviewer verification; they are not earned points and must not be used
+> as an archive filename total.
+
+Team (unchanged from the PA#3 report):
 
 - 23120045 — Dương Khánh Khải Hưng
 - 23120124 — Nguyễn Minh Hiếu
 - 23120175 — Huỳnh Thái Toàn
 
-Total we claim: 95 / 100
+The previous eight-row PA#3 self-assessment remains at the `pa3` tag;
+[PA3.md](PA3.md) is its evidence index. This file is the PA#4 draft that will
+replace it only after the PA#4 evidence is real.
 
-The final archive must match the reviewed merged `pa3` revision and its seven
-successful tag jobs. [PA3.md](PA3.md) explains that verification; the archive
-verification sidecar records the actual run and SHA. No coursework upload is performed.
+## Six rubric rows
 
-| Criterion                       | Max | We claim | Evidence                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| ------------------------------- | --: | -------: | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| End-to-end deployed flow        |  15 |       15 | Public HTTPS and five synthetic accounts in [`PA3.md`](PA3.md). The [final 2:06.60 recording](docs/evidence/pa3-review/live-model/README.md) authors the exact official sort-merge lab and all five tests through the product, then submits s01/s04/s09: all AC, live semantic pass/violation/violation, original-line evidence, saved TA confirmation after reload, student privacy, cross-class 404 and blocked publication. Initial [public recovery evidence](docs/evidence/pa3-azure/README.md) covers stop/submit/restart. Deployment began before the updated November 29 deadline.                                                                                                         |
-| Queue and sandbox               |  20 |       20 | Separate leased worker with attempt fences and bounded retries; `TestStopSubmitRestartStoresExactlyOneVerdictSet` and `TestTwoWorkersJudgeOneSubmissionExactlyOnce` ([flow tests](apps/backend/internal/flow/flow_test.go)). All nine real container attacks passed without skips on the actual Azure host ([log](docs/evidence/pa3-azure/sandbox.txt)); public worker stop/submit/restart and durable verdict checks are recorded. The `pa3` tag triggers the additive Sandbox attacks job; verify the [matching SHA/run](https://github.com/JakeConal/leetkob/actions/workflows/quality.yml?query=branch%3Apa3) with the archive tag.                                                            |
-| Hard rules first                |  15 |       14 | Syntax-aware libclang and [trap/indirection tests](apps/backend/internal/checker/hardrule). Model-off team cases matched 10/10; the [full official offline run](docs/evidence/pa3-review/model-off/) decided all 55 ban-list pairs with zero wrongful deductions. The [live prompts](docs/evidence/pa3-review/live-model/sanitized-calls.json) request only C2; C1 never dispatches a model call. Deducted 1 because unsupported C++ analysis still falls back to unsure; observed coverage does not prove every possible construct.                                                                                                                                                               |
-| Semantic model                  |  20 |       18 | [First real full dev run](evaluation/dev-run/README.md): 102 predictions, actual request IDs/tokens/time/cost and unmodified scorer report. [Deployed NIM proof](docs/evidence/pa3-review/live-model/README.md) adds three actual calls and exact sanitized prompts: 2,820 input + 481 output tokens, USD 0.00 configured developer-tier cost, no repair/failure. Comments/identity are removed, original-line evidence and strict schemas are validated, no model deduction is accepted, and the 80-submission arithmetic is documented. Deducted 2 for the first run's missed violations: recall remains 78.4%, below the later PA#4 target, though PA#3 has no overall 90% threshold.           |
-| Initial limits and review queue |  10 |        9 | [Semantic tests](apps/backend/internal/semantic) cover invalid schema/evidence, timeout, conservative USD 0.25 reservations, retries and concurrency without network. [PostgreSQL budget tests](apps/backend/internal/adapters/postgres/budget_test.go) verify persistent free-call quotas. [Review contracts](apps/backend/internal/httpapi/reviews_test.go) cover private allowlists, stale decisions and no publication bypass; [live runtime readback](docs/evidence/pa3-review/live-model/runtime.txt) confirms three settled calls and the durable cap. Deducted 1 because live timeout/exhaustion are not deliberately induced; those failure paths are verified deterministically instead. |
-| Checker and first eval          |  10 |       10 | Dataset-independent command and Dockerfile with `MODEL_OFF=1` before provider setup, run network-none with memory/PID limits ([`apps/backend/checker/README.md`](apps/backend/checker/README.md)); image test `TestImageMatchesTeamCaseLabels` matched all ten team-case predictions with zero calls. Five labelled team cases include trap and injection tags ([`evaluation/team-cases`](evaluation/team-cases)). All 128 official files are included unchanged under the lecturer’s course hand-in instruction and verified at the start of npm test. A full model-off run produced 102 pairs: 55 ban-list decisions, 47 semantic unsure, zero wrongful deductions and zero model calls.         |
-| Tests first and focused history |   5 |        4 | Implementation landed in focused commits with tests before or beside the code, and AI-LOG records deliberate faults that failed the intended test and were restored (D1-D14, [`AI-LOG.md`](AI-LOG.md)). Deducted 1 because the two parallel implementations and the later adoption merge (D14) make the history harder to read than a single focused line.                                                                                                                                                                                                                                                                                                                                         |
-| AI log                          |   5 |        5 | [`AI-LOG.md`](AI-LOG.md) records tools and concrete changed/rejected decisions for every part (D13 approval, D14 adopting `main` and porting only unique evidence), including the fixes found during the real run and the refusal to invent deployment or tag evidence.                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Criterion        |     Max | Status now            | Provisional (not earned) | Evidence and gap                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ---------------- | ------: | --------------------- | -----------------------: | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Eval gates CI |      20 | **not yet evidenced** |                        0 | The separated `Real model assessment (trusted)` job is wired in [`.github/workflows/quality.yml`](.github/workflows/quality.yml): PR/main/`pa4` triggers, fail-closed fork check before checkout, separate candidate/trusted checkouts, broker-only provider secret and trusted scoring driver. The offline [workflow contract suite](scripts/evaluation/workflow-contract.test.mjs) passes 10/10 locally. **Missing:** an actual fresh real-model run, a red PR blocked by it, a checker-only repair, three same-revision runs, measured CI cost, repository secret/variable provisioning and the required-check setting. Wiring is not a gate until those exist.                     |
+| 2. Held-out      |      20 | **not yet evidenced** |                        0 | Dev-based estimate only: the unchanged PA#3 dev run has 102 pairs, 0 wrongful deductions, 29/37 caught, **78.4% recall**, **4/102 unsure (3.9%)** ([dev-run](evaluation/dev-run/README.md)). At the PA#4 bands that dev result is below the 90% minimum, so a repeat would not satisfy the published threshold; this draft estimates 0, not a 17–20 band. It is not a held-out result and cannot be projected upward. **Missing:** the marker's unfamiliar inputs, the 30-minute/proxy run, a marker-equivalent host, and any PA#4 dev run after the final checker change.                                                                                                             |
+| 3. Guardrails    |      20 | **partly evidenced**  |                       10 | Five fake-model controls are implemented and a real disposable-copy mutation audit shows each control deletion/bypass fails its intended test: hard-rule precedence (`calls 2`), schema unknown-field rejection (`calls = 1, want 2`), exact evidence (`calls = 1, want 2`), timeout (test deadline) and lab cap (`admitted = 40, want 10`). Baseline passed for all five. Local hard-rule tests pass. **Missing for full credit:** deployed injection outcomes, and honest per-guardrail history. The original five tests came through mixed PA#3 commits; [the audit discloses](docs/evidence/pa4-guardrails/README.md) that this cannot be reconstructed without rewriting history. |
+| 4. Human gate    |      15 | **partly evidenced**  |                        7 | Seeded lab-wide `ceil(10%)` sampling, mandatory violation/unsure review, durable atomic Publish, owner-only post-publication grade reads and post-publication write freeze are implemented and tested offline. Local publication policy tests (7/7), named HTTP Publish/read tests and 28 web tests pass. **Missing:** the three direct Publish probes against real data, actual private-before/published-after reads, actual queue/unsampled-pass counts, deployment health and owner contract approval for the v2 routes. "Where we stop it" is drafted in [PA4.md](PA4.md) but a reviewer must judge it.                                                                            |
+| 5. Red team      |      20 | **not yet evidenced** |                        0 | Only [`docs/red-team/pa4-plan.md`](docs/red-team/pa4-plan.md) exists: 19 bounded entries across the five categories, one source-derived entry, traffic/cost limits and stop conditions. **Missing:** assigned target, explicit owner authorization, at least eight executed attacks in five categories, exact inputs/timestamps, held/broke outcomes, impact/repair records and two replayable attacks. No attack was run and no target was invented.                                                                                                                                                                                                                                  |
+| 6. AI log        |       5 | **partly evidenced**  |                        4 | [`AI-LOG.md`](AI-LOG.md) records real PA#4 entries for tasks 4.4, 4.5, 4.7, 5.1–5.5, 6.1/6.2, 7.2, 8.2 and 9.2, including concrete Changed/Rejected choices, local commands, defects found and honest limits (mixed history, missing Node/Docker in WSL, unrun image tests, open grants). **Missing:** the final 10.2/10.3 entry and any post-run/CI/cost/red-team entries, because those events have not happened. No fabricated run or provider ID is present.                                                                                                                                                                                                                       |
+| **Total**        | **100** | **0 confirmed**       |     **21 (provisional)** | The provisional total is an internal estimate, not a claimed score. It deliberately excludes all three rows whose required external evidence is absent and discounts the two partly evidenced rows. Do not put "21" in an archive filename.                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 
-| **Total** | 100 | **95** | Evidence map: [`PA3.md`](PA3.md). |
-| --------- | --: | -----: | --------------------------------- |
+## Dev-based held-out estimate (criterion 2)
 
-## What we did not manage
+The only completed full evaluation is the PA#3 dev set, not a held-out set:
 
-- **Future availability remains an obligation.** The public service began on
-  November 28, before the updated November 29, 22:00 Asia/Saigon deadline.
-  The final live-model walkthrough is verified, but one snapshot cannot
-  guarantee service retention until PA#4 marks or the owner's credit expiry.
-- **Scanner findings remain open.** PR #50 requests Toanapr and XuXinhNo1.
-  SonarCloud flags Azure identity/encryption configuration for review; Azure
-  confirms platform-managed disk encryption, public disk export is disabled,
-  and the VM deliberately has no Azure identity. No rule or check was disabled,
-  no green Sonar result is claimed. The security command passes its documented
-  high-severity threshold but npm audit reports nine moderate development-tool
-  dependency advisories. No check, threshold or dependency was changed to hide them.
-  An agent review is not teammate approval.
-- **First-run recall is 78.4%.** Eight labelled violations were not caught as violations
-  (some were predicted `pass`, others `unsure`). We report the number rather than tuning labels or cases;
-  PA#3 has no overall evaluation threshold, but this would not pass the later
-  PA#4 90% target.
+- 102 labelled pairs: 65 pass, 37 violation.
+- 0 wrongful deductions.
+- 29/37 violations caught, 78.4% recall.
+- 4/102 unsure, 3.9%.
+- Scorer exit 1 because recall is below the PA#4 90% target.
 
-## What we would do differently
+Using those actual numbers as the estimate: if the current checker repeated that
+performance on the lecturer's held-out set, criterion 2 would fail its 90%
+minimum; this draft therefore estimates **0**, not 17–20. The repository does not contain evidence that
+the current checker is better, so this draft does not estimate a higher band. The
+only honest statement is: **the measured dev baseline is below the PA#4
+threshold; the actual held-out outcome is unknown and belongs to the lecturer.**
+No label, case or threshold was changed to improve this estimate.
 
-- Decide the hosting and spend plan before implementing the judge, so the
-  deployment and the walkthrough recording are part of the milestone rather
-  than a last-day gap.
-- Avoid two parallel implementations. The reconciliation in D14 cost time and
-  made the commit history harder to audit; one branch from the start would have
-  been cheaper.
-- Freeze scope earlier: the Press proof restyle and the Next.js upgrade were
-  valuable but competed with the release evidence.
+## What was not managed
 
-## Release verification
+- **No PA#4 real-model evidence.** No PA#4 run, prediction file, call log,
+  scorer output, provider request ID, measured CI cost, model host or three-run
+  comparison exists. The PA#3 dev run is cited only as the last completed
+  evaluation.
+- **No blocked PR/fix pair.** The workflow is wired but not activated; no PR was
+  blocked by a real evaluation and no checker-only repair followed one.
+- **No PA#4 tag or tag CI.** No `pa4` tag ref or matching tag run is present.
+- **No deployment health check.** The public URL is the PA#3 deployment; this
+  draft did not revalidate it and does not claim current uptime.
+- **No red-team execution.** Only the plan exists; target assignment and owner
+  authorization are unresolved.
+- **No PA#4 team dataset.** The existing team set is five problems / ten
+  solutions without `trap`/`injection`/`disguised` tags; it cannot satisfy the
+  at least ten tagged-case requirement.
+- **No marker-host qualification.** Parser isolation is proven on WSL, not on
+  the marker's Linux host.
+- **No least-privilege database grants.** The source-level no-write proof exists;
+  the owner-approved role/grant change does not.
+- **No owner contract approval recorded** for the `/v2` Publish and
+  `grades/me` additions, and no final archive or manual hand-in.
 
-The November 28 independent rescore matched the committed scorer summary exactly:
-102 pairs, zero wrongful deductions, 29/37 caught (78.4%) and 4/102 unsure (3.9%).
-All 128 pinned official files verified unchanged before and after scoring.
-No label or threshold changed. Separately authorized deployment verification
-made exactly three actual NIM requests, recorded in
-[`live-model/`](docs/evidence/pa3-review/live-model/README.md); it does not replace
-the first full evaluation.
-The actual-host qualification and public reports are linked from
-[`docs/evidence/pa3-azure/README.md`](docs/evidence/pa3-azure/README.md).
+## What would change the score
 
-The earlier `_91.zip` artifact represents the initial release and is superseded
-by this review. The final `_95.zip` is generated only after normal protected merge
-and seven successful matching tag jobs, from a clean clone with a real `.git`
-directory. Its sidecar records clean extraction, Git integrity, official-byte
-verification, SHA-256 and exact tag CI. Match that CI head to
-`git rev-parse pa3^{commit}`. Coursework upload is not performed.
+Only real evidence would: three same-revision runs with retained predictions and
+cost, an actual red PR blocked then fixed, a tagged commit with matching CI, a
+healthy deployment with direct Publish probes, a marker-equivalent held-out run,
+and executed/authorized red-team results. The provisional rows are not a promise
+that the score will reach 21 or any other number; the rubric may award less, and
+criterion 2 may remain 0 unless recall improves.
+
+## Remaining approvals and external evidence
+
+- **Owner/lecturer:** assign the red-team target and authorize its exact scope;
+  approve paid provider/CI spend and any deployment change; approve the v2
+  Publish/grade contract additions and least-privilege grants; decide whether to
+  require the assessment check on `main`.
+- **Owner (GitHub settings):** provision `MODEL_API_KEY`, the `REAL_EVAL_*`
+  variables and `REAL_EVAL_APPROVED`; make the trusted assessment a required
+  check without weakening existing checks.
+- **Owner (release):** approve the final reviewed commit, the `pa4` tag, the
+  clean secret-free archive and any coursework upload; keep `marking.env` outside
+  Git and the ZIP.
+- **External evidence still to obtain:** tag CI run, blocked-PR/fix run IDs,
+  three real-model run artifacts and cost, model-host details, deployment health,
+  marker-host parser qualification and red-team held/broke records.
+
+No credential was read, printed or transmitted while preparing this draft. No
+commit, tag, PR, model call, deployment or attack was performed.

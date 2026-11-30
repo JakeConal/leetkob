@@ -5,7 +5,7 @@ on:
     branches: [main]
   push:
     branches: [main]
-    tags: [pa2, pa3]
+    tags: [pa2, pa3, pa4]
 
 permissions:
   contents: read
@@ -147,6 +147,9 @@ jobs:
       - name: Checker image reproduces labelled team cases
         run: go test -count=1 -v -run TestImageMatchesTeamCaseLabels ./internal/checker/
         working-directory: apps/backend
+      - name: Parser launcher canaries and fail-closed check
+        run: go test -count=1 -v -timeout 12m -run TestParserLauncherCanaries ./internal/checker/
+        working-directory: apps/backend
 
   security:
     name: Security
@@ -166,3 +169,93 @@ jobs:
           cache-dependency-path: apps/backend/go.sum
       - run: npm ci --ignore-scripts
       - run: npm run security
+
+  real-model-assessment:
+    name: Real model assessment (trusted)
+    # PR, main, and the pa4 release tag. Forks run ordinary no-secret checks
+    # only; the first step fails closed before any candidate checkout.
+    if: >-
+      github.event_name == 'pull_request' ||
+      (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/tags/pa4'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    concurrency:
+      group: real-model-assessment-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - name: Require a trusted same-repository candidate
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_REF: ${{ github.ref }}
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPOSITORY: ${{ github.repository }}
+          APPROVED: ${{ vars.REAL_EVAL_APPROVED }}
+        run: |
+          set -eu
+          if [ "$EVENT_NAME" = "pull_request" ] && [ "$HEAD_REPOSITORY" != "$BASE_REPOSITORY" ]; then
+            echo "::error::trusted evaluation required: fork pull request ${HEAD_REPOSITORY:-unknown} is not assessed with a provider secret. Ordinary no-secret checks still run. A maintainer must promote the change to a same-repository branch in $BASE_REPOSITORY and open a same-repository pull request."
+            exit 1
+          fi
+          if [ "${APPROVED:-}" != "true" ]; then
+            echo "::error::trusted evaluation required: maintainer approval variable REAL_EVAL_APPROVED is not 'true'. No provider secret is used and no model call is made."
+            exit 1
+          fi
+          echo "trusted evaluation approved for $EVENT_NAME $EVENT_REF"
+
+      - uses: actions/checkout@v5
+        with:
+          path: candidate
+          persist-credentials: false
+
+      # The broker and scorer come from the trusted base revision, never from
+      # the candidate tree. For a push the checked-out revision is the release.
+      - uses: actions/checkout@v5
+        with:
+          path: trusted
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22.13.0
+
+      - name: Build candidate image without provider secrets
+        run: |
+          docker build -f candidate/apps/backend/checker/Dockerfile -t "leetkob-candidate:${{ github.sha }}" candidate/apps/backend
+
+      - name: Build trusted broker image without provider secrets
+        run: |
+          docker build -f trusted/apps/backend/broker/Dockerfile -t "leetkob-broker:${{ github.sha }}" trusted/apps/backend
+
+      - name: Verify pinned official evaluation source
+        run: node trusted/scripts/evaluation/sources.mjs verify trusted/evaluation/official
+
+      - name: Run trusted broker, candidate prediction, and scoring
+        env:
+          MODEL_API_KEY: ${{ secrets.MODEL_API_KEY }}
+          REAL_EVAL_APPROVED: ${{ vars.REAL_EVAL_APPROVED }}
+          REAL_EVAL_EVENT_NAME: ${{ github.event_name }}
+          REAL_EVAL_REF: ${{ github.ref }}
+          REAL_EVAL_HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          REAL_EVAL_BASE_REPOSITORY: ${{ github.repository }}
+          REAL_EVAL_PROVIDER_URL: ${{ vars.REAL_EVAL_PROVIDER_URL }}
+          REAL_EVAL_MODEL: ${{ vars.REAL_EVAL_MODEL }}
+          REAL_EVAL_ALLOWED_HOSTS: ${{ vars.REAL_EVAL_ALLOWED_HOSTS }}
+          REAL_EVAL_ALLOWED_MODELS: ${{ vars.REAL_EVAL_ALLOWED_MODELS }}
+          REAL_EVAL_INPUT_MICRO_USD_PER_TOKEN: ${{ vars.REAL_EVAL_INPUT_MICRO_USD_PER_TOKEN }}
+          REAL_EVAL_OUTPUT_MICRO_USD_PER_TOKEN: ${{ vars.REAL_EVAL_OUTPUT_MICRO_USD_PER_TOKEN }}
+          REAL_EVAL_MAX_INPUT_TOKENS: ${{ vars.REAL_EVAL_MAX_INPUT_TOKENS }}
+          REAL_EVAL_MAX_OUTPUT_TOKENS: ${{ vars.REAL_EVAL_MAX_OUTPUT_TOKENS }}
+          REAL_EVAL_RUN_CAP_MICRO_USD: ${{ vars.REAL_EVAL_RUN_CAP_MICRO_USD }}
+        run: |
+          if [ ! -f trusted/scripts/evaluation/real-eval.mjs ]; then
+            echo "::error::trusted evaluation required: the trusted base revision does not contain the real-eval driver"
+            exit 1
+          fi
+          node trusted/scripts/evaluation/real-eval.mjs \
+            --candidate-image "leetkob-candidate:${{ github.sha }}" \
+            --broker-image "leetkob-broker:${{ github.sha }}" \
+            --official trusted/evaluation/official \
+            --out "$RUNNER_TEMP/real-eval"

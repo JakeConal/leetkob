@@ -99,6 +99,16 @@ is not a passing durability check. The test database name starts with
 `leetkob_it_` and is removed afterward; the test does not empty any
 other database.
 
+## Database authority
+
+The checker and worker source paths are covered by a structural Go test
+(`internal/checking/no_publication_write_test.go`) that fails if they
+reference `PublicationRepo` or any published-mark table. The test proves the
+checker/worker code paths have no publication write; it does not provision
+PostgreSQL roles. Least-privilege runtime roles and grants remain an
+owner-approved deployment change and are not applied by `db/001_init.sql` or
+the test suite.
+
 ## Health
 
 `GET /healthz` returns `200 {"status":"ok"}` with

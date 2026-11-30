@@ -15,6 +15,9 @@ var (
 	ErrNotFound = errors.New("review: not found")
 	// ErrNotAssigned means the caller is not the current TA for the lab.
 	ErrNotAssigned = errors.New("review: not assigned")
+	// ErrPublished means the lab already has an immutable publication
+	// snapshot, so no review change may be committed.
+	ErrPublished = errors.New("review: lab is already published")
 	// ErrBadCursor means the pagination cursor cannot be read.
 	ErrBadCursor = errors.New("review: bad cursor")
 	errDeduction = errors.New("review: deduction out of range")

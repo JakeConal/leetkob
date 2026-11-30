@@ -1,0 +1,21 @@
+package checker_test
+
+import (
+	"context"
+	"testing"
+
+	"github.com/JakeConal/leetkob/backend/internal/checker"
+)
+
+func TestHardenedImageRequiresTheFixedParserLauncher(t *testing.T) {
+	t.Setenv("MODEL_OFF", "1")
+	t.Setenv("CHECKER_REQUIRE_PARSER_ISOLATION", "1")
+	t.Setenv("CHECKER_ANALYZER", "/usr/local/bin/cpp-analyzer")
+	if _, err := checker.NewNativeAnalyzer(context.Background()); err == nil {
+		t.Fatal("hardened mode accepted the raw analyzer instead of the launcher")
+	}
+	t.Setenv("CHECKER_ANALYZER", "/usr/local/bin/parser-launcher")
+	if _, err := checker.NewNativeAnalyzer(context.Background()); err == nil {
+		t.Fatal("hardened mode accepted a launcher without a successful self-check")
+	}
+}

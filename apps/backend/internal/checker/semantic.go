@@ -132,25 +132,12 @@ func promptDigest(req semantic.CompletionRequest) string {
 }
 
 // NewSemanticEngineFromEnv builds the guarded semantic engine. MODEL_OFF=1
-// returns (nil, nil) before any credential is read. The provider URL, model
-// and token are required for the real path; the token is read from the
-// environment only and never logged.
+// returns (nil, nil) before any credential is read. The direct real path
+// requires the provider URL, model and token; the broker candidate path
+// requires only a signed capability and never reads a provider token.
 func NewSemanticEngineFromEnv() (SemanticEngine, error) {
 	if os.Getenv("MODEL_OFF") == "1" {
 		return nil, nil
-	}
-	if os.Getenv("CHECKER_ISOLATED_ANALYZER") != "1" {
-		return nil, fmt.Errorf("checker: live evaluation requires isolated analysis; run the qualified analyzer separately from provider credentials")
-	}
-	providerURL := strings.TrimSpace(os.Getenv("MODEL_URL"))
-	parsed, err := url.Parse(providerURL)
-	if err != nil || parsed.Scheme != "https" || parsed.Hostname() == "" || parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "" {
-		return nil, fmt.Errorf("checker: MODEL_URL must be an HTTPS endpoint without credentials or query parameters")
-	}
-	modelName := strings.TrimSpace(os.Getenv("MODEL_NAME"))
-	token := strings.TrimSpace(os.Getenv("MODEL_TOKEN"))
-	if providerURL == "" || modelName == "" || token == "" {
-		return nil, fmt.Errorf("checker: MODEL_URL, MODEL_NAME and MODEL_TOKEN are required unless MODEL_OFF=1")
 	}
 	timeout := envInt64("MODEL_TIMEOUT_SECONDS", 90)
 	inPrice := envInt64("MODEL_INPUT_MICRO_USD_PER_TOKEN", -1)
@@ -160,26 +147,64 @@ func NewSemanticEngineFromEnv() (SemanticEngine, error) {
 	if timeout <= 0 || inPrice < 0 || outPrice < 0 || maxInput <= 0 || maxOutput <= 0 {
 		return nil, fmt.Errorf("checker: invalid model configuration")
 	}
+	price := semantic.Price{
+		Known: true, MaxInputTokens: maxInput, MaxOutputTokens: maxOutput,
+		InputMicroUSDPerToken: inPrice, OutputMicroUSDPerToken: outPrice,
+	}
+	modelName := strings.TrimSpace(os.Getenv("MODEL_NAME"))
+	logPath := strings.TrimSpace(os.Getenv("MODEL_CALL_LOG"))
+
+	// Broker mode is the candidate execution boundary: this process receives
+	// only a signed run-scoped capability and never reads a provider key. The
+	// candidate image still requires the parser launcher, so native parsing
+	// stays behind the qualified local isolation boundary.
+	if brokerURL := strings.TrimSpace(os.Getenv("MODEL_BROKER_URL")); brokerURL != "" {
+		capability := strings.TrimSpace(os.Getenv("MODEL_BROKER_CAPABILITY"))
+		if modelName == "" || capability == "" {
+			return nil, fmt.Errorf("checker: MODEL_BROKER_URL, MODEL_BROKER_CAPABILITY and MODEL_NAME are required in broker mode")
+		}
+		adapter, err := newBrokerModel(
+			brokerURL,
+			capability,
+			os.Getenv("MODEL_BROKER_ALLOW_PLAINTEXT") == "1",
+			time.Duration(timeout)*time.Second,
+		)
+		if err != nil {
+			return nil, err
+		}
+		return newSemanticEngine(adapter, modelName, logPath, price, time.Duration(timeout)*time.Second), nil
+	}
+
+	if os.Getenv("CHECKER_ISOLATED_ANALYZER") != "1" {
+		return nil, fmt.Errorf("checker: live evaluation requires isolated analysis; run the qualified analyzer separately from provider credentials")
+	}
+	providerURL := strings.TrimSpace(os.Getenv("MODEL_URL"))
+	parsed, err := url.Parse(providerURL)
+	if err != nil || parsed.Scheme != "https" || parsed.Hostname() == "" || parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "" {
+		return nil, fmt.Errorf("checker: MODEL_URL must be an HTTPS endpoint without credentials or query parameters")
+	}
+	token := strings.TrimSpace(os.Getenv("MODEL_TOKEN"))
+	if providerURL == "" || modelName == "" || token == "" {
+		return nil, fmt.Errorf("checker: MODEL_URL, MODEL_NAME and MODEL_TOKEN are required unless MODEL_OFF=1")
+	}
 
 	adapter := &semantic.HTTPAdapter{URL: providerURL, Model: modelName, Token: token}
+	return newSemanticEngine(adapter, modelName, logPath, price, time.Duration(timeout)*time.Second), nil
+}
+
+func newSemanticEngine(model semantic.Model, modelName, logPath string, price semantic.Price, timeout time.Duration) SemanticEngine {
 	logging := &loggingModel{
-		inner: adapter, model: modelName,
-		logPath: strings.TrimSpace(os.Getenv("MODEL_CALL_LOG")),
-		inPrice: inPrice, outPrice: outPrice,
-		maxInput: maxInput,
+		inner: model, model: modelName,
+		logPath: logPath,
+		inPrice: price.InputMicroUSDPerToken, outPrice: price.OutputMicroUSDPerToken,
+		maxInput: price.MaxInputTokens,
 	}
 	checker := &semantic.Checker{
 		Model:   logging,
 		Store:   semantic.NewMemoryStore(),
-		Timeout: time.Duration(timeout) * time.Second,
+		Timeout: timeout,
 	}
-	return &semanticEngine{
-		checker: checker,
-		price: semantic.Price{
-			Known: true, MaxInputTokens: maxInput, MaxOutputTokens: maxOutput,
-			InputMicroUSDPerToken: inPrice, OutputMicroUSDPerToken: outPrice,
-		},
-	}, nil
+	return &semanticEngine{checker: checker, price: price}
 }
 
 func envInt64(name string, fallback int64) int64 {

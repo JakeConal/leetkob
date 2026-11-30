@@ -38,8 +38,8 @@ Avoid floating cards, shadows, gradients, translucent layers, ornamental backgro
 - On wider screens, show the description, constraints and samples beside a line-numbered C++17 editor. Reuse the existing submission projection and polling for inline results and the dedicated submission route.
 - At narrower widths, stack the problem and editor, turn the index into navigation above the content, and keep verdicts and timings readable without page overflow.
 - Keep keyboard focus visible, preserve reading order, label every form field and honor reduced-motion preferences. Never trap Tab inside the editor.
-- The result-release page is explicitly a workflow preview. Separate example readiness, outstanding example reviews, student visibility and navigation to real labs. Production release stays disabled; completing reviews never publishes marks automatically.
+- The result-release page at `/publication` is explicitly a workflow preview. Separate example readiness, outstanding example reviews, student visibility and navigation to real labs. Live publication is a separate, deliberate TA action in the review queue, gated by server readiness; completing reviews never publishes marks automatically.
 
 ## Functional boundaries
 
-The redesign keeps the existing API, session, authorization, hidden-test projections, TA review decisions and production publication gate. It adds no runtime dependency or model call. Tests and evaluation labels remain authoritative.
+The redesign keeps the existing API, session, authorization, hidden-test projections, TA review decisions and production publication gate. The live review queue adds a deliberate Publish confirmation, and the owner-only published result view reads `grades/me`. Judge DTOs and submission projections are unchanged: provisional deductions, checker findings, evidence, unsure history and sample membership never enter the student result projection. It adds no runtime dependency or model call. Tests and evaluation labels remain authoritative.

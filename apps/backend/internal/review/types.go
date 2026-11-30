@@ -8,8 +8,11 @@ import (
 	"time"
 )
 
-// Pair is one submission/constraint result used to choose review obligations.
+// Pair is one current finding in a lab-wide sampling population. FindingID
+// is the immutable primary key used for ranking; ConstraintID is retained for
+// callers that only have the constraint view.
 type Pair struct {
+	FindingID    string
 	ConstraintID string
 	Verdict      string
 }

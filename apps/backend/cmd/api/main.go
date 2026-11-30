@@ -122,9 +122,15 @@ func mountProductionRoutes(mux *http.ServeMux, store *postgres.Store, origin str
 		Auth:      authn,
 		WebOrigin: origin,
 	}).Register(mux)
-	reviews := &httpapi.ReviewsHandler{Auth: authn, Reviews: &postgres.ReviewRepo{Store: store}, WebOrigin: origin}
+	reviewRepo := &postgres.ReviewRepo{Store: store}
+	reviews := &httpapi.ReviewsHandler{Auth: authn, Reviews: reviewRepo, WebOrigin: origin}
 	mux.Handle("GET /v2/labs/{labId}/reviews", reviews)
 	mux.Handle("POST /v2/labs/{labId}/reviews/{findingId}/decision", reviews)
+	publications := &httpapi.PublicationHandler{
+		Auth: authn, Reviews: reviewRepo, Publications: &postgres.PublicationRepo{Store: store}, WebOrigin: origin,
+	}
+	mux.Handle("POST /v2/labs/{labId}/publish", publications)
+	mux.Handle("GET /v2/labs/{labId}/grades/me", publications)
 }
 
 type sessionAuth struct {

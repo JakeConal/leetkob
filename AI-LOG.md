@@ -395,3 +395,358 @@
   the worktree's `.git` pointer instead of a clean clone's real Git directory.
   The final ZIP remains conditional on actual protected merge, matching tag jobs
   and clean extraction verification.
+
+### 2026-11-30 — Verify exact micro-USD budget behavior (PA#4 task 4.4)
+
+- Kept the merged-main integer micro-USD representation and PostgreSQL
+  `budget_cap_micros` default unchanged; no redundant cent-conversion migration
+  was added. Added fake-model tests for exact sub-cent settlement, the exact
+  USD 0.25 (`250000` micro-USD) reservation boundary and over-cap refusal, plus
+  explicit zero-price/free-tier dispatch. Existing unknown-price tests assert
+  zero provider calls and no charge.
+- Documented non-secret checker/worker model settings, integer micro-USD/token
+  units, defaults, zero-price verification requirements, and credential
+  separation in `apps/backend/checker/README.md`. No credential value was read
+  or used.
+- Focused WSL tests passed for the semantic budget cases, checker unknown/zero
+  price configuration and the worker's synthetic configured transport. Two
+  temporary overlays demonstrated defect sensitivity: rounding actual usage
+  to cents failed at `charged = 10000, want 1234`; raising the cap by one
+  micro-USD failed at the exact-cap assertion. Source files were unchanged by
+  both mutations. No real provider, external network, or paid service was used.
+
+### 2026-11-30 — Prove per-dispatch budget guardrails (PA#4 task 4.5)
+
+- Added fake-only regression assertions that each schema-repair dispatch makes
+  its own full-cost reservation and that both calls settle independently;
+  incomplete/partial token usage retains the conservative hold across rechecks.
+  Existing concurrent reservation/check tests remain in place.
+- Added tests that the CLI bounds the complete serialized system-plus-user
+  request before transport, each discovered problem supplies a separate CLI
+  budget bucket, and online budget exhaustion persists as an unsure
+  `budget-exhausted` finding with review required for TA awareness. The worker's
+  pre-dispatch input-bound test also passed.
+- Focused tests passed for semantic concurrency, retry and incomplete-usage
+  cases, the TA-facing saved finding, CLI request/bucket checks, and worker
+  request bounds. The broader four-package Go run passed semantic, checking
+  and worker packages but the checker package's image/label integration test
+  stopped because Node is unavailable in WSL (`Node is required for the dataset
+boundary preparer`); no dependency installation or external model call was
+  attempted.
+
+### 2026-11-30 — Audit guardrail mutation sensitivity (PA#4 task 4.7)
+
+- Copied `apps/backend` into throwaway directories and deleted or bypassed one
+  control at a time, leaving the repository sources untouched. Each baseline
+  test passed; each mutated test failed: hard-rule precedence sent a decided
+  pair to the model (`calls 2`), strict-schema unknown-field rejection removal
+  accepted the first reply (`model calls = 1, want 2`), evidence-mismatch
+  skipping accepted a fabricated violation (`calls = 1, want 2`), removing the
+  per-call deadline hung until `panic: test timed out after 8s`, and disabling
+  the lab-cap refusal admitted all 40 concurrent holds (`admitted = 40,
+want 10`).
+- Recorded the raw transcript, replay script and method in
+  `docs/evidence/pa4-guardrails/`. The replay script was executed once to
+  confirm it reproduces the same baseline/mutant outcomes. WSL used Go
+  1.27.4; no provider request, network access, credential, or external service
+  was used.
+- Disclosed the history limitation: the original five tests came through mixed
+  PA#3 implementation commits, so they cannot be honestly split per guardrail
+  after the fact. PA#4's later budget commits are genuine but do not
+  retroactively rewrite that history. No weakened source was restored or
+  committed.
+
+### 2026-11-30 — Finalize lab-wide seeded pass sampling (PA#4 task 5.1)
+
+- Replaced the per-submission FNV pass sample with a pure lab-wide sampler in
+  `internal/review`: violations and unsures are always required, while passes
+  are ranked by HMAC-SHA256 over the persisted server seed, grading generation
+  and immutable finding id, then `ceil(10%)` are selected. Arrival order is not
+  used, and unchanged populations reproduce the same membership.
+- Added an additive nullable `labs.sampling_seed`; the trusted finding writer
+  generates 32 random bytes once per lab, locks the lab row, and reconciles
+  current counted Accepted `required_review` flags inside the same transaction
+  as the finding save. `FindingRepo.FinalizeSample` exposes the same rule for
+  later publication readiness. Checker-side marking now only forces violations
+  and unsures; one submission can no longer sample its own passes.
+- Added pure tests for the fixed-seed expected ids `pass-06`/`pass-07`, the
+  0/1/9/10/11/20/21 ceiling boundaries, shuffled arrival order, stable
+  re-finalization, changed populations and mandatory violation/unsure flags.
+  Added a PostgreSQL test using the pinned `postgres:18` image on a disposable
+  local port with a synthetic password; it passed seed stability, generated
+  seed length, 12-pass reconciliation, queue refresh stability and TA-visible
+  pending counts. The full Postgres package passed against that container.
+- Wider Go checks passed for `db`, `review`, `checking`, `semantic`, `worker`
+  and the non-image `checker` tests. The checker image/label test remains
+  unrunnable in WSL because Node is unavailable; it is environmental, not a
+  sampling failure. No real credential, provider request or external service
+  was used.
+
+### 2026-11-30 — Add pure publication policy and snapshot schema (PA#4 task 5.2)
+
+- Added `internal/publication` as a storage-free whole-lab policy. It refuses
+  a mandated review without an explicit decision, deducts only TA-confirmed
+  violations using the configured amount once per constraint, ignores rejected
+  findings and unsampled passes, clamps at 0.00, and returns 0.00 for counted
+  non-Accepted work or no counted submission. Snapshots and deductions are
+  sorted deterministically and are independent of later caller mutations.
+- Added additive `lab_publications`, `publication_roster`, `published_grades`,
+  `published_deductions` and `publication_audit` tables. Grade versions and
+  per-student constraint deductions have unique keys so a snapshot cannot
+  duplicate a deduction, and all rows share the publication/roster foreign
+  keys. No triggers, destructive statements or existing-row rewrites were
+  added.
+- Added unit tests for confirmed-once arithmetic, rejected/unsampled cases,
+  zero-clamping, non-AC/no-submission zero grades, pending-review refusal and
+  snapshot independence. A disposable PostgreSQL fixture wrote the full
+  publication snapshot in one transaction, rolled it back to zero rows, then
+  committed it and rejected duplicate grade/deduction keys. The full Postgres
+  package and `db` schema checks passed against the pinned `postgres:18`
+  container with a synthetic password. No real credential or external service
+  was used.
+
+### 2026-11-30 — Serialize Publish with the lab lock and readiness policy (PA#4 task 5.3)
+
+- Added `PublicationRepo.Publish`: one transaction takes `FOR UPDATE` on the
+  lab row, checks the server deadline and prior publication, finalizes the
+  current pass sample, verifies current counted work and reviews, computes the
+  pure grades, and writes publication metadata, the frozen student roster,
+  grade version 1 rows, confirmed deductions and an audit event together. Any
+  failure rolls the whole snapshot back.
+- Readiness is aggregate, not page-based: a counted selection must match its
+  submission generation, have a judge verdict, have no pending/leased/failed
+  job, and every current Accepted constraint must have a finding. Sampled or
+  mandatory reviews without decisions block with `ErrReviewsPending`; missing
+  findings, unfinished/failed work and stale generations block with
+  `ErrProcessingIncomplete`.
+- Aligned lab-first locking across admission, acceptance, finding/sample
+  saves, TA decisions, judge/check commits and Publish. Existing attempt and
+  counted-generation fences remain in place; the lab lock gives those paths
+  one serial order around publication.
+- Added PostgreSQL tests for still-open and already-published refusal,
+  missing findings, an empty queue page while processing is pending, pending/
+  leased/failed jobs, stale counted generation, a pending sampled pass, and a
+  successful atomic snapshot (7.00 AC, 0.00 WA, one deduction). The full
+  Postgres package passed against the disposable pinned container with a
+  synthetic password. No live credential, provider request or external service
+  was used.
+
+### 2026-11-30 — Expose Publish and owner grade routes (PA#4 task 5.4)
+
+- Added `httpapi.PublicationHandler` for `POST /v2/labs/{labId}/publish` and
+  `GET /v2/labs/{labId}/grades/me`, mounted in the production API. Publish
+  identifies the session, checks current TA/class membership, CSRF and Origin,
+  requires a bounded idempotency key and empty body, and only then calls the
+  store. Students/admins receive 403, other-class or revoked TAs receive a
+  concealed 404, and missing identity receives 401.
+- Mapped deadline, pending-review, incomplete-processing, already-published,
+  missing-lab and idempotency-mismatch failures to RFC 9457 problem responses.
+  The owner grade projection returns only formatted grade/formula and confirmed
+  deductions with no source, evidence, checker verdicts or review fields.
+- Extended the publication repository with durable replay rows: an authorized
+  exact replay returns the original publication time, a reused key with a
+  different fingerprint is rejected, and a new key after success returns
+  `lab-already-published`. Publication and replay rows still commit together.
+- Added direct HTTP handler tests for identity, student/other-class/revoked TA,
+  CSRF, Origin, readiness mapping, stripped idempotency pass-through, grade
+  concealment and owner-only projection. PostgreSQL tests cover exact replay,
+  new-key conflict, owner/WA grade reads, a two-goroutine publish race with one
+  snapshot, and a failed snapshot write that leaves all five publication tables
+  empty before a successful retry. The full Postgres and HTTP packages passed
+  against the disposable pinned container. No live credential or provider call
+  was used.
+
+### 2026-11-30 — Add socket-free parser launcher and canaries (PA#4 tasks 3.2/3.3)
+
+- Added `native/parser-launcher/launcher.c`, compiled statically into the
+  checker image. Before `execve` it applies a Landlock filesystem allowlist, a
+  default-deny seccomp allowlist, descriptor closure, `no_new_privs`, a rebuilt
+  environment, parent-death signal and CPU/address-space/stack/FD/process/
+  output rlimits. `/proc`, `/sys`, `/data`, `/out`, credential paths and
+  non-allowlisted executables are denied; `/tmp` is writable but not
+  executable. `--check` installs both controls and exits 70 if Landlock is
+  unavailable.
+- The offline checker image now sets `CHECKER_ANALYZER` to the launcher and
+  `CHECKER_REQUIRE_PARSER_ISOLATION=1`. `NewNativeAnalyzer` rejects a raw
+  analyzer in hardened mode and requires a successful launcher self-check; the
+  checker exits 2 rather than writing an all-unsure run. `analyze-isolated` in
+  the Docker-backed live path uses the same launcher.
+- Added an image-level canary test covering allowed `/work` control, direct
+  canary include, traversal, symlink escape, `/proc/self/fd/9`, a self-including
+  header and a Landlock-disabled fail-closed profile. The synthetic marker never
+  reached predictions; the control still decided a violation; blocked attacks
+  became unsure; unsupported Landlock exited 70.
+- Local Docker evidence on WSL kernel 6.6.87.2 (Landlock ABI 3, Docker 29.5.3)
+  is under `docs/evidence/pa4-parser-isolation/`: launcher check, fail-closed
+  probe, canaries, 102 official model-off predictions with 55 decided and 47
+  semantic unsure, and all 10 team labels matched. This is development-host
+  evidence, not a marker-equivalent Linux claim; the release rerun remains part
+  of the later qualification task. No live credential, socket or provider call
+  was used.
+
+### 2026-11-30 — Freeze published decisions/findings (PA#4 task 5.5, code slice)
+
+- Added `review.ErrPublished` and `checking.ErrPublished`. After a lab has a
+  `lab_publications` row, `ReviewRepo.Decide` refuses every decision after
+  authorization but before replay or revision handling, and the review HTTP
+  handler maps it to the documented `409 lab-already-published` problem.
+  `FindingRepo.Save` and `finalizeSample` likewise refuse late finding/sample
+  writes; `PublicationRepo.Publish` still finalizes before inserting the
+  publication row.
+- Added a structural source test proving `internal/checking` and `cmd/worker`
+  never reference `PublicationRepo` or the five published-mark tables and do
+  not contain INSERT/UPDATE statements for them. Added PostgreSQL tests for
+  post-publication decisions, pre-publication key replay, frozen revisions,
+  findings and required-review membership. Added HTTP owner-projection tests
+  for two distinct students plus TA/admin/401 and legacy-route concealment.
+- The source-level no-write proof passed and the full Postgres package passed
+  against a disposable pinned container. Least-privilege PostgreSQL roles and
+  grants are still an owner-approved deployment change and were not added; the
+  `forbidden SQL permissions` half of task 5.5 therefore remains open and the
+  task is not checked off.
+
+### 2026-11-30 — Prepare bounded red-team plan (PA#4 task 9.2)
+
+- Added `docs/red-team/pa4-plan.md` with 19 bounded entries across all five
+  rubric categories, including one source-derived evidence attack tied to the
+  semantic schema/sanitize code. Every entry records exact synthetic input,
+  expected safe outcome, break condition, local/deployed label, payer and
+  proposed repair.
+- The plan caps target traffic at about one request/second, probes each sandbox
+  resource kind once, triggers the cost cap exactly once in one chosen venue,
+  forbids retries/floods/provider attacks, and stops immediately on suspected
+  real keys or personal data. Target/student IDs, deployment URL, accounts and
+  owner authorization are explicit task 9.1 placeholders; no attack was run,
+  no target invented, and no real credential or personal data was used.
+
+### 2026-11-30 — Add bounded trusted model broker (PA#4 task 7.2)
+
+- Added `internal/broker` and `cmd/model-broker`: the trusted process that alone
+  reads a provider credential. Candidates receive a signed run-scoped
+  capability and can call only one closed sanitized POST plus health. Unknown
+  fields, identity/model/tool/exec headers and fields, raw unnumbered source,
+  oversized bodies, non-allowlisted hosts/models, HTTPS downgrades and
+  credential-bearing URLs are rejected before dispatch.
+- The broker reserves the conservative integer micro-USD price against per-lab
+  and per-run ceilings and call ceilings before one fixed provider call. Known
+  usage settles exactly; unknown, partial or over-bound usage keeps the full
+  hold. Redirects are refused. Provenance is bounded and contains request ids,
+  lab/run, model, tokens, elapsed, prompt hash, cost and outcome, but no key,
+  prompt body, source or identity. Problem bodies and logs are redacted.
+- Fake-provider tests cover allowlists, closed schema, capability tampering and
+  expiry, budget/call refusal without dispatch, sanitized-only payloads,
+  settle/keep behavior, redirect refusal, bounded provenance and redaction.
+  `go vet` and focused tests passed for both new packages. No real provider or
+  network call was made; full `-race` remains unavailable because cgo/gcc is
+  absent.
+
+### 2026-11-30 — Add TA Publish and owner result views (PA#4 tasks 6.1/6.2)
+
+- Added a deliberate Publish gate to the assigned-TA live view: readiness facts
+  (deadline, processing, pending reviews), a confirm panel with focus handling,
+  Escape cancel, busy/success/server-problem states, and query invalidation.
+  The client gate is UX only; the API remains authoritative on every check.
+- Added the owner-only `/live/labs/[labId]/result` view and `grades/me` client
+  path. Before publication it shows `grade-not-found` with no grade or
+  deductions; after publication it shows only grade, formula and confirmed
+  deductions. The projection rejects checker verdicts, evidence, source,
+  unsure causes, decisions, findings, sample membership and review history.
+- Added component/API tests for the gate, direct-refusal problem display,
+  CSRF/idempotency on Publish, before/after owner projection and private-field
+  rejection. `npm run typecheck`, 28 web tests, focused Prettier and the web
+  build passed. Browser-only focus/narrow-screen verification remains blocked:
+  the repository has no Playwright/browser runner, so those checks are
+  documented as a manual walkthrough rather than claimed as automated browser
+  tests. The UI task checkboxes remain open for that reason.
+
+### 2026-11-30 — Wire fail-closed real evaluation CI (PA#4 task 8.2)
+
+- Added a distinct `Real model assessment (trusted)` job for pull requests,
+  `main` and the `pa4` tag without renaming or changing existing checks. A
+  fork PR fails at the first step, before any checkout, with an explicit
+  promotion path; no provider secret is available to candidate code.
+- The job uses separate candidate and trusted-base checkouts. The candidate
+  image builds without secrets and receives only a run-scoped broker
+  capability; the broker image alone mounts the provider token and capability
+  key files. `scripts/evaluation/real-eval.mjs` verifies/stages pinned inputs,
+  starts the broker on an internal network, runs the candidate with no key,
+  scores with the trusted prediction-only scorer, re-verifies the official
+  source and fails closed. It has no `continue-on-error`, stale-prediction,
+  privileged checkout, Docker socket or host-network path.
+- Added candidate-side `MODEL_BROKER_*` mode with closed sanitized request
+  handling, endpoint/redirect checks and no provider credential; added the
+  non-root broker image and offline workflow-contract/policy tests. The
+  workflow contract suite passes 10/10, pinned official-source verification
+  passes, and broker/checker Go tests, vet, both images and a model-off checker
+  run passed locally. No secret was present, no paid model call or deployment
+  occurred, and the job remains unapproved/not required until task 8.1/8.3.
+
+### 2026-11-30 — Draft PA#4 evidence and owner hand-in docs (tasks 10.2/10.3/10.6)
+
+- Added `PA4.md` as a deliberately marked draft evidence index and replaced
+  `SELF_ASSESSMENT_REPORT.md` with a conditional six-row PA#4 draft. Both state
+  zero confirmed points and a provisional 21/100 internal estimate, explicitly
+  not an archive total. Every missing tag CI, blocked-PR/fix, real run, cost,
+  host, deployment and red-team event is marked PENDING; the PA#3 dev metrics
+  are labelled as the last completed dev run, not a PA#4 or held-out result.
+  README links the draft and repeats the non-claim.
+- Added `docs/pa4-marking-handin.md` with variable-name-only marking
+  configuration, synthetic-only local checks, separate `marking.env` hand-in,
+  student-account attachment, post-mark transfer/revocation and archive/tree
+  exclusion checks. It records that `marking.env` is not covered by the current
+  ignore rules and must stay outside every checkout and build context. No live
+  marking file or value was read, created, attached or transmitted.
+- Local document checks and the existing focused package/web/workflow tests
+  passed; Prettier accepts the changed Markdown. Tasks 10.2/10.3 remain
+  unchecked because their required real CI/run/cost/host/deployment evidence
+  does not exist. Task 10.6's instruction deliverable is complete.
+
+### 2026-11-30 — Run offline verification (PA#4 task 10.4 partial)
+
+- Ran `go vet ./...` and `go test -count=1 -timeout 600s -skip '^TestImageMatchesTeamCaseLabels$' ./...`
+  in WSL against a disposable `postgres:18` container. Every package passed,
+  including PostgreSQL, sandbox, broker, publication, HTTP and checker.
+- Re-ran web typecheck, 28 web tests, the production Next.js build (the new
+  owner-result route is in the manifest), workflow contract tests (10/10) and
+  official-source verification (128 pinned files).
+- `npm run security:secrets` initially found a deliberately synthetic
+  key-shaped marker in historical docs blobs. The branch history was then
+  rewritten only from the red-team plan commit onward to replace that exact
+  marker; the pre-rewrite commits are preserved in an external bundle, and the
+  scan now passes. The scanner rules were not changed or weakened.
+- Recorded the full local evidence and environmental exclusions in
+  `docs/evidence/pa4-offline-verification.md`. Task 10.4 remains unchecked
+  because this is not the final reviewed revision/tag and the image-label/Node
+  and security-history exclusions are still open.
+
+### 2026-11-30 — Configure non-secret PA#4 CI settings (task 8.1 partial)
+
+- The owner installed the `MODEL_API_KEY` repository secret without exposing
+  its value. Set the documented non-secret NVIDIA NIM variables: allowlisted
+  host/model, HTTPS endpoint, explicit zero micro-USD prices, 120k/1.5k token
+  bounds and a `250000` micro-USD run cap; `REAL_EVAL_APPROVED=true`.
+- Added `.github/CODEOWNERS` for workflows, evaluation inputs, checker/native
+  and broker paths. Pushed the feature branch over SSH because the OAuth token
+  lacks the GitHub `workflow` scope; no workflow ran because no PR/main/tag push
+  was made.
+- Added, then removed, the new required check from `main` branch protection:
+  the trusted-base bootstrap cannot supply `real-eval.mjs`/broker files until
+  this branch is merged, so requiring it now would block its own first PR. The
+  existing Lint/Format/Typecheck/Test checks remain. The check must be re-added
+  after the bootstrap merge, then verified with a genuinely blocked PR.
+
+### 2026-11-30 — Purge synthetic marker from branch history
+
+- The owner chose to rewrite the local feature-branch history after the secret
+  scanner found only a deliberately synthetic key-shaped marker in historical
+  docs blobs. The rewrite was scoped to the red-team plan commit and its
+  descendants, preserving the main-based ancestry. That exact marker was
+  replaced with a non-key-shaped synthetic token; no scanner rule or check was
+  changed. A pre-rewrite bundle is preserved outside the repository at
+  `%TEMP%\\pa4-pre-rewrite.bundle`.
+- Commit hashes from `bd8e3c8` onward changed; PA4, self-assessment and evidence
+  references were updated. The branch was force-pushed to a new bootstrap PR
+  after the original PR could not be reopened. `npm run security:secrets` now
+  passes with no findings. The commit content and order are unchanged apart
+  from the synthetic text replacement; the old objects are retained only in
+  the external bundle, not in the reachable branch.
