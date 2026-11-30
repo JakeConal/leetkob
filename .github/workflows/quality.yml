@@ -178,7 +178,10 @@ jobs:
       github.event_name == 'pull_request' ||
       (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/tags/pa4'))
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # The provider is the slow step. The candidate run itself is bounded by
+    # REAL_EVAL_RUN_TIMEOUT_SECONDS; this outer ceiling only prevents a hung
+    # job. It is not a spend or call-cap control.
+    timeout-minutes: 90
     permissions:
       contents: read
     concurrency:
