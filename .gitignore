@@ -18,3 +18,6 @@ npm-debug.log*
 Thumbs.db
 deploy/.env
 apps/backend/provision
+
+.claude
+.agentkit
