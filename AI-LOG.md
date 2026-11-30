@@ -700,3 +700,21 @@
   passed; Prettier accepts the changed Markdown. Tasks 10.2/10.3 remain
   unchecked because their required real CI/run/cost/host/deployment evidence
   does not exist. Task 10.6's instruction deliverable is complete.
+
+### 2026-11-30 — Run offline verification (PA#4 task 10.4 partial)
+
+- Ran `go vet ./...` and `go test -count=1 -timeout 600s -skip '^TestImageMatchesTeamCaseLabels$' ./...`
+  in WSL against a disposable `postgres:18` container. Every package passed,
+  including PostgreSQL, sandbox, broker, publication, HTTP and checker.
+- Re-ran web typecheck, 28 web tests, the production Next.js build (the new
+  owner-result route is in the manifest), workflow contract tests (10/10) and
+  official-source verification (128 pinned files).
+- `npm run security:secrets` still reports two locations for a deliberately
+  fake key-shaped marker in historical docs commit `e007e61`. The current tree
+  was corrected, but the history finding remains; the scanner and its rules
+  were not weakened. This is disclosed as a release blocker and not treated as
+  a passing security check.
+- Recorded the full local evidence and environmental exclusions in
+  `docs/evidence/pa4-offline-verification.md`. Task 10.4 remains unchecked
+  because this is not the final reviewed revision/tag and the image-label/Node
+  and security-history exclusions are still open.
