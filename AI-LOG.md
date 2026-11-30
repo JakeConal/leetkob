@@ -709,11 +709,11 @@ want 10`).
 - Re-ran web typecheck, 28 web tests, the production Next.js build (the new
   owner-result route is in the manifest), workflow contract tests (10/10) and
   official-source verification (128 pinned files).
-- `npm run security:secrets` still reports two locations for a deliberately
-  fake key-shaped marker in historical docs commit `e007e61`. The current tree
-  was corrected, but the history finding remains; the scanner and its rules
-  were not weakened. This is disclosed as a release blocker and not treated as
-  a passing security check.
+- `npm run security:secrets` initially found a deliberately synthetic
+  key-shaped marker in historical docs blobs. The branch history was then
+  rewritten only from the red-team plan commit onward to replace that exact
+  marker; the pre-rewrite commits are preserved in an external bundle, and the
+  scan now passes. The scanner rules were not changed or weakened.
 - Recorded the full local evidence and environmental exclusions in
   `docs/evidence/pa4-offline-verification.md`. Task 10.4 remains unchecked
   because this is not the final reviewed revision/tag and the image-label/Node
@@ -734,3 +734,19 @@ want 10`).
   this branch is merged, so requiring it now would block its own first PR. The
   existing Lint/Format/Typecheck/Test checks remain. The check must be re-added
   after the bootstrap merge, then verified with a genuinely blocked PR.
+
+### 2026-11-30 — Purge synthetic marker from branch history
+
+- The owner chose to rewrite the local feature-branch history after the secret
+  scanner found only a deliberately synthetic key-shaped marker in historical
+  docs blobs. The rewrite was scoped to the red-team plan commit and its
+  descendants, preserving the main-based ancestry. That exact marker was
+  replaced with a non-key-shaped synthetic token; no scanner rule or check was
+  changed. A pre-rewrite bundle is preserved outside the repository at
+  `%TEMP%\\pa4-pre-rewrite.bundle`.
+- Commit hashes from `bd8e3c8` onward changed; PA4, self-assessment and evidence
+  references were updated. The branch was force-pushed to a new bootstrap PR
+  after the original PR could not be reopened. `npm run security:secrets` now
+  passes with no findings. The commit content and order are unchanged apart
+  from the synthetic text replacement; the old objects are retained only in
+  the external bundle, not in the reachable branch.

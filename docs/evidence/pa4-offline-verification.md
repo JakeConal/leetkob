@@ -2,7 +2,7 @@
 
 This is a local verification record, not CI and not a release claim. It was run
 in the worktree `C:\Users\Hieu Nguyen\AppData\Local\Temp\opencode\leetkob-pa4-apply`
-on branch `codex/implement-pa4-trust-gates` after commit `866e6ad`.
+on branch `codex/implement-pa4-trust-gates` after commit `3793761`.
 
 ## Commands and results
 
@@ -15,7 +15,7 @@ on branch `codex/implement-pa4-trust-gates` after commit `866e6ad`.
 | Web typecheck     | `npm run typecheck --workspace @leetkob/web`                                                                                       | pass                                                                           |
 | Workflow contract | `node --test scripts/evaluation/workflow-contract.test.mjs`                                                                        | 10 pass                                                                        |
 | Official source   | `node scripts/evaluation/sources.mjs verify evaluation/official`                                                                   | 128 pinned files verified                                                      |
-| Secret scan       | `npm run security:secrets`                                                                                                         | **2 findings, synthetic-only history** (see below)                             |
+| Secret scan       | `npm run security:secrets`                                                                                                         | pass after the disclosed history rewrite below                                 |
 
 ## Environmental exclusions
 
@@ -32,10 +32,12 @@ on branch `codex/implement-pa4-trust-gates` after commit `866e6ad`.
 
 ## Secret-scan finding
 
-The working tree was corrected so the red-team plan no longer contains a
-key-shaped synthetic marker. The scanner still reports the same synthetic
-marker in historical commit `e007e61` for `docs/red-team/pa4-plan.md`.
-It is a deliberately fake key-shaped marker, not a live credential. The secret
-scanner and its rules were **not** weakened or skipped. The historical finding
-remains an explicit release blocker until the owner decides whether to rewrite
-that local-only docs commit or accept the documented false positive.
+The working tree and branch history were corrected so no commit contains the
+synthetic key-shaped marker. The marker was a deliberately fake test string,
+not a live credential. The local branch history was rewritten only from the
+red-team plan commit onward to replace that exact string; the pre-rewrite
+commits are preserved in an external bundle at
+`%TEMP%\\pa4-pre-rewrite.bundle`, and the secret scanner and its rules were
+**not** weakened or skipped. `npm run security:secrets` now passes. The rewrite
+changed commit hashes from `bd8e3c8` onward; PA4/self-assessment hash references
+were updated.
