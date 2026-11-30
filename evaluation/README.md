@@ -75,6 +75,70 @@ real first run is in [`dev-run/`](dev-run/README.md). The input preparation test
 verify separation and integrity; the image and actual-host tests verify the
 execution boundary independently.
 
+## CI real-model assessment (PA#4 task 8.2)
+
+`.github/workflows/quality.yml` adds one separate job, **Real model assessment
+(trusted)**, for pull requests, `main`, and the `pa4` tag. Existing job and check
+names are unchanged. The job is dormant until the approvals and secret below are
+configured; a missing approval or secret fails closed with an explicit
+`trusted evaluation required` error, never a green skip.
+
+For a same-repository pull request, `main`, or `pa4`, the job:
+
+1. runs a trust gate before checkout;
+2. checks out the candidate and the trusted base revision separately, then builds
+   the candidate checker image from the candidate tree and the trusted broker
+   image from the trusted base tree, both without any provider secret;
+3. verifies and stages the pinned official prediction inputs from the trusted
+   base tree;
+4. runs the non-root, read-only candidate container on an internal Docker network
+   with no provider key, only a signed run-scoped broker capability; and
+5. runs the trusted broker and the unchanged official scorer from the trusted
+   base tree; the provider key is in a read-only mounted file available only to
+   the broker, and scoring happens after the candidate prediction artifact is
+   produced.
+
+The candidate process receives no labels, tests, scorer, source manifest or
+provider credential. The workflow does not use `pull_request_target`,
+`continue-on-error`, `|| true`, `--privileged`, a Docker socket, a privileged
+fork checkout, or a cached prior prediction.
+
+A fork pull request runs only the ordinary no-secret jobs. Its assessment job
+fails at the first step with `trusted evaluation required` and never checks out
+fork code. A maintainer must promote the reviewed change to a same-repository
+branch and open a same-repository pull request; the assessment then runs under
+the same-repository trust boundary.
+
+Required before activation (not yet configured; this repository does not claim
+that any secret or approval exists):
+
+| Name                                                                                       | Kind                              | Purpose                                                        |
+| ------------------------------------------------------------------------------------------ | --------------------------------- | -------------------------------------------------------------- |
+| `REAL_EVAL_APPROVED`                                                                       | repository variable, value `true` | Maintainer approval gate.                                      |
+| `MODEL_API_KEY`                                                                            | Actions secret                    | Provider credential read only by the trusted broker container. |
+| `REAL_EVAL_PROVIDER_URL`, `REAL_EVAL_MODEL`                                                | repository variables              | HTTPS provider endpoint and allowlisted model.                 |
+| `REAL_EVAL_ALLOWED_HOSTS`, `REAL_EVAL_ALLOWED_MODELS`                                      | repository variables              | Broker allowlists.                                             |
+| `REAL_EVAL_INPUT_MICRO_USD_PER_TOKEN`, `REAL_EVAL_OUTPUT_MICRO_USD_PER_TOKEN`              | repository variables              | Explicit nonnegative prices; a missing price fails closed.     |
+| `REAL_EVAL_MAX_INPUT_TOKENS`, `REAL_EVAL_MAX_OUTPUT_TOKENS`, `REAL_EVAL_RUN_CAP_MICRO_USD` | optional repository variables     | Bounded request and run ceilings.                              |
+
+Because the trusted driver and broker image are checked out from the base
+revision, the job becomes runnable only after this wiring is present on the base
+branch. The first pull request that adds it still fails closed at the trust gate
+until the approval and secret exist.
+
+Tasks 8.1 and 8.3 remain the credential/approval setup tasks. Task 8.2 only
+wires the job and adds offline contract tests. The contract test parses the
+workflow text and asserts the trigger, job-name, fork-failure, secret-placement,
+isolation and no-swallow-error properties without contacting GitHub, Docker or a
+provider:
+
+```bash
+node --test scripts/evaluation/workflow-contract.test.mjs
+```
+
+The root `npm test` already runs `scripts/evaluation/*.test.mjs`, so the contract
+is checked in the ordinary offline suite without weakening an existing check.
+
 ## Separate team dataset layout
 
 Keep reviewed team cases in a distinct directory, never overlay the official set:

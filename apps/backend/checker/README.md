@@ -84,19 +84,30 @@ attempt reserves again; transport errors have no hidden retry. Unknown usage
 has no fabricated cost. Logs contain request ID, tokens, elapsed time and prompt
 hash, with no key or prompt body.
 
+The candidate image can instead run in broker mode: set `MODEL_OFF=0`,
+`MODEL_BROKER_URL`, `MODEL_BROKER_CAPABILITY`, `MODEL_NAME`, the same explicit
+price/token bounds and optionally `MODEL_CALL_LOG`. Broker mode reads no
+`MODEL_TOKEN`, `MODEL_URL` or provider key; it sends only the closed sanitized
+request to the trusted broker and receives bounded content/usage. Plain HTTP is
+accepted only with `MODEL_BROKER_ALLOW_PLAINTEXT=1` for the broker Docker service
+on an internal network. The candidate image keeps the parser launcher mandatory,
+so parsing remains behind the local isolation boundary. The trusted broker and
+the separate scorer stay outside the candidate container; CI wiring and the
+required future approvals are documented in [`evaluation/README.md`](../../../evaluation/README.md#ci-real-model-assessment-pa4-task-82).
+
 The non-secret settings and units are:
 
-| Variable | Meaning |
-| --- | --- |
-| `MODEL_OFF` | `1` selects offline mode before provider configuration; `0` enables the configured live path. |
-| `CHECKER_ISOLATED_ANALYZER` | Must be `1` before live checker dispatch; analysis remains behind the qualified isolation controller. |
-| `MODEL_URL`, `MODEL_NAME` | HTTPS provider endpoint and configured model identifier; the endpoint must not embed credentials or query parameters. |
-| `MODEL_TIMEOUT_SECONDS` | Per-call deadline; defaults to 90 seconds in the checker. |
-| `MODEL_MAX_INPUT_TOKENS`, `MODEL_MAX_OUTPUT_TOKENS` | Conservative input/output bounds; checker defaults are 16,000 and 1,500 tokens. |
+| Variable                                                              | Meaning                                                                                                                                                                                           |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MODEL_OFF`                                                           | `1` selects offline mode before provider configuration; `0` enables the configured live path.                                                                                                     |
+| `CHECKER_ISOLATED_ANALYZER`                                           | Must be `1` before live checker dispatch; analysis remains behind the qualified isolation controller.                                                                                             |
+| `MODEL_URL`, `MODEL_NAME`                                             | HTTPS provider endpoint and configured model identifier; the endpoint must not embed credentials or query parameters.                                                                             |
+| `MODEL_TIMEOUT_SECONDS`                                               | Per-call deadline; defaults to 90 seconds in the checker.                                                                                                                                         |
+| `MODEL_MAX_INPUT_TOKENS`, `MODEL_MAX_OUTPUT_TOKENS`                   | Conservative input/output bounds; checker defaults are 16,000 and 1,500 tokens.                                                                                                                   |
 | `MODEL_INPUT_MICRO_USD_PER_TOKEN`, `MODEL_OUTPUT_MICRO_USD_PER_TOKEN` | Explicit nonnegative integer micro-USD per token. A value of `0` is valid only for a verified free tier; a missing/invalid price refuses configuration or dispatch. One cent is 10,000 micro-USD. |
-| `MODEL_CALL_LOG` | Optional path for private checker call provenance; it contains no key or prompt body. |
-| `MODEL_MAX_CALLS_PER_LAB`, `MODEL_MAX_CALLS_PER_DAY` | Production worker request ceilings, defaulting to 160 and 1,000 calls. |
-| `MODEL_AUDIT_DIR` | Optional private production-worker audit directory. |
+| `MODEL_CALL_LOG`                                                      | Optional path for private checker call provenance; it contains no key or prompt body.                                                                                                             |
+| `MODEL_MAX_CALLS_PER_LAB`, `MODEL_MAX_CALLS_PER_DAY`                  | Production worker request ceilings, defaulting to 160 and 1,000 calls.                                                                                                                            |
+| `MODEL_AUDIT_DIR`                                                     | Optional private production-worker audit directory.                                                                                                                                               |
 
 The production worker additionally requires `WORKER_ISOLATED_ANALYZER=1` and
 reads its credential from the operator-mounted `MODEL_TOKEN_FILE`; the checker
