@@ -272,6 +272,42 @@ func TestBrokerForwardsOneFixedSanitizedRequest(t *testing.T) {
 	assertNoSecret(t, recorder.Body.String(), logs.String())
 }
 
+func TestBrokerRepairRetryAppendsOnlyTheFixedNote(t *testing.T) {
+	b, provider, logs := newTestBroker(t, nil)
+	token := issue(t, b, "run-1", "lab-1")
+	request := fixtureRequest()
+	request.Repair = true
+	recorder := perform(b, token, encodedRequest(t, request))
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("status = %d body = %s", recorder.Code, recorder.Body.String())
+	}
+	_, raw := provider.request(0)
+	var envelope map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(raw), &envelope); err != nil {
+		t.Fatalf("provider envelope: %v", err)
+	}
+	var messages []struct {
+		Role    string `json:"role"`
+		Content string `json:"content"`
+	}
+	if err := json.Unmarshal(envelope["messages"], &messages); err != nil || len(messages) != 2 {
+		t.Fatalf("messages = %+v err=%v", messages, err)
+	}
+	if messages[0].Content != semantic.SystemPrompt+semantic.RepairNote {
+		t.Fatal("repair retry did not append only the fixed repair note")
+	}
+	var user map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(messages[1].Content), &user); err != nil || len(user) != 3 {
+		t.Fatalf("repair user payload = %s err=%v, want exactly statement, constraints and source", messages[1].Content, err)
+	}
+	attempts := b.Attempts()
+	expected := sha256.Sum256([]byte(semantic.SystemPrompt + semantic.RepairNote + "\n" + messages[1].Content))
+	if len(attempts) != 1 || attempts[0].PromptSHA256 != hex.EncodeToString(expected[:]) {
+		t.Fatalf("repair provenance = %+v", attempts)
+	}
+	assertNoSecret(t, recorder.Body.String(), logs.String())
+}
+
 func TestClosedSchemaRejectsUnknownAndDangerousFieldsWithoutDispatch(t *testing.T) {
 	b, provider, logs := newTestBroker(t, nil)
 	token := issue(t, b, "run-1", "lab-1")

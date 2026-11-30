@@ -77,6 +77,7 @@ func (m *brokerModel) Complete(ctx context.Context, req semantic.CompletionReque
 	if err := decoder.Decode(&trailing); err != io.EOF {
 		return semantic.ModelResponse{}, fmt.Errorf("checker: broker payload has trailing data")
 	}
+	request.Repair = req.Repair
 	payload, err := json.Marshal(request)
 	if err != nil {
 		return semantic.ModelResponse{}, fmt.Errorf("checker: encode broker request")

@@ -3,6 +3,7 @@ package semantic
 import (
 	"encoding/json"
 	"io"
+	"strconv"
 	"strings"
 )
 
@@ -100,5 +101,19 @@ func evidenceMatches(text string, line int, original, sanitized []string) bool {
 	if cited == strings.TrimSpace(original[line-1]) {
 		return true
 	}
-	return line <= len(sanitized) && cited == strings.TrimSpace(sanitized[line-1])
+	if line <= len(sanitized) && cited == strings.TrimSpace(sanitized[line-1]) {
+		return true
+	}
+	// The model is shown a numbered source. Accept a citation that keeps
+	// the matching "N|" prefix: the line number and exact text still match,
+	// and stored evidence is always restored from the original source.
+	prefix := strconv.Itoa(line) + "|"
+	if strings.HasPrefix(cited, prefix) {
+		cited = strings.TrimSpace(strings.TrimPrefix(cited, prefix))
+		if cited == strings.TrimSpace(original[line-1]) {
+			return true
+		}
+		return line <= len(sanitized) && cited == strings.TrimSpace(sanitized[line-1])
+	}
+	return false
 }
