@@ -101,6 +101,7 @@ func main() {
 		"pass", summary.Pass,
 		"violation", summary.Violation,
 		"unsure", summary.Unsure,
+		"unsureCauses", summary.UnsureCauses,
 	)
 }
 
