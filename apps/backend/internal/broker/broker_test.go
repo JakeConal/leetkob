@@ -308,6 +308,54 @@ func TestBrokerRepairRetryAppendsOnlyTheFixedNote(t *testing.T) {
 	assertNoSecret(t, recorder.Body.String(), logs.String())
 }
 
+func TestBrokerRetriesTransientProviderStatus(t *testing.T) {
+	b, provider, logs := newTestBroker(t, func(cfg *Config) {
+		cfg.RunCapMicroUSD = 100_000
+		cfg.LabCapMicroUSD = 100_000
+	})
+	var mu sync.Mutex
+	attempts := 0
+	provider.respond = func(req *http.Request, _ string) (*http.Response, error) {
+		mu.Lock()
+		attempts++
+		n := attempts
+		mu.Unlock()
+		if n <= 2 {
+			return &http.Response{
+				StatusCode: http.StatusTooManyRequests,
+				Header:     http.Header{"Retry-After": []string{"1"}},
+				Body:       io.NopCloser(strings.NewReader("")),
+				Request:    req,
+			}, nil
+		}
+		return fakeProviderResponse(fixtureContent, 40, 15, true), nil
+	}
+	token := issue(t, b, "run-1", "lab-1")
+	recorder := perform(b, token, encodedRequest(t, fixtureRequest()))
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("status = %d body = %s", recorder.Code, recorder.Body.String())
+	}
+	if provider.count() != 3 {
+		t.Fatalf("provider calls = %d, want 3", provider.count())
+	}
+	records := b.Attempts()
+	if len(records) != 3 {
+		t.Fatalf("attempts = %d, want 3", len(records))
+	}
+	for i := 0; i < 2; i++ {
+		if records[i].Outcome != "provider-status" || records[i].ProviderStatus != http.StatusTooManyRequests {
+			t.Fatalf("attempt %d = %+v", i, records[i])
+		}
+	}
+	if records[2].Outcome != "completed" {
+		t.Fatalf("final attempt = %+v", records[2])
+	}
+	if b.RunCalls("run-1") != 3 {
+		t.Fatalf("run calls = %d, want 3", b.RunCalls("run-1"))
+	}
+	assertNoSecret(t, recorder.Body.String(), logs.String())
+}
+
 func TestClosedSchemaRejectsUnknownAndDangerousFieldsWithoutDispatch(t *testing.T) {
 	b, provider, logs := newTestBroker(t, nil)
 	token := issue(t, b, "run-1", "lab-1")
@@ -651,7 +699,9 @@ func TestProviderFailuresKeepSpendAndRedactRawDetails(t *testing.T) {
 		b, provider, logs := newTestBroker(t, nil)
 		provider.respond = func(*http.Request, string) (*http.Response, error) {
 			return &http.Response{
-				StatusCode: http.StatusServiceUnavailable,
+				// A non-retryable status keeps this redaction test to one
+				// dispatch; retryable statuses are covered separately.
+				StatusCode: http.StatusBadRequest,
 				Header:     make(http.Header),
 				Body:       io.NopCloser(strings.NewReader("provider-secret-body " + promptCanary)),
 			}, nil
@@ -661,7 +711,7 @@ func TestProviderFailuresKeepSpendAndRedactRawDetails(t *testing.T) {
 			t.Fatalf("status = %d body = %s", recorder.Code, recorder.Body.String())
 		}
 		attempt := b.Attempts()[0]
-		if attempt.Outcome != "provider-status" || attempt.ProviderStatus != http.StatusServiceUnavailable {
+		if attempt.Outcome != "provider-status" || attempt.ProviderStatus != http.StatusBadRequest {
 			t.Fatalf("attempt = %+v", attempt)
 		}
 		if strings.Contains(recorder.Body.String(), "provider-secret-body") || strings.Contains(logs.String(), "provider-secret-body") {
