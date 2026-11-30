@@ -484,10 +484,10 @@ function main() {
       { allowFailure: true, secret: providerKey },
     );
     writeFileSync(join(out, "scorer.log"), scoring.output);
+    console.log(
+      `real-eval: trusted scorer metrics: ${safeScorerSummary(join(out, "summary.json"))}`,
+    );
     if (scoring.status === 1) {
-      console.log(
-        `real-eval: trusted scorer metrics: ${safeScorerSummary(join(out, "summary.json"))}`,
-      );
       throw new Error("trusted scorer rejected the candidate below a fixed threshold (exit 1)");
     }
     if (scoring.status !== 0) {
