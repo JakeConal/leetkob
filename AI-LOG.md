@@ -680,3 +680,23 @@
   passes, and broker/checker Go tests, vet, both images and a model-off checker
   run passed locally. No secret was present, no paid model call or deployment
   occurred, and the job remains unapproved/not required until task 8.1/8.3.
+
+### 2026-11-30 — Draft PA#4 evidence and owner hand-in docs (tasks 10.2/10.3/10.6)
+
+- Added `PA4.md` as a deliberately marked draft evidence index and replaced
+  `SELF_ASSESSMENT_REPORT.md` with a conditional six-row PA#4 draft. Both state
+  zero confirmed points and a provisional 21/100 internal estimate, explicitly
+  not an archive total. Every missing tag CI, blocked-PR/fix, real run, cost,
+  host, deployment and red-team event is marked PENDING; the PA#3 dev metrics
+  are labelled as the last completed dev run, not a PA#4 or held-out result.
+  README links the draft and repeats the non-claim.
+- Added `docs/pa4-marking-handin.md` with variable-name-only marking
+  configuration, synthetic-only local checks, separate `marking.env` hand-in,
+  student-account attachment, post-mark transfer/revocation and archive/tree
+  exclusion checks. It records that `marking.env` is not covered by the current
+  ignore rules and must stay outside every checkout and build context. No live
+  marking file or value was read, created, attached or transmitted.
+- Local document checks and the existing focused package/web/workflow tests
+  passed; Prettier accepts the changed Markdown. Tasks 10.2/10.3 remain
+  unchecked because their required real CI/run/cost/host/deployment evidence
+  does not exist. Task 10.6's instruction deliverable is complete.
