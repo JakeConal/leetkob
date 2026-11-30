@@ -63,7 +63,12 @@ func (n *NativeAnalyzer) Analyze(ctx context.Context, source string) ([]byte, er
 // binary bundled in the image). It returns (nil, nil) when the variable is
 // empty so the CLI reports unsure hard-rule outcomes instead of failing.
 func NewNativeAnalyzer(ctx context.Context) (*NativeAnalyzer, error) {
-	if !ModelOff() {
+	// Broker mode is the secret-free candidate boundary: it has no provider
+	// key and no Docker socket, so parsing must use the fixed in-image parser
+	// launcher rather than the trusted Docker analyzer boundary. The direct
+	// live-provider path still requires the isolated analyzer.
+	brokerMode := strings.TrimSpace(os.Getenv("MODEL_BROKER_URL")) != ""
+	if !ModelOff() && !brokerMode {
 		if os.Getenv("CHECKER_ISOLATED_ANALYZER") != "1" {
 			return nil, errors.New("checker: live evaluation requires CHECKER_ISOLATED_ANALYZER=1")
 		}
