@@ -940,6 +940,84 @@
   align-self: center;
 }
 
+.live-gate[data-state="ready"] {
+  border-color: var(--accent);
+}
+
+.live-gate[data-state="published"] {
+  border-color: var(--ok);
+}
+
+.live-gate[data-state="error"] {
+  border-color: var(--bad);
+}
+
+.live-gate > .live-publish-actions {
+  flex: 0 0 auto;
+  align-items: flex-end;
+}
+
+.live-gate .live-alert {
+  color: var(--bad);
+}
+
+.live-publish-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  max-width: 380px;
+  border-left: 2px solid var(--accent);
+  padding-left: var(--s-4);
+  text-align: left;
+}
+
+.live-publish-confirm h3 {
+  font-size: var(--text-md);
+}
+
+.live-publish-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+.live-publish-confirm-actions .live-button {
+  min-height: var(--control-h);
+}
+
+.live-result-summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.live-result-grade {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-2);
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.live-result-grade strong {
+  font-size: clamp(2.25rem, 7vw, 3.5rem);
+  font-weight: var(--weight-semibold);
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.live-result-grade span {
+  color: var(--muted);
+  font-size: var(--text-lg);
+}
+
+.live-result-empty {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  align-items: flex-start;
+}
+
 .live-submission-group {
   display: flex;
   flex-direction: column;
@@ -1317,6 +1395,31 @@
   .live-test-row,
   .live-constraint-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .live-gate > .live-publish-actions {
+    width: 100%;
+    align-items: stretch;
+  }
+
+  .live-publish-actions > .live-button,
+  .live-publish-actions > .live-status {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .live-publish-confirm {
+    max-width: none;
+    border-top: 2px solid var(--accent);
+    border-left: 0;
+    padding-top: var(--s-3);
+    padding-left: 0;
+  }
+
+  .live-publish-confirm-actions .live-button {
+    flex: 1 1 100%;
+    min-height: 44px;
   }
 
   .live-auth-panel,

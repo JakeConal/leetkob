@@ -19,6 +19,11 @@ export function fillLivePath(template: string, values: Readonly<Record<string, s
   });
 }
 
+export const livePublicationPathTemplates = {
+  publish: "/v2/labs/{labId}/publish",
+  myGrade: "/v2/labs/{labId}/grades/me",
+} as const;
+
 export const liveApi = {
   login: liveApiPathTemplates.login,
   me: liveApiPathTemplates.me,
@@ -32,6 +37,8 @@ export const liveApi = {
   reviews: (labId: string) => fillLivePath(liveApiPathTemplates.reviews, { labId }),
   decision: (labId: string, findingId: string) =>
     fillLivePath(liveApiPathTemplates.decision, { labId, findingId }),
+  publish: (labId: string) => fillLivePath(livePublicationPathTemplates.publish, { labId }),
+  myGrade: (labId: string) => fillLivePath(livePublicationPathTemplates.myGrade, { labId }),
 } as const;
 
 export function withCursor(path: string, cursor: string | null): string {

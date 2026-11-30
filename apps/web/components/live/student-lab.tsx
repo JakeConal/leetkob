@@ -307,6 +307,15 @@ function LabBody({ lab }: { readonly lab: StudentLabView }) {
                 </Link>
               </div>
             )}
+            {me.data?.user.role === "student" ? (
+              <p className="live-muted">
+                <Link className="inline-action" href={`/live/labs/${lab.id}/result`}>
+                  View published grade and confirmed deductions
+                </Link>
+                <br />
+                Available after your teaching assistant publishes the lab.
+              </p>
+            ) : null}
           </section>
         </div>
       </div>

@@ -1,0 +1,149 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
+import React, { useEffect } from "react";
+
+import { ApiProblem, isGradeNotFound, readMyGrade } from "../../lib/live/api";
+import type { MyGrade } from "../../lib/live/api";
+import { LiveError, LiveNotFound } from "./live-status";
+import { useLiveSession } from "./live-shell";
+
+void React;
+
+const queryOptions = { retry: false, gcTime: 0, staleTime: 0 } as const;
+
+export function PublishedResult({ labId }: { readonly labId: string }) {
+  const session = useLiveSession();
+  const router = useRouter();
+  const grade = useQuery({
+    queryKey: ["live", "grade", "me", labId],
+    queryFn: () => readMyGrade(labId),
+    enabled: session.ready && !session.closing,
+    ...queryOptions,
+  });
+
+  const signedOut = grade.error instanceof ApiProblem && grade.error.status === 401;
+  const labNotFound =
+    grade.error instanceof ApiProblem &&
+    grade.error.status === 404 &&
+    !isGradeNotFound(grade.error);
+  useEffect(() => {
+    if (signedOut) router.replace("/live");
+    else if (labNotFound) router.replace("/live/not-found");
+  }, [labNotFound, router, signedOut]);
+
+  if (!session.ready || session.closing) return <p className="live-loading">Loading…</p>;
+  if (signedOut) return <p className="live-muted">Sign in required.</p>;
+  if (labNotFound) return <LiveNotFound />;
+  if (grade.isPending) return <p className="live-loading">Loading published result…</p>;
+  if (isGradeNotFound(grade.error)) return <PublishedResultView labId={labId} grade={null} />;
+  if (grade.isError) return <LiveError error={grade.error} />;
+  if (!grade.data) return null;
+  return <PublishedResultView labId={labId} grade={grade.data} />;
+}
+
+export function PublishedResultView({
+  labId,
+  grade,
+}: {
+  readonly labId: string;
+  readonly grade: MyGrade | null;
+}) {
+  if (grade === null) {
+    return (
+      <section className="live-page" aria-labelledby="result-heading">
+        <header className="live-page-head">
+          <div className="live-heading-group">
+            <h1 id="result-heading">Published result</h1>
+            <p className="live-muted">Owner-only view</p>
+          </div>
+        </header>
+        <section className="live-panel live-result-empty" aria-labelledby="pending-heading">
+          <h2 id="pending-heading">No published grade yet</h2>
+          <p>
+            Your grade and confirmed deductions appear only after the assigned teaching assistant
+            publishes this lab. Nothing is deducted before publication.
+          </p>
+          <p className="live-muted">
+            Only deductions confirmed by a teaching assistant appear here.
+          </p>
+          <a className="live-button live-button-secondary" href={`/live/labs/${labId}`}>
+            Back to lab
+          </a>
+        </section>
+      </section>
+    );
+  }
+
+  return (
+    <section className="live-page" aria-labelledby="result-heading">
+      <header className="live-page-head">
+        <div className="live-heading-group">
+          <h1 id="result-heading">Published result</h1>
+          <p className="live-muted">Owner-only view</p>
+        </div>
+      </header>
+      <section className="live-panel live-result-summary" aria-labelledby="grade-heading">
+        <h2 id="grade-heading" className="live-label">
+          Final grade
+        </h2>
+        <p className="live-result-grade">
+          <strong>{grade.grade}</strong>
+          <span>/ 10</span>
+        </p>
+        <dl className="live-facts">
+          <div>
+            <dt>Formula grade</dt>
+            <dd>{grade.formulaGrade}</dd>
+          </div>
+          <div>
+            <dt>Confirmed deductions</dt>
+            <dd>{grade.deductions.length}</dd>
+          </div>
+        </dl>
+      </section>
+      <section className="live-panel" aria-labelledby="deductions-heading">
+        <h2 id="deductions-heading">Confirmed deductions</h2>
+        {grade.deductions.length === 0 ? (
+          <p>No confirmed deductions.</p>
+        ) : (
+          <div className="live-table-wrap">
+            <table className="live-table live-table--stack">
+              <caption>Only deductions confirmed by a teaching assistant are listed.</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Constraint</th>
+                  <th scope="col">Reason</th>
+                  <th scope="col" className="live-num">
+                    Deduction
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {grade.deductions.map((deduction, index) => (
+                  <tr key={`${deduction.constraintId}-${index}`}>
+                    <th scope="row" data-label="Constraint">
+                      <code>{deduction.constraintId}</code>
+                    </th>
+                    <td data-label="Reason">{deduction.reason || "No reason recorded."}</td>
+                    <td data-label="Deduction" className="live-num">
+                      −{deduction.amount}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+      <p className="live-muted">
+        This is your published result only. Review notes and provisional checks stay private to the
+        teaching team.
+      </p>
+      <a className="live-button live-button-secondary" href={`/live/labs/${labId}`}>
+        Back to lab
+      </a>
+    </section>
+  );
+}
