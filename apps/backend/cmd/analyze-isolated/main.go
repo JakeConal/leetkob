@@ -15,13 +15,13 @@ func main() {
 	args, err := hardrule.CompilerArgs(ctx)
 	if err == nil {
 		var raw []byte
-		raw, err = hardrule.RunAnalyzer(ctx, "/usr/local/bin/cpp-analyzer", "/work/main.cpp", args)
+		raw, err = hardrule.RunAnalyzer(ctx, "/usr/local/bin/parser-launcher", "/work/main.cpp", args)
 		if err == nil {
 			_, err = os.Stdout.Write(raw)
 		}
 	}
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "isolated analysis failed")
+		fmt.Fprintf(os.Stderr, "isolated analysis failed: %v\n", err)
 		os.Exit(1)
 	}
 }

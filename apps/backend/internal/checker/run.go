@@ -5,7 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
 	"time"
 	"unicode/utf8"
 
@@ -72,6 +74,18 @@ func NewNativeAnalyzer(ctx context.Context) (*NativeAnalyzer, error) {
 	binary := os.Getenv("CHECKER_ANALYZER")
 	if binary == "" {
 		return nil, nil
+	}
+	if os.Getenv("CHECKER_REQUIRE_PARSER_ISOLATION") == "1" {
+		if filepath.Base(binary) != "parser-launcher" {
+			return nil, errors.New("checker: hardened image requires the fixed parser launcher")
+		}
+		checkCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		defer cancel()
+		check := exec.CommandContext(checkCtx, binary, "--check")
+		out, err := check.CombinedOutput()
+		if err != nil {
+			return nil, fmt.Errorf("checker: parser launcher self-check failed: %w: %s", err, strings.TrimSpace(string(out)))
+		}
 	}
 	args, err := hardrule.CompilerArgs(ctx)
 	if err != nil {

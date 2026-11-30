@@ -40,6 +40,33 @@ means invalid input. Keep the official scorer and all 128 input files unchanged.
 The model-off 102-pair check decides all 55 ban-list pairs and leaves all 47
 semantic pairs `unsure`, with zero wrongful deductions and zero provider calls.
 
+## Parser isolation
+
+The image executes `/usr/local/bin/parser-launcher` instead of the libclang
+analyzer directly. The launcher applies, before `execve`:
+
+- a Landlock filesystem allowlist (bundled analyzer, compiler/runtime, headers,
+  `/work`, and a non-executable `/tmp` scratch area); `/proc`, `/sys`, `/dev`
+  except null/urandom, `/data`, `/out` and credential paths are denied;
+- a seccomp default-deny syscall allowlist, including denial of network,
+  tracing, process-memory, mount and namespace operations;
+- closure of inherited descriptors above stderr, `no_new_privs`, a rebuilt
+  environment, parent-death signal, and CPU/address-space/stack/FD/process/
+  output rlimits.
+
+Kernel support is mandatory. `CHECKER_REQUIRE_PARSER_ISOLATION=1` is set in
+the image, the launcher must report success from `--check`, and a missing or
+unsupported control exits the checker instead of falling back to raw parsing.
+The same launcher is used by `/analyze-isolated` in the Docker-backed live
+mode. No additional capability, socket or privilege is required.
+
+`/usr/local/bin/parser-launcher --check` reports the Landlock ABI and installs
+a test seccomp filter. The canary image test in
+`apps/backend/internal/checker/canary_test.go` covers include, traversal,
+symlink, `/proc/self/fd`, resource and negative-control cases. Development
+evidence is under `docs/evidence/pa4-parser-isolation/`; it was produced on a
+WSL kernel and is not a claim of marker-equivalent qualification.
+
 ## Real-model mode
 
 The bundled offline image has a native parser and must never receive a provider

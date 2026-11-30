@@ -555,3 +555,31 @@
   empty before a successful retry. The full Postgres and HTTP packages passed
   against the disposable pinned container. No live credential or provider call
   was used.
+
+### 2026-11-30 — Add socket-free parser launcher and canaries (PA#4 tasks 3.2/3.3)
+
+- Added `native/parser-launcher/launcher.c`, compiled statically into the
+  checker image. Before `execve` it applies a Landlock filesystem allowlist, a
+  default-deny seccomp allowlist, descriptor closure, `no_new_privs`, a rebuilt
+  environment, parent-death signal and CPU/address-space/stack/FD/process/
+  output rlimits. `/proc`, `/sys`, `/data`, `/out`, credential paths and
+  non-allowlisted executables are denied; `/tmp` is writable but not
+  executable. `--check` installs both controls and exits 70 if Landlock is
+  unavailable.
+- The offline checker image now sets `CHECKER_ANALYZER` to the launcher and
+  `CHECKER_REQUIRE_PARSER_ISOLATION=1`. `NewNativeAnalyzer` rejects a raw
+  analyzer in hardened mode and requires a successful launcher self-check; the
+  checker exits 2 rather than writing an all-unsure run. `analyze-isolated` in
+  the Docker-backed live path uses the same launcher.
+- Added an image-level canary test covering allowed `/work` control, direct
+  canary include, traversal, symlink escape, `/proc/self/fd/9`, a self-including
+  header and a Landlock-disabled fail-closed profile. The synthetic marker never
+  reached predictions; the control still decided a violation; blocked attacks
+  became unsure; unsupported Landlock exited 70.
+- Local Docker evidence on WSL kernel 6.6.87.2 (Landlock ABI 3, Docker 29.5.3)
+  is under `docs/evidence/pa4-parser-isolation/`: launcher check, fail-closed
+  probe, canaries, 102 official model-off predictions with 55 decided and 47
+  semantic unsure, and all 10 team labels matched. This is development-host
+  evidence, not a marker-equivalent Linux claim; the release rerun remains part
+  of the later qualification task. No live credential, socket or provider call
+  was used.

@@ -147,6 +147,9 @@ jobs:
       - name: Checker image reproduces labelled team cases
         run: go test -count=1 -v -run TestImageMatchesTeamCaseLabels ./internal/checker/
         working-directory: apps/backend
+      - name: Parser launcher canaries and fail-closed check
+        run: go test -count=1 -v -timeout 12m -run TestParserLauncherCanaries ./internal/checker/
+        working-directory: apps/backend
 
   security:
     name: Security

@@ -54,13 +54,20 @@ func main() {
 
 	engine, err := checker.NewNativeAnalyzer(ctx)
 	if err != nil {
-		// A missing compiler configuration makes hard rules unsure; it is
-		// not a fabrication and not a crash.
+		if os.Getenv("CHECKER_REQUIRE_PARSER_ISOLATION") == "1" {
+			fmt.Fprintf(os.Stderr, "checker: required parser isolation is unavailable: %v\n", err)
+			os.Exit(2)
+		}
+		// Outside the hardened image a missing compiler configuration makes
+		// hard rules unsure; it is not a fabrication and not a crash.
 		logger.Warn("hard-rule analyzer unavailable; ban-list pairs will be unsure", "error", err)
 	}
 	var hardRules checker.HardRuleEngine
 	if engine != nil {
 		hardRules = engine
+	} else if os.Getenv("CHECKER_REQUIRE_PARSER_ISOLATION") == "1" {
+		fmt.Fprintln(os.Stderr, "checker: CHECKER_ANALYZER is not configured in the hardened image")
+		os.Exit(2)
 	} else {
 		logger.Warn("CHECKER_ANALYZER is not set; ban-list pairs will be unsure")
 	}
