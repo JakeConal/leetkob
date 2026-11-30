@@ -106,6 +106,39 @@ function redact(text, secret) {
   return String(text).split(secret).join("[redacted]");
 }
 
+// tailLines keeps a bounded diagnostic excerpt. The candidate never sees
+// labels, and its own log contains only counts, ids and bounded errors.
+function tailLines(text, count) {
+  const lines = String(text).trim().split(/\r?\n/);
+  return lines.slice(-count).join("\n");
+}
+
+// safeScorerSummary reports only aggregate counts. Per-pair rows, labelled
+// lines and evidence stay out of the public job log.
+function safeScorerSummary(path) {
+  try {
+    const summary = JSON.parse(readFileSync(path, "utf8"));
+    const safe = {};
+    for (const key of [
+      "pairs",
+      "passLabels",
+      "violationLabels",
+      "wrongful",
+      "caught",
+      "recall",
+      "unsure",
+      "unsureRate",
+      "missing",
+      "pass",
+    ]) {
+      if (Object.hasOwn(summary, key)) safe[key] = summary[key];
+    }
+    return JSON.stringify(safe);
+  } catch {
+    return "unavailable";
+  }
+}
+
 function run(command, args, { allowFailure = false, secret = "", timeout = 0 } = {}) {
   const result = spawnSync(command, args, {
     encoding: "utf8",
@@ -393,8 +426,15 @@ function main() {
     console.log("real-eval: candidate prediction finished; scoring");
     removeOutput(join(out, "candidate.log"));
     writeFileSync(join(out, "candidate.log"), candidateRun.output);
+    const candidateSummary = candidateRun.output
+      .split(/\r?\n/)
+      .filter((line) => line.includes("checker run complete"))
+      .at(-1);
+    console.log(`real-eval: candidate summary: ${candidateSummary ?? "not reported"}`);
     if (candidateRun.status !== 0) {
-      throw new Error(`candidate prediction run failed with exit ${candidateRun.status}`);
+      throw new Error(
+        `candidate prediction run failed with exit ${candidateRun.status}: ${tailLines(candidateRun.output, 20)}`,
+      );
     }
     const predictions = join(candidateOut, "predictions.jsonl");
     assertRegularOutput(predictions, "candidate prediction artifact");
@@ -424,6 +464,9 @@ function main() {
     );
     writeFileSync(join(out, "scorer.log"), scoring.output);
     if (scoring.status === 1) {
+      console.log(
+        `real-eval: trusted scorer metrics: ${safeScorerSummary(join(out, "summary.json"))}`,
+      );
       throw new Error("trusted scorer rejected the candidate below a fixed threshold (exit 1)");
     }
     if (scoring.status !== 0) {

@@ -3,6 +3,7 @@ package checker_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/JakeConal/leetkob/backend/internal/checker"
 	"github.com/JakeConal/leetkob/backend/internal/checker/schema"
+	"github.com/JakeConal/leetkob/backend/internal/semantic"
 )
 
 const (
@@ -167,5 +169,55 @@ func TestRunRejectsOversizedSource(t *testing.T) {
 func TestRunRequiresOptions(t *testing.T) {
 	if _, err := checker.Run(context.Background(), checker.RunOptions{}); err == nil {
 		t.Fatal("expected an error for missing options")
+	}
+}
+
+// timeoutEngine reports a bounded provider timeout without any model call.
+type timeoutEngine struct{}
+
+func (timeoutEngine) Check(_ context.Context, in semantic.Input) (semantic.Result, error) {
+	findings := make([]semantic.Finding, 0, len(in.Constraints))
+	for _, constraint := range in.Constraints {
+		findings = append(findings, semantic.Finding{
+			ConstraintID: constraint.ID,
+			Verdict:      semantic.VerdictUnsure,
+			UnsureCause:  semantic.CauseTimeout,
+		})
+	}
+	return semantic.Result{Findings: findings}, nil
+}
+
+// failingEngine proves an engine error is counted, never guessed.
+type failingEngine struct{}
+
+func (failingEngine) Check(context.Context, semantic.Input) (semantic.Result, error) {
+	return semantic.Result{}, errors.New("provider down")
+}
+
+func TestRunCountsWhySemanticPairsStayUnsure(t *testing.T) {
+	for name, engine := range map[string]checker.SemanticEngine{
+		"timeout":      timeoutEngine{},
+		"engine-error": failingEngine{},
+	} {
+		t.Run(name, func(t *testing.T) {
+			root := writeDataset(t, 4)
+			output := filepath.Join(t.TempDir(), predictionsFile)
+			summary, err := checker.Run(context.Background(), checker.RunOptions{
+				Root: root, Predictions: output, Engine: fakeEngine{referenceLine: 4}, Semantic: engine,
+			})
+			if err != nil {
+				t.Fatalf("run: %v", err)
+			}
+			want := "provider-timeout"
+			if name == "engine-error" {
+				want = "engine-error"
+			}
+			if summary.UnsureCauses[want] != 2 {
+				t.Fatalf("unsure causes = %+v, want %d %q", summary.UnsureCauses, 2, want)
+			}
+			if summary.UnsureCauses["hard-rule-unavailable"] != 0 {
+				t.Fatalf("unexpected hard-rule cause: %+v", summary.UnsureCauses)
+			}
+		})
 	}
 }
