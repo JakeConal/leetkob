@@ -119,8 +119,11 @@ func issueAndExit(logger *slog.Logger, runID, labID string) {
 		os.Exit(2)
 	}
 	// The capability is written only to stdout for the trusted evaluator.
-	// It is not a provider credential and is never logged.
+	// It is not a provider credential and is never logged. Issue mode must
+	// terminate here; falling through would start the long-running server and
+	// make the trusted evaluator hang.
 	fmt.Println(token)
+	os.Exit(0)
 }
 
 func loadConfig(getenv func(string) string, readFile func(string) (string, error)) (broker.Config, error) {
