@@ -98,6 +98,9 @@ func (r *FindingRepo) Save(ctx context.Context, sub checking.Submission, finding
 		return errors.New("postgres: finding store is not configured")
 	}
 	return r.Store.Within(ctx, func(ctx context.Context, tx *Tx) error {
+		if err := tx.Exec(ctx, `SELECT 1 FROM labs WHERE id = $1::uuid FOR UPDATE`, sub.LabID); err != nil {
+			return err
+		}
 		var verdict, hash string
 		var generation, testRevision, constraintRevision int
 		err := tx.QueryRow(ctx, `

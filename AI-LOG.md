@@ -504,3 +504,29 @@
   package and `db` schema checks passed against the pinned `postgres:18`
   container with a synthetic password. No real credential or external service
   was used.
+
+### 2026-11-30 — Serialize Publish with the lab lock and readiness policy (PA#4 task 5.3)
+
+- Added `PublicationRepo.Publish`: one transaction takes `FOR UPDATE` on the
+  lab row, checks the server deadline and prior publication, finalizes the
+  current pass sample, verifies current counted work and reviews, computes the
+  pure grades, and writes publication metadata, the frozen student roster,
+  grade version 1 rows, confirmed deductions and an audit event together. Any
+  failure rolls the whole snapshot back.
+- Readiness is aggregate, not page-based: a counted selection must match its
+  submission generation, have a judge verdict, have no pending/leased/failed
+  job, and every current Accepted constraint must have a finding. Sampled or
+  mandatory reviews without decisions block with `ErrReviewsPending`; missing
+  findings, unfinished/failed work and stale generations block with
+  `ErrProcessingIncomplete`.
+- Aligned lab-first locking across admission, acceptance, finding/sample
+  saves, TA decisions, judge/check commits and Publish. Existing attempt and
+  counted-generation fences remain in place; the lab lock gives those paths
+  one serial order around publication.
+- Added PostgreSQL tests for still-open and already-published refusal,
+  missing findings, an empty queue page while processing is pending, pending/
+  leased/failed jobs, stale counted generation, a pending sampled pass, and a
+  successful atomic snapshot (7.00 AC, 0.00 WA, one deduction). The full
+  Postgres package passed against the disposable pinned container with a
+  synthetic password. No live credential, provider request or external service
+  was used.
