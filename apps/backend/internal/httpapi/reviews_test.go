@@ -14,18 +14,20 @@ import (
 )
 
 const (
-	httpLab      = "11111111-1111-4111-8111-111111111111"
-	httpClass    = "22222222-2222-4222-8222-222222222222"
-	httpOther    = "33333333-3333-4333-8333-333333333333"
-	httpTA       = "44444444-4444-4444-8444-444444444444"
-	httpStudent  = "55555555-5555-4555-8555-555555555555"
-	httpOtherTA  = "66666666-6666-4666-8666-666666666666"
-	httpFinding  = "77777777-7777-4777-8777-777777777777"
-	httpUnsure   = "88888888-8888-4888-8888-888888888888"
-	httpPass     = "99999999-9999-4999-8999-999999999999"
-	httpSource   = "int main() {\n  std::sort(a, a + n); // MARKER_SOURCE_LINE\n}\n"
-	httpEvidence = "  std::sort(a, a + n); // MARKER_SOURCE_LINE"
-	httpOrigin   = "http://127.0.0.1:3000"
+	httpLab          = "11111111-1111-4111-8111-111111111111"
+	httpClass        = "22222222-2222-4222-8222-222222222222"
+	httpOther        = "33333333-3333-4333-8333-333333333333"
+	httpTA           = "44444444-4444-4444-8444-444444444444"
+	httpStudent      = "55555555-5555-4555-8555-555555555555"
+	httpOtherTA      = "66666666-6666-4666-8666-666666666666"
+	httpAdmin        = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+	httpOtherStudent = "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
+	httpFinding      = "77777777-7777-4777-8777-777777777777"
+	httpUnsure       = "88888888-8888-4888-8888-888888888888"
+	httpPass         = "99999999-9999-4999-8999-999999999999"
+	httpSource       = "int main() {\n  std::sort(a, a + n); // MARKER_SOURCE_LINE\n}\n"
+	httpEvidence     = "  std::sort(a, a + n); // MARKER_SOURCE_LINE"
+	httpOrigin       = "http://127.0.0.1:3000"
 )
 
 func TestAssignedQueueShowsFindingFieldsAndHidesThemFromOthers(t *testing.T) {
@@ -204,15 +206,52 @@ func TestDecisionConflictAndInternalErrorHideInternals(t *testing.T) {
 	}
 }
 
+func TestPublishedLabDecisionMapsToTheDocumentedProblem(t *testing.T) {
+	store, auth := queueFixture()
+	handler := &ReviewsHandler{Auth: auth, Reviews: publishedDecisionStore{Memory: store}, WebOrigin: httpOrigin, Now: fixedNow}
+	rec := postDecision(t, handler, "ta-token", "ta-csrf", "decide-published-1",
+		"/v2/labs/"+httpLab+"/reviews/"+httpUnsure+"/decision",
+		`{"expectedRevision":1,"verdict":"pass","reason":"This lab is already published."}`)
+	if rec.Code != http.StatusConflict {
+		t.Fatalf("status = %d, want 409; body %s", rec.Code, rec.Body.String())
+	}
+	var problem struct {
+		Type   string `json:"type"`
+		Title  string `json:"title"`
+		Status int    `json:"status"`
+		Detail string `json:"detail"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &problem); err != nil {
+		t.Fatal(err)
+	}
+	if problem.Type != ProblemNamespace+"lab-already-published" || problem.Title != "Lab already published" || problem.Status != http.StatusConflict {
+		t.Fatalf("problem = %+v", problem)
+	}
+	if strings.Contains(rec.Body.String(), "internal") || store.DecisionCount(httpUnsure) != 0 {
+		t.Fatalf("published rejection leaked internals or wrote a decision: %s", rec.Body.String())
+	}
+}
+
+type publishedDecisionStore struct {
+	*review.Memory
+}
+
+func (publishedDecisionStore) Decide(context.Context, review.DecisionRequest) (review.DecisionResult, error) {
+	return review.DecisionResult{}, review.ErrPublished
+}
+
 func queueFixture() (*review.Memory, mapAuth) {
 	store := review.NewMemory()
 	store.PutUser(httpTA, "ta")
 	store.PutUser(httpStudent, "student")
+	store.PutUser(httpOtherStudent, "student")
+	store.PutUser(httpAdmin, "admin")
 	store.PutUser(httpOtherTA, "ta")
 	store.PutLab(httpLab, httpClass, true)
 	store.PutLab(httpOther, httpOther, false)
 	store.PutMember(httpClass, httpTA)
 	store.PutMember(httpClass, httpStudent)
+	store.PutMember(httpClass, httpOtherStudent)
 	store.PutMember(httpOther, httpOtherTA)
 	store.PutFinding(review.Finding{
 		ID: httpFinding, SubmissionID: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", LabID: httpLab,
@@ -232,9 +271,11 @@ func queueFixture() (*review.Memory, mapAuth) {
 		CheckerVerdict: "pass", Evidence: []review.Evidence{}, Deduction: 50, RequiredReview: false, Source: httpSource,
 	}, 1, 3, true)
 	return store, mapAuth{sessions: map[string]Identity{
-		"ta-token":      {UserID: httpTA, CSRF: "ta-csrf"},
-		"student-token": {UserID: httpStudent, CSRF: "student-csrf"},
-		"other-token":   {UserID: httpOtherTA, CSRF: "other-csrf"},
+		"ta-token":            {UserID: httpTA, CSRF: "ta-csrf"},
+		"student-token":       {UserID: httpStudent, CSRF: "student-csrf"},
+		"other-student-token": {UserID: httpOtherStudent, CSRF: "other-student-csrf"},
+		"admin-token":         {UserID: httpAdmin, CSRF: "admin-csrf"},
+		"other-token":         {UserID: httpOtherTA, CSRF: "other-csrf"},
 	}}
 }
 

@@ -13,11 +13,15 @@ import (
 )
 
 type fakePublications struct {
-	publishCalls int
-	last         publication.PublishInput
-	publishErr   error
-	grade        publication.GradeView
-	gradeErr     error
+	publishCalls  int
+	last          publication.PublishInput
+	publishErr    error
+	grade         publication.GradeView
+	gradeErr      error
+	grades        map[string]publication.GradeView
+	gradeErrs     map[string]error
+	lastGradeLab  string
+	lastGradeUser string
 }
 
 func (f *fakePublications) Publish(_ context.Context, in publication.PublishInput) (publication.Result, error) {
@@ -29,7 +33,15 @@ func (f *fakePublications) Publish(_ context.Context, in publication.PublishInpu
 	return publication.Result{LabID: in.LabID, PublishedAt: in.Now, PublishedBy: in.ActorID}, nil
 }
 
-func (f *fakePublications) Grade(context.Context, string, string) (publication.GradeView, error) {
+func (f *fakePublications) Grade(_ context.Context, labID, userID string) (publication.GradeView, error) {
+	f.lastGradeLab = labID
+	f.lastGradeUser = userID
+	if err, ok := f.gradeErrs[userID]; ok {
+		return publication.GradeView{}, err
+	}
+	if view, ok := f.grades[userID]; ok {
+		return view, nil
+	}
 	return f.grade, f.gradeErr
 }
 
