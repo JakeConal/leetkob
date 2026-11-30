@@ -433,3 +433,25 @@
   stopped because Node is unavailable in WSL (`Node is required for the dataset
   boundary preparer`); no dependency installation or external model call was
   attempted.
+
+### 2026-11-30 — Audit guardrail mutation sensitivity (PA#4 task 4.7)
+
+- Copied `apps/backend` into throwaway directories and deleted or bypassed one
+  control at a time, leaving the repository sources untouched. Each baseline
+  test passed; each mutated test failed: hard-rule precedence sent a decided
+  pair to the model (`calls 2`), strict-schema unknown-field rejection removal
+  accepted the first reply (`model calls = 1, want 2`), evidence-mismatch
+  skipping accepted a fabricated violation (`calls = 1, want 2`), removing the
+  per-call deadline hung until `panic: test timed out after 8s`, and disabling
+  the lab-cap refusal admitted all 40 concurrent holds (`admitted = 40,
+  want 10`).
+- Recorded the raw transcript, replay script and method in
+  `docs/evidence/pa4-guardrails/`. The replay script was executed once to
+  confirm it reproduces the same baseline/mutant outcomes. WSL used Go
+  1.27.4; no provider request, network access, credential, or external service
+  was used.
+- Disclosed the history limitation: the original five tests came through mixed
+  PA#3 implementation commits, so they cannot be honestly split per guardrail
+  after the fact. PA#4's later budget commits are genuine but do not
+  retroactively rewrite that history. No weakened source was restored or
+  committed.
