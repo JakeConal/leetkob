@@ -57,6 +57,39 @@ func TestBrokerModelSendsOnlyClosedSanitizedRequestAndCapability(t *testing.T) {
 	}
 }
 
+func TestBrokerModelForwardsRepairAsAControlFlag(t *testing.T) {
+	var got broker.Request
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			t.Fatalf("read broker body: %v", err)
+		}
+		if err := json.Unmarshal(body, &got); err != nil {
+			t.Fatalf("decode broker body: %v", err)
+		}
+		_, _ = io.WriteString(w, `{"requestId":"brk_fixture","content":"{}","usageKnown":true}`)
+	}))
+	defer server.Close()
+
+	model, err := newBrokerModel(server.URL+"/v1/semantic", "fixture.capability", true, time.Second)
+	if err != nil {
+		t.Fatalf("newBrokerModel: %v", err)
+	}
+	if _, err := model.Complete(context.Background(), semantic.CompletionRequest{
+		UserJSON:        `{"statement":"x","constraints":[{"id":"C1","text":"y"}],"source":"1|x\n"}`,
+		Repair:          true,
+		MaxOutputTokens: 64,
+	}); err != nil {
+		t.Fatalf("Complete: %v", err)
+	}
+	if !got.Repair {
+		t.Fatal("repair retry flag was not forwarded to the trusted broker")
+	}
+	if got.Statement != "x" || len(got.Constraints) != 1 || got.Constraints[0].ID != "C1" {
+		t.Fatalf("broker received an unexpected repair request: %#v", got)
+	}
+}
+
 func TestBrokerModelRejectsUnsafeEndpointAndPayload(t *testing.T) {
 	if _, err := newBrokerModel("http://broker:8090/v1/semantic", "capability", false, time.Second); err == nil {
 		t.Fatal("plaintext broker endpoint must require the isolated-network opt-in")

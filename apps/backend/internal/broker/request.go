@@ -17,6 +17,10 @@ type Request struct {
 	Statement   string       `json:"statement"`
 	Constraints []Constraint `json:"constraints"`
 	Source      string       `json:"source"`
+	// Repair requests the fixed schema-repair note on a retry. It is a
+	// bounded control flag, never free text: the candidate cannot change
+	// the system prompt body, model, host, tools or identity.
+	Repair bool `json:"repair,omitempty"`
 }
 
 // Constraint is one sanitized semantic constraint.

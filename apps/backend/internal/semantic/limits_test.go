@@ -111,6 +111,28 @@ func TestFabricatedEvidenceBecomesUnsure(t *testing.T) {
 	assertUnsure(t, res, "c1", CauseEvidence)
 }
 
+func TestNumberedEvidencePrefixIsAccepted(t *testing.T) {
+	blockNetwork(t)
+	store := NewMemoryStore()
+	fake := &scriptedModel{responses: []ModelResponse{
+		{Content: `{"results":[{"constraintId":"c1","verdict":"violation","evidence":[{"line":1,"text":"1|int main(){return 0;}"}]}]}`, TokensKnown: true, InputTokens: 2, OutputTokens: 2},
+	}}
+	res, err := (&Checker{Model: fake, Store: store, Timeout: time.Second}).Check(context.Background(), sampleInput())
+	if err != nil {
+		t.Fatalf("Check: %v", err)
+	}
+	if fake.calls() != 1 {
+		t.Fatalf("calls = %d, want 1 (the prefix is not a schema failure)", fake.calls())
+	}
+	if len(res.Findings) != 1 || res.Findings[0].Verdict != VerdictViolation || res.Findings[0].UnsureCause != "" {
+		t.Fatalf("finding = %+v, want violation", res.Findings)
+	}
+	evidence := res.Findings[0].Evidence
+	if len(evidence) != 1 || evidence[0].Line != 1 || evidence[0].Text != "int main(){return 0;}" {
+		t.Fatalf("evidence = %+v, want the original unnumbered line", evidence)
+	}
+}
+
 func TestSchemaRepairAcceptsTheSecondReply(t *testing.T) {
 	blockNetwork(t)
 	store := &reservationTrace{MemoryStore: NewMemoryStore()}

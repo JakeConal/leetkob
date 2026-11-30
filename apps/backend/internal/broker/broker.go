@@ -167,6 +167,12 @@ func (b *Broker) Complete(ctx context.Context, capability string, req Request) (
 	}
 
 	system := semantic.SystemPrompt
+	if req.Repair {
+		// The broker still owns the prompt. A repair retry only appends the
+		// fixed note, so a rejected schema can be corrected without letting
+		// the candidate supply instruction text.
+		system += semantic.RepairNote
+	}
 	started := time.Now()
 	callCtx, cancel := context.WithTimeout(ctx, b.cfg.Timeout)
 	response, callErr := b.adapter.Complete(callCtx, semantic.CompletionRequest{
