@@ -70,8 +70,13 @@ CREATE TABLE IF NOT EXISTS labs (
     test_revision integer NOT NULL DEFAULT 1,
     constraint_revision integer NOT NULL DEFAULT 1,
     generation integer NOT NULL DEFAULT 1,
+    sampling_seed bytea,
     created_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- Additive for installations created before PA#4 sampling. Existing rows keep
+-- a null seed until the trusted finding writer generates one.
+ALTER TABLE labs ADD COLUMN IF NOT EXISTS sampling_seed bytea;
 
 CREATE TABLE IF NOT EXISTS lab_revisions (
     lab_id uuid NOT NULL REFERENCES labs (id),

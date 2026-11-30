@@ -74,6 +74,11 @@ func (t *Tx) QueryRow(ctx context.Context, sql string, args ...any) pgx.Row {
 	return t.pg.QueryRow(ctx, sql, args...)
 }
 
+// Query reads a row set inside the transaction.
+func (t *Tx) Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error) {
+	return t.pg.Query(ctx, sql, args...)
+}
+
 // Within runs fn in a transaction. An error from fn, or a failure before
 // Commit, rolls the writes back. Commit runs only when fn returns nil.
 func (s *Store) Within(ctx context.Context, fn func(context.Context, *Tx) error) (err error) {
