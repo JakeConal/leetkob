@@ -67,7 +67,8 @@ export interface StudentLabView {
 
 export interface PublicationGate {
   readonly disabled: boolean;
-  readonly title: "Publication blocked";
+  readonly publishable: boolean;
+  readonly title: "Publication blocked" | "Ready to publish";
   readonly explanation: string;
   readonly deadlinePassed: boolean | null;
   readonly reviewPending: number;
@@ -212,6 +213,7 @@ export function livePublicationGate(input: {
   readonly deadlinePassed: boolean | null;
 }): PublicationGate {
   let explanation: string;
+  let title: PublicationGate["title"] = "Publication blocked";
   if (input.reviewPending > 0) {
     const noun = input.reviewPending === 1 ? "review remains" : "reviews remain";
     explanation = `Publication blocked. Every review must be resolved before publishing. ${input.reviewPending} pending ${noun}.`;
@@ -223,11 +225,16 @@ export function livePublicationGate(input: {
   } else if (!input.deadlinePassed) {
     explanation = "Publication blocked. The submission deadline has not passed.";
   } else {
-    explanation = "Publication blocked. Production publication is unavailable in this checkpoint.";
+    title = "Ready to publish";
+    explanation =
+      "Every required review is resolved, processing is complete and the submission deadline has passed. Publishing releases final grades and confirmed deductions to every student in this class. The server checks these conditions again.";
   }
+  const publishable =
+    input.reviewPending === 0 && !input.processingPending && input.deadlinePassed === true;
   return {
-    disabled: true,
-    title: "Publication blocked",
+    disabled: !publishable,
+    publishable,
+    title,
     explanation,
     deadlinePassed: input.deadlinePassed,
     reviewPending: input.reviewPending,

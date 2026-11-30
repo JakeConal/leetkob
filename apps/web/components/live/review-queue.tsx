@@ -101,6 +101,7 @@ export function ReviewQueue({ labId }: { readonly labId: string }) {
         </div>
       </header>
       <PublishControl
+        labId={labId}
         reviewPending={reviews.data.reviewPending}
         processingPending={reviews.data.processingPending}
         deadlinePassed={deadlinePassed}
