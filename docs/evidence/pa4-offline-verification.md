@@ -2,7 +2,7 @@
 
 This is a local verification record, not CI and not a release claim. It was run
 in the worktree `C:\Users\Hieu Nguyen\AppData\Local\Temp\opencode\leetkob-pa4-apply`
-on branch `codex/implement-pa4-trust-gates` after commit `3793761`.
+on branch `codex/implement-pa4-trust-gates` after commit `25df264`.
 
 ## Commands and results
 

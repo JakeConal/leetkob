@@ -1,7 +1,7 @@
 # Self-assessment — PA#4 (DRAFT, not submitted)
 
 > **This is not a claimed mark and has no archive total.** It is a six-row draft
-> for PA#4 tasks 10.2/10.3 at `9bef55a`, 2026-11-30. The only points marked
+> for PA#4 tasks 10.2/10.3 at `d6f2ffc`, 2026-11-30. The only points marked
 > "confirmed" are zero, because the rubric-required external evidence (tag CI,
 > blocked-PR/fix, three real runs, measured CI cost, model host, deployment
 > health and red-team results) does not exist yet. The provisional numbers are

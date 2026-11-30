@@ -2,7 +2,7 @@
 
 > **Status: not a release claim.** This file is an honest draft for PA#4 tasks
 > 10.2 and 10.3. It describes only what exists in this worktree at
-> `9bef55a` on branch `codex/implement-pa4-trust-gates` (2026-11-30).
+> `d6f2ffc` on branch `codex/implement-pa4-trust-gates` (2026-11-30).
 > The `pa4` tag/CI, blocked-PR/fix pair, three same-revision real-model runs,
 > measured PA#4 CI cost, PA#4 model host, PA#4 deployment health check and
 > red-team execution are **PENDING**. No PENDING item is treated as done, and
@@ -37,7 +37,7 @@ toolchain; it is not a CI run.
 ## 2. Local outputs observed while preparing this draft
 
 These are real local commands, not CI. They were run on 2026-11-30 in this
-worktree at `9bef55a`; Go was `go1.27.4 linux/amd64` under WSL and Node was
+worktree at `d6f2ffc`; Go was `go1.27.4 linux/amd64` under WSL and Node was
 `v24.13.0`.
 
 - `go test -count=1 ./internal/publication ./internal/review ./internal/broker` — `ok` for all three packages.
@@ -196,7 +196,7 @@ PA#4 requirement; this draft does not claim it has been achieved.
 ## 6. Factual scope of this draft
 
 - The statements about code, tests, history and PENDING items are based on this
-  worktree at `9bef55a` and the local refs/logs visible there. This draft did
+  worktree at `d6f2ffc` and the local refs/logs visible there. This draft did
   not run a remote GitHub query, so it does not assert the current state of
   remote branch protection, required checks, secrets, PRs or tags beyond what is
   recorded in the repository.
