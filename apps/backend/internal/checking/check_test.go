@@ -199,7 +199,7 @@ func TestInvalidModelScoreDoesNotSetTheDeduction(t *testing.T) {
 	}
 }
 
-func TestElevenPassesSampleTwoAndDoNotCallTheModel(t *testing.T) {
+func TestPassSamplingIsDeferredToTheLabWideStore(t *testing.T) {
 	store := &memoryStore{sub: baseSubmission()}
 	store.sub.Constraints = nil
 	for i := 0; i < 11; i++ {
@@ -226,8 +226,10 @@ func TestElevenPassesSampleTwoAndDoNotCallTheModel(t *testing.T) {
 			required++
 		}
 	}
-	if required != 2 || outcome.ModelCalls != 0 {
-		t.Fatalf("required passes = %d, want 2", required)
+	// One submission cannot choose the lab-wide pass sample; the durable
+	// store finalizes ceil(10%%) across the complete current population.
+	if required != 0 || outcome.ModelCalls != 0 {
+		t.Fatalf("checker-required passes = %d, want 0 before lab-wide finalization", required)
 	}
 }
 

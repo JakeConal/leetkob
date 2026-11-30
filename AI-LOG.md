@@ -455,3 +455,29 @@
   after the fact. PA#4's later budget commits are genuine but do not
   retroactively rewrite that history. No weakened source was restored or
   committed.
+
+### 2026-11-30 — Finalize lab-wide seeded pass sampling (PA#4 task 5.1)
+
+- Replaced the per-submission FNV pass sample with a pure lab-wide sampler in
+  `internal/review`: violations and unsures are always required, while passes
+  are ranked by HMAC-SHA256 over the persisted server seed, grading generation
+  and immutable finding id, then `ceil(10%)` are selected. Arrival order is not
+  used, and unchanged populations reproduce the same membership.
+- Added an additive nullable `labs.sampling_seed`; the trusted finding writer
+  generates 32 random bytes once per lab, locks the lab row, and reconciles
+  current counted Accepted `required_review` flags inside the same transaction
+  as the finding save. `FindingRepo.FinalizeSample` exposes the same rule for
+  later publication readiness. Checker-side marking now only forces violations
+  and unsures; one submission can no longer sample its own passes.
+- Added pure tests for the fixed-seed expected ids `pass-06`/`pass-07`, the
+  0/1/9/10/11/20/21 ceiling boundaries, shuffled arrival order, stable
+  re-finalization, changed populations and mandatory violation/unsure flags.
+  Added a PostgreSQL test using the pinned `postgres:18` image on a disposable
+  local port with a synthetic password; it passed seed stability, generated
+  seed length, 12-pass reconciliation, queue refresh stability and TA-visible
+  pending counts. The full Postgres package passed against that container.
+- Wider Go checks passed for `db`, `review`, `checking`, `semantic`, `worker`
+  and the non-image `checker` tests. The checker image/label test remains
+  unrunnable in WSL because Node is unavailable; it is environmental, not a
+  sampling failure. No real credential, provider request or external service
+  was used.

@@ -1,34 +1,42 @@
 package review
 
 import (
-	"hash/fnv"
+	"bytes"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/binary"
 	"sort"
 )
 
-// Obligations chooses who must be reviewed. Every violation and every
-// unsure is required. Pass pairs contribute a stable ceil(10%) sample.
-// The sample is a pure function of the submission id and constraint ids,
-// so storing the result and reading it later cannot draw a different set.
-func Obligations(submissionID string, pairs []Pair) map[string]bool {
+// Sample chooses who must be reviewed for one current lab-wide population.
+// Every violation and every unsure is required. Pass pairs contribute a
+// stable ceil(10%) sample ranked by a keyed hash of the persisted server
+// seed, grading generation, and immutable finding id. Arrival order is never
+// used, and an unchanged population yields the same membership.
+func Sample(seed []byte, generation int64, pairs []Pair) map[string]bool {
 	required := make(map[string]bool, len(pairs))
 	passes := make([]rankedPass, 0, len(pairs))
 	for _, pair := range pairs {
+		id := pair.FindingID
+		if id == "" {
+			id = pair.ConstraintID
+		}
 		if pair.Verdict != "pass" {
-			required[pair.ConstraintID] = true
+			required[id] = true
 			continue
 		}
-		required[pair.ConstraintID] = false
+		required[id] = false
 		passes = append(passes, rankedPass{
-			id:  pair.ConstraintID,
-			key: sampleKey(submissionID, pair.ConstraintID),
+			id:  id,
+			key: sampleKey(seed, generation, id),
 		})
 	}
 	if len(passes) == 0 {
 		return required
 	}
 	sort.Slice(passes, func(i, j int) bool {
-		if passes[i].key != passes[j].key {
-			return passes[i].key < passes[j].key
+		if compared := bytes.Compare(passes[i].key[:], passes[j].key[:]); compared != 0 {
+			return compared < 0
 		}
 		return passes[i].id < passes[j].id
 	})
@@ -41,13 +49,16 @@ func Obligations(submissionID string, pairs []Pair) map[string]bool {
 
 type rankedPass struct {
 	id  string
-	key uint64
+	key [sha256.Size]byte
 }
 
-func sampleKey(submissionID, constraintID string) uint64 {
-	hash := fnv.New64a()
-	_, _ = hash.Write([]byte(submissionID))
-	_, _ = hash.Write([]byte{0})
-	_, _ = hash.Write([]byte(constraintID))
-	return hash.Sum64()
+func sampleKey(seed []byte, generation int64, id string) [sha256.Size]byte {
+	var encodedGeneration [8]byte
+	binary.BigEndian.PutUint64(encodedGeneration[:], uint64(generation))
+	mac := hmac.New(sha256.New, seed)
+	_, _ = mac.Write(encodedGeneration[:])
+	_, _ = mac.Write([]byte(id))
+	var out [sha256.Size]byte
+	copy(out[:], mac.Sum(nil))
+	return out
 }
