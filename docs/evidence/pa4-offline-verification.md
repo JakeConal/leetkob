@@ -6,16 +6,16 @@ on branch `codex/implement-pa4-trust-gates` after commit `866e6ad`.
 
 ## Commands and results
 
-| Check | Command | Result |
-| --- | --- | --- |
-| Go vet | `go vet ./...` in `apps/backend` | pass |
-| Go tests | `go test -count=1 -timeout 600s -skip '^TestImageMatchesTeamCaseLabels$' ./...` with disposable `postgres:18` on `127.0.0.1:55432` | all packages pass, including PostgreSQL, sandbox, broker, publication and HTTP |
-| Web tests | `npm test --workspace @leetkob/web` | 28 pass, 0 fail, 0 skipped |
-| Web build | `npm run build --workspace @leetkob/web` | pass; `/live/labs/[labId]/result` in the route manifest |
-| Web typecheck | `npm run typecheck --workspace @leetkob/web` | pass |
-| Workflow contract | `node --test scripts/evaluation/workflow-contract.test.mjs` | 10 pass |
-| Official source | `node scripts/evaluation/sources.mjs verify evaluation/official` | 128 pinned files verified |
-| Secret scan | `npm run security:secrets` | **2 findings, synthetic-only history** (see below) |
+| Check             | Command                                                                                                                            | Result                                                                         |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Go vet            | `go vet ./...` in `apps/backend`                                                                                                   | pass                                                                           |
+| Go tests          | `go test -count=1 -timeout 600s -skip '^TestImageMatchesTeamCaseLabels$' ./...` with disposable `postgres:18` on `127.0.0.1:55432` | all packages pass, including PostgreSQL, sandbox, broker, publication and HTTP |
+| Web tests         | `npm test --workspace @leetkob/web`                                                                                                | 28 pass, 0 fail, 0 skipped                                                     |
+| Web build         | `npm run build --workspace @leetkob/web`                                                                                           | pass; `/live/labs/[labId]/result` in the route manifest                        |
+| Web typecheck     | `npm run typecheck --workspace @leetkob/web`                                                                                       | pass                                                                           |
+| Workflow contract | `node --test scripts/evaluation/workflow-contract.test.mjs`                                                                        | 10 pass                                                                        |
+| Official source   | `node scripts/evaluation/sources.mjs verify evaluation/official`                                                                   | 128 pinned files verified                                                      |
+| Secret scan       | `npm run security:secrets`                                                                                                         | **2 findings, synthetic-only history** (see below)                             |
 
 ## Environmental exclusions
 

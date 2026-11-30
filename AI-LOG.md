@@ -431,7 +431,7 @@
   request bounds. The broader four-package Go run passed semantic, checking
   and worker packages but the checker package's image/label integration test
   stopped because Node is unavailable in WSL (`Node is required for the dataset
-  boundary preparer`); no dependency installation or external model call was
+boundary preparer`); no dependency installation or external model call was
   attempted.
 
 ### 2026-11-30 — Audit guardrail mutation sensitivity (PA#4 task 4.7)
@@ -444,7 +444,7 @@
   skipping accepted a fabricated violation (`calls = 1, want 2`), removing the
   per-call deadline hung until `panic: test timed out after 8s`, and disabling
   the lab-cap refusal admitted all 40 concurrent holds (`admitted = 40,
-  want 10`).
+want 10`).
 - Recorded the raw transcript, replay script and method in
   `docs/evidence/pa4-guardrails/`. The replay script was executed once to
   confirm it reproduces the same baseline/mutant outcomes. WSL used Go
