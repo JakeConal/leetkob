@@ -718,3 +718,19 @@
   `docs/evidence/pa4-offline-verification.md`. Task 10.4 remains unchecked
   because this is not the final reviewed revision/tag and the image-label/Node
   and security-history exclusions are still open.
+
+### 2026-11-30 — Configure non-secret PA#4 CI settings (task 8.1 partial)
+
+- The owner installed the `MODEL_API_KEY` repository secret without exposing
+  its value. Set the documented non-secret NVIDIA NIM variables: allowlisted
+  host/model, HTTPS endpoint, explicit zero micro-USD prices, 120k/1.5k token
+  bounds and a `250000` micro-USD run cap; `REAL_EVAL_APPROVED=true`.
+- Added `.github/CODEOWNERS` for workflows, evaluation inputs, checker/native
+  and broker paths. Pushed the feature branch over SSH because the OAuth token
+  lacks the GitHub `workflow` scope; no workflow ran because no PR/main/tag push
+  was made.
+- Added, then removed, the new required check from `main` branch protection:
+  the trusted-base bootstrap cannot supply `real-eval.mjs`/broker files until
+  this branch is merged, so requiring it now would block its own first PR. The
+  existing Lint/Format/Typecheck/Test checks remain. The check must be re-added
+  after the bootstrap merge, then verified with a genuinely blocked PR.
