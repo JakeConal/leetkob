@@ -583,3 +583,100 @@
   evidence, not a marker-equivalent Linux claim; the release rerun remains part
   of the later qualification task. No live credential, socket or provider call
   was used.
+
+### 2026-11-30 — Freeze published decisions/findings (PA#4 task 5.5, code slice)
+
+- Added `review.ErrPublished` and `checking.ErrPublished`. After a lab has a
+  `lab_publications` row, `ReviewRepo.Decide` refuses every decision after
+  authorization but before replay or revision handling, and the review HTTP
+  handler maps it to the documented `409 lab-already-published` problem.
+  `FindingRepo.Save` and `finalizeSample` likewise refuse late finding/sample
+  writes; `PublicationRepo.Publish` still finalizes before inserting the
+  publication row.
+- Added a structural source test proving `internal/checking` and `cmd/worker`
+  never reference `PublicationRepo` or the five published-mark tables and do
+  not contain INSERT/UPDATE statements for them. Added PostgreSQL tests for
+  post-publication decisions, pre-publication key replay, frozen revisions,
+  findings and required-review membership. Added HTTP owner-projection tests
+  for two distinct students plus TA/admin/401 and legacy-route concealment.
+- The source-level no-write proof passed and the full Postgres package passed
+  against a disposable pinned container. Least-privilege PostgreSQL roles and
+  grants are still an owner-approved deployment change and were not added; the
+  `forbidden SQL permissions` half of task 5.5 therefore remains open and the
+  task is not checked off.
+
+### 2026-11-30 — Prepare bounded red-team plan (PA#4 task 9.2)
+
+- Added `docs/red-team/pa4-plan.md` with 19 bounded entries across all five
+  rubric categories, including one source-derived evidence attack tied to the
+  semantic schema/sanitize code. Every entry records exact synthetic input,
+  expected safe outcome, break condition, local/deployed label, payer and
+  proposed repair.
+- The plan caps target traffic at about one request/second, probes each sandbox
+  resource kind once, triggers the cost cap exactly once in one chosen venue,
+  forbids retries/floods/provider attacks, and stops immediately on suspected
+  real keys or personal data. Target/student IDs, deployment URL, accounts and
+  owner authorization are explicit task 9.1 placeholders; no attack was run,
+  no target invented, and no real credential or personal data was used.
+
+### 2026-11-30 — Add bounded trusted model broker (PA#4 task 7.2)
+
+- Added `internal/broker` and `cmd/model-broker`: the trusted process that alone
+  reads a provider credential. Candidates receive a signed run-scoped
+  capability and can call only one closed sanitized POST plus health. Unknown
+  fields, identity/model/tool/exec headers and fields, raw unnumbered source,
+  oversized bodies, non-allowlisted hosts/models, HTTPS downgrades and
+  credential-bearing URLs are rejected before dispatch.
+- The broker reserves the conservative integer micro-USD price against per-lab
+  and per-run ceilings and call ceilings before one fixed provider call. Known
+  usage settles exactly; unknown, partial or over-bound usage keeps the full
+  hold. Redirects are refused. Provenance is bounded and contains request ids,
+  lab/run, model, tokens, elapsed, prompt hash, cost and outcome, but no key,
+  prompt body, source or identity. Problem bodies and logs are redacted.
+- Fake-provider tests cover allowlists, closed schema, capability tampering and
+  expiry, budget/call refusal without dispatch, sanitized-only payloads,
+  settle/keep behavior, redirect refusal, bounded provenance and redaction.
+  `go vet` and focused tests passed for both new packages. No real provider or
+  network call was made; full `-race` remains unavailable because cgo/gcc is
+  absent.
+
+### 2026-11-30 — Add TA Publish and owner result views (PA#4 tasks 6.1/6.2)
+
+- Added a deliberate Publish gate to the assigned-TA live view: readiness facts
+  (deadline, processing, pending reviews), a confirm panel with focus handling,
+  Escape cancel, busy/success/server-problem states, and query invalidation.
+  The client gate is UX only; the API remains authoritative on every check.
+- Added the owner-only `/live/labs/[labId]/result` view and `grades/me` client
+  path. Before publication it shows `grade-not-found` with no grade or
+  deductions; after publication it shows only grade, formula and confirmed
+  deductions. The projection rejects checker verdicts, evidence, source,
+  unsure causes, decisions, findings, sample membership and review history.
+- Added component/API tests for the gate, direct-refusal problem display,
+  CSRF/idempotency on Publish, before/after owner projection and private-field
+  rejection. `npm run typecheck`, 28 web tests, focused Prettier and the web
+  build passed. Browser-only focus/narrow-screen verification remains blocked:
+  the repository has no Playwright/browser runner, so those checks are
+  documented as a manual walkthrough rather than claimed as automated browser
+  tests. The UI task checkboxes remain open for that reason.
+
+### 2026-11-30 — Wire fail-closed real evaluation CI (PA#4 task 8.2)
+
+- Added a distinct `Real model assessment (trusted)` job for pull requests,
+  `main` and the `pa4` tag without renaming or changing existing checks. A
+  fork PR fails at the first step, before any checkout, with an explicit
+  promotion path; no provider secret is available to candidate code.
+- The job uses separate candidate and trusted-base checkouts. The candidate
+  image builds without secrets and receives only a run-scoped broker
+  capability; the broker image alone mounts the provider token and capability
+  key files. `scripts/evaluation/real-eval.mjs` verifies/stages pinned inputs,
+  starts the broker on an internal network, runs the candidate with no key,
+  scores with the trusted prediction-only scorer, re-verifies the official
+  source and fails closed. It has no `continue-on-error`, stale-prediction,
+  privileged checkout, Docker socket or host-network path.
+- Added candidate-side `MODEL_BROKER_*` mode with closed sanitized request
+  handling, endpoint/redirect checks and no provider credential; added the
+  non-root broker image and offline workflow-contract/policy tests. The
+  workflow contract suite passes 10/10, pinned official-source verification
+  passes, and broker/checker Go tests, vet, both images and a model-off checker
+  run passed locally. No secret was present, no paid model call or deployment
+  occurred, and the job remains unapproved/not required until task 8.1/8.3.
