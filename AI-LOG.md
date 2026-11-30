@@ -481,3 +481,26 @@
   unrunnable in WSL because Node is unavailable; it is environmental, not a
   sampling failure. No real credential, provider request or external service
   was used.
+
+### 2026-11-30 — Add pure publication policy and snapshot schema (PA#4 task 5.2)
+
+- Added `internal/publication` as a storage-free whole-lab policy. It refuses
+  a mandated review without an explicit decision, deducts only TA-confirmed
+  violations using the configured amount once per constraint, ignores rejected
+  findings and unsampled passes, clamps at 0.00, and returns 0.00 for counted
+  non-Accepted work or no counted submission. Snapshots and deductions are
+  sorted deterministically and are independent of later caller mutations.
+- Added additive `lab_publications`, `publication_roster`, `published_grades`,
+  `published_deductions` and `publication_audit` tables. Grade versions and
+  per-student constraint deductions have unique keys so a snapshot cannot
+  duplicate a deduction, and all rows share the publication/roster foreign
+  keys. No triggers, destructive statements or existing-row rewrites were
+  added.
+- Added unit tests for confirmed-once arithmetic, rejected/unsampled cases,
+  zero-clamping, non-AC/no-submission zero grades, pending-review refusal and
+  snapshot independence. A disposable PostgreSQL fixture wrote the full
+  publication snapshot in one transaction, rolled it back to zero rows, then
+  committed it and rejected duplicate grade/deduction keys. The full Postgres
+  package and `db` schema checks passed against the pinned `postgres:18`
+  container with a synthetic password. No real credential or external service
+  was used.
