@@ -1,0 +1,89 @@
+PA#4 task 4.7 guardrail mutation audit
+date=2026-11-30T00:10:32Z
+source=/mnt/c/Users/Hieu Nguyen/AppData/Local/Temp/opencode/leetkob-pa4-apply/apps/backend
+disposable=/tmp/pa4-task47-evidence
+go=go version go1.27.4 linux/amd64
+
+########## BASELINE (unmutated disposable copy) ##########
+===== baseline-hardrule =====
+ok  	github.com/JakeConal/leetkob/backend/internal/checking	0.003s
+exit=0
+===== baseline-schema =====
+ok  	github.com/JakeConal/leetkob/backend/internal/semantic	0.004s
+exit=0
+===== baseline-evidence =====
+ok  	github.com/JakeConal/leetkob/backend/internal/semantic	0.004s
+exit=0
+===== baseline-timeout =====
+ok  	github.com/JakeConal/leetkob/backend/internal/semantic	0.034s
+exit=0
+===== baseline-budget =====
+ok  	github.com/JakeConal/leetkob/backend/internal/semantic	0.003s
+exit=0
+===== mutant-1-hardrule-precedence =====
+--- FAIL: TestHardRuleDecisionDoesNotCallTheModel (0.00s)
+    check_test.go:63: calls 2 outcome {Findings:[{ConstraintID:ban-sort SourceKind:semantic Verdict:unsure Evidence:[] UnsureCause:schema-invalid DeductionHundredths:300 RequiredReview:true Revision:1}] ModelCalls:2 Persisted:true Stale:false} saved 1
+FAIL
+FAIL	github.com/JakeConal/leetkob/backend/internal/checking	0.004s
+FAIL
+exit=1
+===== mutant-2-schema-unknown-fields =====
+--- FAIL: TestInvalidSchemaBecomesUnsureWithoutUnboundedRetry (0.00s)
+    limits_test.go:33: model calls = 1, want 2 (one schema-repair retry, never a third)
+FAIL
+FAIL	github.com/JakeConal/leetkob/backend/internal/semantic	0.005s
+FAIL
+exit=1
+===== mutant-3-exact-evidence =====
+--- FAIL: TestFabricatedEvidenceBecomesUnsure (0.00s)
+    limits_test.go:109: calls = 1, want 2
+FAIL
+FAIL	github.com/JakeConal/leetkob/backend/internal/semantic	0.003s
+FAIL
+exit=1
+===== mutant-4-timeout-deadline =====
+panic: test timed out after 8s
+	running tests:
+		TestTimeoutBecomesUnsureWithoutNetwork (8s)
+
+goroutine 21 [running]:
+testing.(*M).startAlarm.func1()
+	/snap/go/11411/src/testing/testing.go:2961 +0x34a
+created by time.goFunc
+	/snap/go/11411/src/time/sleep.go:182 +0x2d
+
+goroutine 1 [chan receive]:
+testing.(*T).Run(0x23ec039d6248, {0x78b610?, 0x23ec039f1aa0?}, 0xaf9a30)
+	/snap/go/11411/src/testing/testing.go:2268 +0x4f2
+testing.runTests.func1(0x23ec039d6248)
+	/snap/go/11411/src/testing/testing.go:2744 +0x37
+testing.tRunner(0x23ec039d6248, 0x23ec039f1bc8)
+	/snap/go/11411/src/testing/testing.go:2195 +0xea
+testing.runTests({0x78a286, 0x24}, {0x792112, 0x36}, 0x23ec039a8150, {0xb52400, 0x18, 0x18}, {0xc2bb4da26fb310bd, 0x1dce0648b, ...})
+	/snap/go/11411/src/testing/testing.go:2742 +0x510
+testing.(*M).Run(0x23ec03996320)
+	/snap/go/11411/src/testing/testing.go:2602 +0x6af
+main.main()
+	_testmain.go:92 +0x9b
+
+goroutine 20 [chan receive]:
+github.com/JakeConal/leetkob/backend/internal/semantic.(*scriptedModel).Complete(0x23ec039aa1e0, {0xaf8658, 0x23ec039ac230}, {{0x799459, 0x296}, {0x23ec039d8240, 0x88}, 0x0, 0x64})
+	/tmp/pa4-task47-evidence/run4/internal/semantic/limits_test.go:182 +0x374
+github.com/JakeConal/leetkob/backend/internal/semantic.(*Checker).Check(0x23ec03925f28, {0xaf85b0, 0xb7b160}, {{0x77a5ad, 0x5}, {0x77f926, 0x12}, {0x23ec039ae3e0, 0x1, 0x1}, ...})
+	/tmp/pa4-task47-evidence/run4/internal/semantic/check.go:58 +0x8a5
+github.com/JakeConal/leetkob/backend/internal/semantic.TestTimeoutBecomesUnsureWithoutNetwork(0x23ec039d6488)
+	/tmp/pa4-task47-evidence/run4/internal/semantic/limits_test.go:54 +0x2cf
+testing.tRunner(0x23ec039d6488, 0xaf9a30)
+	/snap/go/11411/src/testing/testing.go:2195 +0xea
+created by testing.(*T).Run in goroutine 1
+	/snap/go/11411/src/testing/testing.go:2260 +0x4d4
+FAIL	github.com/JakeConal/leetkob/backend/internal/semantic	8.013s
+FAIL
+exit=1
+===== mutant-5-lab-cap =====
+--- FAIL: TestConcurrentReservationsCannotOverspend (0.00s)
+    budget_test.go:42: admitted = 40, want 10
+FAIL
+FAIL	github.com/JakeConal/leetkob/backend/internal/semantic	0.004s
+FAIL
+exit=1
