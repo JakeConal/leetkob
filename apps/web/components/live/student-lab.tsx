@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import type { FormEvent } from "react";
+import type { FormEvent, KeyboardEvent } from "react";
 
 import { getCurrentUser, readLab, submitSource } from "../../lib/live/api";
 import { projectStudentLab } from "../../lib/live/view-rules";
@@ -13,9 +13,16 @@ import { LiveError, LiveNotFound } from "./live-status";
 import { formatDateTime } from "../../lib/live/format";
 import { useLiveSession } from "./live-shell";
 import { Icon } from "../icon";
+import { CodeEditor, MAX_SOURCE_BYTES } from "./code-editor";
 import { SubmissionScreen } from "./submission-screen";
 
 const queryOptions = { retry: false, gcTime: 0, staleTime: 0 } as const;
+const problemSections = [
+  { id: "description", label: "Description" },
+  { id: "constraints", label: "Constraints" },
+  { id: "samples", label: "Sample tests" },
+] as const;
+const sourceEncoder = new TextEncoder();
 
 export function StudentLab({ labId }: { readonly labId: string }) {
   const session = useLiveSession();
@@ -43,15 +50,50 @@ function LabBody({ lab }: { readonly lab: StudentLabView }) {
     ...queryOptions,
   });
   const [source, setSource] = useState("");
-  const [activeTab, setActiveTab] = useState("Description");
+  const [clearedSource, setClearedSource] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState(0);
   const [submissionId, setSubmissionId] = useState<string | null>(null);
-  const gutterRef = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
-    setSource("");
-    setSubmissionId(null);
-  }, [me.data?.user.id]);
+  const sourceRef = useRef<HTMLTextAreaElement>(null);
+  const resultHeading = useRef<HTMLHeadingElement>(null);
+  const problemTabs = useRef<HTMLDivElement>(null);
   const [formError, setFormError] = useState<unknown>(null);
   const [pending, setPending] = useState(false);
+  useEffect(() => {
+    setSource("");
+    setClearedSource(null);
+    setSubmissionId(null);
+  }, [me.data?.user.id]);
+  useEffect(() => {
+    if (submissionId !== null) resultHeading.current?.focus();
+  }, [submissionId]);
+
+  const sourceBytes = sourceEncoder.encode(source).length;
+  const tooLarge = sourceBytes > MAX_SOURCE_BYTES;
+  const isStudent = me.data?.user.role === "student";
+  const isTa = me.data?.user.role === "ta";
+
+  function moveTab(event: KeyboardEvent<HTMLButtonElement>) {
+    let next: number;
+    switch (event.key) {
+      case "ArrowLeft":
+        next = (activeTab + problemSections.length - 1) % problemSections.length;
+        break;
+      case "ArrowRight":
+        next = (activeTab + 1) % problemSections.length;
+        break;
+      case "Home":
+        next = 0;
+        break;
+      case "End":
+        next = problemSections.length - 1;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    setActiveTab(next);
+    problemTabs.current?.querySelectorAll("button")[next]?.focus();
+  }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -64,11 +106,7 @@ function LabBody({ lab }: { readonly lab: StudentLabView }) {
       setFormError(new Error("Enter the C++ source to submit."));
       return;
     }
-    if (pending || me.data?.user.role !== "student") return;
-    if (new TextEncoder().encode(source).length > 65536) {
-      setFormError(new Error("The source must be at most 65,536 UTF-8 bytes."));
-      return;
-    }
+    if (pending || !isStudent || tooLarge) return;
     setPending(true);
     try {
       const accepted = await submitSource(lab.id, source, session.csrfToken, crypto.randomUUID());
@@ -80,51 +118,77 @@ function LabBody({ lab }: { readonly lab: StudentLabView }) {
     }
   }
 
-  const isTa = me.data?.user.role === "ta";
   return (
     <div className="practice-lab">
-      <h1 className="sr-only">Lab workspace</h1>
-      <div className="lab-workspace-toolbar">
-        <div>
+      <header className="lab-workspace-header">
+        <div className="lab-workspace-toolbar">
           <Link href="/">
-            <Icon name="labs" size={17} />
-            Your labs
+            <Icon name="labs" size={18} />
+            All labs
           </Link>
-          <Icon name="chevron" size={14} />
-          <span>Lab workspace</span>
+          {isTa ? (
+            <Link className="secondary-action" href={`/live/labs/${lab.id}/reviews`}>
+              Open review queue
+              <Icon name="arrow" size={16} />
+            </Link>
+          ) : isStudent ? (
+            <Link className="secondary-action" href={`/live/labs/${lab.id}/result`}>
+              Published grade
+              <Icon name="arrow" size={16} />
+            </Link>
+          ) : null}
         </div>
-        {isTa ? (
-          <Link className="secondary-action" href={`/live/labs/${lab.id}/reviews`}>
-            Open review queue
-            <Icon name="arrow" size={16} />
-          </Link>
-        ) : (
-          <span className="workspace-language">C++17</span>
-        )}
-      </div>
+        <div className="lab-workspace-summary">
+          <h1>{lab.title}</h1>
+          <div className="lab-workspace-meta">
+            <p>
+              <strong>Deadline</strong>{" "}
+              <time dateTime={lab.deadline}>{formatDateTime(lab.deadline)}</time>
+            </p>
+            {isStudent ? (
+              <a className="secondary-action lab-jump-to-code" href="#submission-source">
+                <Icon name="code" size={16} />
+                Go to editor
+              </a>
+            ) : null}
+          </div>
+        </div>
+      </header>
       <div className="coding-workspace">
         <div className="problem-pane">
-          <div className="problem-tabs" aria-label="Problem sections">
-            {["Description", "Constraints", "Sample tests"].map((tab) => (
+          <div
+            className="problem-tabs"
+            ref={problemTabs}
+            role="tablist"
+            aria-label="Problem sections"
+          >
+            {problemSections.map(({ id, label }, index) => (
               <button
                 type="button"
-                key={tab}
-                aria-pressed={activeTab === tab}
-                onClick={() => setActiveTab(tab)}
+                key={id}
+                role="tab"
+                id={`problem-tab-${id}`}
+                aria-controls={`problem-panel-${id}`}
+                aria-selected={activeTab === index}
+                tabIndex={activeTab === index ? 0 : -1}
+                onClick={() => setActiveTab(index)}
+                onKeyDown={moveTab}
               >
-                {tab}
+                {label}
               </button>
             ))}
           </div>
           <section
             className="panel"
-            hidden={activeTab !== "Description"}
-            aria-labelledby="lab-heading"
+            role="tabpanel"
+            id="problem-panel-description"
+            aria-labelledby="problem-tab-description"
+            hidden={activeTab !== 0}
+            tabIndex={0}
           >
             <div className="panel-heading">
-              <p className="panel-label">Problem</p>
-              <h2 id="lab-heading">{lab.title}</h2>
-              <p>Revision {lab.revision} · C++17</p>
+              <h2>Statement</h2>
+              <p className="statement">{lab.statement}</p>
             </div>
             <dl className="lab-facts">
               <div>
@@ -134,42 +198,33 @@ function LabBody({ lab }: { readonly lab: StudentLabView }) {
                 </dd>
               </div>
               <div>
-                <dt>Deadline</dt>
-                <dd>
-                  <time dateTime={lab.deadline}>{formatDateTime(lab.deadline)}</time>
-                </dd>
+                <dt>Time limit</dt>
+                <dd>{lab.limits.cpuSeconds} s</dd>
               </div>
               <div>
-                <dt>CPU seconds</dt>
-                <dd>{lab.limits.cpuSeconds}</dd>
+                <dt>Memory limit</dt>
+                <dd>{lab.limits.memoryMiB} MiB</dd>
               </div>
               <div>
-                <dt>Memory MiB</dt>
-                <dd>{lab.limits.memoryMiB}</dd>
+                <dt>Revision</dt>
+                <dd>{lab.revision}</dd>
               </div>
             </dl>
-            <div className="prose-block">
-              <h3>Statement</h3>
-              <p className="statement">{lab.statement}</p>
-            </div>
-          </section>
-          <section
-            className="panel model-notice"
-            hidden={activeTab !== "Description"}
-            aria-labelledby="model-heading"
-          >
-            <p className="panel-label panel-label--accent">Model notice</p>
-            <h2 id="model-heading">Model-assisted. TA-reviewed.</h2>
-            <p>{lab.modelNotice}</p>
-            <p>Model output never publishes a deduction or a mark.</p>
+            <aside className="model-notice">
+              <h3>How constraints are reviewed</h3>
+              <p>{lab.modelNotice}</p>
+            </aside>
           </section>
           <section
             className="panel"
-            hidden={activeTab !== "Constraints"}
-            aria-labelledby="constraints-heading"
+            role="tabpanel"
+            id="problem-panel-constraints"
+            aria-labelledby="problem-tab-constraints"
+            hidden={activeTab !== 1}
+            tabIndex={0}
           >
             <div className="panel-heading">
-              <h2 id="constraints-heading">Constraints & deductions</h2>
+              <h2>Constraints & deductions</h2>
               <p>
                 Deductions are configured by your TA. Check these rules before writing your
                 solution.
@@ -187,12 +242,14 @@ function LabBody({ lab }: { readonly lab: StudentLabView }) {
           </section>
           <section
             className="panel"
-            hidden={activeTab !== "Sample tests"}
-            aria-labelledby="samples-heading"
+            role="tabpanel"
+            id="problem-panel-samples"
+            aria-labelledby="problem-tab-samples"
+            hidden={activeTab !== 2}
+            tabIndex={0}
           >
             <div className="panel-heading">
-              <h2 id="samples-heading">Sample tests</h2>
-              <p>Hidden inputs and expected outputs stay on the server.</p>
+              <h2>Sample tests</h2>
             </div>
             {lab.sampleTests.length === 0 ? (
               <p>No sample tests were published.</p>
@@ -221,102 +278,93 @@ function LabBody({ lab }: { readonly lab: StudentLabView }) {
           <section className="submission-editor" aria-labelledby="code-heading">
             <div className="editor-heading">
               <h2 id="code-heading">
-                <Icon name="code" size={18} />
-                Code
+                <Icon name="code" size={19} />
+                C++17 solution
               </h2>
-              <span>C++17</span>
-              <button
-                type="button"
-                onClick={() => setSource("")}
-                disabled={pending || source === ""}
-              >
-                Clear
-              </button>
-            </div>
-            <form className="editor-form" onSubmit={(event) => void onSubmit(event)}>
-              <label className="sr-only" htmlFor="submission-source">
-                C++17 source
-              </label>
-              <div className="code-editor">
-                <div className="line-numbers" ref={gutterRef} aria-hidden="true">
-                  {Array.from({ length: Math.max(20, source.split("\n").length) }, (_, index) => (
-                    <span key={index}>{index + 1}</span>
-                  ))}
-                </div>
-                <textarea
-                  id="submission-source"
-                  spellCheck={false}
-                  autoCapitalize="off"
-                  autoCorrect="off"
-                  required
-                  value={source}
-                  onChange={(event) => setSource(event.target.value)}
-                  onScroll={(event) => {
-                    if (gutterRef.current !== null)
-                      gutterRef.current.scrollTop = event.currentTarget.scrollTop;
-                  }}
-                  placeholder={
-                    "// Write your C++17 solution here.\n// Read the statement and constraints before submitting.\n\n#include <iostream>\n\nint main() {\n    // Your solution\n    return 0;\n}"
-                  }
-                  aria-describedby="submission-source-hint"
-                />
-              </div>
-              <div className="editor-status">
-                <span>UTF-8</span>
-                <span>
-                  {new TextEncoder().encode(source).length.toLocaleString("en-GB")} / 65,536 bytes
-                </span>
-              </div>
-              {formError ? <LiveError error={formError} /> : null}
-              <div className="editor-submit-bar">
-                <p className="field-hint" id="submission-source-hint">
-                  Submit before the lab deadline.
-                  <br />
-                  You can submit again while the lab is open.
-                </p>
+              {isStudent ? (
                 <button
-                  className="primary-action"
-                  type="submit"
-                  disabled={
-                    pending || session.csrfToken === null || me.data?.user.role !== "student"
-                  }
+                  type="button"
+                  onClick={() => {
+                    setFormError(null);
+                    setSource(clearedSource ?? "");
+                    setClearedSource(clearedSource === null ? source : null);
+                    sourceRef.current?.focus();
+                  }}
+                  disabled={pending || (source === "" && clearedSource === null)}
                 >
-                  {pending ? "Submitting…" : "Submit for judging"}
-                  <Icon name="arrow" size={16} />
+                  {clearedSource === null ? "Clear code" : "Undo clear"}
                 </button>
-              </div>
-              {me.data?.user.role !== "student" ? (
-                <p className="editor-notice">Only an enrolled student can submit a solution.</p>
               ) : null}
-            </form>
-            <div className="result-heading">
-              <Icon name="review" size={17} />
-              <h3>Submission result</h3>
             </div>
-            {submissionId === null ? (
-              <div className="result-empty">
-                <Icon name="code" size={25} />
-                <p>Your results will appear here.</p>
-                <small>Submit a solution to see test verdicts and timings.</small>
-              </div>
+            {isStudent ? (
+              <form className="editor-form" onSubmit={(event) => void onSubmit(event)}>
+                <label className="sr-only" htmlFor="submission-source">
+                  C++17 source
+                </label>
+                <CodeEditor
+                  source={source}
+                  sourceRef={sourceRef}
+                  onChange={(value) => {
+                    setSource(value);
+                    setClearedSource(null);
+                  }}
+                  tooLarge={tooLarge}
+                  readOnly={pending}
+                />
+                <div
+                  className="editor-status"
+                  id="submission-source-size"
+                  data-over-limit={tooLarge}
+                >
+                  <span>{tooLarge ? "Source exceeds the submission limit" : "UTF-8"}</span>
+                  <span>
+                    {sourceBytes.toLocaleString("en-GB")} /{" "}
+                    {MAX_SOURCE_BYTES.toLocaleString("en-GB")} bytes
+                  </span>
+                </div>
+                {formError ? <LiveError error={formError} /> : null}
+                <div className="editor-submit-bar">
+                  <p className="field-hint" id="submission-source-hint">
+                    You can resubmit while the lab is open.
+                  </p>
+                  <button
+                    className="primary-action"
+                    type="submit"
+                    disabled={
+                      pending || session.csrfToken === null || source.trim() === "" || tooLarge
+                    }
+                  >
+                    {pending ? "Submitting…" : "Submit for judging"}
+                    <Icon name="arrow" size={16} />
+                  </button>
+                </div>
+              </form>
             ) : (
-              <div className="submission-result" aria-live="polite">
-                <SubmissionScreen submissionId={submissionId} />
-                <Link className="inline-action" href={`/live/submissions/${submissionId}`}>
-                  Open submission details
-                </Link>
-              </div>
-            )}
-            {me.data?.user.role === "student" ? (
-              <p className="live-muted">
-                <Link className="inline-action" href={`/live/labs/${lab.id}/result`}>
-                  View published grade and confirmed deductions
-                </Link>
-                <br />
-                Available after your teaching assistant publishes the lab.
+              <p className="editor-notice">
+                {me.isPending ? "Loading submission access…" : "Only enrolled students can submit."}
               </p>
-            ) : null}
+            )}
           </section>
+          {isStudent ? (
+            <section className="lab-result" aria-labelledby="lab-result-heading">
+              <div className="result-heading">
+                <Icon name="review" size={18} />
+                <h2 id="lab-result-heading" ref={resultHeading} tabIndex={-1}>
+                  Submission result
+                </h2>
+              </div>
+              {submissionId === null ? (
+                <p className="result-empty">Submit a solution to see test verdicts and timings.</p>
+              ) : (
+                <div className="submission-result" aria-live="polite">
+                  <SubmissionScreen submissionId={submissionId} embedded />
+                  <Link className="inline-action" href={`/live/submissions/${submissionId}`}>
+                    Open submission details
+                  </Link>
+                </div>
+              )}
+            </section>
+          ) : null}
         </div>
       </div>
     </div>

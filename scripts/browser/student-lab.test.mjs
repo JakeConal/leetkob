@@ -1,0 +1,266 @@
+/* global document, getComputedStyle, scrollTo, sessionStorage */
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
+import process from "node:process";
+import { after, before, test } from "node:test";
+import { URL } from "node:url";
+
+const origin = new URL(process.env.TA_PUBLISH_TEST_ORIGIN ?? "http://127.0.0.1:31061");
+assert.equal(origin.hostname, "127.0.0.1");
+assert.ok(process.env.TA_PUBLISH_PLAYWRIGHT_DIR, "Set TA_PUBLISH_PLAYWRIGHT_DIR.");
+const requirePlaywright = createRequire(
+  resolve(process.env.TA_PUBLISH_PLAYWRIGHT_DIR, "package.json"),
+);
+const { chromium } = requirePlaywright("playwright");
+const { expect } = requirePlaywright("playwright/test");
+
+const lab = {
+  id: "1b0a6a26-0f9e-4d3d-a2e1-5c7f7e9e1f01",
+  classId: "2c1b7b37-1a0f-4e4e-b3f2-6d8f8f0f2f12",
+  title: "Merge sort with duplicate values",
+  statement: "Read an integer n and n numbers. Print the numbers in ascending order.",
+  opensAt: "2026-12-01T04:00:00Z",
+  deadline: "2026-12-25T15:00:00Z",
+  revision: 1,
+  modelNotice: "A teaching assistant confirms every deduction before publishing.",
+  limits: { cpuSeconds: 2, memoryMiB: 128 },
+  constraints: [{ id: "C1", text: "Do not call std::sort.", deduction: 3 }],
+  sampleTests: [{ id: "sample", input: "3\n9 1 4\n", expectedOutput: "1 4 9\n", sample: true }],
+};
+const verdict = {
+  labId: lab.id,
+  id: "57000000-0000-4000-8000-000000000001",
+  receivedAt: "2026-12-02T04:00:00Z",
+};
+const source =
+  '#include <iostream>\n// Keep this comment\nint main() {\n\tstd::cout << "hello";\n\treturn 0;\n}\n';
+let browser;
+
+before(async () => {
+  browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
+});
+after(async () => {
+  await browser?.close();
+});
+
+async function openLab(t, viewport) {
+  const context = await browser.newContext({ baseURL: origin.origin, viewport });
+  t.after(() => context.close());
+  await context.addInitScript(() => sessionStorage.setItem("leetkob.live.csrf", "fixture-csrf"));
+  const submissions = [];
+  await context.route("**/v2/**", async (route) => {
+    const request = route.request();
+    switch (new URL(request.url()).pathname) {
+      case "/v2/auth/me":
+        return route.fulfill({
+          json: {
+            user: { id: "student", displayName: "Student Alice", role: "student" },
+            classes: [],
+          },
+        });
+      case "/v2/classes":
+        return route.fulfill({ json: { items: [], nextCursor: null } });
+      case `/v2/labs/${lab.id}`:
+        return route.fulfill({ json: lab });
+      case `/v2/labs/${lab.id}/submissions`:
+        submissions.push(request.postDataJSON());
+        assert.equal(request.headers()["x-csrf-token"], "fixture-csrf");
+        if (submissions.length === 1) {
+          return route.fulfill({
+            status: 409,
+            contentType: "application/problem+json",
+            json: {
+              type: "https://leetkob.example/problems/conflict",
+              status: 409,
+              detail: "Try again.",
+            },
+          });
+        }
+        return route.fulfill({ status: 202, json: { ...verdict, state: "queued" } });
+      case `/v2/submissions/${verdict.id}`:
+        return route.fulfill({
+          json: {
+            ...verdict,
+            state: "judged",
+            judge: { verdict: "AC", tests: [{ id: "sample", verdict: "AC", timeMs: 8 }] },
+          },
+        });
+      default:
+        return route.abort();
+    }
+  });
+  const page = await context.newPage();
+  await page.goto(`/live/labs/${lab.id}`);
+  await expect(page.getByLabel("C++17 source")).toBeVisible();
+  return { page, submissions };
+}
+
+test("lab navigation and editor stay readable from desktop to narrow phones", async (t) => {
+  const { page } = await openLab(t, { width: 1440, height: 900 });
+  await page.getByLabel("C++17 source").fill(source);
+  for (const [width, height] of [
+    [1440, 900],
+    [768, 1024],
+    [375, 812],
+    [320, 680],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const layout = await page.evaluate(() => {
+      const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+      return {
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        tabHeights: [...document.querySelectorAll("[role=tab]")].map(
+          (tab) => tab.getBoundingClientRect().height,
+        ),
+        labNavHeight: box(".workspace-nav-item").height,
+        labNavWidth: box(".workspace-nav").width,
+        problemRight: box(".problem-pane").right,
+        problemBottom: box(".problem-pane").bottom,
+        editorLeft: box(".solution-pane").left,
+        editorTop: box(".solution-pane").top,
+      };
+    });
+    assert.equal(layout.overflow, 0, `page overflow at ${width}px`);
+    assert.ok(layout.tabHeights.every((height) => height >= 44));
+    assert.equal(new Set(layout.tabHeights).size, 1);
+    assert.ok(layout.labNavHeight >= 44);
+    if (width === 1440) {
+      assert.ok(layout.labNavWidth >= 200);
+      assert.equal(layout.problemRight, layout.editorLeft);
+    } else {
+      assert.equal(layout.problemBottom, layout.editorTop);
+      await expect(page.getByRole("link", { name: "Go to editor" })).toBeVisible();
+    }
+    if (process.env.STUDENT_LAB_SCREENSHOT_DIR) {
+      await page.evaluate(() => {
+        document.activeElement.blur();
+        scrollTo(0, 0);
+      });
+      await page.screenshot({
+        path: resolve(process.env.STUDENT_LAB_SCREENSHOT_DIR, `student-lab-${width}.png`),
+      });
+      if (width !== 1440) {
+        await page.locator(".editor-heading").evaluate((heading) => heading.scrollIntoView());
+        await page.screenshot({
+          path: resolve(process.env.STUDENT_LAB_SCREENSHOT_DIR, `student-editor-${width}.png`),
+        });
+      }
+    }
+  }
+  await page.getByRole("link", { name: "Go to editor" }).click();
+  await expect(page.getByLabel("C++17 source")).toBeFocused();
+});
+
+test("tab labels keep their font size and weight when selection changes", async (t) => {
+  const { page } = await openLab(t, { width: 375, height: 812 });
+  const typography = (labels) =>
+    labels.evaluateAll((elements) =>
+      elements.map((element) => {
+        const { fontSize, fontWeight } = getComputedStyle(element);
+        return { fontSize, fontWeight };
+      }),
+    );
+  const tabs = page.getByRole("tab");
+  const labTypography = await typography(tabs);
+  await page.getByRole("tab", { name: "Sample tests" }).click();
+  assert.deepEqual(await typography(tabs), labTypography);
+  await page.getByRole("tab", { name: "Description" }).click();
+  assert.deepEqual(await typography(tabs), labTypography);
+
+  const navigation = page.getByRole("navigation", { name: "Workspace" });
+  const links = navigation.getByRole("link");
+  for (const [width, height] of [
+    [375, 812],
+    [768, 1024],
+    [1440, 900],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const labNavigation = await typography(links);
+    await navigation.getByRole("link", { name: "Classes", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Classes", exact: true })).toBeVisible();
+    assert.deepEqual(await typography(links), labNavigation);
+    await page.goBack();
+    await expect(page.getByRole("heading", { name: lab.title })).toBeVisible();
+    assert.deepEqual(await typography(links), labNavigation);
+  }
+
+  await navigation.getByRole("link", { name: "Labs", exact: true }).click();
+  const catalogTabs = page.locator(".catalog-tabs button");
+  await expect(catalogTabs.first()).toBeVisible();
+  const catalogTypography = await typography(catalogTabs);
+  await catalogTabs.nth(1).click();
+  assert.deepEqual(await typography(catalogTabs), catalogTypography);
+});
+
+test("student can navigate tabs, edit highlighted C++, undo clear and submit", async (t) => {
+  const { page, submissions } = await openLab(t, { width: 375, height: 812 });
+  const description = page.getByRole("tab", { name: "Description" });
+  await description.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("tab", { name: "Constraints" })).toBeFocused();
+  await expect(page.getByRole("tabpanel")).toContainText("Do not call std::sort.");
+  await page.keyboard.press("End");
+  await expect(page.getByRole("tabpanel")).toContainText("Expected output");
+
+  const editor = page.getByLabel("C++17 source");
+  const submit = page.getByRole("button", { name: "Submit for judging" });
+  await expect(submit).toBeDisabled();
+  await editor.fill(source);
+  for (const [kind, text] of [
+    ["directive", "#include <iostream>"],
+    ["comment", "// Keep this comment"],
+    ["keyword", "int"],
+    ["string", '"hello"'],
+    ["number", "0"],
+  ]) {
+    await expect(page.locator(`.code-token--${kind}`).getByText(text, { exact: true })).toHaveCount(
+      1,
+    );
+  }
+  const alignment = await editor.evaluate((textarea) => {
+    const mirror = textarea.parentElement.querySelector("pre");
+    const code = mirror.querySelector("code");
+    return {
+      actualFont: getComputedStyle(textarea).font,
+      highlightFont: getComputedStyle(code).font,
+      actualInset: getComputedStyle(textarea).padding,
+      highlightInset: getComputedStyle(mirror).padding,
+      codeInset: getComputedStyle(code).padding,
+    };
+  });
+  assert.equal(alignment.actualFont, alignment.highlightFont);
+  assert.equal(alignment.actualInset, alignment.highlightInset);
+  assert.equal(alignment.codeInset, "0px");
+
+  const longSource = Array(40)
+    .fill(`// ${"x".repeat(100)}`)
+    .join("\n");
+  await editor.fill(longSource);
+  await editor.evaluate((textarea) => textarea.scrollTo(100, 160));
+  await expect(page.locator(".code-editor-highlight code")).toHaveCSS(
+    "transform",
+    "matrix(1, 0, 0, 1, -100, -160)",
+  );
+  await editor.fill(source);
+  await page.getByRole("button", { name: "Clear code" }).click();
+  await expect(editor).toHaveValue("");
+  await page.getByRole("button", { name: "Undo clear" }).click();
+  await expect(editor).toHaveValue(source);
+  await editor.fill("é".repeat(32_769));
+  await expect(page.getByText("Source exceeds the submission limit")).toBeVisible();
+  await expect(submit).toBeDisabled();
+
+  await editor.fill(source);
+  await submit.click();
+  await expect(page.getByText("Try again.")).toBeVisible();
+  await expect(editor).toHaveValue(source);
+  await submit.click();
+  await expect(page.getByRole("heading", { name: "Submission result" })).toBeFocused();
+  await expect(page.getByRole("table")).toContainText("AC");
+  await expect(page.getByRole("link", { name: "Open submission details" })).toHaveAttribute(
+    "href",
+    `/live/submissions/${verdict.id}`,
+  );
+  assert.deepEqual(submissions, [{ source }, { source }]);
+});
