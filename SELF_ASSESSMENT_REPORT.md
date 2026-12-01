@@ -1,5 +1,14 @@
 # Self-assessment — PA#4 (DRAFT, not submitted)
 
+> **December 1 correction:** the later main confirmation
+> [46431399896](https://github.com/JakeConal/leetkob/actions/runs/46431399896)
+> failed: 5/37 caught (13.51% recall), 82/102 unsure (80.39%), zero wrongful.
+> The earlier single pass does not establish repeatability. The provisional
+> estimates below are superseded and must be recalibrated after the reviewed
+> [reliability repair](docs/evidence/pa4-eval-reliability.md) is actually
+> evaluated; they are not current release evidence or a filename total.
+> The previous displayed 44 also does not equal its row sum (39).
+
 > **This is not a claimed mark and has no archive total.** It is a six-row draft
 > for PA#4 tasks 10.2/10.3 at `3fafee6`, 2026-11-30. One trusted main push
 > assessment now passes, but the rubric-required external evidence is still

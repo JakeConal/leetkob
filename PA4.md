@@ -37,7 +37,8 @@ toolchain; it is not a CI run.
 
 ## 1a. Real-evaluation evidence (2026-11-30)
 
-The trusted gate now passes on main. The sequence was:
+One main run passed, but its confirmation failed; repeatability is not
+established. The sequence was:
 
 - **Red baseline, PR #63** (documentation-only candidate at main): 102
   predictions, 54 pass, 16 violation, 32 unsure (21 provider-failure, 11
@@ -60,6 +61,16 @@ This is a genuine dev-set result on the unchanged official data. It is not the
 lecturer's held-out result and not the three same-revision runs. Required-check
 activation and a red PR blocked by that required check (8.3/8.4) remain PENDING
 owner approval.
+
+**Confirmation failed:** main run
+[46431399896](https://github.com/JakeConal/leetkob/actions/runs/46431399896)
+at `93125fc` caught 5/37 violations (13.51%), with 82/102 unsure (80.39%) and
+zero wrongful deductions. The broker logged 2 completed requests, 31 timeouts
+and 1 cancellation; the candidate reached its 50-minute ceiling. Ordinary
+checks passed; trusted evaluation failed. Do not treat the earlier pass as
+repeatable quality evidence. The
+[reliability follow-up](docs/evidence/pa4-eval-reliability.md) records the narrow
+repair, regression tests and required reviewed verification.
 
 ## 2. Local outputs observed while preparing this draft
 

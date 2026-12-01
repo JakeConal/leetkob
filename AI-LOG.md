@@ -809,3 +809,32 @@ want 10`).
   rows into the public job log; treating the PA#3 78.4% dev run as a PA#4 result;
   claiming the three same-revision runs, tag CI, red-team execution or
   deployment evidence that still do not exist.
+
+### 2026-12-01 - Correct the failed confirmation and bound broker retries
+
+- Continued only the trusted-evaluation reliability slice of issue #51.
+  Main confirmation run 46431399896 failed after the earlier pass: 5/37 caught,
+  82/102 unsure, zero wrongful; broker 2 completed, 31 timeouts, 1 cancellation.
+  Kept both results and withdrew the implication of repeatable success.
+- Changed: use documented low reasoning effort only for the configured
+  MiniMax M3.1 Flash model; reject an evaluation token budget below 2,048;
+  share one total broker deadline across retries/backoff; give the candidate
+  five seconds of local transport headroom; preserve broker HTTP 504 as a
+  timeout; clamp Retry-After before integer multiplication.
+- Test-first evidence: focused fake-provider tests failed on the old code for
+  missing low effort, a maximum-integer Retry-After becoming -1s, and a 50ms
+  deadline taking 4.003s. After repair, semantic/broker/command suites passed
+  including a network-cut race run in the pinned Go image; checker broker/run
+  tests passed; Node reliability/workflow suites passed 12/12. The full Node
+  suite has existing Windows path failures and a missing C++ prerequisite;
+  those are explicitly not called a pass. No test was removed to hide them.
+- Recorded test design, actual failure/pass outputs, provider references and
+  the review/verification boundary in
+  `docs/evidence/pa4-eval-reliability.md`. Existing row scores remain a
+  teammate's reassessment; the self-assessment now warns that they are
+  superseded and notes its previous arithmetic error.
+- Rejected: more wall-clock increases, timeout-to-pass fallback, changing
+  official data or thresholds, or running candidate-controlled trusted-broker
+  code with the CI secret. A PR uses its protected base broker, so the updated
+  broker needs review/merge before main-run quality verification. No live
+  credential was inspected and no deployment/red-team/release action taken.

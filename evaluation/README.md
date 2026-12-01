@@ -109,8 +109,9 @@ fork code. A maintainer must promote the reviewed change to a same-repository
 branch and open a same-repository pull request; the assessment then runs under
 the same-repository trust boundary.
 
-Required before activation (not yet configured; this repository does not claim
-that any secret or approval exists):
+Configuration for the trusted assessment (the non-secret variables and
+secret-name provisioning were verified on December 1; required-check
+activation and full owner approval evidence remain separate tasks):
 
 | Name                                                                                       | Kind                              | Purpose                                                        |
 | ------------------------------------------------------------------------------------------ | --------------------------------- | -------------------------------------------------------------- |
@@ -120,6 +121,17 @@ that any secret or approval exists):
 | `REAL_EVAL_ALLOWED_HOSTS`, `REAL_EVAL_ALLOWED_MODELS`                                      | repository variables              | Broker allowlists.                                             |
 | `REAL_EVAL_INPUT_MICRO_USD_PER_TOKEN`, `REAL_EVAL_OUTPUT_MICRO_USD_PER_TOKEN`              | repository variables              | Explicit nonnegative prices; a missing price fails closed.     |
 | `REAL_EVAL_MAX_INPUT_TOKENS`, `REAL_EVAL_MAX_OUTPUT_TOKENS`, `REAL_EVAL_RUN_CAP_MICRO_USD` | optional repository variables     | Bounded request and run ceilings.                              |
+
+For `minimaxai/minimax-m3.1-flash`, the repaired adapter uses fixed low reasoning
+effort and the driver requires `REAL_EVAL_MAX_OUTPUT_TOKENS >= 2048`.
+Reasoning tokens share this allowance with the answer. Other models keep their
+existing request shape and token limits. The USD 0.25 lab cap is not raised.
+The broker's configured timeout now covers all retries and backoff together;
+the candidate adds only five seconds of local transport headroom.
+
+See the [reliability follow-up](../docs/evidence/pa4-eval-reliability.md) for
+the passing baseline, failed confirmation, regression evidence and the required
+post-review main verification. A single old pass is not repeatability evidence.
 
 Because the trusted driver and broker image are checked out from the base
 revision, the job becomes runnable only after this wiring is present on the base

@@ -310,6 +310,9 @@ func TestBrokerRepairRetryAppendsOnlyTheFixedNote(t *testing.T) {
 
 func TestBrokerRetriesTransientProviderStatus(t *testing.T) {
 	b, provider, logs := newTestBroker(t, func(cfg *Config) {
+		// The successful sequence includes two one-second backoffs within
+		// one total request deadline.
+		cfg.Timeout = 10 * time.Second
 		cfg.RunCapMicroUSD = 100_000
 		cfg.LabCapMicroUSD = 100_000
 	})
