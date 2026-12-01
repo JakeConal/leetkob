@@ -17,6 +17,7 @@ import (
 	"os"
 	"os/signal"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
@@ -24,7 +25,8 @@ import (
 )
 
 const defaultRunTimeout = 10 * time.Minute
-const maximumRunTimeout = 29 * time.Minute
+const maximumMarkingRunTimeout = 29 * time.Minute
+const maximumDurationSeconds = uint64((1<<63 - 1) / time.Second)
 
 func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil)).With("command", "checker")
@@ -41,13 +43,15 @@ func main() {
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
-	ctx, cancel := context.WithTimeout(ctx, runTimeoutFromEnv())
+	runTimeout := runTimeoutFromEnv()
+	ctx, cancel := context.WithTimeout(ctx, runTimeout)
 	defer cancel()
 
 	logger.Info("checker invocation validated",
 		"data", args.DataDir,
 		"predictions", args.PredictionsPath,
 		"modelOff", args.ModelOff,
+		"runTimeoutSeconds", int64(runTimeout/time.Second),
 	)
 	if args.ModelOff {
 		logger.Info("MODEL_OFF=1 selected before any provider configuration; no network or credential access occurs")
@@ -106,7 +110,8 @@ func main() {
 	)
 }
 
-// runTimeoutFromEnv leaves one minute for output before the marker's kill bound.
+// runTimeoutFromEnv leaves time for marking output and honors the trusted
+// workflow's separately bounded run window when the model broker is in use.
 func runTimeoutFromEnv() time.Duration {
 	raw := os.Getenv("RUN_TIMEOUT_SECONDS")
 	if raw == "" {
@@ -116,8 +121,12 @@ func runTimeoutFromEnv() time.Duration {
 	if err != nil || seconds < 1 {
 		return defaultRunTimeout
 	}
-	if seconds > uint64(maximumRunTimeout/time.Second) {
-		return maximumRunTimeout
+	marking := checker.ModelOff() || strings.TrimSpace(os.Getenv("MODEL_BROKER_URL")) == ""
+	if marking && seconds > uint64(maximumMarkingRunTimeout/time.Second) {
+		return maximumMarkingRunTimeout
+	}
+	if seconds > maximumDurationSeconds {
+		return defaultRunTimeout
 	}
 	return time.Duration(seconds) * time.Second
 }

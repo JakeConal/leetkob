@@ -14,7 +14,7 @@ red-team report are pending. [Issue #51](https://github.com/JakeConal/leetkob/is
 | Required CI assessment   | `Real model assessment (trusted)` is required on `main`. The missing-check probe was blocked. `CODEOWNERS` is in place. The owner deferred mandatory code-owner approval. [Probe #72](https://github.com/JakeConal/leetkob/pull/72) · [Issue #51](https://github.com/JakeConal/leetkob/issues/51)                                                                                                              |
 | Blocked PR               | [PR #75](https://github.com/JakeConal/leetkob/pull/75) recorded a blocked merge. Its assessment caught 32/37 labelled violations (86.49%), with 0 unsure and 0 wrongful deductions, and failed the recall threshold. The PR was closed without merging. [Failed assessment](https://github.com/JakeConal/leetkob/actions/runs/46582252099) · [Evidence ledger](https://github.com/JakeConal/leetkob/issues/51) |
 | Fix                      | [Commit `901a615`](https://github.com/JakeConal/leetkob/commit/901a615) in [PR #74](https://github.com/JakeConal/leetkob/pull/74) restored semantic handling for bans the hard-rule analyzer could not resolve. The repair assessment caught 37/37 with 0 unsure and 0 wrongful, and the merge landed as `c1921db`. [Repair assessment](https://github.com/JakeConal/leetkob/actions/runs/46569990200)         |
-| Later follow-ups         | PR #77 was open at `4370948`. Lint, Format, Typecheck, Test, Build, Security and SonarCloud had passed. The trusted model assessment was in progress when checked. [PR #77 CI](https://github.com/JakeConal/leetkob/actions/runs/46612060413)                                                                                                                                                                  |
+| Later follow-ups         | PR #77 merged into `main` as `5edbbe1`. See the merge CI and the Linux offline and checker results. [Task 10.4 evidence](docs/evidence/pa4-release-verification.md)                                                                                                                                                                                                                                            |
 
 The trusted job stages prediction-only inputs from the official set. It
 runs the candidate in isolation, brokers model requests, and scores fresh
@@ -167,6 +167,7 @@ probability of that outcome in a live class.
   the outage notification is due within 24 hours of the post naming the
   target. [Plan](docs/red-team/pa4-plan.md) ·
   [Issue #51](https://github.com/JakeConal/leetkob/issues/51)
+
 - **Release and deployment.** Record the reviewed `pa4` tag and matching
   CI, PA#4 deployment health, the live role probes and the real queue and
   unsampled-pass counts. The README's public URL is the PA#3 deployment

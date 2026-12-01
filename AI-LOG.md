@@ -982,3 +982,39 @@ want 10`).
   target assignment, live PA#4 deployment evidence, final tag CI and
   held-out result remain pending. This documentation work triggered no
   provider request, deployment, tag, push or red-team execution.
+
+### 2026-12-01 - Verify the PR #77 merge offline (PA#4 task 10.4)
+
+- Tools used: Codex, Git, Docker Linux, Node 22.13.0, Go 1.27.4, clang 19.1.7
+  and read-only GitHub Actions checks.
+- Observed: lint, format, typecheck, tests, builds and fake-model checks
+  passed in 5m 43s with loopback only. The checker image passed the team-label,
+  parser-isolation and restricted-proxy tests. The offline secret scan passed
+  and the guardrail mutation audit observed five expected test failures.
+- Changed: the native test compiler helper now supplies the same POSIX
+  feature flag the Dockerfile uses. The original helper could not compile
+  the analyzer on Debian 13. All 14 native subtests passed after the change.
+- Merge CI on `5edbbe1` passed the six ordinary checks, including Security.
+  The required trusted model assessment failed with exit 1 after 30m 35s.
+  The release gate remains unresolved. [Merge CI](https://github.com/JakeConal/leetkob/actions/runs/46627732552)
+- Rejected: carrying forward the first format result from a CRLF-converted
+  archive, or treating missing Docker and clang in the ordinary runner as
+  evidence that the image and native checks ran. The clean archive preserved
+  the merge commit's bytes and the two checks ran separately.
+  [Task 10.4 evidence](docs/evidence/pa4-release-verification.md)
+
+### 2026-12-01 - Restore the trusted broker's evaluation deadline
+
+- Tools used: Codex, Go tests and vet, Linux Docker, the original scorer
+  and read-only GitHub Actions metadata.
+- Observed: the new regression test measured 1740 seconds with a
+  3000-second broker configuration on the old code. The failed CI job's
+  duration is consistent with that cap. Its full log requires sign-in.
+- Changed: use the configured budget in broker mode, retain the marking
+  cap in direct and offline modes, reject duration overflow and log the
+  effective deadline. Checker, broker and workflow tests passed. The
+  local synthetic TLS run returned two predictions and passed scoring
+  with its 3000-second deadline.
+- Rejected: changing scorer thresholds, treating synthetic recall as a
+  live result or starting another provider run. The real model score on
+  the fix is pending. [Local and CI evidence](docs/evidence/pa4-release-verification.md#trusted-assessment-deadline-follow-up)
