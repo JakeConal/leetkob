@@ -145,6 +145,7 @@ func RunAnalyzer(ctx context.Context, binary, sourcePath string, compilerArgs []
 		return payload, nil
 	}
 	cmd := exec.CommandContext(ctx, binary, append([]string{abs}, compilerArgs...)...)
+	cmd.Env = []string{}
 	var stdout, stderr capBuffer
 	stdout.max = maxDocumentBytes
 	stderr.max = 64 << 10

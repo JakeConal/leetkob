@@ -1,7 +1,7 @@
 // Command checker is the dataset-independent marking command required by
 // the PA#3 assignment: `checker --data <dir> --predictions <file>` with a
 // Dockerfile and the MODEL_OFF=1 switch. It never reads labels, tags,
-// tests or the scorer, and the offline image never calls a model: ban-list
+// tests or the scorer, and offline mode never calls a model: ban-list
 // constraints are decided by the bundled libclang analyzer and semantic
 // constraints are written as unsure.
 //
@@ -24,6 +24,7 @@ import (
 )
 
 const defaultRunTimeout = 10 * time.Minute
+const maximumRunTimeout = 29 * time.Minute
 
 func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil)).With("command", "checker")
@@ -72,7 +73,7 @@ func main() {
 		logger.Warn("CHECKER_ANALYZER is not set; ban-list pairs will be unsure")
 	}
 
-	semanticEngine, err := checker.NewSemanticEngineFromEnv()
+	semanticEngine, err := checker.NewSemanticEngineFromEnv(engine)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "%v\n", err)
 		os.Exit(2)
@@ -105,17 +106,18 @@ func main() {
 	)
 }
 
-// runTimeoutFromEnv bounds one run. The default keeps the marker's offline
-// image run inside ten minutes; an explicitly authorized real-model
-// evaluation may raise it.
+// runTimeoutFromEnv leaves one minute for output before the marker's kill bound.
 func runTimeoutFromEnv() time.Duration {
 	raw := os.Getenv("RUN_TIMEOUT_SECONDS")
 	if raw == "" {
 		return defaultRunTimeout
 	}
-	seconds, err := strconv.Atoi(raw)
+	seconds, err := strconv.ParseUint(raw, 10, 64)
 	if err != nil || seconds < 1 {
 		return defaultRunTimeout
+	}
+	if seconds > uint64(maximumRunTimeout/time.Second) {
+		return maximumRunTimeout
 	}
 	return time.Duration(seconds) * time.Second
 }

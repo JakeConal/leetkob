@@ -926,3 +926,24 @@ want 10`).
 - Rejected: sharing session tokens or CSRF proofs between tabs. The shared
   storage entry carries only a random change marker. Production API and
   judge response shapes stay as documented.
+
+### 2026-12-01 - Qualify the checker marking image (PA#4 task 7.3)
+
+- Observed: the image already supported offline runs and the CI broker. Direct
+  model mode expected a separate Docker analyzer and ignored proxy settings.
+  The old run timeout accepted values beyond the marker's 30-minute bound.
+- Changed: direct marking runs require an applicable standard HTTPS proxy and
+  the verified bundled parser. The checker caps analysis at 29 minutes and
+  writes validated `unsure` rows for unfinished pairs. Offline mode skips
+  provider setup and uses no Docker socket.
+- Verified locally on Docker Engine 29.9.3 with WSL2 kernel 6.18.58.1. Image
+  `sha256:c59d1fffb5fe22852ce4049db60a62b6f3b1a6f300ab2da5bb04ae2ab100bb04`
+  emitted two valid rows on an unfamiliar synthetic fixture in each run.
+  Offline with networking disabled took 939 ms and produced `violation` and
+  `unsure`. The restricted proxy run took 1.197 s and produced `violation`
+  and `pass`. With `NO_PROXY` set for the model host it took 1.172 s and
+  returned `unsure` for the semantic pair. The proxy logged one CONNECT to
+  the synthetic model host and one request, with no other destinations.
+- Go checker and semantic tests, vet, and 10 workflow contract tests passed.
+  All 128 pinned eval files verified. The proxy used a local TLS stub and
+  synthetic token. Live provider and lecturer-host runs remain unverified.
