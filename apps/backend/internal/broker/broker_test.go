@@ -78,15 +78,19 @@ func newTestBroker(t *testing.T, mutate func(*Config)) (*Broker, *fakeProvider, 
 	logs := &bytes.Buffer{}
 	provider := &fakeProvider{}
 	cfg := Config{
-		ProviderURL:            fixtureEndpoint,
-		AllowedHosts:           []string{"provider.example"},
-		Model:                  fixtureModel,
-		AllowedModels:          []string{fixtureModel},
-		Token:                  fixtureToken,
-		CapabilityKey:          []byte(fixtureCapability),
-		Transport:              provider,
-		Price:                  semantic.Price{Known: true, MaxInputTokens: 4096, MaxOutputTokens: 64, InputMicroUSDPerToken: 1, OutputMicroUSDPerToken: 1},
-		Timeout:                time.Second,
+		ProviderURL:   fixtureEndpoint,
+		AllowedHosts:  []string{"provider.example"},
+		Model:         fixtureModel,
+		AllowedModels: []string{fixtureModel},
+		Token:         fixtureToken,
+		CapabilityKey: []byte(fixtureCapability),
+		Transport:     provider,
+		Price:         semantic.Price{Known: true, MaxInputTokens: 4096, MaxOutputTokens: 64, InputMicroUSDPerToken: 1, OutputMicroUSDPerToken: 1},
+		Timeout:       time.Second,
+		// General broker tests use a nanosecond pacing interval. Dedicated
+		// pacing tests exercise meaningful delays and cancellation bounds.
+		MinRequestInterval:     time.Nanosecond,
+		RateLimitCooldown:      time.Nanosecond,
 		MaxRequestBytes:        8192,
 		MaxStatementBytes:      4096,
 		MaxSourceBytes:         4096,
@@ -310,6 +314,9 @@ func TestBrokerRepairRetryAppendsOnlyTheFixedNote(t *testing.T) {
 
 func TestBrokerRetriesTransientProviderStatus(t *testing.T) {
 	b, provider, logs := newTestBroker(t, func(cfg *Config) {
+		// The successful sequence includes two one-second backoffs within
+		// one total request deadline.
+		cfg.Timeout = 10 * time.Second
 		cfg.RunCapMicroUSD = 100_000
 		cfg.LabCapMicroUSD = 100_000
 	})
@@ -364,7 +371,7 @@ func TestClosedSchemaRejectsUnknownAndDangerousFieldsWithoutDispatch(t *testing.
 		"constraints": []any{map[string]string{"id": "C1", "text": "Keep the function linear."}},
 		"source":      fixtureSource,
 	}
-	for _, field := range []string{"model", "host", "endpoint", "system", "tools", "tool", "exec", "command", "role", "identity", "userId", "labId", "runId", "redactionTerms"} {
+	for _, field := range []string{"model", "host", "endpoint", "system", "tools", "tool", "exec", "command", "role", "identity", "userId", "labId", "runId", "redactionTerms", "minRequestInterval", "rateLimitCooldown"} {
 		t.Run(field, func(t *testing.T) {
 			payload := make(map[string]any, len(base)+1)
 			for key, value := range base {

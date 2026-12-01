@@ -129,7 +129,7 @@ func TestBrokerModeDoesNotReadProviderCredential(t *testing.T) {
 	t.Setenv("MODEL_MAX_INPUT_TOKENS", "120000")
 	t.Setenv("MODEL_MAX_OUTPUT_TOKENS", "1500")
 
-	engine, err := NewSemanticEngineFromEnv()
+	engine, err := NewSemanticEngineFromEnv(nil)
 	if err != nil {
 		t.Fatalf("broker mode must not require a provider credential: %v", err)
 	}
@@ -147,7 +147,7 @@ func TestBrokerModeRequiresCapabilityAndModel(t *testing.T) {
 	t.Setenv("MODEL_OUTPUT_MICRO_USD_PER_TOKEN", "0")
 	t.Setenv("MODEL_MAX_INPUT_TOKENS", "120000")
 	t.Setenv("MODEL_MAX_OUTPUT_TOKENS", "1500")
-	if _, err := NewSemanticEngineFromEnv(); err == nil {
+	if _, err := NewSemanticEngineFromEnv(nil); err == nil {
 		t.Fatal("broker mode must fail closed without a capability and model")
 	}
 }

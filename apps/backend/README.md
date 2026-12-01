@@ -45,7 +45,7 @@ server-side tokens.
 cd apps/backend
 go build ./...
 PORT=8080 DATABASE_URL=postgres://... go run ./cmd/api
-go run ./cmd/worker
+DATABASE_URL=postgres://leetkob_worker:... MODEL_OFF=1 go run ./cmd/worker
 MODEL_OFF=1 go run ./cmd/checker --data <dataset-dir> --predictions <output.jsonl>
 ```
 
@@ -65,7 +65,11 @@ CGO_ENABLED=0 go test ./internal/sandbox/... -count=1 -timeout 20m
 `DATABASE_URL` set, the API opens a bounded connection pool (max 4
 connections), applies the additive schema, and health verifies the store.
 Without it, the process runs storeless and health reports process state
-only. The worker uses the same `DATABASE_URL` for durable leasing and model budgets.
+only. Give the worker its own `DATABASE_URL` for the dedicated
+`leetkob_worker` database login. The API initializes the schema and the
+operator applies the [worker grants](../../deploy/README.md#worker-database-login)
+before starting the worker. The worker verifies the restricted login at
+startup and refuses an owner connection or a login with grade write access.
 
 ## Database
 

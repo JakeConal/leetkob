@@ -43,3 +43,26 @@ Avoid floating cards, shadows, gradients, translucent layers, ornamental backgro
 ## Functional boundaries
 
 The redesign keeps the existing API, session, authorization, hidden-test projections, TA review decisions and production publication gate. The live review queue adds a deliberate Publish confirmation, and the owner-only published result view reads `grades/me`. Judge DTOs and submission projections are unchanged: provisional deductions, checker findings, evidence, unsure history and sample membership never enter the student result projection. It adds no runtime dependency or model call. Tests and evaluation labels remain authoritative.
+
+## TA publication
+
+- The assigned TA's review queue shows deadline, counted-work processing and pending reviews together. An empty page does not mean processing or reviews have finished. A superseded submission still in the queue does not block the current counted work.
+- `Publish lab` opens an inline confirmation with focus on **Cancel**. Escape or Cancel returns focus to `Publish lab`. Tab reaches `Publish final grades` for the separate, deliberate action. At 320px the two actions stack and each has a minimum 44px touch target. Successful publication moves focus to the completion status.
+- The POST checks current assignment, the server deadline, counted work and pending reviews even if the browser showed stale readiness. The UI announces a refusal and refreshes the queue. The browser tests exercise the live Next.js page with synthetic responses. The Go integration test verifies the real Publish handler and PostgreSQL using synthetic identities.
+
+To repeat the Chromium checks, start Next.js at loopback port 31061 with `npm run dev --workspace @leetkob/web -- --port 31061`. In a second shell from the repository root, install the optional browser tooling outside the project and run the focused tests:
+
+```bash
+export TA_PUBLISH_PLAYWRIGHT_DIR="$(mktemp -d)"
+export PLAYWRIGHT_BROWSERS_PATH="$TA_PUBLISH_PLAYWRIGHT_DIR/browsers"
+npm install --prefix "$TA_PUBLISH_PLAYWRIGHT_DIR" --no-save --ignore-scripts playwright@1.65.1
+node "$TA_PUBLISH_PLAYWRIGHT_DIR/node_modules/playwright/cli.js" install chromium --only-shell
+node --test scripts/browser/ta-publish.test.mjs
+```
+
+## Student result visibility
+
+- `/live/labs/[labId]/result` reads the private `grades/me` endpoint. A reviewed but unpublished lab displays an empty result. After Publish, enrolled students see their own final and formula grades and TA-confirmed deductions. Students in other classes see the generic not-found page.
+- The judge and submission views keep their existing fields. The published result comes from its own response, which contains no provisional verdicts or private review evidence.
+- Grade reads bypass the HTTP cache. The browser scopes the result query to its current session, cancels obsolete reads and hides the previous result during revalidation. Login and successful logout notify other tabs of the session change using a random marker. The marker contains no account, grade or session credentials. Other tabs clear cached data and discard their previous CSRF proof.
+- Run `node --test scripts/browser/published-result.test.mjs` with the browser setup above. It exercises the Next.js result page with synthetic HTTP responses. The PostgreSQL HTTP integration test covers actual Publish, class and owner authorization, the exact grade response, and logout session revocation.

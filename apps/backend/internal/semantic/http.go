@@ -35,12 +35,16 @@ type HTTPAdapter struct {
 	Model  string
 	Token  string
 	Client *http.Client
+	// RequireEnvironmentProxy is used by the marking image. Without an
+	// applicable standard proxy it refuses to dial the provider directly.
+	RequireEnvironmentProxy bool
 }
 
 type providerRequest struct {
-	Model     string            `json:"model"`
-	Messages  []providerMessage `json:"messages"`
-	MaxTokens int64             `json:"max_tokens"`
+	Model           string            `json:"model"`
+	Messages        []providerMessage `json:"messages"`
+	MaxTokens       int64             `json:"max_tokens"`
+	ReasoningEffort string            `json:"reasoning_effort,omitempty"`
 }
 
 type providerMessage struct {
@@ -71,14 +75,22 @@ func (h *HTTPAdapter) Complete(ctx context.Context, req CompletionRequest) (Mode
 	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") {
 		return ModelResponse{}, fmt.Errorf("semantic: provider url must be http or https")
 	}
-	payload, err := json.Marshal(providerRequest{
+	request := providerRequest{
 		Model: h.Model,
 		Messages: []providerMessage{
 			{Role: "system", Content: req.System},
 			{Role: "user", Content: req.UserJSON},
 		},
 		MaxTokens: req.MaxOutputTokens,
-	})
+	}
+	// This model reasons by default; leave enough budget for the JSON answer
+	// and request its documented lowest effort for latency-sensitive checks.
+	// Other providers retain their existing request shape. This setting is
+	// fixed by the trusted adapter, not supplied through candidate data.
+	if h.Model == "minimaxai/minimax-m3.1-flash" {
+		request.ReasoningEffort = "low"
+	}
+	payload, err := json.Marshal(request)
 	if err != nil {
 		return ModelResponse{}, fmt.Errorf("semantic: encode provider request")
 	}
@@ -97,6 +109,9 @@ func (h *HTTPAdapter) Complete(ctx context.Context, req CompletionRequest) (Mode
 	defer resp.Body.Close()
 	body, err := io.ReadAll(io.LimitReader(resp.Body, maxProviderBody+1))
 	if err != nil {
+		if ctx.Err() != nil {
+			return ModelResponse{}, ctx.Err()
+		}
 		return ModelResponse{}, fmt.Errorf("semantic: read provider response")
 	}
 	if len(body) > maxProviderBody {
@@ -132,11 +147,12 @@ func retryAfterDelay(raw string) time.Duration {
 		return 0
 	}
 	if seconds, err := strconv.Atoi(raw); err == nil && seconds >= 0 {
-		delay := time.Duration(seconds) * time.Second
-		if delay > 30*time.Second {
+		// Clamp before converting to nanoseconds, which can overflow on an
+		// arbitrary provider-supplied integer.
+		if seconds > 30 {
 			return 30 * time.Second
 		}
-		return delay
+		return time.Duration(seconds) * time.Second
 	}
 	if when, err := http.ParseTime(raw); err == nil {
 		delay := time.Until(when)
@@ -155,10 +171,20 @@ func (h *HTTPAdapter) client() *http.Client {
 	if h.Client != nil {
 		return h.Client
 	}
-	// ProxyFromEnvironment would forward the prompt to whatever proxy the
-	// process inherited. A fresh transport does not.
+	// Workers and the trusted broker keep their direct transport. The marker
+	// supplies an allowlisting proxy for the separately isolated checker.
+	transport := &http.Transport{}
+	if h.RequireEnvironmentProxy {
+		transport.Proxy = func(req *http.Request) (*url.URL, error) {
+			proxy, err := http.ProxyFromEnvironment(req)
+			if err == nil && proxy == nil {
+				return nil, fmt.Errorf("semantic: marking proxy required for the model host")
+			}
+			return proxy, err
+		}
+	}
 	return &http.Client{
-		Transport: &http.Transport{Proxy: nil},
+		Transport: transport,
 		// A configured provider endpoint must not redirect credentials or data
 		// to a different endpoint, including an HTTPS-to-HTTP downgrade.
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },

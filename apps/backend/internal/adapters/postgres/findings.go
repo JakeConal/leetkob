@@ -123,12 +123,13 @@ func (r *FindingRepo) Save(ctx context.Context, sub checking.Submission, finding
 		if err != nil {
 			return err
 		}
+		// Accept also holds the lab row lock when replacing the counted selection.
 		var counted string
 		err = tx.QueryRow(ctx, `
 			SELECT submission_id::text
 			FROM counted_selections
-			WHERE lab_id = $1::uuid AND author_user_id = $2::uuid
-			FOR UPDATE`, sub.LabID, sub.AuthorUserID).Scan(&counted)
+			WHERE lab_id = $1::uuid AND author_user_id = $2::uuid`,
+			sub.LabID, sub.AuthorUserID).Scan(&counted)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return checking.ErrStale
 		}

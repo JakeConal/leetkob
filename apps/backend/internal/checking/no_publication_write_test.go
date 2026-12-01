@@ -11,9 +11,8 @@ import (
 
 // forbiddenPublicationAuthority is the set of production names a checker or
 // worker must never reference. This is a structural source test: it proves
-// those code paths cannot reach publication/grade writes. It is not a database
-// grant test. Runtime least-privilege roles and grants are an owner-approved
-// deployment change and are intentionally not asserted or provisioned here.
+// those code paths do not invoke publication/grade writes. The PostgreSQL
+// integration test independently checks the worker's runtime grants.
 var forbiddenPublicationAuthority = []string{
 	"publicationrepo",
 	"lab_publications",

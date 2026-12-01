@@ -28,7 +28,8 @@ func CompileAnalyzer(destDir, sourcePath string) (string, error) {
 		return "", fmt.Errorf("%w: %s", ErrToolMissing, err.Error())
 	}
 	out := filepath.Join(destDir, "cpp-analyzer")
-	cmd := exec.Command(clang, "-std=c11", sourcePath, "-o", out, "-lclang", "-L"+libdir, "-Wl,-rpath,"+libdir)
+	// Match the production image's POSIX feature level for PATH_MAX and realpath.
+	cmd := exec.Command(clang, "-std=c11", "-D_XOPEN_SOURCE=700", sourcePath, "-o", out, "-lclang", "-L"+libdir, "-Wl,-rpath,"+libdir)
 	output, err := cmd.CombinedOutput()
 	if err != nil {
 		return "", fmt.Errorf("hardrule: compile analyzer: %w\n%s", err, output)
@@ -145,6 +146,7 @@ func RunAnalyzer(ctx context.Context, binary, sourcePath string, compilerArgs []
 		return payload, nil
 	}
 	cmd := exec.CommandContext(ctx, binary, append([]string{abs}, compilerArgs...)...)
+	cmd.Env = []string{}
 	var stdout, stderr capBuffer
 	stdout.max = maxDocumentBytes
 	stderr.max = 64 << 10

@@ -43,14 +43,11 @@ func run(ctx context.Context, logger *slog.Logger, getenv func(string) string) e
 	if err != nil {
 		return err
 	}
-	store, err := postgres.New(ctx, databaseURL)
+	store, err := postgres.OpenWorker(ctx, databaseURL)
 	if err != nil {
 		return err
 	}
 	defer store.Close()
-	if err := store.Initialize(ctx); err != nil {
-		return err
-	}
 	logger.Info("worker leasing judge and check jobs")
 	id := workerID()
 	now := func() time.Time { return time.Now().UTC() }

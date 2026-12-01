@@ -1,4 +1,4 @@
-# PA#3 checker image
+# LeeTKOB checker image
 
 Stage prediction inputs separately from labels, tests and the scorer, then run
 this dataset-independent command from the repository root:
@@ -67,11 +67,49 @@ symlink, `/proc/self/fd`, resource and negative-control cases. Development
 evidence is under `docs/evidence/pa4-parser-isolation/`; it was produced on a
 WSL kernel and is not a claim of marker-equivalent qualification.
 
-## Real-model mode
+## Marking with an HTTPS proxy
 
-The bundled offline image has a native parser and must never receive a provider
-key. Live evaluation instead runs the trusted Go checker with access to Docker
-and the separately qualified `leetkob-local-analyzer:pa3` image.
+Use the same image and `--data` / `--predictions` arguments for PA#4 marking.
+The image verifies its bundled Landlock/seccomp parser before model setup.
+The launcher starts with an empty environment and keeps input, output and
+credential paths outside the parser's filesystem allowlist. The checker runs
+as UID 65534 with the same read-only profile and requires no Docker socket.
+
+Use `MODEL_OFF=0`, a fixed HTTPS `MODEL_URL` on the declared model host,
+`MODEL_NAME`, the owner-provided credential and the explicit prices below.
+Set `HTTPS_PROXY` to the marker-provided proxy. The client honors normal
+`HTTPS_PROXY` and `NO_PROXY` rules. If they select no proxy for the model URL,
+the client refuses the connection and the affected model verdicts stay
+`unsure`. The marker's proxy enforces the host allowlist. The checker uses the
+configured endpoint as-is, disables redirects and needs no discovery or
+download host at runtime.
+
+`RUN_TIMEOUT_SECONDS` defaults to 600. Direct and model-off runs cap it at
+1740 seconds, leaving one minute before the marker's 30-minute kill bound.
+Trusted broker runs use the workflow's configured deadline. Once the internal
+deadline expires, the remaining pairs are written as `unsure` without
+starting more parser or model work. The output is still atomic JSONL.
+
+Run the local qualification from `apps/backend`:
+
+```bash
+LEETKOB_MARKING_IMAGE_TEST=1 go test ./internal/checker \
+  -run '^TestMarkingImageProxyAndOffline$' -count=1 -v -timeout 13m
+```
+
+The test builds this Dockerfile, runs an unfamiliar synthetic fixture with
+no network and with a TLS model stub behind a one-host CONNECT proxy on an
+internal Docker network, and checks that a `NO_PROXY` exclusion refuses
+direct access. It validates every JSONL verdict and the hard-rule evidence.
+The test uses Docker volume subpaths for private fixture files and per-run
+outputs, so the Docker Engine must support `volume-subpath`.
+On Windows, set `LEETKOB_MARKING_DOCKER` to the absolute Docker CLI path if
+`docker` is outside PATH.
+
+## Other live modes
+
+The separate host CLI can run the trusted Go checker with access to Docker and
+the qualified `leetkob-local-analyzer:pa3` image.
 `CHECKER_ISOLATED_ANALYZER=1` is mandatory before provider setup; parsing executes
 in a credential-free container through the isolation controller.
 
@@ -100,7 +138,7 @@ The non-secret settings and units are:
 | Variable                                                              | Meaning                                                                                                                                                                                           |
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `MODEL_OFF`                                                           | `1` selects offline mode before provider configuration; `0` enables the configured live path.                                                                                                     |
-| `CHECKER_ISOLATED_ANALYZER`                                           | Must be `1` before live checker dispatch; analysis remains behind the qualified isolation controller.                                                                                             |
+| `CHECKER_ISOLATED_ANALYZER`                                           | Must be `1` for the separate host CLI; the marking image uses its verified bundled launcher.                                                                                                      |
 | `MODEL_URL`, `MODEL_NAME`                                             | HTTPS provider endpoint and configured model identifier; the endpoint must not embed credentials or query parameters.                                                                             |
 | `MODEL_TIMEOUT_SECONDS`                                               | Per-call deadline; defaults to 90 seconds in the checker.                                                                                                                                         |
 | `MODEL_MAX_INPUT_TOKENS`, `MODEL_MAX_OUTPUT_TOKENS`                   | Conservative input/output bounds; checker defaults are 16,000 and 1,500 tokens.                                                                                                                   |

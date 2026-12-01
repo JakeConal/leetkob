@@ -25,7 +25,7 @@ on ignore rules to hide it.
 | Variable                           | Meaning / unit                                                                                                                               |
 | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | `MODEL_OFF`                        | Offline/live selector for the checker, worker and broker client. Offline is selected before any provider configuration or credential access. |
-| `CHECKER_ISOLATED_ANALYZER`        | Boolean guard; live checker dispatch refuses to start unless isolated analysis is enabled.                                                   |
+| `CHECKER_ISOLATED_ANALYZER`        | Boolean guard for the separate host CLI. The marking image uses its verified bundled parser.                                                 |
 | `WORKER_ISOLATED_ANALYZER`         | Boolean guard; the live production worker refuses to start without it.                                                                       |
 | `CHECKER_REQUIRE_PARSER_ISOLATION` | Set by the hardened checker image; do not override. A missing or unsupported parser isolation control exits instead of falling back.         |
 
@@ -44,7 +44,8 @@ on ignore rules to hide it.
 | `MODEL_MAX_CALLS_PER_DAY`                                             | Worker-only request ceiling per day, in calls.                                                                                                           |
 | `MODEL_CALL_LOG`                                                      | Checker-only optional path to a private append-only provenance file; it holds request metadata and a prompt hash, never the key or prompt body.          |
 | `MODEL_AUDIT_DIR`                                                     | Worker-only optional path to a private audit directory; it holds the exact sanitized prompts and provenance.                                             |
-| `RUN_TIMEOUT_SECONDS`                                                 | Whole checker run deadline, in seconds.                                                                                                                  |
+| `RUN_TIMEOUT_SECONDS`                                                 | Checker analysis deadline in seconds. Defaults to 600, capped at 1740 for direct and model-off marking. Trusted broker CI uses its configured deadline.  |
+| `HTTPS_PROXY`, `NO_PROXY`                                             | Marker-provided standard proxy settings. In image marking mode the configured HTTPS model endpoint must be routed through the proxy.                     |
 
 ### Trusted broker
 

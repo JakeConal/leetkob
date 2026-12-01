@@ -1,4 +1,4 @@
-# PA#3 dataset-independent checker image.
+# Dataset-independent checker image for offline, broker and marking runs.
 #
 # Build context: apps/backend
 #   docker build -f apps/backend/checker/Dockerfile -t leetkob-checker:pa3 apps/backend
@@ -6,8 +6,8 @@
 # Both base images are pinned by resolved digest (2026-11-24). The runtime
 # image carries clang/libclang only because the analyzer parses C++17 with
 # system include paths; the Go binary is static and the analyzer runs as a
-# child process. No provider keys, no Docker socket and no shell-out to the
-# network are involved.
+# child process. The image contains no provider credential and requires no
+# Docker socket at runtime. Marking traffic uses the operator's HTTPS proxy.
 FROM golang@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea AS build
 
 WORKDIR /src

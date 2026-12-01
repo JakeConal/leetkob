@@ -106,6 +106,12 @@ func TestPublishBlocksUnfinishedFailedAndStaleWork(t *testing.T) {
 				t.Fatal(err)
 			}
 		}},
+		{name: "partial current findings", setup: func(t *testing.T, ctx context.Context, store *Store, fx reviewFixture, _ string) {
+			if _, err := store.pool.Exec(ctx, `UPDATE findings SET generation = generation + 1
+				WHERE submission_id = $1 AND constraint_id = 'prints'`, fx.acSubmission); err != nil {
+				t.Fatal(err)
+			}
+		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			store, ctx := openSchema(t)
@@ -116,8 +122,21 @@ func TestPublishBlocksUnfinishedFailedAndStaleWork(t *testing.T) {
 			setFindingDeduction(t, ctx, store, violation, 300)
 			insertDecision(t, ctx, store, fx, violation, "violation")
 			insertDecision(t, ctx, store, fx, pass, "pass")
+			// A superseded queued submission must not mask the counted-work
+			// readiness signal this test is trying to verify.
+			if _, err := store.pool.Exec(ctx, `UPDATE submissions SET state = 'judged', judge_verdict = 'WA'
+				WHERE lab_id = $1 AND state = 'queued'`, fx.labID); err != nil {
+				t.Fatal(err)
+			}
 			tc.setup(t, ctx, store, fx, sourceHash)
-			_, err := (&PublicationRepo{Store: store}).Publish(ctx, publication.PublishInput{
+			page, err := (&ReviewRepo{Store: store}).List(ctx, fx.labID, 50, "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !page.ProcessingPending || page.ReviewPending != 0 {
+				t.Errorf("queue processing=%v pending reviews=%d, want true and zero", page.ProcessingPending, page.ReviewPending)
+			}
+			_, err = (&PublicationRepo{Store: store}).Publish(ctx, publication.PublishInput{
 				LabID: fx.labID, ActorID: fx.ta, Now: labDeadline(t, ctx, store, fx.labID).Add(time.Hour),
 			})
 			if !errors.Is(err, publication.ErrProcessingIncomplete) {
@@ -127,6 +146,18 @@ func TestPublishBlocksUnfinishedFailedAndStaleWork(t *testing.T) {
 				t.Fatalf("blocked publish wrote %d publications", got)
 			}
 		})
+	}
+}
+
+func TestReviewQueueIgnoresUncountedQueuedWorkForPublication(t *testing.T) {
+	store, ctx := openSchema(t)
+	fx := preparePublishableLab(t, ctx, store)
+	page, err := (&ReviewRepo{Store: store}).List(ctx, fx.labID, 50, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if page.ProcessingPending || page.ReviewPending != 0 {
+		t.Fatalf("queue processing=%v pending reviews=%d, want false and zero", page.ProcessingPending, page.ReviewPending)
 	}
 }
 

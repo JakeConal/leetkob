@@ -135,7 +135,7 @@ func promptDigest(req semantic.CompletionRequest) string {
 // returns (nil, nil) before any credential is read. The direct real path
 // requires the provider URL, model and token; the broker candidate path
 // requires only a signed capability and never reads a provider token.
-func NewSemanticEngineFromEnv() (SemanticEngine, error) {
+func NewSemanticEngineFromEnv(analyzer *NativeAnalyzer) (SemanticEngine, error) {
 	if os.Getenv("MODEL_OFF") == "1" {
 		return nil, nil
 	}
@@ -175,7 +175,8 @@ func NewSemanticEngineFromEnv() (SemanticEngine, error) {
 		return newSemanticEngine(adapter, modelName, logPath, price, time.Duration(timeout)*time.Second), nil
 	}
 
-	if os.Getenv("CHECKER_ISOLATED_ANALYZER") != "1" {
+	useMarkerProxy := analyzer != nil && analyzer.bundledParser
+	if !useMarkerProxy && os.Getenv("CHECKER_ISOLATED_ANALYZER") != "1" {
 		return nil, fmt.Errorf("checker: live evaluation requires isolated analysis; run the qualified analyzer separately from provider credentials")
 	}
 	providerURL := strings.TrimSpace(os.Getenv("MODEL_URL"))
@@ -188,7 +189,9 @@ func NewSemanticEngineFromEnv() (SemanticEngine, error) {
 		return nil, fmt.Errorf("checker: MODEL_URL, MODEL_NAME and MODEL_TOKEN are required unless MODEL_OFF=1")
 	}
 
-	adapter := &semantic.HTTPAdapter{URL: providerURL, Model: modelName, Token: token}
+	adapter := &semantic.HTTPAdapter{
+		URL: providerURL, Model: modelName, Token: token, RequireEnvironmentProxy: useMarkerProxy,
+	}
 	return newSemanticEngine(adapter, modelName, logPath, price, time.Duration(timeout)*time.Second), nil
 }
 

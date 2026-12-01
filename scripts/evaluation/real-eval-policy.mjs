@@ -20,6 +20,21 @@ export function trustedEvaluationError(detail) {
   return new Error(`${TRUSTED_EVALUATION_REQUIRED}: ${detail}`);
 }
 
+// Broker retries share the configured total deadline. Only local HTTP
+// serialization/transport needs headroom at the candidate boundary.
+export function brokerClientTimeout(timeoutSeconds) {
+  return requireInteger("BROKER_TIMEOUT_SECONDS", timeoutSeconds, { minimum: 1 }) + 5;
+}
+
+export function assertModelOutputBudget(model, maxOutputTokens) {
+  requireInteger("MODEL_MAX_OUTPUT_TOKENS", maxOutputTokens, { minimum: 1 });
+  if (model === "minimaxai/minimax-m3.1-flash" && maxOutputTokens < 2048) {
+    throw trustedEvaluationError(
+      "MiniMax M3.1 Flash requires REAL_EVAL_MAX_OUTPUT_TOKENS >= 2048 for reasoning and the JSON answer",
+    );
+  }
+}
+
 function requireText(name, value) {
   if (typeof value !== "string" || value.trim() === "") {
     throw trustedEvaluationError(`${name} is not configured`);

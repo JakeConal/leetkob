@@ -138,7 +138,7 @@ func TestSemanticEngineDispatchesNothingUnderModelOff(t *testing.T) {
 	t.Setenv("MODEL_URL", "https://example.invalid/v1/chat/completions")
 	t.Setenv("MODEL_NAME", "test-model")
 	t.Setenv("MODEL_TOKEN", "not-a-real-token")
-	engine, err := checker.NewSemanticEngineFromEnv()
+	engine, err := checker.NewSemanticEngineFromEnv(nil)
 	if err != nil || engine != nil {
 		t.Fatalf("MODEL_OFF engine = %v, %v; want nil, nil", engine, err)
 	}
@@ -150,7 +150,7 @@ func TestSemanticEngineRequiresConfiguration(t *testing.T) {
 	t.Setenv("MODEL_URL", "")
 	t.Setenv("MODEL_NAME", "")
 	t.Setenv("MODEL_TOKEN", "")
-	if _, err := checker.NewSemanticEngineFromEnv(); err == nil {
+	if _, err := checker.NewSemanticEngineFromEnv(nil); err == nil {
 		t.Fatal("missing configuration must be refused")
 	}
 }
@@ -161,7 +161,7 @@ func TestLiveSemanticEngineRefusesCredentialBearingNativeAnalysis(t *testing.T) 
 	t.Setenv("MODEL_NAME", "synthetic-model")
 	t.Setenv("MODEL_TOKEN", "SYNTHETIC-NOT-A-LIVE-TOKEN")
 	t.Setenv("CHECKER_ISOLATED_ANALYZER", "")
-	if _, err := checker.NewSemanticEngineFromEnv(); err == nil {
+	if _, err := checker.NewSemanticEngineFromEnv(nil); err == nil {
 		t.Fatal("live mode accepted native parsing beside provider credentials")
 	}
 }
@@ -197,12 +197,12 @@ func TestLiveSemanticEngineRequiresExplicitKnownPrices(t *testing.T) {
 	t.Setenv("MODEL_TOKEN", "SYNTHETIC-NOT-A-LIVE-TOKEN")
 	t.Setenv("MODEL_INPUT_MICRO_USD_PER_TOKEN", "")
 	t.Setenv("MODEL_OUTPUT_MICRO_USD_PER_TOKEN", "")
-	if _, err := checker.NewSemanticEngineFromEnv(); err == nil {
+	if _, err := checker.NewSemanticEngineFromEnv(nil); err == nil {
 		t.Fatal("missing price silently became a free schedule")
 	}
 	t.Setenv("MODEL_INPUT_MICRO_USD_PER_TOKEN", "0")
 	t.Setenv("MODEL_OUTPUT_MICRO_USD_PER_TOKEN", "0")
-	if _, err := checker.NewSemanticEngineFromEnv(); err != nil {
+	if _, err := checker.NewSemanticEngineFromEnv(nil); err != nil {
 		t.Fatalf("explicit free-tier price was rejected: %v", err)
 	}
 }

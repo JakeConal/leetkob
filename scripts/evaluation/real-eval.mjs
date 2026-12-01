@@ -31,6 +31,8 @@ import { fileURLToPath, URL } from "node:url";
 
 import {
   assertNoProviderSecret,
+  assertModelOutputBudget,
+  brokerClientTimeout,
   brokerEnvironment,
   candidateEnvironment,
   classifyEvaluationEvent,
@@ -251,7 +253,14 @@ function prepareDirectories(args) {
   for (const name of ["predictions.jsonl", "call-log.jsonl"]) {
     removeOutput(join(candidateOut, name));
   }
-  for (const name of ["summary.json", "candidate.log", "broker.log", "scorer.log"]) {
+  for (const name of [
+    "summary.json",
+    "candidate.log",
+    "broker.log",
+    "scorer.log",
+    "predictions.jsonl",
+    "call-log.jsonl",
+  ]) {
     removeOutput(join(out, name));
   }
   return { base, candidateOut, inputs, out, secrets };
@@ -278,6 +287,7 @@ function main() {
   const capabilityTtlSeconds = integerEnv("REAL_EVAL_CAPABILITY_TTL_SECONDS", 7_200);
   const runTimeoutSeconds = integerEnv("REAL_EVAL_RUN_TIMEOUT_SECONDS", 1_500);
 
+  assertModelOutputBudget(model, maxOutputTokens);
   if (labCapMicroUsd > 250_000) {
     throw trustedEvaluationError("REAL_EVAL_LAB_CAP_MICRO_USD exceeds the repository USD 0.25 cap");
   }
@@ -396,10 +406,9 @@ function main() {
       brokerUrl: "http://broker:8090/v1/semantic",
       capability,
       model,
-      // The candidate client deadline must outlive the broker's provider
-      // deadline plus the bounded retry backoff, otherwise a slow but valid
-      // provider call is canceled by the client before the broker answers.
-      timeoutSeconds: timeoutSeconds + 90,
+      // Retries and backoff share one broker deadline. Allow only local
+      // transport headroom beyond it, not another provider-attempt window.
+      timeoutSeconds: brokerClientTimeout(timeoutSeconds),
       inputMicroUsdPerToken: inputPrice,
       outputMicroUsdPerToken: outputPrice,
       maxInputTokens,
@@ -468,6 +477,17 @@ function main() {
     if (readFileSync(predictions).length === 0) {
       throw new Error("candidate produced an empty prediction artifact");
     }
+    // Copy validated candidate artifacts into the trusted output directory.
+    // The uploaded paths are then trusted-created regular files, never a
+    // candidate-controlled symlink or special file.
+    const trustedPredictions = join(out, "predictions.jsonl");
+    removeOutput(trustedPredictions);
+    writeFileSync(trustedPredictions, readFileSync(predictions));
+    const callLog = join(candidateOut, "call-log.jsonl");
+    assertRegularOutput(callLog, "candidate call log");
+    const trustedCallLog = join(out, "call-log.jsonl");
+    removeOutput(trustedCallLog);
+    writeFileSync(trustedCallLog, readFileSync(callLog));
     removeOutput(join(out, "summary.json"));
     removeOutput(join(out, "scorer.log"));
     const scoring = run(

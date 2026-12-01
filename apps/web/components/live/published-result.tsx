@@ -17,10 +17,11 @@ export function PublishedResult({ labId }: { readonly labId: string }) {
   const session = useLiveSession();
   const router = useRouter();
   const grade = useQuery({
-    queryKey: ["live", "grade", "me", labId],
-    queryFn: () => readMyGrade(labId),
+    queryKey: ["live", "grade", "me", session.cacheScope, labId],
+    queryFn: ({ signal }) => readMyGrade(labId, signal),
     enabled: session.ready && !session.closing,
     ...queryOptions,
+    refetchOnWindowFocus: true,
   });
 
   const signedOut = grade.error instanceof ApiProblem && grade.error.status === 401;
@@ -36,7 +37,8 @@ export function PublishedResult({ labId }: { readonly labId: string }) {
   if (!session.ready || session.closing) return <p className="live-loading">Loading…</p>;
   if (signedOut) return <p className="live-muted">Sign in required.</p>;
   if (labNotFound) return <LiveNotFound />;
-  if (grade.isPending) return <p className="live-loading">Loading published result…</p>;
+  if (grade.isPending || grade.isFetching)
+    return <p className="live-loading">Loading published result…</p>;
   if (isGradeNotFound(grade.error)) return <PublishedResultView labId={labId} grade={null} />;
   if (grade.isError) return <LiveError error={grade.error} />;
   if (!grade.data) return null;

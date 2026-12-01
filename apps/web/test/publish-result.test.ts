@@ -80,6 +80,7 @@ test("a success response that is not a publication is rejected", async (t) => {
 
 test("grades/me before publication is grade-not-found, not a missing lab", async (t) => {
   let request: { input: string; init: RequestInit | undefined } | undefined;
+  const controller = new AbortController();
   t.mock.method(globalThis, "fetch", async (input: string, init?: RequestInit) => {
     request = { input, init };
     assert.equal(input, `/v2/labs/${labId}/grades/me`);
@@ -95,12 +96,14 @@ test("grades/me before publication is grade-not-found, not a missing lab", async
     );
   });
 
-  await assert.rejects(readMyGrade(labId), (error: unknown) => {
+  await assert.rejects(readMyGrade(labId, controller.signal), (error: unknown) => {
     assert.equal(isGradeNotFound(error), true);
     return true;
   });
   assert.equal(request?.init?.method, "GET");
   assert.equal(request?.init?.credentials, "include");
+  assert.equal(request?.init?.cache, "no-store");
+  assert.equal(request?.init?.signal, controller.signal);
   assert.equal(new Headers(request?.init?.headers).has("X-CSRF-Token"), false);
   assert.equal(
     isGradeNotFound(

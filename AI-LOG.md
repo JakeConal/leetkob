@@ -809,3 +809,212 @@ want 10`).
   rows into the public job log; treating the PA#3 78.4% dev run as a PA#4 result;
   claiming the three same-revision runs, tag CI, red-team execution or
   deployment evidence that still do not exist.
+
+### 2026-12-01 - Correct the failed confirmation and bound broker retries
+
+- Continued only the trusted-evaluation reliability slice of issue #51.
+  Main confirmation run 46431399896 failed after the earlier pass: 5/37 caught,
+  82/102 unsure, zero wrongful; broker 2 completed, 31 timeouts, 1 cancellation.
+  Kept both results and withdrew the implication of repeatable success.
+- Changed: use documented low reasoning effort only for the configured
+  MiniMax M3.1 Flash model; reject an evaluation token budget below 2,048;
+  share one total broker deadline across retries/backoff; give the candidate
+  five seconds of local transport headroom; preserve broker HTTP 504 as a
+  timeout; clamp Retry-After before integer multiplication.
+- Test-first evidence: focused fake-provider tests failed on the old code for
+  missing low effort, a maximum-integer Retry-After becoming -1s, and a 50ms
+  deadline taking 4.003s. After repair, semantic/broker/command suites passed
+  including a network-cut race run in the pinned Go image; checker broker/run
+  tests passed; Node reliability/workflow suites passed 12/12. The full Node
+  suite has existing Windows path failures and a missing C++ prerequisite;
+  those are explicitly not called a pass. No test was removed to hide them.
+- Recorded test design, actual failure/pass outputs, provider references and
+  the review/verification boundary in
+  `docs/evidence/pa4-eval-reliability.md`. Existing row scores remain a
+  teammate's reassessment; the self-assessment now warns that they are
+  superseded and notes its previous arithmetic error.
+- Rejected: more wall-clock increases, timeout-to-pass fallback, changing
+  official data or thresholds, or running candidate-controlled trusted-broker
+  code with the CI secret. A PR uses its protected base broker, so the updated
+  broker needs review/merge before main-run quality verification. No live
+  credential was inspected and no deployment/red-team/release action taken.
+
+### 2026-12-01 - Pace provider requests after HTTP 429 evidence
+
+- Tools: OpenCode, GitHub Actions logs, local Go/Docker. No live credential read
+  and no real provider request made for this slice.
+- Observed: the two fresh main evaluations both completed without timeouts but
+  recorded 79 and 90 HTTP 429 attempts; recall was 89.19% and 83.78%, with
+  0 wrongful. The free NIM tier publishes a 40-request/minute ceiling; the broker
+  previously sent sequential requests with no spacing and retried immediately
+  after backoff.
+- Changed: added one broker-wide pacer that serializes physical dispatches,
+  waits at least `BROKER_MIN_REQUEST_INTERVAL_MS` (default 5s), and installs a
+  shared `BROKER_RATE_LIMIT_COOLDOWN_MS` (default 30s, also honoring bounded
+  `Retry-After`) after a 429, even when the caller cancels or the retry limit is
+  reached. The call/spend hold is reserved only after the pacing wait succeeds.
+- Test-first evidence: concurrency, canceled-waiter, shared-cooldown,
+  Retry-After, and startup-bound fake-provider tests. No model call; the 200-call
+  and USD 0.25 caps, deadlines, isolation, labels, scorer and thresholds are
+  unchanged.
+- Rejected: concurrent bursts, unlimited retries, raising deadlines/caps again,
+  treating 429 as a pass/unsure shortcut, or spending the approved evaluations
+  before the pacing change is reviewed. Remaining quality/availability evidence
+  still requires the fresh main runs.
+
+### 2026-12-01 - Provider pacing turns two failing evaluations into two passes
+
+- Tools: OpenCode, GitHub Actions logs, local Go/Docker. No live credential was
+  read or printed.
+- Observed: the two post-repair evaluations completed without provider timeouts
+  but recorded 79 and 90 HTTP 429 attempts; recall was 89.19% and 83.78%, with
+  zero wrongful. The free NIM tier publishes a 40-request/minute ceiling.
+- Changed: one broker-wide pacer serializes physical dispatches, waits at least
+  5s between them, and installs a 30s shared cooldown after a 429 (honoring a
+  bounded Retry-After). The call/spend hold is reserved only after the wait.
+  Startup bounds reject zero/negative/above-30s/invalid values. PR #70 was
+  self-reviewed at the owner's request (not an independent human approval) and
+  merged as `c8749a3` after required checks passed.
+- Result: two fresh evaluations of `c8749a3` passed with 37/37 caught, 0 unsure
+  and 0 wrongful; 47 completed calls and 14/19 HTTP 429s; durations 14m10s and
+  21m56s. These are two of the three same-revision runs required by 8.5; the
+  third run and retained predictions/call logs/scorer reports are still absent.
+  This is dev-set evidence, not the lecturer's held-out set.
+- Rejected: parallel bursts, unlimited retries, raising deadlines/caps again,
+  treating 429 as pass/unsure, or spending a third evaluation without a new
+  owner decision.
+
+### 2026-12-01 - Restrict the worker database login (PA#4 task 5.5)
+
+- Tools: Codex, Go tests, a disposable PostgreSQL 16.15 instance in WSL, and
+  Compose validation with example values. No production role changes or model
+  calls.
+- Observed: the production API already froze review writes and served only
+  finalized owner results. The worker still shared the API's database owner
+  connection and applied the schema at startup.
+- Changed: added an operator-applied grant script, a worker startup check, and
+  separate worker connections for Compose and the synthetic launcher. The
+  integration tests run the judge/check pipeline under the restricted role
+  and assert PostgreSQL denies writes to decisions and published results.
+- Rejected: an owner-connection fallback, because a configuration omission
+  would silently restore the worker's authority to write grades.
+
+### 2026-12-01 - Verify the assigned-TA Publish flow (PA#4 task 6.1)
+
+- Tools: Codex, Next.js, local Chromium via Playwright, and a disposable
+  PostgreSQL instance. Browser requests used synthetic fixtures.
+- Observed: the new Chromium test found that opening confirmation focused
+  the final Publish action. PostgreSQL tests showed that the queue omitted
+  incomplete counted work and could block on a superseded queued submission.
+- Changed: focus starts on Cancel and moves to the completion status after
+  Publish. The queue and the locked Publish transaction share the counted-work
+  and pending-review checks. A direct HTTP test covers the assigned TA,
+  another class's TA, and a student with pending reviews.
+- Rejected: adding Playwright to the application dependencies. The optional
+  test installs it outside the project and runs against the live review page.
+
+### 2026-12-01 - Isolate the student result cache (PA#4 task 6.2)
+
+- Tools: Codex, Chromium with synthetic browser responses, and a disposable
+  PostgreSQL instance with stored session hashes and the real HTTP handlers.
+- Observed: before the change, the owner deduction remained visible in an
+  open tab after logout or a sign-in as another account from a different tab.
+- Changed: scoped grade queries to the local session, passed cancellation
+  through to the network read, and signalled session changes across tabs.
+  The HTTP integration test publishes a reviewed lab and checks the exact
+  owner projection, class concealment, and rejection of a revoked session.
+- Rejected: sharing session tokens or CSRF proofs between tabs. The shared
+  storage entry carries only a random change marker. Production API and
+  judge response shapes stay as documented.
+
+### 2026-12-01 - Qualify the checker marking image (PA#4 task 7.3)
+
+- Observed: the image already supported offline runs and the CI broker. Direct
+  model mode expected a separate Docker analyzer and ignored proxy settings.
+  The old run timeout accepted values beyond the marker's 30-minute bound.
+- Changed: direct marking runs require an applicable standard HTTPS proxy and
+  the verified bundled parser. The checker caps analysis at 29 minutes and
+  writes validated `unsure` rows for unfinished pairs. Offline mode skips
+  provider setup and uses no Docker socket.
+- Verified locally on Docker Engine 29.9.3 with WSL2 kernel 6.18.58.1. Image
+  `sha256:c59d1fffb5fe22852ce4049db60a62b6f3b1a6f300ab2da5bb04ae2ab100bb04`
+  emitted two valid rows on an unfamiliar synthetic fixture in each run.
+  Offline with networking disabled took 939 ms and produced `violation` and
+  `unsure`. The restricted proxy run took 1.197 s and produced `violation`
+  and `pass`. With `NO_PROXY` set for the model host it took 1.172 s and
+  returned `unsure` for the semantic pair. The proxy logged one CONNECT to
+  the synthetic model host and one request, with no other destinations.
+- Go checker and semantic tests, vet, and 10 workflow contract tests passed.
+  All 128 pinned eval files verified. The proxy used a local TLS stub and
+  synthetic token. Live provider and lecturer-host runs remain unverified.
+
+### 2026-12-01 - Verify Linux tests and restrict Docker fixture permissions
+
+- Tools used: Codex, WSL, Docker Desktop, Go, Node.js and SonarCloud checks
+  on PR #77.
+- Changed: `4370948` uses a test-owned Docker volume with owner-restricted
+  fixture and per-run directories. The same non-root checker image passed
+  offline, TLS proxy and `NO_PROXY` checks. Go checker/semantic tests and
+  vet passed. SonarCloud and the Linux CI Test job passed for `4370948`.
+  [PR #77 CI](https://github.com/JakeConal/leetkob/actions/runs/46612060413) ·
+  [SonarCloud](https://sonarcloud.io/dashboard?id=JakeConal_leetkob&pullRequest=77)
+- The earlier `b1f0bf2` run in Docker Linux completed `npm test`, including
+  119 Node tests and Go race tests with disposable PostgreSQL, plus seven
+  synthetic setup tests. The three Windows evaluation failures and the
+  worker's Unix-mode assertion passed when repeated on Linux.
+- Rejected: wider permissions on host directories, analyzer exceptions and
+  test skips. Windows path fixes were tried on a temporary copy. The worker
+  permission test still checks Unix file mode in Linux.
+
+### 2026-12-01 - Reconcile PA#4 evidence and self-assessment (tasks 10.2 and 10.3)
+
+- Tools used: Codex, local rubric text, Git history, GitHub's read-only issue,
+  job and artifact metadata, and repository formatting and integrity checks.
+- Changed: task 10.2 (`0ead947`) records the blocked PR, repair and three
+  `c1921db` runs with token usage, configured trial-price cost and job time.
+  It answers the course questions using original dev metrics and the
+  disposable PostgreSQL queue counts. Task 10.3 recalibrates the six-row
+  provisional self-assessment to 65/100, including a 17/20 dev-based
+  estimate for held-out and zero claimed points for red team.
+- Rejected: carrying forward superseded claim totals, crediting the plan
+  as a target report, applying `c1921db` results to the newer PR head, or
+  treating synthetic queue numbers as deployment metrics. The lecturer's
+  target assignment, live PA#4 deployment evidence, final tag CI and
+  held-out result remain pending. This documentation work triggered no
+  provider request, deployment, tag, push or red-team execution.
+
+### 2026-12-01 - Verify the PR #77 merge offline (PA#4 task 10.4)
+
+- Tools used: Codex, Git, Docker Linux, Node 22.13.0, Go 1.27.4, clang 19.1.7
+  and read-only GitHub Actions checks.
+- Observed: lint, format, typecheck, tests, builds and fake-model checks
+  passed in 5m 43s with loopback only. The checker image passed the team-label,
+  parser-isolation and restricted-proxy tests. The offline secret scan passed
+  and the guardrail mutation audit observed five expected test failures.
+- Changed: the native test compiler helper now supplies the same POSIX
+  feature flag the Dockerfile uses. The original helper could not compile
+  the analyzer on Debian 13. All 14 native subtests passed after the change.
+- Merge CI on `5edbbe1` passed the six ordinary checks, including Security.
+  The required trusted model assessment failed with exit 1 after 30m 35s.
+  The release gate remains unresolved. [Merge CI](https://github.com/JakeConal/leetkob/actions/runs/46627732552)
+- Rejected: carrying forward the first format result from a CRLF-converted
+  archive, or treating missing Docker and clang in the ordinary runner as
+  evidence that the image and native checks ran. The clean archive preserved
+  the merge commit's bytes and the two checks ran separately.
+  [Task 10.4 evidence](docs/evidence/pa4-release-verification.md)
+
+### 2026-12-01 - Restore the trusted broker's evaluation deadline
+
+- Tools used: Codex, Go tests and vet, Linux Docker, the original scorer
+  and read-only GitHub Actions metadata.
+- Observed: the new regression test measured 1740 seconds with a
+  3000-second broker configuration on the old code. The failed CI job's
+  duration is consistent with that cap. Its full log requires sign-in.
+- Changed: use the configured budget in broker mode, retain the marking
+  cap in direct and offline modes, reject duration overflow and log the
+  effective deadline. Checker, broker and workflow tests passed. The
+  local synthetic TLS run returned two predictions and passed scoring
+  with its 3000-second deadline.
+- Rejected: changing scorer thresholds, treating synthetic recall as a
+  live result or starting another provider run. The real model score on
+  the fix is pending. [Local and CI evidence](docs/evidence/pa4-release-verification.md#trusted-assessment-deadline-follow-up)

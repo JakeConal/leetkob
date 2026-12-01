@@ -45,16 +45,24 @@ The deployed worker's actual three-case NIM calls, sanitized prompts and
 2:06.60 fallback recording are in
 [live release evidence](docs/evidence/pa3-review/live-model/README.md).
 
-## PA#4 trust-gate draft
+## PA#4 trust gates
 
-The `codex/implement-pa4-trust-gates` branch adds fail-closed guardrails, a
-trusted real-model assessment job, seeded pass sampling and a durable `/v2`
-Publish/owner-result boundary. [PA4.md](PA4.md) is a clearly marked **draft**
-evidence index: it records only local code, tests and captured transcripts, and
-marks the `pa4` tag CI, blocked-PR/fix, three same-revision real-model runs,
-measured PA#4 CI cost, model host, deployment health and red-team results as
-`PENDING`. This worktree contains no `pa4` tag ref and no PA#4 tag run is
-recorded; do not read the draft as a release or held-out score claim.
+The trusted assessment is required on `main`. Three real-model evaluations
+at `c1921db` achieved 97.30–100% dev-set recall, 0–0.98% unsure and zero
+wrongful deductions. The recorded trial-tier model cost was USD 0.00 per
+attempt. [Evidence report](PA4.md#repeated-real-model-dev-evaluations) ·
+[CI run and artifacts](https://github.com/JakeConal/leetkob/actions/runs/46572371324)
+
+The server requires assigned-TA review and a deliberate Publish before the
+student can see their finalized grade. The marking image supports offline
+execution and HTTPS proxy access to `integrate.api.nvidia.com`.
+[Publish boundary](PA4.md#where-we-stop-it) ·
+[Checker commands](apps/backend/checker/README.md)
+
+The `pa4` tag and tag CI, PA#4 deployment verification and lecturer's held-out
+result are pending. Red team is awaiting target assignment.
+[Current evidence and gaps](PA4.md#red-team-and-release-evidence-still-pending) ·
+[Rubric self-assessment](SELF_ASSESSMENT_REPORT.md)
 
 Run `./scripts/run-local.sh` to start the local API, worker, Next.js and synthetic seed data. See [local setup](scripts/LOCAL.md).
 

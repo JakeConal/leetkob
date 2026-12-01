@@ -59,11 +59,14 @@ flock -n 9 || { echo 'The local launcher is already running.' >&2; exit 1; }
 node --input-type=module - "$LOCAL_STATE/database-password" <<'NODE'
 import { randomBytes } from 'node:crypto';
 import { writeFileSync, existsSync } from 'node:fs';
-const path = process.argv[2];
-if (!existsSync(path)) writeFileSync(path, randomBytes(32).toString('base64url'), {mode: 0o600, flag: 'wx'});
+for (const path of [process.argv[2], process.argv[2] + '-worker']) {
+  if (!existsSync(path)) writeFileSync(path, randomBytes(32).toString('base64url'), {mode: 0o600, flag: 'wx'});
+}
 NODE
 LOCAL_DATABASE_PASSWORD="$(<"$LOCAL_STATE/database-password")"
 [[ "$LOCAL_DATABASE_PASSWORD" =~ ^[A-Za-z0-9_-]{32,}$ ]] || { echo 'Invalid local database password file.' >&2; exit 1; }
+LOCAL_WORKER_PASSWORD="$(<"$LOCAL_STATE/database-password-worker")"
+[[ "$LOCAL_WORKER_PASSWORD" =~ ^[A-Za-z0-9_-]{32,}$ ]] || { echo 'Invalid local worker password file.' >&2; exit 1; }
 
 compose() {
   env -i PATH="$PATH" LOCAL_POSTGRES_PORT="$LOCAL_POSTGRES_PORT" LOCAL_DATABASE_PASSWORD="$LOCAL_DATABASE_PASSWORD" \
@@ -166,7 +169,13 @@ start_service api env -i PATH="$PATH" DATABASE_URL="$LOCAL_DATABASE" \
   API_HOST=127.0.0.1 PORT="$LOCAL_API_PORT" WEB_ORIGIN="$LOCAL_ORIGIN" SECURE_COOKIES=0 \
   "$LOCAL_STATE/bin/api"
 wait_for "http://127.0.0.1:$LOCAL_API_PORT/healthz"
-start_service worker env -i PATH="$PATH" DATABASE_URL="$LOCAL_DATABASE" MODEL_OFF=1 \
+
+compose exec -T postgres psql -v ON_ERROR_STOP=1 -U leetkob_local -d leetkob_local \
+  < apps/backend/db/002_worker_permissions.sql >/dev/null
+printf "ALTER ROLE leetkob_worker LOGIN PASSWORD '%s';\n" "$LOCAL_WORKER_PASSWORD" | \
+  compose exec -T postgres psql -v ON_ERROR_STOP=1 -U leetkob_local -d leetkob_local >/dev/null
+LOCAL_WORKER_DATABASE="postgres://leetkob_worker:$LOCAL_WORKER_PASSWORD@127.0.0.1:$LOCAL_POSTGRES_PORT/leetkob_local?sslmode=disable"
+start_service worker env -i PATH="$PATH" DATABASE_URL="$LOCAL_WORKER_DATABASE" MODEL_OFF=1 \
   WORKER_ID=local-worker WORKER_ISOLATED_ANALYZER=1 \
   TMPDIR="$LOCAL_STATE/work" \
   "$LOCAL_STATE/bin/worker"

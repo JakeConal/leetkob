@@ -8,11 +8,35 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/JakeConal/leetkob/backend/internal/checker"
 	"github.com/JakeConal/leetkob/backend/internal/checker/schema"
 	"github.com/JakeConal/leetkob/backend/internal/semantic"
 )
+
+func TestRunDeadlineWritesUnsurePairsWithoutDispatchingMoreWork(t *testing.T) {
+	root := writeDataset(t, 4)
+	output := filepath.Join(t.TempDir(), predictionsFile)
+	ctx, cancel := context.WithDeadline(context.Background(), time.Now().Add(-time.Second))
+	defer cancel()
+	model := &fakeSemantic{}
+	summary, err := checker.Run(ctx, checker.RunOptions{
+		Root: root, Predictions: output, Engine: fakeEngine{referenceLine: 4}, Semantic: model,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	predictions := readPredictions(t, output)
+	if len(model.inputs) != 0 || len(predictions) != 4 || summary.UnsureCauses["run-timeout"] != 4 {
+		t.Fatalf("model calls=%d, predictions=%+v, unsure causes=%v", len(model.inputs), predictions, summary.UnsureCauses)
+	}
+	for _, prediction := range predictions {
+		if prediction.Verdict != schema.VerdictUnsure || len(prediction.Evidence) != 0 {
+			t.Errorf("unfinished pair was decided: %+v", prediction)
+		}
+	}
+}
 
 const (
 	stdSortCall     = "std::sort"
@@ -86,8 +110,13 @@ func readPredictions(t *testing.T, path string) []schema.Prediction {
 	if err != nil {
 		t.Fatalf("read predictions: %v", err)
 	}
+	return decodePredictions(t, string(raw))
+}
+
+func decodePredictions(t *testing.T, raw string) []schema.Prediction {
+	t.Helper()
 	var predictions []schema.Prediction
-	for _, line := range strings.Split(strings.TrimSpace(string(raw)), "\n") {
+	for _, line := range strings.Split(strings.TrimSpace(raw), "\n") {
 		if line == "" {
 			continue
 		}
