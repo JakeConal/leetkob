@@ -44,7 +44,7 @@ on ignore rules to hide it.
 | `MODEL_MAX_CALLS_PER_DAY`                                             | Worker-only request ceiling per day, in calls.                                                                                                           |
 | `MODEL_CALL_LOG`                                                      | Checker-only optional path to a private append-only provenance file; it holds request metadata and a prompt hash, never the key or prompt body.          |
 | `MODEL_AUDIT_DIR`                                                     | Worker-only optional path to a private audit directory; it holds the exact sanitized prompts and provenance.                                             |
-| `RUN_TIMEOUT_SECONDS`                                                 | Checker analysis deadline in seconds. Defaults to 600 and is capped at 1740 to leave time for output.                                                    |
+| `RUN_TIMEOUT_SECONDS`                                                 | Checker analysis deadline in seconds. Defaults to 600, capped at 1740 for direct and model-off marking. Trusted broker CI uses its configured deadline.  |
 | `HTTPS_PROXY`, `NO_PROXY`                                             | Marker-provided standard proxy settings. In image marking mode the configured HTTPS model endpoint must be routed through the proxy.                     |
 
 ### Trusted broker

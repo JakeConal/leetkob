@@ -1002,3 +1002,19 @@ want 10`).
   evidence that the image and native checks ran. The clean archive preserved
   the merge commit's bytes and the two checks ran separately.
   [Task 10.4 evidence](docs/evidence/pa4-release-verification.md)
+
+### 2026-12-01 - Restore the trusted broker's evaluation deadline
+
+- Tools used: Codex, Go tests and vet, Linux Docker, the original scorer
+  and read-only GitHub Actions metadata.
+- Observed: the new regression test measured 1740 seconds with a
+  3000-second broker configuration on the old code. The failed CI job's
+  duration is consistent with that cap. Its full log requires sign-in.
+- Changed: use the configured budget in broker mode, retain the marking
+  cap in direct and offline modes, reject duration overflow and log the
+  effective deadline. Checker, broker and workflow tests passed. The
+  local synthetic TLS run returned two predictions and passed scoring
+  with its 3000-second deadline.
+- Rejected: changing scorer thresholds, treating synthetic recall as a
+  live result or starting another provider run. The real model score on
+  the fix is pending. [Local and CI evidence](docs/evidence/pa4-release-verification.md#trusted-assessment-deadline-follow-up)

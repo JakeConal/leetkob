@@ -84,8 +84,9 @@ the client refuses the connection and the affected model verdicts stay
 configured endpoint as-is, disables redirects and needs no discovery or
 download host at runtime.
 
-`RUN_TIMEOUT_SECONDS` defaults to 600 and is capped at 1740 seconds, leaving
-one minute before the marker's 30-minute kill bound. Once the internal
+`RUN_TIMEOUT_SECONDS` defaults to 600. Direct and model-off runs cap it at
+1740 seconds, leaving one minute before the marker's 30-minute kill bound.
+Trusted broker runs use the workflow's configured deadline. Once the internal
 deadline expires, the remaining pairs are written as `unsure` without
 starting more parser or model work. The output is still atomic JSONL.
 

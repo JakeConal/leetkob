@@ -84,3 +84,28 @@ runtime parser isolation controls already used their existing settings.
 The CI `Sandbox attacks` job is a PA#3 tag job. Its Docker-backed judge
 tests are outside this checker qualification. The lecturer-host run and
 the final `pa4` tag's CI are separate release evidence.
+
+## Trusted assessment deadline follow-up
+
+The trusted driver passes its configured `REAL_EVAL_RUN_TIMEOUT_SECONDS`
+through as `RUN_TIMEOUT_SECONDS`. Merge `5edbbe1` capped every checker
+run at 1740 seconds. A regression test reproduced the mismatch for the
+recorded 3000-second CI window. The failed GitHub job took 30m 35s overall,
+consistent with the checker reaching its cap after setup. The aggregate
+scorer and candidate logs require sign-in, so the job's precise failure
+causes remain unconfirmed. [Failed CI job](https://github.com/JakeConal/leetkob/actions/runs/46627732552/job/142573793329)
+
+The fix honors the trusted broker's configured deadline and logs the
+effective value. Direct and model-off marking still cap it at 1740
+seconds. The workflow, scoring thresholds and broker controls are
+unchanged. The deadline tests, Go checker and broker suites, vet and 12
+Node workflow and reliability tests passed.
+
+The checker and trusted broker Dockerfiles also passed a local smoke test
+on separate internal Docker networks with a TLS fake provider. The same
+candidate environment helper passed a 3000-second timeout, the checker
+reported 3000 seconds, and the broker made one synthetic request. The
+original scorer accepted two JSONL predictions on the synthetic fixture
+with 1/1 caught, zero wrongful and zero unsure. The marking image also
+passed the model-off, proxy and `NO_PROXY` checks. Model quality still
+depends on a live assessment on the candidate revision.
