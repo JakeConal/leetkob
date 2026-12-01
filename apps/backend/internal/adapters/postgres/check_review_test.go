@@ -91,7 +91,9 @@ func TestPostgresCheckAndReview(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !page.ProcessingPending || page.ReviewPending != 2 || len(page.Items) != 2 {
+	// Only an uncounted submission is still queued. The counted work is
+	// ready for the two required TA decisions.
+	if page.ProcessingPending || page.ReviewPending != 2 || len(page.Items) != 2 {
 		t.Fatalf("queue = %+v", page)
 	}
 	again, err := repo.List(ctx, fx.labID, 50, "")

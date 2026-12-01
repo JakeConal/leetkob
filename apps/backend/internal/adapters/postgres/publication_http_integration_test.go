@@ -10,6 +10,37 @@ import (
 	"github.com/JakeConal/leetkob/backend/internal/publication"
 )
 
+// PendingPublicationRouteFixture shares disposable rows with the HTTP test
+// in postgres_test, avoiding a dependency on the HTTP package here.
+type PendingPublicationRouteFixture struct {
+	Store                       *Store
+	LabID, TA, OtherTA, Student string
+	AfterDeadline               time.Time
+	ctx                         context.Context
+}
+
+func SeedPendingPublicationRoute(t *testing.T) PendingPublicationRouteFixture {
+	t.Helper()
+	store, ctx := openSchema(t)
+	fx := seedReviewLab(t, ctx, store)
+	sourceHash := submissionHash(t, ctx, store, fx.acSubmission)
+	insertReviewFinding(t, ctx, store, fx, sourceHash, newUUID(t), "ban-sort", "violation", nil, true)
+	insertReviewFinding(t, ctx, store, fx, sourceHash, newUUID(t), "prints", "pass", nil, false)
+	return PendingPublicationRouteFixture{
+		Store: store, LabID: fx.labID, TA: fx.ta, OtherTA: fx.otherTA, Student: fx.student,
+		AfterDeadline: labDeadline(t, ctx, store, fx.labID).Add(time.Hour), ctx: ctx,
+	}
+}
+
+func (f PendingPublicationRouteFixture) AssertUnpublished(t *testing.T) {
+	t.Helper()
+	for _, table := range []string{"lab_publications", "published_grades", "published_deductions"} {
+		if got := countRows(t, f.ctx, f.Store, "SELECT count(*) FROM "+table+" WHERE lab_id = $1", f.LabID); got != 0 {
+			t.Errorf("denied Publish created %d rows in %s", got, table)
+		}
+	}
+}
+
 func preparePublishableLab(t *testing.T, ctx context.Context, store *Store) reviewFixture {
 	t.Helper()
 	fx := seedReviewLab(t, ctx, store)

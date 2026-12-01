@@ -241,11 +241,26 @@ func (r *PublicationRepo) Grade(ctx context.Context, labID, userID string) (publ
 }
 
 type countedWork struct {
-	userID, submissionID, verdict, state                                        string
-	selectionGeneration, submissionGeneration, testRevision, constraintRevision int
+	userID, submissionID, verdict                         string
+	selectionGeneration, testRevision, constraintRevision int
 }
 
 func loadPublicationWorks(ctx context.Context, tx *Tx, labID string) ([]publication.Work, error) {
+	incomplete, err := countedWorkIncomplete(ctx, tx, labID)
+	if err != nil {
+		return nil, err
+	}
+	if incomplete {
+		return nil, publication.ErrProcessingIncomplete
+	}
+	pending, err := pendingPublicationReviews(ctx, tx, labID)
+	if err != nil {
+		return nil, err
+	}
+	if pending > 0 {
+		return nil, publication.ErrReviewsPending
+	}
+
 	rows, err := tx.Query(ctx, `
 		SELECT m.user_id::text
 		FROM memberships m
@@ -272,83 +287,26 @@ func loadPublicationWorks(ctx context.Context, tx *Tx, labID string) ([]publicat
 
 	counted := map[string]countedWork{}
 	rows, err = tx.Query(ctx, `
-		SELECT c.author_user_id::text, c.submission_id::text, COALESCE(s.judge_verdict, ''), s.state,
-		       c.generation, s.generation, s.test_revision, s.constraint_revision
+		SELECT c.author_user_id::text, c.submission_id::text, COALESCE(s.judge_verdict, ''),
+		       c.generation, s.test_revision, s.constraint_revision
 		FROM counted_selections c
 		JOIN submissions s ON s.id = c.submission_id
 		WHERE c.lab_id = $1::uuid`, labID)
 	if err != nil {
 		return nil, err
 	}
-	var countedRows []countedWork
 	for rows.Next() {
 		var work countedWork
-		if err := rows.Scan(&work.userID, &work.submissionID, &work.verdict, &work.state,
-			&work.selectionGeneration, &work.submissionGeneration, &work.testRevision, &work.constraintRevision); err != nil {
+		if err := rows.Scan(&work.userID, &work.submissionID, &work.verdict,
+			&work.selectionGeneration, &work.testRevision, &work.constraintRevision); err != nil {
 			rows.Close()
 			return nil, err
 		}
-		countedRows = append(countedRows, work)
+		counted[work.userID] = work
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
 		return nil, err
-	}
-	for _, work := range countedRows {
-		if work.selectionGeneration != work.submissionGeneration {
-			return nil, publication.ErrProcessingIncomplete
-		}
-		if work.verdict == "" || work.state == "queued" || work.state == "judging" {
-			return nil, publication.ErrProcessingIncomplete
-		}
-		var unfinished int
-		if err := tx.QueryRow(ctx, `
-			SELECT count(*) FROM jobs
-			WHERE submission_id = $1::uuid AND generation = $2 AND test_revision = $3 AND constraint_revision = $4
-			  AND state IN ('pending', 'leased', 'failed')`,
-			work.submissionID, work.selectionGeneration, work.testRevision, work.constraintRevision).Scan(&unfinished); err != nil {
-			return nil, err
-		}
-		if unfinished > 0 {
-			return nil, publication.ErrProcessingIncomplete
-		}
-		if work.verdict == "AC" {
-			var constraints, findings int
-			if err := tx.QueryRow(ctx, `
-				SELECT count(*) FROM lab_constraints WHERE lab_id = $1::uuid AND revision = $2`,
-				labID, work.constraintRevision).Scan(&constraints); err != nil {
-				return nil, err
-			}
-			if err := tx.QueryRow(ctx, `
-				SELECT count(DISTINCT constraint_id) FROM findings
-				WHERE submission_id = $1::uuid AND generation = $2 AND test_revision = $3 AND constraint_revision = $4`,
-				work.submissionID, work.selectionGeneration, work.testRevision, work.constraintRevision).Scan(&findings); err != nil {
-				return nil, err
-			}
-			if constraints == 0 || findings < constraints {
-				return nil, publication.ErrProcessingIncomplete
-			}
-		}
-		counted[work.userID] = work
-	}
-
-	var pending int
-	if err := tx.QueryRow(ctx, `
-		SELECT count(*)
-		FROM findings f
-		JOIN submissions s ON s.id = f.submission_id
-		JOIN counted_selections c ON c.submission_id = s.id AND c.lab_id = f.lab_id
-		WHERE f.lab_id = $1::uuid
-		  AND s.judge_verdict = 'AC'
-		  AND f.generation = s.generation
-		  AND f.test_revision = s.test_revision
-		  AND f.constraint_revision = s.constraint_revision
-		  AND f.required_review
-		  AND NOT EXISTS (SELECT 1 FROM decisions d WHERE d.finding_id = f.id)`, labID).Scan(&pending); err != nil {
-		return nil, err
-	}
-	if pending > 0 {
-		return nil, publication.ErrReviewsPending
 	}
 
 	works := make([]publication.Work, 0, len(roster))

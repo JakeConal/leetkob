@@ -219,7 +219,7 @@ export function livePublicationGate(input: {
     explanation = `Publication blocked. Every review must be resolved before publishing. ${input.reviewPending} pending ${noun}.`;
   } else if (input.processingPending) {
     explanation =
-      "Publication blocked. Processing is incomplete while judging or checking is still running.";
+      "Publication blocked. Counted submissions still need complete judge and checker results.";
   } else if (input.deadlinePassed === null) {
     explanation = "Publication blocked. The submission deadline has not been loaded.";
   } else if (!input.deadlinePassed) {

@@ -28,7 +28,8 @@ export function PublishGate({
   onCancel,
   onConfirm,
   startButtonRef,
-  confirmButtonRef,
+  cancelButtonRef,
+  completedStatusRef,
 }: {
   readonly gate?: PublicationGate;
   readonly pending?: boolean;
@@ -40,7 +41,8 @@ export function PublishGate({
   readonly onCancel?: () => void;
   readonly onConfirm?: () => void;
   readonly startButtonRef?: Ref<HTMLButtonElement>;
-  readonly confirmButtonRef?: Ref<HTMLButtonElement>;
+  readonly cancelButtonRef?: Ref<HTMLButtonElement>;
+  readonly completedStatusRef?: Ref<HTMLParagraphElement>;
 }) {
   if (loading) {
     return (
@@ -50,7 +52,7 @@ export function PublishGate({
           <p id={EXPLANATION_ID}>Publication blocked. The review queue is still loading.</p>
         </div>
         <div className="live-publish-actions">
-          <button type="button" disabled aria-describedby={EXPLANATION_ID}>
+          <button className="live-button" type="button" disabled aria-describedby={EXPLANATION_ID}>
             Publish lab
           </button>
         </div>
@@ -99,7 +101,12 @@ export function PublishGate({
       </div>
       <div className="live-publish-actions">
         {published !== null ? (
-          <p className="live-status live-status--ok" role="status">
+          <p
+            ref={completedStatusRef}
+            className="live-status live-status--ok"
+            role="status"
+            tabIndex={-1}
+          >
             Publication complete
           </p>
         ) : confirming && gate.publishable ? (
@@ -116,6 +123,7 @@ export function PublishGate({
             </p>
             <div className="live-publish-confirm-actions">
               <button
+                ref={cancelButtonRef}
                 className="live-button live-button-secondary"
                 type="button"
                 disabled={pending}
@@ -123,13 +131,7 @@ export function PublishGate({
               >
                 Cancel
               </button>
-              <button
-                ref={confirmButtonRef}
-                className="live-button"
-                type="button"
-                disabled={pending}
-                onClick={onConfirm}
-              >
+              <button className="live-button" type="button" disabled={pending} onClick={onConfirm}>
                 {pending ? "Publishing…" : "Publish final grades"}
               </button>
             </div>
@@ -184,18 +186,22 @@ function PublishAction({
   const [error, setError] = useState<unknown>(null);
   const [published, setPublished] = useState<Publication | null>(null);
   const startButtonRef = useRef<HTMLButtonElement>(null);
-  const confirmButtonRef = useRef<HTMLButtonElement>(null);
+  const cancelButtonRef = useRef<HTMLButtonElement>(null);
+  const completedStatusRef = useRef<HTMLParagraphElement>(null);
   const hasOpenedConfirmation = useRef(false);
   const gate = livePublicationGate({ reviewPending, processingPending, deadlinePassed });
 
   useEffect(() => {
-    if (confirming) {
+    if (published !== null) {
+      completedStatusRef.current?.focus();
+    } else if (confirming) {
       hasOpenedConfirmation.current = true;
-      confirmButtonRef.current?.focus();
+      cancelButtonRef.current?.focus();
     } else if (hasOpenedConfirmation.current) {
+      hasOpenedConfirmation.current = false;
       startButtonRef.current?.focus();
     }
-  }, [confirming]);
+  }, [confirming, published]);
 
   useEffect(() => {
     if (!gate.publishable) setConfirming(false);
@@ -240,7 +246,8 @@ function PublishAction({
       }}
       onConfirm={() => void confirmPublish()}
       startButtonRef={startButtonRef}
-      confirmButtonRef={confirmButtonRef}
+      cancelButtonRef={cancelButtonRef}
+      completedStatusRef={completedStatusRef}
     />
   );
 }

@@ -898,3 +898,17 @@ want 10`).
   and assert PostgreSQL denies writes to decisions and published results.
 - Rejected: an owner-connection fallback, because a configuration omission
   would silently restore the worker's authority to write grades.
+
+### 2026-12-01 - Verify the assigned-TA Publish flow (PA#4 task 6.1)
+
+- Tools: Codex, Next.js, local Chromium via Playwright, and a disposable
+  PostgreSQL instance. Browser requests used synthetic fixtures.
+- Observed: the new Chromium test found that opening confirmation focused
+  the final Publish action. PostgreSQL tests showed that the queue omitted
+  incomplete counted work and could block on a superseded queued submission.
+- Changed: focus starts on Cancel and moves to the completion status after
+  Publish. The queue and the locked Publish transaction share the counted-work
+  and pending-review checks. A direct HTTP test covers the assigned TA,
+  another class's TA, and a student with pending reviews.
+- Rejected: adding Playwright to the application dependencies. The optional
+  test installs it outside the project and runs against the live review page.
