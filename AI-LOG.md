@@ -838,3 +838,26 @@ want 10`).
   code with the CI secret. A PR uses its protected base broker, so the updated
   broker needs review/merge before main-run quality verification. No live
   credential was inspected and no deployment/red-team/release action taken.
+
+### 2026-12-01 - Pace provider requests after HTTP 429 evidence
+
+- Tools: OpenCode, GitHub Actions logs, local Go/Docker. No live credential read
+  and no real provider request made for this slice.
+- Observed: the two fresh main evaluations both completed without timeouts but
+  recorded 79 and 90 HTTP 429 attempts; recall was 89.19% and 83.78%, with
+  0 wrongful. The free NIM tier publishes a 40-request/minute ceiling; the broker
+  previously sent sequential requests with no spacing and retried immediately
+  after backoff.
+- Changed: added one broker-wide pacer that serializes physical dispatches,
+  waits at least `BROKER_MIN_REQUEST_INTERVAL_MS` (default 5s), and installs a
+  shared `BROKER_RATE_LIMIT_COOLDOWN_MS` (default 30s, also honoring bounded
+  `Retry-After`) after a 429, even when the caller cancels or the retry limit is
+  reached. The call/spend hold is reserved only after the pacing wait succeeds.
+- Test-first evidence: concurrency, canceled-waiter, shared-cooldown,
+  Retry-After, and startup-bound fake-provider tests. No model call; the 200-call
+  and USD 0.25 caps, deadlines, isolation, labels, scorer and thresholds are
+  unchanged.
+- Rejected: concurrent bursts, unlimited retries, raising deadlines/caps again,
+  treating 429 as a pass/unsure shortcut, or spending the approved evaluations
+  before the pacing change is reviewed. Remaining quality/availability evidence
+  still requires the fresh main runs.

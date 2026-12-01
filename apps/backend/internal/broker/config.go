@@ -19,6 +19,8 @@ const (
 	defaultMaxConstraintTextBytes int64 = 4 << 10
 	defaultMaxConstraints               = 64
 	defaultTimeout                      = 30 * time.Second
+	defaultMinRequestInterval           = 5 * time.Second
+	defaultRateLimitCooldown            = 30 * time.Second
 	defaultRunCapMicroUSD         int64 = 100_000
 	defaultMaxCallsPerLab         int64 = 160
 	defaultMaxCallsPerRun         int64 = 32
@@ -46,6 +48,8 @@ type Config struct {
 	Transport              http.RoundTripper
 	Price                  semantic.Price
 	Timeout                time.Duration
+	MinRequestInterval     time.Duration
+	RateLimitCooldown      time.Duration
 	MaxRequestBytes        int64
 	MaxStatementBytes      int64
 	MaxSourceBytes         int64
@@ -130,6 +134,18 @@ func normalizeConfig(cfg Config) (settings, error) {
 	}
 	if cfg.Timeout < 0 || cfg.Timeout > 120*time.Second {
 		return settings{}, errors.New("broker: provider timeout must be between 1 and 120 seconds")
+	}
+	if cfg.MinRequestInterval == 0 {
+		cfg.MinRequestInterval = defaultMinRequestInterval
+	}
+	if cfg.RateLimitCooldown == 0 {
+		cfg.RateLimitCooldown = defaultRateLimitCooldown
+	}
+	if cfg.MinRequestInterval < 0 || cfg.MinRequestInterval > 30*time.Second {
+		return settings{}, errors.New("broker: invalid provider request interval")
+	}
+	if cfg.RateLimitCooldown < 0 || cfg.RateLimitCooldown > 30*time.Second {
+		return settings{}, errors.New("broker: invalid provider rate-limit cooldown")
 	}
 	cfg.MaxRequestBytes = defaultInt64(cfg.MaxRequestBytes, defaultMaxRequestBytes)
 	cfg.MaxStatementBytes = defaultInt64(cfg.MaxStatementBytes, defaultMaxStatementBytes)
