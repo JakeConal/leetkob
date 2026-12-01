@@ -35,6 +35,9 @@ type HTTPAdapter struct {
 	Model  string
 	Token  string
 	Client *http.Client
+	// RequireEnvironmentProxy is used by the marking image. Without an
+	// applicable standard proxy it refuses to dial the provider directly.
+	RequireEnvironmentProxy bool
 }
 
 type providerRequest struct {
@@ -168,10 +171,20 @@ func (h *HTTPAdapter) client() *http.Client {
 	if h.Client != nil {
 		return h.Client
 	}
-	// ProxyFromEnvironment would forward the prompt to whatever proxy the
-	// process inherited. A fresh transport does not.
+	// Workers and the trusted broker keep their direct transport. The marker
+	// supplies an allowlisting proxy for the separately isolated checker.
+	transport := &http.Transport{}
+	if h.RequireEnvironmentProxy {
+		transport.Proxy = func(req *http.Request) (*url.URL, error) {
+			proxy, err := http.ProxyFromEnvironment(req)
+			if err == nil && proxy == nil {
+				return nil, fmt.Errorf("semantic: marking proxy required for the model host")
+			}
+			return proxy, err
+		}
+	}
 	return &http.Client{
-		Transport: &http.Transport{Proxy: nil},
+		Transport: transport,
 		// A configured provider endpoint must not redirect credentials or data
 		// to a different endpoint, including an HTTPS-to-HTTP downgrade.
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },

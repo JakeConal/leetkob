@@ -20,6 +20,7 @@ import (
 
 // AnalyzeTimeout bounds one native analyzer invocation.
 const AnalyzeTimeout = 30 * time.Second
+const bundledParserPath = "/usr/local/bin/parser-launcher"
 
 // HardRuleEngine turns one solution source into an analyzer-result.v1
 // document. The CLI uses a NativeAnalyzer; tests inject a fake. A nil
@@ -33,9 +34,10 @@ type HardRuleEngine interface {
 // built into the checker image; when it is absent the caller must fall back
 // to unsure rather than compile on a trusted host.
 type NativeAnalyzer struct {
-	Binary       string
-	CompilerArgs []string
-	Isolated     func(context.Context, string) ([]byte, error)
+	Binary        string
+	CompilerArgs  []string
+	Isolated      func(context.Context, string) ([]byte, error)
+	bundledParser bool
 }
 
 // Analyze executes the analyzer against one temporary source file.
@@ -61,15 +63,16 @@ func (n *NativeAnalyzer) Analyze(ctx context.Context, source string) ([]byte, er
 }
 
 // NewNativeAnalyzer wires the analyzer from CHECKER_ANALYZER (a prebuilt
-// binary bundled in the image). It returns (nil, nil) when the variable is
-// empty so the CLI reports unsure hard-rule outcomes instead of failing.
+// binary bundled in the image). Outside the hardened image an empty
+// variable leaves hard-rule outcomes unsure.
 func NewNativeAnalyzer(ctx context.Context) (*NativeAnalyzer, error) {
 	// Broker mode is the secret-free candidate boundary: it has no provider
 	// key and no Docker socket, so parsing must use the fixed in-image parser
-	// launcher rather than the trusted Docker analyzer boundary. The direct
-	// live-provider path still requires the isolated analyzer.
+	// launcher rather than the trusted Docker analyzer boundary. The marking
+	// image can use the same verified launcher with a direct model transport.
 	brokerMode := strings.TrimSpace(os.Getenv("MODEL_BROKER_URL")) != ""
-	if !ModelOff() && !brokerMode {
+	requireBundledParser := os.Getenv("CHECKER_REQUIRE_PARSER_ISOLATION") == "1"
+	if !ModelOff() && !brokerMode && !requireBundledParser {
 		if os.Getenv("CHECKER_ISOLATED_ANALYZER") != "1" {
 			return nil, errors.New("checker: live evaluation requires CHECKER_ISOLATED_ANALYZER=1")
 		}
@@ -78,26 +81,27 @@ func NewNativeAnalyzer(ctx context.Context) (*NativeAnalyzer, error) {
 		return &NativeAnalyzer{Isolated: boundary.Analyze}, nil
 	}
 	binary := os.Getenv("CHECKER_ANALYZER")
-	if binary == "" {
-		return nil, nil
-	}
-	if os.Getenv("CHECKER_REQUIRE_PARSER_ISOLATION") == "1" {
-		if filepath.Base(binary) != "parser-launcher" {
+	if requireBundledParser {
+		if binary != bundledParserPath {
 			return nil, errors.New("checker: hardened image requires the fixed parser launcher")
 		}
 		checkCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 		defer cancel()
 		check := exec.CommandContext(checkCtx, binary, "--check")
+		check.Env = []string{}
 		out, err := check.CombinedOutput()
 		if err != nil {
 			return nil, fmt.Errorf("checker: parser launcher self-check failed: %w: %s", err, strings.TrimSpace(string(out)))
 		}
 	}
+	if binary == "" {
+		return nil, nil
+	}
 	args, err := hardrule.CompilerArgs(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("checker: compiler include paths: %w", err)
 	}
-	return &NativeAnalyzer{Binary: binary, CompilerArgs: args}, nil
+	return &NativeAnalyzer{Binary: binary, CompilerArgs: args, bundledParser: requireBundledParser}, nil
 }
 
 // RunOptions configures one offline marking run.
@@ -200,6 +204,16 @@ func analyseProblem(ctx context.Context, options RunOptions, problem Problem) ([
 
 // analyseSolution labels one solution against every constraint.
 func analyseSolution(ctx context.Context, options RunOptions, problem Problem, statement string, solution Solution) ([]schema.Prediction, map[string]int, error) {
+	if err := ctx.Err(); err != nil {
+		if !errors.Is(err, context.DeadlineExceeded) {
+			return nil, nil, err
+		}
+		predictions := make([]schema.Prediction, 0, len(problem.Constraints))
+		for _, constraint := range problem.Constraints {
+			predictions = append(predictions, predice(solution, constraint, nil, nil))
+		}
+		return predictions, map[string]int{"run-timeout": len(predictions)}, nil
+	}
 	source, err := readSolutionSource(solution.Path)
 	if err != nil {
 		return nil, nil, err
@@ -224,9 +238,6 @@ func analyseSolution(ctx context.Context, options RunOptions, problem Problem, s
 		prediction := predice(solution, constraint, decisions, semanticFindings)
 		if prediction.Verdict == schema.VerdictUnsure {
 			causes[unsureCause(constraint, semanticIDs, decisions, semanticFindings, semanticErr)]++
-		}
-		if err := schema.ValidatePrediction(prediction); err != nil {
-			return nil, nil, fmt.Errorf("checker: %s/%s: %w", prediction.Solution, prediction.Constraint, err)
 		}
 		predictions = append(predictions, prediction)
 	}
@@ -275,6 +286,9 @@ func checkSemantics(ctx context.Context, engine SemanticEngine, problem Problem,
 	findings := map[string]semantic.Finding{}
 	if engine == nil || len(constraints) == 0 {
 		return findings, nil
+	}
+	if err := ctx.Err(); err != nil {
+		return findings, err
 	}
 	result, err := engine.Check(ctx, semantic.Input{
 		LabID: problem.ID, Statement: statement,

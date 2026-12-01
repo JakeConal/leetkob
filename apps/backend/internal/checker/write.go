@@ -30,6 +30,10 @@ func writePredictions(path string, predictions []schema.Prediction) error {
 
 	writer := bufio.NewWriter(temp)
 	for _, prediction := range predictions {
+		if err := schema.ValidatePrediction(prediction); err != nil {
+			cleanup()
+			return fmt.Errorf("checker: %s/%s: %w", prediction.Solution, prediction.Constraint, err)
+		}
 		line, err := json.Marshal(prediction)
 		if err != nil {
 			cleanup()

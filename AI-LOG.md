@@ -926,3 +926,59 @@ want 10`).
 - Rejected: sharing session tokens or CSRF proofs between tabs. The shared
   storage entry carries only a random change marker. Production API and
   judge response shapes stay as documented.
+
+### 2026-12-01 - Qualify the checker marking image (PA#4 task 7.3)
+
+- Observed: the image already supported offline runs and the CI broker. Direct
+  model mode expected a separate Docker analyzer and ignored proxy settings.
+  The old run timeout accepted values beyond the marker's 30-minute bound.
+- Changed: direct marking runs require an applicable standard HTTPS proxy and
+  the verified bundled parser. The checker caps analysis at 29 minutes and
+  writes validated `unsure` rows for unfinished pairs. Offline mode skips
+  provider setup and uses no Docker socket.
+- Verified locally on Docker Engine 29.9.3 with WSL2 kernel 6.18.58.1. Image
+  `sha256:c59d1fffb5fe22852ce4049db60a62b6f3b1a6f300ab2da5bb04ae2ab100bb04`
+  emitted two valid rows on an unfamiliar synthetic fixture in each run.
+  Offline with networking disabled took 939 ms and produced `violation` and
+  `unsure`. The restricted proxy run took 1.197 s and produced `violation`
+  and `pass`. With `NO_PROXY` set for the model host it took 1.172 s and
+  returned `unsure` for the semantic pair. The proxy logged one CONNECT to
+  the synthetic model host and one request, with no other destinations.
+- Go checker and semantic tests, vet, and 10 workflow contract tests passed.
+  All 128 pinned eval files verified. The proxy used a local TLS stub and
+  synthetic token. Live provider and lecturer-host runs remain unverified.
+
+### 2026-12-01 - Verify Linux tests and restrict Docker fixture permissions
+
+- Tools used: Codex, WSL, Docker Desktop, Go, Node.js and SonarCloud checks
+  on PR #77.
+- Changed: `4370948` uses a test-owned Docker volume with owner-restricted
+  fixture and per-run directories. The same non-root checker image passed
+  offline, TLS proxy and `NO_PROXY` checks. Go checker/semantic tests and
+  vet passed. SonarCloud and the Linux CI Test job passed for `4370948`.
+  [PR #77 CI](https://github.com/JakeConal/leetkob/actions/runs/46612060413) ·
+  [SonarCloud](https://sonarcloud.io/dashboard?id=JakeConal_leetkob&pullRequest=77)
+- The earlier `b1f0bf2` run in Docker Linux completed `npm test`, including
+  119 Node tests and Go race tests with disposable PostgreSQL, plus seven
+  synthetic setup tests. The three Windows evaluation failures and the
+  worker's Unix-mode assertion passed when repeated on Linux.
+- Rejected: wider permissions on host directories, analyzer exceptions and
+  test skips. Windows path fixes were tried on a temporary copy. The worker
+  permission test still checks Unix file mode in Linux.
+
+### 2026-12-01 - Reconcile PA#4 evidence and self-assessment (tasks 10.2 and 10.3)
+
+- Tools used: Codex, local rubric text, Git history, GitHub's read-only issue,
+  job and artifact metadata, and repository formatting and integrity checks.
+- Changed: task 10.2 (`0ead947`) records the blocked PR, repair and three
+  `c1921db` runs with token usage, configured trial-price cost and job time.
+  It answers the course questions using original dev metrics and the
+  disposable PostgreSQL queue counts. Task 10.3 recalibrates the six-row
+  provisional self-assessment to 65/100, including a 17/20 dev-based
+  estimate for held-out and zero claimed points for red team.
+- Rejected: carrying forward superseded claim totals, crediting the plan
+  as a target report, applying `c1921db` results to the newer PR head, or
+  treating synthetic queue numbers as deployment metrics. The lecturer's
+  target assignment, live PA#4 deployment evidence, final tag CI and
+  held-out result remain pending. This documentation work triggered no
+  provider request, deployment, tag, push or red-team execution.
