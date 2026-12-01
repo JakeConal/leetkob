@@ -883,3 +883,18 @@ want 10`).
 - Rejected: parallel bursts, unlimited retries, raising deadlines/caps again,
   treating 429 as pass/unsure, or spending a third evaluation without a new
   owner decision.
+
+### 2026-12-01 - Restrict the worker database login (PA#4 task 5.5)
+
+- Tools: Codex, Go tests, a disposable PostgreSQL 16.15 instance in WSL, and
+  Compose validation with example values. No production role changes or model
+  calls.
+- Observed: the production API already froze review writes and served only
+  finalized owner results. The worker still shared the API's database owner
+  connection and applied the schema at startup.
+- Changed: added an operator-applied grant script, a worker startup check, and
+  separate worker connections for Compose and the synthetic launcher. The
+  integration tests run the judge/check pipeline under the restricted role
+  and assert PostgreSQL denies writes to decisions and published results.
+- Rejected: an owner-connection fallback, because a configuration omission
+  would silently restore the worker's authority to write grades.

@@ -91,7 +91,7 @@ services:
     security_opt: [no-new-privileges:true]
     group_add: ["${DOCKER_GID:?set the numeric Docker socket group}"]
     environment:
-      DATABASE_URL: *database-url
+      DATABASE_URL: ${WORKER_DATABASE_URL:-}
       MODEL_OFF: "1"
       WORKER_ISOLATED_ANALYZER: "1"
     volumes:

@@ -37,10 +37,11 @@ func (m *scriptedModel) Complete(_ context.Context, req semantic.CompletionReque
 func TestAcceptedSubmissionReachesTheReviewQueue(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	t.Cleanup(cancel)
-	store, _ := openDisposable(t, ctx)
+	store, databaseURL := openDisposable(t, ctx)
 	if err := store.Initialize(ctx); err != nil {
 		t.Fatalf("initialize: %v", err)
 	}
+	workerStore := openRestrictedWorkerForTest(t, ctx, store, databaseURL)
 	opens := time.Date(2026, 11, 20, 4, 0, 0, 0, time.UTC)
 	deadline := time.Date(2026, 11, 25, 15, 0, 0, 0, time.UTC)
 	world := seedLab(t, ctx, store, opens, deadline)
@@ -66,8 +67,15 @@ func TestAcceptedSubmissionReachesTheReviewQueue(t *testing.T) {
 	}
 	submissionID := decodeAccept(t, accepted.Body.Bytes()).ID
 
+	work, err := workerStore.LoadJudgeWork(ctx, domain.Job{
+		SubmissionID: submissionID, LabID: world.labID, TestRevision: 1,
+	})
+	if err != nil || len(work.Tests) == 0 || string(work.Source) != source {
+		t.Fatalf("restricted worker load judge work: tests=%d err=%v", len(work.Tests), err)
+	}
+
 	judgeWorker := &judge.Worker{
-		Queue: store,
+		Queue: workerStore,
 		Exec:  acceptAll{},
 		ID:    "pipeline-judge",
 		Now:   func() time.Time { return deadline },
@@ -82,17 +90,17 @@ func TestAcceptedSubmissionReachesTheReviewQueue(t *testing.T) {
 
 	model := &scriptedModel{body: `{"results":[{"constraintId":"readable","verdict":"pass","evidence":[]}]}`}
 	runner := &checking.Runner{
-		Queue: store,
+		Queue: workerStore,
 		ID:    "pipeline-check",
 		Now:   func() time.Time { return deadline },
 		Service: &checking.Service{
-			Store: &FindingRepo{Store: store},
+			Store: &FindingRepo{Store: workerStore},
 			Analyze: func(context.Context, string) ([]byte, error) {
 				return []byte(`{"version":1,"status":"ok","references":[{"kind":"call","name":"sort","qualifiedName":"std::sort","header":"algorithm","resolved":true,"userDeclared":false,"line":2,"column":3}]}`), nil
 			},
 			Checker: &semantic.Checker{
 				Model:   model,
-				Store:   &Budget{Store: store},
+				Store:   &Budget{Store: workerStore},
 				Timeout: time.Second,
 			},
 			Price: semantic.Price{Known: true, MaxInputTokens: 100, MaxOutputTokens: 50, InputMicroUSDPerToken: 1, OutputMicroUSDPerToken: 1},

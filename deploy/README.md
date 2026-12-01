@@ -36,3 +36,28 @@ processes. Persistent leases recover interrupted work after expiry. Keep databas
 volumes during updates; do not run `down -v` or automatically reverse migrations.
 Budget notifications do not impose an automatic USD 50 cutoff. The student
 subscription spending limit remains enabled; no pay-as-you-go upgrade is used.
+
+## Worker database login
+
+For a rollout approved by the deployment owner, start PostgreSQL and the API
+and wait for the API to initialize its schema. In the application database,
+apply [the worker grants](../apps/backend/db/002_worker_permissions.sql) with
+the database administrator using `psql -v ON_ERROR_STOP=1`. The script is
+safe to reapply and leaves application records intact.
+
+From an interactive administrator `psql` session, use
+`\password leetkob_worker` to set a separate password and then run
+`ALTER ROLE leetkob_worker LOGIN;`. Set `WORKER_DATABASE_URL` in the private
+Compose environment to the application database URL for this account on
+`postgres:5432`, with the password URL-encoded. Keep the existing API URL.
+The worker requires a dedicated login with no memberships or schema creation
+rights. Older PostgreSQL databases where `PUBLIC` can create objects in the
+`public` schema need an administrator to remove that shared privilege
+before the worker can start.
+
+Recreate the worker with the usual Compose files after setting the new
+connection. Verify that it starts and processes ordinary judge and checker
+jobs. The worker can only read the publication marker needed to stop late
+finding writes. It has no write grant on decisions, replays, the publication
+roster, grades, deductions or publication audit rows. The local launcher
+sets up its own synthetic worker login automatically.
