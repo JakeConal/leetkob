@@ -100,6 +100,8 @@ The test builds this Dockerfile, runs an unfamiliar synthetic fixture with
 no network and with a TLS model stub behind a one-host CONNECT proxy on an
 internal Docker network, and checks that a `NO_PROXY` exclusion refuses
 direct access. It validates every JSONL verdict and the hard-rule evidence.
+The test uses Docker volume subpaths for private fixture files and per-run
+outputs, so the Docker Engine must support `volume-subpath`.
 On Windows, set `LEETKOB_MARKING_DOCKER` to the absolute Docker CLI path if
 `docker` is outside PATH.
 

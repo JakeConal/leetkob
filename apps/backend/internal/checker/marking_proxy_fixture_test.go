@@ -56,7 +56,7 @@ func TestMarkingProxyFixtureProcess(t *testing.T) {
 	model.StartTLS()
 	defer model.Close()
 	if err := os.WriteFile("/fixture-out/model-ca.pem",
-		pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: cert.Certificate[0]}), 0o644); err != nil {
+		pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: cert.Certificate[0]}), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	listener, err := net.Listen("tcp", ":8080")

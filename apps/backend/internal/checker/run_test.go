@@ -110,8 +110,13 @@ func readPredictions(t *testing.T, path string) []schema.Prediction {
 	if err != nil {
 		t.Fatalf("read predictions: %v", err)
 	}
+	return decodePredictions(t, string(raw))
+}
+
+func decodePredictions(t *testing.T, raw string) []schema.Prediction {
+	t.Helper()
 	var predictions []schema.Prediction
-	for _, line := range strings.Split(strings.TrimSpace(string(raw)), "\n") {
+	for _, line := range strings.Split(strings.TrimSpace(raw), "\n") {
 		if line == "" {
 			continue
 		}
