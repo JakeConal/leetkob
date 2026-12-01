@@ -126,7 +126,12 @@ For `minimaxai/minimax-m3.1-flash`, the repaired adapter uses fixed low reasonin
 effort and the driver requires `REAL_EVAL_MAX_OUTPUT_TOKENS >= 2048`.
 Reasoning tokens share this allowance with the answer. Other models keep their
 existing request shape and token limits. The USD 0.25 lab cap is not raised.
-The broker's configured timeout now covers all retries and backoff together;
+Provider pacing is configured by `BROKER_MIN_REQUEST_INTERVAL_MS` (default
+5000ms) and `BROKER_RATE_LIMIT_COOLDOWN_MS` (default 30000ms, capped at 30s).
+The broker serializes dispatches and applies a shared cooldown after HTTP 429.
+These are non-secret broker settings, not candidate inputs; the published free
+tier allows 40 requests/minute, so 5s is conservative only when the key is not
+shared. The broker's configured timeout now covers all retries and backoff together;
 the candidate adds only five seconds of local transport headroom.
 
 See the [reliability follow-up](../docs/evidence/pa4-eval-reliability.md) for

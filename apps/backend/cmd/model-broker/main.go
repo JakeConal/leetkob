@@ -76,6 +76,8 @@ func main() {
 		"listen", listen,
 		"model", cfg.Model,
 		"timeoutSeconds", int64(cfg.Timeout/time.Second),
+		"minRequestIntervalMs", int64(cfg.MinRequestInterval/time.Millisecond),
+		"rateLimitCooldownMs", int64(cfg.RateLimitCooldown/time.Millisecond),
 		"maxRequestBytes", cfg.MaxRequestBytes,
 		"labCapMicroUSD", cfg.LabCapMicroUSD,
 		"runCapMicroUSD", cfg.RunCapMicroUSD,
@@ -155,6 +157,14 @@ func loadConfig(getenv func(string) string, readFile func(string) (string, error
 	if err != nil {
 		return broker.Config{}, err
 	}
+	minInterval, err := envInt64(getenv, "BROKER_MIN_REQUEST_INTERVAL_MS", 5000, 1, 30_000)
+	if err != nil {
+		return broker.Config{}, err
+	}
+	cooldown, err := envInt64(getenv, "BROKER_RATE_LIMIT_COOLDOWN_MS", 30_000, 1, 30_000)
+	if err != nil {
+		return broker.Config{}, err
+	}
 	maxRequest, err := envInt64(getenv, "BROKER_MAX_REQUEST_BYTES", 256<<10, 1, 4<<20)
 	if err != nil {
 		return broker.Config{}, err
@@ -224,6 +234,8 @@ func loadConfig(getenv func(string) string, readFile func(string) (string, error
 		CapabilityKey:          []byte(key),
 		Price:                  semantic.Price{Known: true, MaxInputTokens: maxInput, MaxOutputTokens: maxOutput, InputMicroUSDPerToken: inPrice, OutputMicroUSDPerToken: outPrice},
 		Timeout:                time.Duration(timeout) * time.Second,
+		MinRequestInterval:     time.Duration(minInterval) * time.Millisecond,
+		RateLimitCooldown:      time.Duration(cooldown) * time.Millisecond,
 		MaxRequestBytes:        maxRequest,
 		MaxStatementBytes:      maxStatement,
 		MaxSourceBytes:         maxSource,

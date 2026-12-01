@@ -65,6 +65,7 @@ type Broker struct {
 	now      func() time.Time
 	capKey   []byte
 	capTTL   time.Duration
+	pacing   *dispatchPacer
 }
 
 // New validates the trusted startup configuration and builds a broker. No
@@ -97,6 +98,7 @@ func New(cfg Config) (*Broker, error) {
 		now:      normalized.Now,
 		capKey:   append([]byte(nil), normalized.CapabilityKey...),
 		capTTL:   normalized.CapabilityTTL,
+		pacing:   newDispatchPacer(),
 	}, nil
 }
 
@@ -218,109 +220,134 @@ func (b *Broker) Complete(ctx context.Context, capability string, req Request) (
 		if err := ctx.Err(); err != nil {
 			return Response{}, requestContextRejection(err)
 		}
-		requestID, err := newRequestID()
-		if err != nil {
-			return Response{}, rejection("internal-error", http.StatusInternalServerError, errors.New("broker: request id unavailable"))
+		response, status, err := b.completeAttempt(ctx, grant, system, userJSON, digest)
+		if err == nil {
+			return response, nil
 		}
-		hold, err := b.ledger.Reserve(grant.LabID, grant.RunID, b.cfg.maxCost)
-		if errors.Is(err, ErrBudgetExceeded) {
-			return Response{}, rejection("budget-exceeded", http.StatusPaymentRequired, ErrBudgetExceeded)
+		if !retryableProviderStatus(status) || attempt == maxProviderRetries {
+			return Response{}, err
 		}
-		if errors.Is(err, ErrCallCeiling) {
-			return Response{}, rejection("call-ceiling", http.StatusTooManyRequests, ErrCallCeiling)
-		}
-		if err != nil {
-			return Response{}, rejection("internal-error", http.StatusInternalServerError, err)
-		}
-
-		started := time.Now()
-		callCtx, cancel := context.WithTimeout(ctx, b.cfg.Timeout)
-		response, callErr := b.adapter.Complete(callCtx, semantic.CompletionRequest{
-			System:          system,
-			UserJSON:        userJSON,
-			MaxOutputTokens: b.cfg.Price.MaxOutputTokens,
-		})
-		cancel()
-		elapsed := time.Since(started).Milliseconds()
-
-		record := AttemptRecord{
-			Time:          b.now().UTC().Format(time.RFC3339Nano),
-			RequestID:     requestID,
-			LabID:         grant.LabID,
-			RunID:         grant.RunID,
-			Model:         b.cfg.Model,
-			PromptSHA256:  hex.EncodeToString(digest[:]),
-			ElapsedMillis: elapsed,
-		}
-		if callErr != nil {
-			var status semantic.ProviderStatusError
-			switch {
-			case errors.As(callErr, &status):
-				record.Outcome = "provider-status"
-				record.ProviderStatus = status.Status
-			case errors.Is(callErr, context.DeadlineExceeded):
-				record.Outcome = "timeout"
-			case errors.Is(callErr, context.Canceled):
-				record.Outcome = "canceled"
-			default:
-				record.Outcome = "provider-error"
-			}
-			// A dispatched attempt always retains its full reservation. The
-			// raw transport error may contain a URL, credential, or prompt;
-			// it is never recorded or logged.
-			if err := b.ledger.Keep(hold); err != nil {
-				b.record(record)
-				return Response{}, rejection("internal-error", http.StatusInternalServerError, errors.New("broker: accounting failed"))
-			}
-			b.record(record)
-			if retryableProviderStatus(status) && attempt < maxProviderRetries {
-				if err := sleepContext(ctx, retryDelay(status.RetryAfter, attempt)); err != nil {
-					return Response{}, requestContextRejection(err)
-				}
-				continue
-			}
-			switch record.Outcome {
-			case "timeout":
-				return Response{}, rejection("provider-timeout", http.StatusGatewayTimeout, ErrTimeout)
-			case "canceled":
-				return Response{}, rejection("request-canceled", http.StatusRequestTimeout, ErrCanceled)
-			default:
-				return Response{}, rejection("provider-failed", http.StatusBadGateway, ErrProvider)
+		// A 429 installs a broker-wide cooldown in completeAttempt, including
+		// when this is the last retry or the current caller cancels. The next
+		// acquire waits for it without reserving another call/spend hold.
+		if status.Status != http.StatusTooManyRequests {
+			if err := sleepContext(ctx, retryDelay(status.RetryAfter, attempt)); err != nil {
+				return Response{}, requestContextRejection(err)
 			}
 		}
-
-		record.ProviderRequestID = response.RequestID
-		record.InputTokens = response.InputTokens
-		record.OutputTokens = response.OutputTokens
-		record.UsageKnown = response.TokensKnown
-		actual, known := billedMicroUSD(b.cfg.Price, response)
-		if !known || actual > hold.amount {
-			record.Outcome = "usage-unknown"
-			if response.TokensKnown {
-				record.Outcome = "usage-exceeds-bound"
-			}
-			if err := b.ledger.Keep(hold); err != nil {
-				b.record(record)
-				return Response{}, rejection("internal-error", http.StatusInternalServerError, errors.New("broker: accounting failed"))
-			}
-		} else {
-			record.Outcome = "completed"
-			record.CostMicroUSD = &actual
-			if err := b.ledger.Settle(hold, actual); err != nil {
-				b.record(record)
-				return Response{}, rejection("internal-error", http.StatusInternalServerError, errors.New("broker: accounting failed"))
-			}
-		}
-		b.record(record)
-		return Response{
-			RequestID:    requestID,
-			Content:      response.Content,
-			UsageKnown:   response.TokensKnown,
-			InputTokens:  response.InputTokens,
-			OutputTokens: response.OutputTokens,
-		}, nil
 	}
 	return Response{}, rejection("provider-failed", http.StatusBadGateway, ErrProvider)
+}
+
+func (b *Broker) completeAttempt(ctx context.Context, grant Grant, system, userJSON string, digest [32]byte) (Response, semantic.ProviderStatusError, error) {
+	release, err := b.pacing.acquire(ctx)
+	if err != nil {
+		return Response{}, semantic.ProviderStatusError{}, requestContextRejection(err)
+	}
+	var delay time.Duration
+	defer func() { release(delay) }()
+	if err := ctx.Err(); err != nil {
+		return Response{}, semantic.ProviderStatusError{}, requestContextRejection(err)
+	}
+	requestID, err := newRequestID()
+	if err != nil {
+		return Response{}, semantic.ProviderStatusError{}, rejection("internal-error", http.StatusInternalServerError, errors.New("broker: request id unavailable"))
+	}
+	hold, err := b.ledger.Reserve(grant.LabID, grant.RunID, b.cfg.maxCost)
+	if errors.Is(err, ErrBudgetExceeded) {
+		return Response{}, semantic.ProviderStatusError{}, rejection("budget-exceeded", http.StatusPaymentRequired, ErrBudgetExceeded)
+	}
+	if errors.Is(err, ErrCallCeiling) {
+		return Response{}, semantic.ProviderStatusError{}, rejection("call-ceiling", http.StatusTooManyRequests, ErrCallCeiling)
+	}
+	if err != nil {
+		return Response{}, semantic.ProviderStatusError{}, rejection("internal-error", http.StatusInternalServerError, err)
+	}
+
+	started := time.Now()
+	delay = b.cfg.MinRequestInterval
+	callCtx, cancel := context.WithTimeout(ctx, b.cfg.Timeout)
+	response, callErr := b.adapter.Complete(callCtx, semantic.CompletionRequest{
+		System:          system,
+		UserJSON:        userJSON,
+		MaxOutputTokens: b.cfg.Price.MaxOutputTokens,
+	})
+	cancel()
+	elapsed := time.Since(started).Milliseconds()
+
+	record := AttemptRecord{
+		Time:          b.now().UTC().Format(time.RFC3339Nano),
+		RequestID:     requestID,
+		LabID:         grant.LabID,
+		RunID:         grant.RunID,
+		Model:         b.cfg.Model,
+		PromptSHA256:  hex.EncodeToString(digest[:]),
+		ElapsedMillis: elapsed,
+	}
+	if callErr != nil {
+		var status semantic.ProviderStatusError
+		switch {
+		case errors.As(callErr, &status):
+			record.Outcome = "provider-status"
+			record.ProviderStatus = status.Status
+			if status.Status == http.StatusTooManyRequests {
+				delay = max(delay, b.cfg.RateLimitCooldown, status.RetryAfter)
+			}
+		case errors.Is(callErr, context.DeadlineExceeded):
+			record.Outcome = "timeout"
+		case errors.Is(callErr, context.Canceled):
+			record.Outcome = "canceled"
+		default:
+			record.Outcome = "provider-error"
+		}
+		// A dispatched attempt always retains its full reservation. The
+		// raw transport error may contain a URL, credential, or prompt;
+		// it is never recorded or logged.
+		if err := b.ledger.Keep(hold); err != nil {
+			b.record(record)
+			return Response{}, semantic.ProviderStatusError{}, rejection("internal-error", http.StatusInternalServerError, errors.New("broker: accounting failed"))
+		}
+		b.record(record)
+		switch record.Outcome {
+		case "timeout":
+			return Response{}, status, rejection("provider-timeout", http.StatusGatewayTimeout, ErrTimeout)
+		case "canceled":
+			return Response{}, status, rejection("request-canceled", http.StatusRequestTimeout, ErrCanceled)
+		default:
+			return Response{}, status, rejection("provider-failed", http.StatusBadGateway, ErrProvider)
+		}
+	}
+
+	record.ProviderRequestID = response.RequestID
+	record.InputTokens = response.InputTokens
+	record.OutputTokens = response.OutputTokens
+	record.UsageKnown = response.TokensKnown
+	actual, known := billedMicroUSD(b.cfg.Price, response)
+	if !known || actual > hold.amount {
+		record.Outcome = "usage-unknown"
+		if response.TokensKnown {
+			record.Outcome = "usage-exceeds-bound"
+		}
+		if err := b.ledger.Keep(hold); err != nil {
+			b.record(record)
+			return Response{}, semantic.ProviderStatusError{}, rejection("internal-error", http.StatusInternalServerError, errors.New("broker: accounting failed"))
+		}
+	} else {
+		record.Outcome = "completed"
+		record.CostMicroUSD = &actual
+		if err := b.ledger.Settle(hold, actual); err != nil {
+			b.record(record)
+			return Response{}, semantic.ProviderStatusError{}, rejection("internal-error", http.StatusInternalServerError, errors.New("broker: accounting failed"))
+		}
+	}
+	b.record(record)
+	return Response{
+		RequestID:    requestID,
+		Content:      response.Content,
+		UsageKnown:   response.TokensKnown,
+		InputTokens:  response.InputTokens,
+		OutputTokens: response.OutputTokens,
+	}, semantic.ProviderStatusError{}, nil
 }
 
 func requestContextRejection(err error) *Rejection {

@@ -92,6 +92,42 @@ existing path/URL handling causes three failures and the local C++ prerequisite
 is absent. No tests were changed or skipped to hide that result. The Linux CI
 checks must supply the full repository verdict.
 
+## Provider pacing repair (December 1, after the two failed evaluations)
+
+The two fresh evaluations both finished without provider timeouts but recorded
+79 and 90 HTTP 429 attempts respectively. The free NVIDIA NIM endpoint publishes
+a 40-request/minute ceiling; the broker previously sent sequential requests with
+no minimum spacing and retried immediately after a bounded backoff.
+
+The broker now:
+
+- serializes every physical provider dispatch behind one shared pacer, so
+  concurrent candidates cannot burst;
+- waits at least `BROKER_MIN_REQUEST_INTERVAL_MS` (default 5000ms) between
+  dispatches;
+- installs a broker-wide `BROKER_RATE_LIMIT_COOLDOWN_MS` (default 30000ms, also
+  honoring a bounded `Retry-After`) after a 429, including when the caller
+  cancels or the retry limit is reached;
+- reserves the call and spend hold only after the pacing wait succeeds, so a
+  canceled waiter cannot consume the 200-call ceiling or create phantom spend.
+
+The 5s interval is below the published 40 RPM ceiling only when no other traffic
+shares the key; it is a conservative starting point, not proof of availability.
+The cooldown is capped at 30s, the existing deadlines and 200-call/USD 0.25 caps
+are unchanged, and no threshold or fallback verdict changed.
+
+Defect-sensitive tests:
+
+| Risk / input                                         | Required observable result                              | Defect detected                               |
+| ---------------------------------------------------- | ------------------------------------------------------- | --------------------------------------------- |
+| Two concurrent candidates, 30ms interval             | Provider starts at least 30ms apart                     | Concurrent burst bypassing the pacer          |
+| 429 then a canceled first request, 80ms cooldown     | Next request waits at least 80ms                        | Cooldown lost when the first caller times out |
+| Request times out while another is in flight         | No reservation, no extra dispatch                       | Canceled pacing wait consuming a call         |
+| 429 with a 1s Retry-After, 20ms cooldown             | Cooldown is at least 1s and survives the caller timeout | Ignoring provider retry hint                  |
+| Startup interval/cooldown 0, negative, >30s, invalid | Configuration rejected before startup                   | Unbounded or zero pacing                      |
+
+All tests use a fake provider; no real model call was made.
+
 ## Integration and handoff boundary
 
 The trusted broker and driver are built from the **base** revision on a PR.
