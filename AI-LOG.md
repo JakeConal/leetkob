@@ -883,3 +883,46 @@ want 10`).
 - Rejected: parallel bursts, unlimited retries, raising deadlines/caps again,
   treating 429 as pass/unsure, or spending a third evaluation without a new
   owner decision.
+
+### 2026-12-01 - Restrict the worker database login (PA#4 task 5.5)
+
+- Tools: Codex, Go tests, a disposable PostgreSQL 16.15 instance in WSL, and
+  Compose validation with example values. No production role changes or model
+  calls.
+- Observed: the production API already froze review writes and served only
+  finalized owner results. The worker still shared the API's database owner
+  connection and applied the schema at startup.
+- Changed: added an operator-applied grant script, a worker startup check, and
+  separate worker connections for Compose and the synthetic launcher. The
+  integration tests run the judge/check pipeline under the restricted role
+  and assert PostgreSQL denies writes to decisions and published results.
+- Rejected: an owner-connection fallback, because a configuration omission
+  would silently restore the worker's authority to write grades.
+
+### 2026-12-01 - Verify the assigned-TA Publish flow (PA#4 task 6.1)
+
+- Tools: Codex, Next.js, local Chromium via Playwright, and a disposable
+  PostgreSQL instance. Browser requests used synthetic fixtures.
+- Observed: the new Chromium test found that opening confirmation focused
+  the final Publish action. PostgreSQL tests showed that the queue omitted
+  incomplete counted work and could block on a superseded queued submission.
+- Changed: focus starts on Cancel and moves to the completion status after
+  Publish. The queue and the locked Publish transaction share the counted-work
+  and pending-review checks. A direct HTTP test covers the assigned TA,
+  another class's TA, and a student with pending reviews.
+- Rejected: adding Playwright to the application dependencies. The optional
+  test installs it outside the project and runs against the live review page.
+
+### 2026-12-01 - Isolate the student result cache (PA#4 task 6.2)
+
+- Tools: Codex, Chromium with synthetic browser responses, and a disposable
+  PostgreSQL instance with stored session hashes and the real HTTP handlers.
+- Observed: before the change, the owner deduction remained visible in an
+  open tab after logout or a sign-in as another account from a different tab.
+- Changed: scoped grade queries to the local session, passed cancellation
+  through to the network read, and signalled session changes across tabs.
+  The HTTP integration test publishes a reviewed lab and checks the exact
+  owner projection, class concealment, and rejection of a revoked session.
+- Rejected: sharing session tokens or CSRF proofs between tabs. The shared
+  storage entry carries only a random change marker. Production API and
+  judge response shapes stay as documented.

@@ -10,3 +10,9 @@ import _ "embed"
 //
 //go:embed 001_init.sql
 var InitSQL string
+
+// WorkerPermissionsSQL is the operator-applied grant script for a dedicated
+// worker login, kept separate from application schema initialization.
+//
+//go:embed 002_worker_permissions.sql
+var WorkerPermissionsSQL string
