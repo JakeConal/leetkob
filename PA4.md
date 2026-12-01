@@ -1,13 +1,14 @@
 # PA#4 evidence index — DRAFT
 
-> **Status: draft with one passing trusted gate.** This file is an honest
-> draft for PA#4 tasks 10.2 and 10.3. It describes main at `3fafee6`
-> (2026-11-30). The `Real model assessment (trusted)` gate now passes on a
-> main push run; the red baseline and repairs are recorded below. The `pa4`
-> tag/CI, required-check activation, three same-revision real-model runs,
-> measured PA#4 CI cost, PA#4 model host, deployment health check and red-team
-> execution are **PENDING**. No PENDING item is treated as done, and no number
-> below is a prediction of a held-out score.
+> **Status: draft with two passing post-pacing gate runs.** This file is an
+> honest draft for PA#4 tasks 10.2 and 10.3. It describes main at `c8749a3`
+> (2026-12-01). The `Real model assessment (trusted)` gate passed twice on the
+> same revision after the provider-pacing repair; the red baseline, failed
+> confirmation and repairs are recorded below. The `pa4` tag/CI,
+> required-check activation, the third same-revision run with retained
+> artifacts, measured PA#4 CI cost, PA#4 model host, deployment health check
+> and red-team execution are **PENDING**. No PENDING item is treated as done,
+> and no number below is a prediction of a held-out score.
 
 LeeTKOB is a teaching-assistant workflow that checks whether accepted C++
 submissions follow lab constraints before marks are released. PA#4 asks whether
@@ -31,14 +32,14 @@ toolchain; it is not a CI run.
 | Freeze after publication        | `apps/backend/internal/review/decision.go`, `apps/backend/internal/checking/`                                  | Late TA decisions and late finding/sample writes are refused after a publication row exists; a source-level test proves the checker packages do not reference publication tables.                                                                                                                                                     | Structural test and HTTP/PostgreSQL tests are recorded in AI-LOG. Least-privilege database roles/grants remain an owner-approved deployment change and are **not** implemented, so task 5.5's grant half stays open.                                                                                                                                                                                                                                     |
 | Parser isolation                | `apps/backend/native/parser-launcher/`, `apps/backend/internal/checker/canary_test.go`                         | The socket-free checker image parses behind a Landlock/seccomp launcher with `no_new_privs`, closed descriptors, rebuilt environment and rlimits. Missing Landlock exits 70; the checker refuses to fall back to raw parsing.                                                                                                         | Real Docker evidence on WSL kernel `6.6.87.2-microsoft-standard-WSL2`, Docker `29.5.3`, Landlock ABI 3 is in [`docs/evidence/pa4-parser-isolation/`](docs/evidence/pa4-parser-isolation/README.md). It is **not** marker-host qualification; the marker rerun remains PENDING.                                                                                                                                                                           |
 | Trusted model broker            | `apps/backend/internal/broker/`, `apps/backend/cmd/model-broker/`                                              | Only the broker reads a provider token; candidates receive a signed run-scoped capability, one closed sanitized request shape, allowlisted host/model, per-lab/run spend and call ceilings, redirect refusal and bounded redacted provenance.                                                                                         | Broker package tests pass locally (capability scoping/expiry, budget and call refusal without dispatch, unknown-usage hold, provider failure redaction, redirect refusal, config rejection, ledger atomicity). No real provider call was made.                                                                                                                                                                                                           |
-| CI wiring                       | `.github/workflows/quality.yml`, `scripts/evaluation/real-eval.mjs`, `scripts/evaluation/real-eval-policy.mjs` | A separate `Real model assessment (trusted)` job runs for PR/main/`pa4`, fails closed for forks and unapproved runs before checkout, keeps candidate and trusted-base checkouts separate, builds both images without provider secrets and scores in the trusted driver.                                                               | The offline workflow-contract suite passes 10/10 locally. The job is **wired and verified**: main push run [46424111221](https://github.com/JakeConal/leetkob/actions/runs/46424111221) passed the trusted assessment on 2026-11-30. The required-check setting is still PENDING owner approval.                                                                                                                                                         |
+| CI wiring                       | `.github/workflows/quality.yml`, `scripts/evaluation/real-eval.mjs`, `scripts/evaluation/real-eval-policy.mjs` | A separate `Real model assessment (trusted)` job runs for PR/main/`pa4`, fails closed for forks and unapproved runs before checkout, keeps candidate and trusted-base checkouts separate, builds both images without provider secrets and scores in the trusted driver.                                                               | The offline workflow-contract suite passes 10/10 locally. The job is **wired and verified**: main push run [46424111221](https://github.com/JakeConal/leetkob/actions/runs/46424111221) passed on 2026-11-30, and post-pacing runs [46552995565](https://github.com/JakeConal/leetkob/actions/runs/46552995565) (attempts 1 and 2) passed on `c8749a3`. The required-check setting is still PENDING owner approval.                                      |
 | Red-team preparation            | `docs/red-team/pa4-plan.md`                                                                                    | 19 bounded entries across the five rubric categories, including a source-derived entry; traffic/cost limits and stop conditions are written down.                                                                                                                                                                                     | Plan only. No target was assigned, no owner authorization was recorded, and **no attack was executed**.                                                                                                                                                                                                                                                                                                                                                  |
 | Six-row self-assessment         | `SELF_ASSESSMENT_REPORT.md`                                                                                    | Conditional PA#4 rows, a dev-based held-out estimate and a not-managed section.                                                                                                                                                                                                                                                       | This draft. Provisional only; it does not total unsupported points as earned.                                                                                                                                                                                                                                                                                                                                                                            |
 
-## 1a. Real-evaluation evidence (2026-11-30)
+## 1a. Real-evaluation evidence (2026-11-30 to 2026-12-01)
 
-One main run passed, but its confirmation failed; repeatability is not
-established. The sequence was:
+The gate passed once, failed confirmation, then passed twice on the same
+revision after the provider-pacing repair. The sequence was:
 
 - **Red baseline, PR #63** (documentation-only candidate at main): 102
   predictions, 54 pass, 16 violation, 32 unsure (21 provider-failure, 11
@@ -71,6 +72,14 @@ checks passed; trusted evaluation failed. Do not treat the earlier pass as
 repeatable quality evidence. The
 [reliability follow-up](docs/evidence/pa4-eval-reliability.md) records the narrow
 repair, regression tests and required reviewed verification.
+
+**Pacing repair and two passing runs:** both failures were dominated by HTTP
+429 rate limiting (79 and 90 attempts). PR #70 added one shared broker pacer
+(5s minimum spacing, 30s post-429 cooldown, hold only after the wait). Two fresh
+evaluations of `c8749a3` then passed with **37/37 caught, 0 unsure and 0
+wrongful**; 429s fell to **14 and 19**. Run 1 took 14m10s and run 2 21m56s.
+These are two of the three same-revision runs required by 8.5; the third run
+and retained predictions/call logs/scorer reports are still missing.
 
 ## 2. Local outputs observed while preparing this draft
 
