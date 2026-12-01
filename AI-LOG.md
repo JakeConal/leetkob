@@ -861,3 +861,25 @@ want 10`).
   treating 429 as a pass/unsure shortcut, or spending the approved evaluations
   before the pacing change is reviewed. Remaining quality/availability evidence
   still requires the fresh main runs.
+
+### 2026-12-01 - Provider pacing turns two failing evaluations into two passes
+
+- Tools: OpenCode, GitHub Actions logs, local Go/Docker. No live credential was
+  read or printed.
+- Observed: the two post-repair evaluations completed without provider timeouts
+  but recorded 79 and 90 HTTP 429 attempts; recall was 89.19% and 83.78%, with
+  zero wrongful. The free NIM tier publishes a 40-request/minute ceiling.
+- Changed: one broker-wide pacer serializes physical dispatches, waits at least
+  5s between them, and installs a 30s shared cooldown after a 429 (honoring a
+  bounded Retry-After). The call/spend hold is reserved only after the wait.
+  Startup bounds reject zero/negative/above-30s/invalid values. PR #70 was
+  self-reviewed at the owner's request (not an independent human approval) and
+  merged as `c8749a3` after required checks passed.
+- Result: two fresh evaluations of `c8749a3` passed with 37/37 caught, 0 unsure
+  and 0 wrongful; 47 completed calls and 14/19 HTTP 429s; durations 14m10s and
+  21m56s. These are two of the three same-revision runs required by 8.5; the
+  third run and retained predictions/call logs/scorer reports are still absent.
+  This is dev-set evidence, not the lecturer's held-out set.
+- Rejected: parallel bursts, unlimited retries, raising deadlines/caps again,
+  treating 429 as pass/unsure, or spending a third evaluation without a new
+  owner decision.

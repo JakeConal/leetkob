@@ -8,6 +8,12 @@
 > [reliability repair](docs/evidence/pa4-eval-reliability.md) is actually
 > evaluated; they are not current release evidence or a filename total.
 > The previous displayed 44 also does not equal its row sum (39).
+>
+> **December 1 update:** two post-pacing evaluations of `c8749a3` passed the
+> dev-set bands (37/37 caught, 0 unsure, 0 wrongful). That is two of the three
+> same-revision runs; retained artifacts, held-out data, required-check
+> activation, deployment and red-team remain. The provisional row values still
+> require teammate recalibration.
 
 > **This is not a claimed mark and has no archive total.** It is a six-row draft
 > for PA#4 tasks 10.2/10.3 at `3fafee6`, 2026-11-30. One trusted main push

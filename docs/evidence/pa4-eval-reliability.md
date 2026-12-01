@@ -128,6 +128,22 @@ Defect-sensitive tests:
 
 All tests use a fake provider; no real model call was made.
 
+## Post-pacing verification (December 1)
+
+Two fresh evaluations of `c8749a3` with the pacing broker, same provider/model,
+deadlines, 200-call ceiling and USD 0.25 cap:
+
+| Run                                                                           | Caught / recall | Unsure    | Wrongful | Completed calls | HTTP 429 | Duration |
+| ----------------------------------------------------------------------------- | --------------- | --------- | -------- | --------------- | -------- | -------- |
+| [1](https://github.com/JakeConal/leetkob/actions/runs/46552995565)            | 37/37, 100%     | 0/102, 0% | 0        | 47              | 14       | 14m10s   |
+| [2](https://github.com/JakeConal/leetkob/actions/runs/46552995565/attempts/2) | 37/37, 100%     | 0/102, 0% | 0        | 47              | 19       | 21m56s   |
+
+Both scorer exits were 0. HTTP 429s fell from 79-90 to 14-19. This is two of
+the three same-revision runs required by task 8.5; the third run and retained
+predictions/call logs/scorer reports are still missing. It is not held-out
+evidence. The 5s pacing interval makes the gate slower by design; both runs
+stayed inside the 50-minute candidate window.
+
 ## Integration and handoff boundary
 
 The trusted broker and driver are built from the **base** revision on a PR.
