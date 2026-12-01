@@ -263,6 +263,7 @@ func TestPostgresConcurrentDecisionsOneCommits(t *testing.T) {
 
 type reviewFixture struct {
 	labID, classID, ta, secondTA, otherTA, removedTA, student, acSubmission, waSubmission string
+	otherStudent, outsideStudent                                                          string
 }
 
 func seedReviewLab(t *testing.T, ctx context.Context, store *Store) reviewFixture {
@@ -275,6 +276,7 @@ func seedReviewLab(t *testing.T, ctx context.Context, store *Store) reviewFixtur
 	otherClass := newUUID(t)
 	waStudent := newUUID(t)
 	queuedStudent := newUUID(t)
+	fx.otherStudent, fx.outsideStudent = waStudent, queuedStudent
 	received := time.Date(2026, 11, 23, 12, 0, 0, 0, time.UTC)
 	err := store.Within(ctx, func(ctx context.Context, tx *Tx) error {
 		users := []struct{ id, name, role string }{
@@ -301,7 +303,8 @@ func seedReviewLab(t *testing.T, ctx context.Context, store *Store) reviewFixtur
 				return err
 			}
 		}
-		if err := tx.Exec(ctx, `INSERT INTO memberships (user_id, class_id) VALUES ($1, $2)`, fx.otherTA, otherClass); err != nil {
+		if err := tx.Exec(ctx, `INSERT INTO memberships (user_id, class_id) VALUES ($1, $3), ($2, $3)`,
+			fx.otherTA, queuedStudent, otherClass); err != nil {
 			return err
 		}
 		if err := tx.Exec(ctx, `INSERT INTO memberships (user_id, class_id, removed_at) VALUES ($1, $2, $3)`, fx.removedTA, fx.classID, received); err != nil {

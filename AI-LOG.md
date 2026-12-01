@@ -912,3 +912,17 @@ want 10`).
   another class's TA, and a student with pending reviews.
 - Rejected: adding Playwright to the application dependencies. The optional
   test installs it outside the project and runs against the live review page.
+
+### 2026-12-01 - Isolate the student result cache (PA#4 task 6.2)
+
+- Tools: Codex, Chromium with synthetic browser responses, and a disposable
+  PostgreSQL instance with stored session hashes and the real HTTP handlers.
+- Observed: before the change, the owner deduction remained visible in an
+  open tab after logout or a sign-in as another account from a different tab.
+- Changed: scoped grade queries to the local session, passed cancellation
+  through to the network read, and signalled session changes across tabs.
+  The HTTP integration test publishes a reviewed lab and checks the exact
+  owner projection, class concealment, and rejection of a revoked session.
+- Rejected: sharing session tokens or CSRF proofs between tabs. The shared
+  storage entry carries only a random change marker. Production API and
+  judge response shapes stay as documented.

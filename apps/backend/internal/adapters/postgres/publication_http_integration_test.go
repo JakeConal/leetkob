@@ -41,6 +41,25 @@ func (f PendingPublicationRouteFixture) AssertUnpublished(t *testing.T) {
 	}
 }
 
+type PublishedResultRouteFixture struct {
+	Store                                          *Store
+	LabID, TA, Owner, OtherStudent, OutsideStudent string
+	AfterDeadline                                  time.Time
+}
+
+// SeedPublishedResultRoute prepares a ready lab with one confirmed deduction.
+// The HTTP test publishes it after verifying that grades are still concealed.
+func SeedPublishedResultRoute(t *testing.T) PublishedResultRouteFixture {
+	t.Helper()
+	store, ctx := openSchema(t)
+	fx := preparePublishableLab(t, ctx, store)
+	return PublishedResultRouteFixture{
+		Store: store, LabID: fx.labID, TA: fx.ta, Owner: fx.student,
+		OtherStudent: fx.otherStudent, OutsideStudent: fx.outsideStudent,
+		AfterDeadline: labDeadline(t, ctx, store, fx.labID).Add(time.Hour),
+	}
+}
+
 func preparePublishableLab(t *testing.T, ctx context.Context, store *Store) reviewFixture {
 	t.Helper()
 	fx := seedReviewLab(t, ctx, store)

@@ -59,3 +59,10 @@ npm install --prefix "$TA_PUBLISH_PLAYWRIGHT_DIR" --no-save --ignore-scripts pla
 node "$TA_PUBLISH_PLAYWRIGHT_DIR/node_modules/playwright/cli.js" install chromium --only-shell
 node --test scripts/browser/ta-publish.test.mjs
 ```
+
+## Student result visibility
+
+- `/live/labs/[labId]/result` reads the private `grades/me` endpoint. A reviewed but unpublished lab displays an empty result. After Publish, enrolled students see their own final and formula grades and TA-confirmed deductions. Students in other classes see the generic not-found page.
+- The judge and submission views keep their existing fields. The published result comes from its own response, which contains no provisional verdicts or private review evidence.
+- Grade reads bypass the HTTP cache. The browser scopes the result query to its current session, cancels obsolete reads and hides the previous result during revalidation. Login and successful logout notify other tabs of the session change using a random marker. The marker contains no account, grade or session credentials. Other tabs clear cached data and discard their previous CSRF proof.
+- Run `node --test scripts/browser/published-result.test.mjs` with the browser setup above. It exercises the Next.js result page with synthetic HTTP responses. The PostgreSQL HTTP integration test covers actual Publish, class and owner authorization, the exact grade response, and logout session revocation.

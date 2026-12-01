@@ -78,6 +78,7 @@ export interface LiveRequest {
   readonly body?: unknown;
   readonly csrfToken?: string;
   readonly idempotencyKey?: string;
+  readonly signal?: AbortSignal;
   readonly expect: number;
 }
 
@@ -96,6 +97,7 @@ export async function liveFetch(request: LiveRequest): Promise<unknown> {
       credentials: "include",
       cache: "no-store",
       headers,
+      ...(request.signal === undefined ? {} : { signal: request.signal }),
       ...(request.body !== undefined ? { body: JSON.stringify(request.body) } : {}),
     });
   } catch {
@@ -581,12 +583,13 @@ export async function publishLab(
   );
 }
 
-export async function readMyGrade(labId: string): Promise<MyGrade> {
+export async function readMyGrade(labId: string, signal?: AbortSignal): Promise<MyGrade> {
   return parseMyGrade(
     await liveFetch({
       method: "GET",
       path: liveApi.myGrade(labId),
       expect: 200,
+      ...(signal === undefined ? {} : { signal }),
     }),
   );
 }
