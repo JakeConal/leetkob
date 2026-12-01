@@ -210,7 +210,14 @@ func (b *Broker) Complete(ctx context.Context, capability string, req Request) (
 	}
 	digest := sha256.Sum256([]byte(system + "\n" + userJSON))
 
+	// One total deadline includes all provider attempts and backoff. Resetting
+	// it for each retry can turn a configured 90s call into several minutes.
+	ctx, cancelRequest := context.WithTimeout(ctx, b.cfg.Timeout)
+	defer cancelRequest()
 	for attempt := 0; attempt <= maxProviderRetries; attempt++ {
+		if err := ctx.Err(); err != nil {
+			return Response{}, requestContextRejection(err)
+		}
 		requestID, err := newRequestID()
 		if err != nil {
 			return Response{}, rejection("internal-error", http.StatusInternalServerError, errors.New("broker: request id unavailable"))
@@ -268,7 +275,7 @@ func (b *Broker) Complete(ctx context.Context, capability string, req Request) (
 			b.record(record)
 			if retryableProviderStatus(status) && attempt < maxProviderRetries {
 				if err := sleepContext(ctx, retryDelay(status.RetryAfter, attempt)); err != nil {
-					return Response{}, rejection("request-canceled", http.StatusRequestTimeout, ErrCanceled)
+					return Response{}, requestContextRejection(err)
 				}
 				continue
 			}
@@ -314,6 +321,13 @@ func (b *Broker) Complete(ctx context.Context, capability string, req Request) (
 		}, nil
 	}
 	return Response{}, rejection("provider-failed", http.StatusBadGateway, ErrProvider)
+}
+
+func requestContextRejection(err error) *Rejection {
+	if errors.Is(err, context.DeadlineExceeded) {
+		return rejection("provider-timeout", http.StatusGatewayTimeout, ErrTimeout)
+	}
+	return rejection("request-canceled", http.StatusRequestTimeout, ErrCanceled)
 }
 
 // Attempts returns the bounded provider-attempt provenance in insertion

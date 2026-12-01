@@ -31,6 +31,8 @@ import { fileURLToPath, URL } from "node:url";
 
 import {
   assertNoProviderSecret,
+  assertModelOutputBudget,
+  brokerClientTimeout,
   brokerEnvironment,
   candidateEnvironment,
   classifyEvaluationEvent,
@@ -278,6 +280,7 @@ function main() {
   const capabilityTtlSeconds = integerEnv("REAL_EVAL_CAPABILITY_TTL_SECONDS", 7_200);
   const runTimeoutSeconds = integerEnv("REAL_EVAL_RUN_TIMEOUT_SECONDS", 1_500);
 
+  assertModelOutputBudget(model, maxOutputTokens);
   if (labCapMicroUsd > 250_000) {
     throw trustedEvaluationError("REAL_EVAL_LAB_CAP_MICRO_USD exceeds the repository USD 0.25 cap");
   }
@@ -396,10 +399,9 @@ function main() {
       brokerUrl: "http://broker:8090/v1/semantic",
       capability,
       model,
-      // The candidate client deadline must outlive the broker's provider
-      // deadline plus the bounded retry backoff, otherwise a slow but valid
-      // provider call is canceled by the client before the broker answers.
-      timeoutSeconds: timeoutSeconds + 90,
+      // Retries and backoff share one broker deadline. Allow only local
+      // transport headroom beyond it, not another provider-attempt window.
+      timeoutSeconds: brokerClientTimeout(timeoutSeconds),
       inputMicroUsdPerToken: inputPrice,
       outputMicroUsdPerToken: outputPrice,
       maxInputTokens,

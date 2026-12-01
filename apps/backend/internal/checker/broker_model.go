@@ -102,6 +102,9 @@ func (m *brokerModel) Complete(ctx context.Context, req semantic.CompletionReque
 		return semantic.ModelResponse{}, fmt.Errorf("checker: broker response exceeds 1MiB")
 	}
 	if resp.StatusCode != http.StatusOK {
+		if resp.StatusCode == http.StatusGatewayTimeout {
+			return semantic.ModelResponse{}, fmt.Errorf("checker: broker deadline exceeded: %w", context.DeadlineExceeded)
+		}
 		return semantic.ModelResponse{}, fmt.Errorf("checker: broker status %d", resp.StatusCode)
 	}
 	var decoded brokerResponse
