@@ -20,6 +20,13 @@ func Decide(constraintText, source string, result Result) Decision {
 	if !namesOK || len(names) == 0 {
 		return Decision{HardRule: true, Verdict: schema.VerdictUnsure, Reason: "ban-list"}
 	}
+	if !resolvableByAnalyzer(names) {
+		// Keywords and class templates never appear in the analyzer's
+		// function-reference list. Hard-deciding them from an empty list
+		// would silently pass a real violation, so leave the constraint to
+		// the semantic checker.
+		return Decision{}
+	}
 	if len(source) > MaxSourceBytes {
 		return Decision{HardRule: true, Verdict: schema.VerdictUnsure, Reason: "source-too-large"}
 	}
