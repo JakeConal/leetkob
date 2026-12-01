@@ -264,3 +264,20 @@ jobs:
             --broker-image "leetkob-broker:${{ github.sha }}" \
             --official trusted/evaluation/official \
             --out "$RUNNER_TEMP/real-eval"
+
+      # Evidence retention only. The driver copies validated predictions and
+      # call logs into the trusted output directory; the scorer summary and
+      # logs are trusted-written. No secret, prompt or label file is uploaded.
+      - name: Upload trusted evaluation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: real-eval-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/real-eval/predictions.jsonl
+            ${{ runner.temp }}/real-eval/call-log.jsonl
+            ${{ runner.temp }}/real-eval/broker.log
+            ${{ runner.temp }}/real-eval/candidate.log
+            ${{ runner.temp }}/real-eval/summary.json
+          if-no-files-found: warn
+          retention-days: 14

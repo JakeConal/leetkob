@@ -253,7 +253,14 @@ function prepareDirectories(args) {
   for (const name of ["predictions.jsonl", "call-log.jsonl"]) {
     removeOutput(join(candidateOut, name));
   }
-  for (const name of ["summary.json", "candidate.log", "broker.log", "scorer.log"]) {
+  for (const name of [
+    "summary.json",
+    "candidate.log",
+    "broker.log",
+    "scorer.log",
+    "predictions.jsonl",
+    "call-log.jsonl",
+  ]) {
     removeOutput(join(out, name));
   }
   return { base, candidateOut, inputs, out, secrets };
@@ -470,6 +477,17 @@ function main() {
     if (readFileSync(predictions).length === 0) {
       throw new Error("candidate produced an empty prediction artifact");
     }
+    // Copy validated candidate artifacts into the trusted output directory.
+    // The uploaded paths are then trusted-created regular files, never a
+    // candidate-controlled symlink or special file.
+    const trustedPredictions = join(out, "predictions.jsonl");
+    removeOutput(trustedPredictions);
+    writeFileSync(trustedPredictions, readFileSync(predictions));
+    const callLog = join(candidateOut, "call-log.jsonl");
+    assertRegularOutput(callLog, "candidate call log");
+    const trustedCallLog = join(out, "call-log.jsonl");
+    removeOutput(trustedCallLog);
+    writeFileSync(trustedCallLog, readFileSync(callLog));
     removeOutput(join(out, "summary.json"));
     removeOutput(join(out, "scorer.log"));
     const scoring = run(

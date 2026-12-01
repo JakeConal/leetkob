@@ -271,7 +271,22 @@ test("trust classification fails closed for forks, unapproved, and non-release e
 test("scoring and pinned-source verification stay in the trusted driver", () => {
   const assessment = jobBlock("real-model-assessment");
   assert.doesNotMatch(assessment, /evaluation\/official\/eval\.mjs|labels\.jsonl|--data/);
-  assert.doesNotMatch(assessment, /actions\/(?:upload|download)-artifact|actions\/cache/);
+  assert.doesNotMatch(assessment, /actions\/download-artifact|actions\/cache/);
+  assert.equal((assessment.match(/actions\/upload-artifact/g) ?? []).length, 1);
+  const upload = stepNamed("Upload trusted evaluation evidence");
+  assert.match(upload, /if: always\(\)/);
+  assert.match(upload, /name: real-eval-/);
+  for (const path of [
+    "predictions.jsonl",
+    "call-log.jsonl",
+    "broker.log",
+    "candidate.log",
+    "summary.json",
+  ]) {
+    assert.match(upload, new RegExp(path.replace(".", "\\.")));
+  }
+  assert.doesNotMatch(upload, /secrets\.|MODEL_API_KEY|MODEL_TOKEN/);
+  assert.doesNotMatch(upload, /scorer\.log|labels\.jsonl|evaluation\/official/);
   assert.match(realEval, /stagePredictionInputs/);
   assert.match(realEval, /assertRegularOutput/);
   assert.match(realEval, /removeOutput/);
