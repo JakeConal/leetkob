@@ -5,8 +5,8 @@ for main revision `a103dab`; the `pa4` tag and its CI are recorded below. The wo
 follow-ups are in [PR #77](https://github.com/JakeConal/leetkob/pull/77); the
 trusted-broker deadline fix and final offline checks are in
 [PR #78](https://github.com/JakeConal/leetkob/pull/78), merged as `e48acb2`.
-The `pa4` tag, its CI run, PA#4 deployment verification and the assigned
-red-team report are pending. [Issue #51](https://github.com/JakeConal/leetkob/issues/51)
+The `pa4` tag and its CI run are recorded below. PA#4 live role probes are
+pending, and no red-team target was assigned by the deadline. [Issue #51](https://github.com/JakeConal/leetkob/issues/51)
 
 ## Release and CI evidence
 
@@ -163,14 +163,16 @@ probability of that outcome in a live class.
 
 ## Red team and release evidence still pending
 
-- **Red team is awaiting the lecturer's target assignment.** The preparatory
-  plan exists. Target identity, scope authorization, executed results and
-  replay evidence are pending. If an assigned deployment is unreachable,
-  the outage notification is due within 24 hours of the post naming the
-  target. [Plan](docs/red-team/pa4-plan.md) ·
+- **Red team: no target was assigned.** As of the submission deadline
+  (2026-12-02 22:00 +07) the lecturer had not posted a red-team target on
+  Classroom, so there is no target deployment, no test accounts and no
+  authorized scope. Under the rules of engagement we attacked nothing and
+  report no results; inventing attacks would be fabricated evidence (AI-LOG
+  decision D13). The preparatory plan is ready to execute once a target is
+  assigned. [Plan](docs/red-team/pa4-plan.md) ·
   [Issue #51](https://github.com/JakeConal/leetkob/issues/51)
 
-- **Release and deployment.** The reviewed `pa4` tag and tag CI are recorded at `a103dab` / 46785512998. PA#4 deployment health, the live role probes, the real queue and unsampled-pass counts remain pending. The README's public URL is the PA#3 deployment reference. [Issue #51](https://github.com/JakeConal/leetkob/issues/51)
+- **Release and deployment.** The reviewed `pa4` tag and tag CI are recorded at `a103dab` / 46785512998. PA#4 deployment health, the live role probes, the real queue and unsampled-pass counts remain pending. The README's public URL is the PA#3 deployment reference; it answered `GET /live` with HTTP 200 at 2026-12-02 21:43 +07. [Issue #51](https://github.com/JakeConal/leetkob/issues/51)
 - **Marking and assessment.** The three-run evidence is tied to its named
   revision. The grader's held-out run, final release validation, archive
   inspection and manual hand-in are pending. [Self-assessment](SELF_ASSESSMENT_REPORT.md) ·
