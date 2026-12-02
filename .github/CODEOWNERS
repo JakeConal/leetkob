@@ -2,12 +2,12 @@
 # The repository owner must enable "Require review from Code Owners" in the
 # active branch ruleset/protection after this file lands.
 
-/.github/                     @JakeConal
-/scripts/evaluation/          @JakeConal
-/evaluation/                  @JakeConal
-/apps/backend/internal/broker/ @JakeConal
-/apps/backend/broker/         @JakeConal
-/apps/backend/native/         @JakeConal
-/apps/backend/checker/        @JakeConal
-/apps/backend/internal/checker/ @JakeConal
-/apps/backend/db/             @JakeConal
+/.github/                     @JakeConal @XuXinhNo1
+/scripts/evaluation/          @JakeConal @XuXinhNo1
+/evaluation/                  @JakeConal @XuXinhNo1
+/apps/backend/internal/broker/ @JakeConal @XuXinhNo1
+/apps/backend/broker/         @JakeConal @XuXinhNo1
+/apps/backend/native/         @JakeConal @XuXinhNo1
+/apps/backend/checker/        @JakeConal @XuXinhNo1
+/apps/backend/internal/checker/ @JakeConal @XuXinhNo1
+/apps/backend/db/             @JakeConal @XuXinhNo1

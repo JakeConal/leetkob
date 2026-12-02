@@ -1018,3 +1018,21 @@ want 10`).
 - Rejected: changing scorer thresholds, treating synthetic recall as a
   live result or starting another provider run. The real model score on
   the fix is pending. [Local and CI evidence](docs/evidence/pa4-release-verification.md#trusted-assessment-deadline-follow-up)
+
+### 2026-12-02 - Final PA4 evidence and CODEOWNERS
+
+- Tools: OpenCode, GitHub API/Actions and local Git/Node/Docker. No live
+  credential was read, printed or committed.
+- Changed: added `@XuXinhNo1` as a second code owner for the protected
+  workflow, evaluation, checker, broker, native and database paths. This
+  allows code-owner review to be enabled without blocking the owner's own
+  pull requests. The branch-protection setting is applied after this
+  documentation PR merges.
+- Updated `PA4.md` and `SELF_ASSESSMENT_REPORT.md` to main `e48acb2`, the
+  merged PR #78 deadline fix and the passing main run 46643750385.
+- Task 10.4's final-revision checks and task 10.5's tag/archive are recorded
+  in issue #51 when they complete. Task 10.1 remains blocked because the
+  local Azure CLI is not authenticated; no deployment or credential was
+  attempted.
+- Rejected: claiming the tag, deployment, red-team result or code-owner
+  enforcement before the corresponding action actually completed.
