@@ -324,7 +324,7 @@
   }
 }
 
-.practice-tools .live-test-upload {
+.practice-tools .live-import-upload {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
@@ -377,7 +377,7 @@
   margin-top: 12px;
   max-height: 200px;
 }
-.practice-tools .live-test-summary {
+.practice-tools .live-import-summary {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -386,17 +386,49 @@
   border: 1px solid var(--border, #dedede);
   background: var(--sunken, #f0f0f0);
 }
-.practice-tools .live-test-summary strong {
+.practice-tools .live-import-summary strong {
   font-size: var(--text-md, 16px);
 }
-.practice-tools .live-test-preview {
+.practice-tools .live-import-preview {
   max-height: 320px;
   overflow: auto;
 }
-.practice-tools .live-test-preview .live-table {
+.practice-tools .live-import-preview .live-table {
   font-size: var(--text-sm, 14px);
 }
-.practice-tools .live-test-preview .live-table th[scope="row"] {
+.practice-tools .live-import-preview .live-table th[scope="row"] {
   white-space: nowrap;
   overflow-wrap: anywhere;
+}
+.practice-tools .live-constraints-preview .live-table {
+  table-layout: fixed;
+}
+.practice-tools .live-constraints-preview th:nth-child(1) {
+  width: 18%;
+}
+.practice-tools .live-constraints-preview th:nth-child(2) {
+  width: 14%;
+}
+.practice-tools .live-constraints-preview th:nth-child(3) {
+  width: 68%;
+}
+.practice-tools .live-constraints-preview td:nth-child(3) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.practice-tools .live-tests-preview .live-table {
+  table-layout: fixed;
+}
+.practice-tools .live-tests-preview th:nth-child(1) {
+  width: 28%;
+}
+.practice-tools .live-tests-preview th:nth-child(2) {
+  width: 14%;
+}
+.practice-tools .live-tests-preview th:nth-child(3) {
+  width: 29%;
+}
+.practice-tools .live-tests-preview th:nth-child(4) {
+  width: 29%;
 }

@@ -88,10 +88,21 @@ node --test scripts/browser/ta-publish.test.mjs
 - Wrong-role access to `/publication`, review queues, submissions, published results, invitations, create-lab and admin pages renders an explanatory panel with a role-appropriate next action rather than a generic not-found page.
 - The home hero, practice strip and sidebar workflow copy follow the signed-in role so the first screen describes the work that account can actually do.
 
-## Test-file import in Create lab
+## Lab file imports in Create lab
+
+### Constraints
+
+- Constraints are imported from one JSON file instead of two fixed editors. The documented shape is `{ "constraints": [{ "id", "text", "deduction" }] }`; a bare array is accepted and extra top-level fields are ignored.
+- The parser trims IDs, enforces the API's letter-first ID pattern and uniqueness, requires 1–4096 characters of text, accepts deductions from 0 to 10 with at most two decimals, and enforces 1–20 constraints.
+- The form shows the imported file name, rule count, total deduction and a preview with each rule's ID, deduction and text. A failed import keeps the previous constraints and displays the parser error. `/constraint-file-example.json` is a downloadable template.
+
+### Tests
 
 - Tests are imported from one JSON file instead of being typed row by row. The documented shape is `{ "tests": [{ "id", "input", "expectedOutput", "sample" }] }`; a bare array is accepted and extra top-level fields are ignored.
 - The parser trims IDs, requires unique IDs up to 64 characters, accepts empty input/output strings, enforces 1–500 tests and the 10 MiB combined payload, and rejects unknown per-test fields so the browser does not build a body the API will refuse.
 - The form shows the imported file name, test count, sample/hidden split, payload size and a scrollable preview with per-test byte sizes. A failed import keeps the previous tests and displays the parser error. `/test-file-example.json` is a downloadable template.
-- The import control is a drag-and-drop zone that also opens the file picker, with a collapsible format example and a “no sample tests” warning. It follows the bulk-import pattern used by HackerRank, DOMjudge/Kattis and Polygon, while keeping the per-test `sample` flag that those systems express through separate directories or checkboxes.
-- Parsing is client-side only. The API still receives the standard `tests` array and remains authoritative for validation and storage.
+
+### Shared behavior
+
+- Both import controls are drag-and-drop zones that also open the file picker, with collapsible format examples and native validation. They follow the bulk-import pattern used by HackerRank, DOMjudge/Kattis and Polygon, while keeping the per-test `sample` flag that those systems express through separate directories or checkboxes.
+- Parsing is client-side only. The API still receives the standard `constraints` and `tests` arrays and remains authoritative for validation and storage.
