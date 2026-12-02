@@ -80,8 +80,9 @@ export function SignInForm() {
           onSubmit={(event) => void onSubmit(event)}
         >
           <div className="live-heading-group">
+            <p className="live-role-badge">Welcome back</p>
             <h1>Sign in</h1>
-            <p className="live-muted">Use the synthetic assessment account for this class.</p>
+            <p className="live-muted">Use your verified account to open your workspace.</p>
           </div>
           {formError ? <LiveError error={formError} /> : null}
           <label className="live-field" htmlFor="email">

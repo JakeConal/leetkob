@@ -74,7 +74,7 @@ export function StudentSubmissionStatus({
         </dl>
         {status.judge ? (
           <div className="live-panel live-table-wrap">
-            <table className="live-table">
+            <table className="live-table live-table--stack">
               <caption>Test timing</caption>
               <thead>
                 <tr>
@@ -88,17 +88,19 @@ export function StudentSubmissionStatus({
               <tbody>
                 {status.judge.tests.map((test) => (
                   <tr key={test.id}>
-                    <td>
+                    <td data-label="Test">
                       <code>{test.id}</code>
                     </td>
-                    <td>
+                    <td data-label="Judge result">
                       <span
                         className={`live-status ${test.verdict === "AC" ? "live-status--ok" : "live-status--bad"}`}
                       >
                         {test.verdict}
                       </span>
                     </td>
-                    <td className="live-num">{test.timeMs}</td>
+                    <td className="live-num" data-label="Time (ms)">
+                      {test.timeMs}
+                    </td>
                   </tr>
                 ))}
               </tbody>

@@ -26,6 +26,10 @@
   --dp-radius-control: 0;
   --dp-border-rule: 2px;
   --dp-motion-feedback: 0s;
+  --dp-space-small: 8px;
+  --dp-space-control: 12px;
+  --dp-space-section: 24px;
+  --dp-space-page: clamp(20px, 3vw, 40px);
 }
 
 /* The existing Swiss tokens stay authoritative. The workspace uses a compact
@@ -2373,5 +2377,208 @@ pre {
   .header-sign-out {
     padding-left: 10px;
     font-size: 10px;
+  }
+}
+
+/* Shared workspace hierarchy: comfortable controls, quiet metadata, clear routes. */
+.masthead {
+  gap: 24px;
+  padding-inline: var(--dp-space-page);
+}
+.wordmark,
+.header-sign-in,
+.header-sign-out,
+.account-navigation {
+  min-height: 44px;
+}
+.header-sign-in,
+.header-sign-out,
+.account-navigation {
+  font-size: 14px;
+}
+.account-navigation small,
+.nav-label,
+.workspace-nav-item small,
+.nav-note small,
+.footer {
+  font-size: 12px;
+}
+.account-navigation {
+  min-width: 0;
+}
+.account-navigation > span:last-child {
+  min-width: 0;
+  max-width: 200px;
+  overflow-wrap: anywhere;
+}
+.workspace {
+  min-width: 0;
+}
+.workspace--full > .primary-column {
+  max-width: 1280px;
+  margin-inline: auto;
+}
+.page-shell--wide .primary-column {
+  max-width: none;
+}
+.workspace-nav-item {
+  min-height: 48px;
+  font-size: 14px;
+}
+.catalog-intro p {
+  font-size: 16px;
+  max-width: 60ch;
+}
+.intro-index span,
+.practice-strip small,
+.practice-strip b,
+.catalog-heading > span,
+.catalog-footnote,
+.catalog-empty > small,
+.summary-index,
+.catalog-sidebar-note {
+  font-size: 12px;
+}
+.practice-strip span,
+.workspace-summary p,
+.workspace-summary a,
+.practice-guide strong,
+.practice-guide p,
+.catalog-empty p,
+.availability {
+  font-size: 14px;
+}
+.catalog-tabs {
+  gap: 8px;
+}
+.catalog-tabs button {
+  min-height: 48px;
+  padding: 12px 10px;
+  font-size: 14px;
+}
+.catalog-tabs button:focus-visible {
+  outline-offset: -4px;
+}
+.catalog-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(160px, 0.6fr);
+  gap: 12px;
+  margin-block: 24px;
+}
+.catalog-filters select,
+.search-field input {
+  width: 100%;
+  min-height: 48px;
+  font-size: 16px;
+}
+.catalog-table td {
+  font-size: 14px;
+}
+.catalog-table td:first-child a {
+  min-height: 44px;
+  font-size: 16px;
+}
+.primary-action,
+.secondary-action {
+  min-height: 44px;
+  font-size: 14px;
+}
+@media (max-width: 1050px) {
+  .catalog-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .catalog-sidebar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+  .practice-guide {
+    margin-top: 0;
+  }
+}
+@media (max-width: 700px) {
+  .workspace-nav,
+  .page-shell--wide .workspace-nav {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    align-items: stretch;
+    gap: 4px;
+    padding-inline: 12px;
+  }
+  .workspace-nav-item {
+    padding: 12px 8px;
+  }
+  .workspace-nav :is(.nav-label, .nav-note) {
+    display: none;
+  }
+  .catalog-filters,
+  .catalog-sidebar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .catalog-heading {
+    flex-wrap: wrap;
+  }
+  .catalog-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+  }
+  .catalog-tabs button {
+    padding-inline: 2px;
+  }
+  .catalog-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .catalog-table tbody tr {
+    display: grid;
+    gap: 10px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--workspace-rule);
+  }
+  .catalog-table td,
+  .catalog-table td:nth-child(4) {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+    border: 0;
+    padding: 0;
+    text-align: right;
+  }
+  .catalog-table td:first-child a {
+    width: 100%;
+    text-align: left;
+  }
+  .catalog-table td:not(:first-child)::before {
+    content: attr(data-label);
+    color: var(--workspace-muted);
+    font-size: 12px;
+    text-align: left;
+  }
+}
+@media (max-width: 540px) {
+  .masthead {
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    padding-block: 8px;
+  }
+  .account-controls {
+    width: 100%;
+    min-width: 0;
+    justify-content: space-between;
+    margin-left: 0;
+  }
+  .account-navigation {
+    margin-left: 0;
+  }
+  .account-navigation > span:last-child {
+    max-width: 200px;
+  }
+  .footer {
+    font-size: 12px;
   }
 }

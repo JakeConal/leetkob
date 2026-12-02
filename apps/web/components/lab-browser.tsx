@@ -154,13 +154,13 @@ export function LabBrowser() {
             <tbody>
               {labs.map((lab) => (
                 <tr key={lab.id}>
-                  <td>
+                  <td data-label="Lab">
                     <Link href={`/live/labs/${encodeURIComponent(lab.id)}`}>
                       {lab.title}
                       <Icon name="arrow" size={16} />
                     </Link>
                   </td>
-                  <td>
+                  <td data-label="Availability">
                     <span
                       className={`availability availability--${labAvailability(lab, now).toLowerCase()}`}
                     >
@@ -168,8 +168,8 @@ export function LabBrowser() {
                       {labAvailability(lab, now)}
                     </span>
                   </td>
-                  <td>{formatTimestamp(lab.deadline)}</td>
-                  <td>{String(lab.revision).padStart(2, "0")}</td>
+                  <td data-label="Deadline">{formatTimestamp(lab.deadline)}</td>
+                  <td data-label="Revision">{String(lab.revision).padStart(2, "0")}</td>
                 </tr>
               ))}
             </tbody>

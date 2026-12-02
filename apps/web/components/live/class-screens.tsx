@@ -10,6 +10,7 @@ import { useReplaceNotFound } from "./live-feedback";
 import { LiveError, LiveNotFound } from "./live-status";
 import { formatDateTime } from "../../lib/live/format";
 import { useLiveSession } from "./live-shell";
+import { Icon } from "../icon";
 
 const queryOptions = { retry: false, gcTime: 0, staleTime: 0 } as const;
 
@@ -64,6 +65,9 @@ export function ClassList() {
                 : "classes you are enrolled in"}
           </p>
         </div>
+        <span className="live-count">
+          {classes.data.items.length} {classes.data.items.length === 1 ? "class" : "classes"} loaded
+        </span>
       </header>
       {classes.data.items.length === 0 ? (
         <p className="live-empty">
@@ -78,8 +82,16 @@ export function ClassList() {
           {classes.data.items.map((item) => (
             <li key={item.id}>
               <Link className="live-row-link" href={`/live/classes/${item.id}`}>
-                <span>{item.name}</span>
-                <span className="live-muted">{role === "student" ? "View labs" : "Open labs"}</span>
+                <span className="live-class-identity">
+                  <span className="live-class-icon">
+                    <Icon name="classes" size={22} />
+                  </span>
+                  <strong>{item.name}</strong>
+                </span>
+                <span className="live-row-action">
+                  {role === "student" ? "View labs" : "Open labs"}
+                  <Icon name="arrow" size={18} />
+                </span>
               </Link>
             </li>
           ))}
@@ -128,6 +140,9 @@ export function ClassLabs({ classId }: { readonly classId: string }) {
       </nav>
       <header className="live-page-head">
         <div className="live-heading-group">
+          <p className="live-role-badge">
+            {me.data.classes.find((item) => item.id === classId)?.name ?? "Class workspace"}
+          </p>
           <h1 id="labs-heading">Labs</h1>
           <p className="live-muted">
             {role === "admin"

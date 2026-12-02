@@ -14,7 +14,7 @@ export const roleDestinations: Record<Role, RoleDestination> = {
   admin: {
     href: "/admin/classes",
     action: "Open TA administration",
-    summary: "Assign a verified, unused account to one class. Admin work stays separate from labs.",
+    summary: "Inspect labs and review evidence read-only. Manage teaching access deliberately.",
   },
   ta: {
     href: "/live/classes",

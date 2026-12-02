@@ -81,6 +81,7 @@ export function RegisterForm() {
   return (
     <form className="live-panel live-auth-panel live-form" onSubmit={(event) => void submit(event)}>
       <div className="live-heading-group">
+        <p className="live-role-badge">Get started</p>
         <h1>Create account</h1>
         <p className="live-muted">
           Student registration is verified by email. TA access is assigned by an administrator.
@@ -480,7 +481,7 @@ export function ClassInvitations({ classId }: Readonly<{ classId: string }>) {
             </p>
           ) : (
             <div className="live-panel live-table-wrap">
-              <table className="live-table live-invitations-table">
+              <table className="live-table live-table--stack live-invitations-table">
                 <thead>
                   <tr>
                     <th scope="col">Email</th>
@@ -497,14 +498,16 @@ export function ClassInvitations({ classId }: Readonly<{ classId: string }>) {
                 <tbody>
                   {invitations.data.items.map((invitation) => (
                     <tr key={invitation.id}>
-                      <td title={invitation.email}>{invitation.email}</td>
-                      <td>{invitation.status}</td>
-                      <td>
+                      <td data-label="Email" title={invitation.email}>
+                        {invitation.email}
+                      </td>
+                      <td data-label="Status">{invitation.status}</td>
+                      <td data-label="Delivery">
                         <Delivery invitation={invitation} />
                       </td>
-                      <td>{formatDateTime(invitation.expiresAt)}</td>
+                      <td data-label="Expires">{formatDateTime(invitation.expiresAt)}</td>
                       {readOnly ? null : (
-                        <td>
+                        <td className="live-cell-action">
                           {invitation.status === "pending" ? (
                             <button
                               className="live-button live-button-secondary live-button-sm"
@@ -674,7 +677,7 @@ export function AdminClasses() {
                 <p className="live-empty">No TAs are assigned to this class yet.</p>
               ) : (
                 <div className="live-panel live-table-wrap">
-                  <table className="live-table live-admin-tas">
+                  <table className="live-table live-table--stack live-admin-tas">
                     <thead>
                       <tr>
                         <th scope="col">TA</th>
@@ -689,17 +692,19 @@ export function AdminClasses() {
                     <tbody>
                       {tas.data.items.map((entry) => (
                         <tr key={entry.userId}>
-                          <td>{entry.displayName}</td>
-                          <td title={entry.email}>{entry.email}</td>
-                          <td>
+                          <td data-label="TA">{entry.displayName}</td>
+                          <td data-label="Email" title={entry.email}>
+                            {entry.email}
+                          </td>
+                          <td data-label="Verification">
                             <span
                               className={`live-status ${entry.verification === "verified" ? "live-status--ok" : "live-status--info"}`}
                             >
                               {entry.verification}
                             </span>
                           </td>
-                          <td>{formatDateTime(entry.assignedAt)}</td>
-                          <td>
+                          <td data-label="Assigned">{formatDateTime(entry.assignedAt)}</td>
+                          <td className="live-cell-action">
                             <button
                               className="live-button live-button-secondary live-button-sm"
                               onClick={() => void remove(entry.userId)}

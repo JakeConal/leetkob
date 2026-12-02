@@ -58,7 +58,10 @@ export function WorkspaceNavigation() {
             ? pathname === "/" ||
               pathname.startsWith("/live/labs/") ||
               pathname.startsWith("/live/submissions/")
-            : pathname.startsWith(item.href);
+            : pathname.startsWith(item.href) ||
+              (role === "ta" &&
+                item.href === "/live/classes" &&
+                (pathname.startsWith("/live/labs/") || pathname.startsWith("/live/submissions/")));
         return (
           <Link
             key={item.href}

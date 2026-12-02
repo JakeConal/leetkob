@@ -261,7 +261,21 @@ export function CreateLabForm({ classId }: { readonly classId: string }) {
           Created {created.title}. <Link href={`/live/labs/${created.id}`}>Open lab</Link>
         </p>
       ) : null}
-      <fieldset className="live-choice">
+      <nav className="live-form-index" aria-label="Lab setup sections">
+        <a href="#lab-problem">
+          <span aria-hidden="true">01</span> Problem
+        </a>
+        <a href="#lab-schedule">
+          <span aria-hidden="true">02</span> Schedule & limits
+        </a>
+        <a href="#lab-constraints">
+          <span aria-hidden="true">03</span> Constraints
+        </a>
+        <a href="#lab-tests">
+          <span aria-hidden="true">04</span> Tests
+        </a>
+      </nav>
+      <fieldset className="live-choice" id="lab-problem">
         <legend>Problem</legend>
         <label className="live-field" htmlFor="lab-title">
           Title
@@ -283,7 +297,7 @@ export function CreateLabForm({ classId }: { readonly classId: string }) {
           />
         </label>
       </fieldset>
-      <fieldset className="live-choice">
+      <fieldset className="live-choice" id="lab-schedule">
         <legend>Schedule and limits</legend>
         <div className="live-panels">
           <label className="live-field" htmlFor="lab-opens">
@@ -382,7 +396,7 @@ function ConstraintFileImport({
   }
 
   return (
-    <fieldset className="live-choice">
+    <fieldset className="live-choice" id="lab-constraints">
       <legend>Constraint file</legend>
       <p className="live-hint">
         Import one JSON file with the deduction rules for this lab. Each constraint has{" "}
@@ -501,7 +515,7 @@ function TestFileImport({
   }
 
   return (
-    <fieldset className="live-choice">
+    <fieldset className="live-choice" id="lab-tests">
       <legend>Test file</legend>
       <p className="live-hint">
         Import one JSON file with the tests for this lab. Each test has <code>id</code>,{" "}

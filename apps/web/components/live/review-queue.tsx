@@ -113,6 +113,9 @@ export function ReviewQueue({ labId }: { readonly labId: string }) {
       ) : null}
       <header className="live-page-head">
         <div className="live-heading-group">
+          <p className="live-role-badge">
+            {readOnly ? "Read-only oversight" : "Teaching workspace"}
+          </p>
           <h1>Review queue</h1>
           <p className="live-muted">
             {readOnly ? "Administrator view · read-only. " : ""}
@@ -121,6 +124,20 @@ export function ReviewQueue({ labId }: { readonly labId: string }) {
           </p>
         </div>
       </header>
+      <dl className="live-review-summary" aria-label="Whole-lab review readiness">
+        <div>
+          <dt>Required reviews pending</dt>
+          <dd>{reviews.data.reviewPending}</dd>
+        </div>
+        <div>
+          <dt>Counted work processing</dt>
+          <dd>{reviews.data.processingPending ? "In progress" : "Complete"}</dd>
+        </div>
+        <div>
+          <dt>Findings loaded</dt>
+          <dd>{items.length}</dd>
+        </div>
+      </dl>
       {readOnly ? null : (
         <PublishControl
           labId={labId}

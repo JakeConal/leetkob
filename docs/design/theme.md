@@ -33,6 +33,14 @@ Avoid floating cards, shadows, gradients, translucent layers, ornamental backgro
 
 ## Layout and behavior
 
+- Every route uses the same Swiss UI contract: Host Grotesk, black/red/white tokens, semantic page headings, readable 14px+ controls, 44px primary control height, generous grouping, visible keyboard focus and the existing role-specific navigation. Existing API/authorization states remain the source of truth.
+- The signed-out, registration, verification, invitation-recovery and invitation-acceptance pages share a calm account frame: focused form first, brief account guidance alongside on wide screens and below it on mobile.
+- Classes are presented as readable class links; compact class rows pair a clear identity with the next action. Catalog lab rows become labelled stacked records on narrow screens. Admin TA and invitation tables retain labels, wrap long email addresses and keep actions visible rather than clipping columns.
+- Create lab has a four-step section index and clear problem, schedule, constraints and tests groups. Its submit action follows the form in document flow; it never floats over fields while the user is editing.
+- Review queue summaries distinguish whole-lab pending reviews, processing state and the currently loaded page count. Evidence/source and decision areas keep their hierarchy; administrator observers see no decision actions.
+- Publication and grade views keep their existing confirmed-publication and owner-only boundaries. Their status summaries, empty states and tables use the same content width and type hierarchy as other workspace routes.
+- Global and `/live/not-found` states explain the recovery path. The app-level fallback is now themed and includes a single page heading.
+- `scripts/browser/ui-pages.test.mjs` verifies 20 representative signed-in, signed-out and role-specific routes at 320px, 768px and 1440px with synthetic API responses. It asserts no horizontal overflow, no undersized visible controls, exactly one main heading, no browser exceptions and no mutations during inspection.
 - Keep the masthead and persistent index rail aligned with the content. Use continuous rules and deliberate whitespace instead of nested cards.
 - Browse labs in a searchable table, filtered by class and scheduled availability. Availability is informational; the API determines submission eligibility.
 - On wider screens, show the description, constraints and samples beside a line-numbered C++17 editor. Reuse the existing submission projection and polling for inline results and the dedicated submission route.

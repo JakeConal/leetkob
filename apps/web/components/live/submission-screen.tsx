@@ -64,7 +64,7 @@ export function SubmissionScreen({
   if (submission.isError) return <LiveError error={submission.error} />;
   if (submission.data === undefined) return null;
   return (
-    <div className={embedded ? "embedded-submission" : "live-page"}>
+    <div className={embedded ? "embedded-submission" : "live-submission-page"}>
       {me.data.user.role === "admin" ? (
         <p className="live-hint">Read-only administrator view.</p>
       ) : null}
