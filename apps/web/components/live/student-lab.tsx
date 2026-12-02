@@ -11,6 +11,7 @@ import type { StudentLabView } from "../../lib/live/view-rules";
 import { useReplaceNotFound } from "./live-feedback";
 import { LiveError, LiveNotFound } from "./live-status";
 import { formatDateTime } from "../../lib/live/format";
+import { RolePanel } from "./role-gate";
 import { useLiveSession } from "./live-shell";
 import { Icon } from "../icon";
 import { SubmissionScreen } from "./submission-screen";
@@ -19,14 +20,31 @@ const queryOptions = { retry: false, gcTime: 0, staleTime: 0 } as const;
 
 export function StudentLab({ labId }: { readonly labId: string }) {
   const session = useLiveSession();
+  const me = useQuery({
+    queryKey: ["live", "me"],
+    queryFn: getCurrentUser,
+    enabled: session.ready && !session.closing,
+    ...queryOptions,
+  });
   const lab = useQuery({
     queryKey: ["live", "lab", labId],
     queryFn: async () => projectStudentLab(await readLab(labId)),
-    enabled: session.ready && !session.closing,
+    enabled: session.ready && !session.closing && me.isSuccess && me.data.user.role !== "admin",
     ...queryOptions,
   });
   const notFound = useReplaceNotFound(lab.error);
   if (!session.ready || session.closing) return <p className="live-loading">Loading…</p>;
+  if (me.isPending) return <p className="live-loading">Checking your role…</p>;
+  if (me.isError) return <LiveError error={me.error} />;
+  if (me.data.user.role === "admin") {
+    return (
+      <RolePanel
+        role="admin"
+        title="Lab workspace"
+        detail="Administrators manage TA assignments rather than opening class labs. Use TA administration to manage teaching access."
+      />
+    );
+  }
   if (notFound) return <LiveNotFound />;
   if (lab.isPending) return <p className="live-loading">Loading lab…</p>;
   if (lab.isError) return <LiveError error={lab.error} />;
@@ -86,9 +104,9 @@ function LabBody({ lab }: { readonly lab: StudentLabView }) {
       <h1 className="sr-only">Lab workspace</h1>
       <div className="lab-workspace-toolbar">
         <div>
-          <Link href="/">
-            <Icon name="labs" size={17} />
-            Your labs
+          <Link href={isTa ? "/live/classes" : "/"}>
+            <Icon name={isTa ? "classes" : "labs"} size={17} />
+            {isTa ? "Classes" : "Your labs"}
           </Link>
           <Icon name="chevron" size={14} />
           <span>Lab workspace</span>
@@ -218,105 +236,127 @@ function LabBody({ lab }: { readonly lab: StudentLabView }) {
           </section>
         </div>
         <div className="solution-pane">
-          <section className="submission-editor" aria-labelledby="code-heading">
-            <div className="editor-heading">
-              <h2 id="code-heading">
-                <Icon name="code" size={18} />
-                Code
-              </h2>
-              <span>C++17</span>
-              <button
-                type="button"
-                onClick={() => setSource("")}
-                disabled={pending || source === ""}
-              >
-                Clear
-              </button>
-            </div>
-            <form className="editor-form" onSubmit={(event) => void onSubmit(event)}>
-              <label className="sr-only" htmlFor="submission-source">
-                C++17 source
-              </label>
-              <div className="code-editor">
-                <div className="line-numbers" ref={gutterRef} aria-hidden="true">
-                  {Array.from({ length: Math.max(20, source.split("\n").length) }, (_, index) => (
-                    <span key={index}>{index + 1}</span>
-                  ))}
-                </div>
-                <textarea
-                  id="submission-source"
-                  spellCheck={false}
-                  autoCapitalize="off"
-                  autoCorrect="off"
-                  required
-                  value={source}
-                  onChange={(event) => setSource(event.target.value)}
-                  onScroll={(event) => {
-                    if (gutterRef.current !== null)
-                      gutterRef.current.scrollTop = event.currentTarget.scrollTop;
-                  }}
-                  placeholder={
-                    "// Write your C++17 solution here.\n// Read the statement and constraints before submitting.\n\n#include <iostream>\n\nint main() {\n    // Your solution\n    return 0;\n}"
-                  }
-                  aria-describedby="submission-source-hint"
-                />
-              </div>
-              <div className="editor-status">
-                <span>UTF-8</span>
-                <span>
-                  {new TextEncoder().encode(source).length.toLocaleString("en-GB")} / 65,536 bytes
-                </span>
-              </div>
-              {formError ? <LiveError error={formError} /> : null}
-              <div className="editor-submit-bar">
-                <p className="field-hint" id="submission-source-hint">
-                  Submit before the lab deadline.
-                  <br />
-                  You can submit again while the lab is open.
-                </p>
-                <button
-                  className="primary-action"
-                  type="submit"
-                  disabled={
-                    pending || session.csrfToken === null || me.data?.user.role !== "student"
-                  }
+          {isTa ? (
+            <section className="live-panel live-role-panel" aria-labelledby="ta-lab-heading">
+              <p className="live-role-badge">Teaching assistant view</p>
+              <h2 id="ta-lab-heading">Review this lab</h2>
+              <p className="live-muted">
+                The statement and samples are read-only here. Resolve student findings in the
+                private review queue; the submission editor is reserved for enrolled students.
+              </p>
+              <div className="live-release-actions">
+                <Link className="live-button" href={`/live/labs/${lab.id}/reviews`}>
+                  Open review queue
+                </Link>
+                <Link
+                  className="live-button live-button-secondary"
+                  href={`/live/classes/${lab.classId}`}
                 >
-                  {pending ? "Submitting…" : "Submit for judging"}
-                  <Icon name="arrow" size={16} />
+                  Back to class
+                </Link>
+              </div>
+            </section>
+          ) : (
+            <section className="submission-editor" aria-labelledby="code-heading">
+              <div className="editor-heading">
+                <h2 id="code-heading">
+                  <Icon name="code" size={18} />
+                  Code
+                </h2>
+                <span>C++17</span>
+                <button
+                  type="button"
+                  onClick={() => setSource("")}
+                  disabled={pending || source === ""}
+                >
+                  Clear
                 </button>
               </div>
-              {me.data?.user.role !== "student" ? (
-                <p className="editor-notice">Only an enrolled student can submit a solution.</p>
+              <form className="editor-form" onSubmit={(event) => void onSubmit(event)}>
+                <label className="sr-only" htmlFor="submission-source">
+                  C++17 source
+                </label>
+                <div className="code-editor">
+                  <div className="line-numbers" ref={gutterRef} aria-hidden="true">
+                    {Array.from({ length: Math.max(20, source.split("\n").length) }, (_, index) => (
+                      <span key={index}>{index + 1}</span>
+                    ))}
+                  </div>
+                  <textarea
+                    id="submission-source"
+                    spellCheck={false}
+                    autoCapitalize="off"
+                    autoCorrect="off"
+                    required
+                    value={source}
+                    onChange={(event) => setSource(event.target.value)}
+                    onScroll={(event) => {
+                      if (gutterRef.current !== null)
+                        gutterRef.current.scrollTop = event.currentTarget.scrollTop;
+                    }}
+                    placeholder={
+                      "// Write your C++17 solution here.\n// Read the statement and constraints before submitting.\n\n#include <iostream>\n\nint main() {\n    // Your solution\n    return 0;\n}"
+                    }
+                    aria-describedby="submission-source-hint"
+                  />
+                </div>
+                <div className="editor-status">
+                  <span>UTF-8</span>
+                  <span>
+                    {new TextEncoder().encode(source).length.toLocaleString("en-GB")} / 65,536 bytes
+                  </span>
+                </div>
+                {formError ? <LiveError error={formError} /> : null}
+                <div className="editor-submit-bar">
+                  <p className="field-hint" id="submission-source-hint">
+                    Submit before the lab deadline.
+                    <br />
+                    You can submit again while the lab is open.
+                  </p>
+                  <button
+                    className="primary-action"
+                    type="submit"
+                    disabled={
+                      pending || session.csrfToken === null || me.data?.user.role !== "student"
+                    }
+                  >
+                    {pending ? "Submitting…" : "Submit for judging"}
+                    <Icon name="arrow" size={16} />
+                  </button>
+                </div>
+                {me.data?.user.role !== "student" ? (
+                  <p className="editor-notice">Only an enrolled student can submit a solution.</p>
+                ) : null}
+              </form>
+              <div className="result-heading">
+                <Icon name="review" size={17} />
+                <h3>Submission result</h3>
+              </div>
+              {submissionId === null ? (
+                <div className="result-empty">
+                  <Icon name="code" size={25} />
+                  <p>Your results will appear here.</p>
+                  <small>Submit a solution to see test verdicts and timings.</small>
+                </div>
+              ) : (
+                <div className="submission-result" aria-live="polite">
+                  <SubmissionScreen submissionId={submissionId} />
+                  <Link className="inline-action" href={`/live/submissions/${submissionId}`}>
+                    Open submission details
+                  </Link>
+                </div>
+              )}
+              {me.data?.user.role === "student" ? (
+                <p className="live-muted">
+                  <Link className="inline-action" href={`/live/labs/${lab.id}/result`}>
+                    View published grade and confirmed deductions
+                  </Link>
+                  <br />
+                  Available after your teaching assistant publishes the lab.
+                </p>
               ) : null}
-            </form>
-            <div className="result-heading">
-              <Icon name="review" size={17} />
-              <h3>Submission result</h3>
-            </div>
-            {submissionId === null ? (
-              <div className="result-empty">
-                <Icon name="code" size={25} />
-                <p>Your results will appear here.</p>
-                <small>Submit a solution to see test verdicts and timings.</small>
-              </div>
-            ) : (
-              <div className="submission-result" aria-live="polite">
-                <SubmissionScreen submissionId={submissionId} />
-                <Link className="inline-action" href={`/live/submissions/${submissionId}`}>
-                  Open submission details
-                </Link>
-              </div>
-            )}
-            {me.data?.user.role === "student" ? (
-              <p className="live-muted">
-                <Link className="inline-action" href={`/live/labs/${lab.id}/result`}>
-                  View published grade and confirmed deductions
-                </Link>
-                <br />
-                Available after your teaching assistant publishes the lab.
-              </p>
-            ) : null}
-          </section>
+            </section>
+          )}
         </div>
       </div>
     </div>

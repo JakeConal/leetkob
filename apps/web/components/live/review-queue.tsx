@@ -8,6 +8,7 @@ import {
   deadlineHasPassed,
   decideFinding,
   expectedFindingRevision,
+  getCurrentUser,
   listReviews,
   readLab,
 } from "../../lib/live/api";
@@ -15,6 +16,7 @@ import type { Evidence, Finding } from "../../lib/live/api";
 import { projectStudentLab } from "../../lib/live/view-rules";
 import { useReplaceNotFound } from "./live-feedback";
 import { LiveError, LiveNotFound } from "./live-status";
+import { RolePanel } from "./role-gate";
 import { useLiveSession } from "./live-shell";
 import { PublishControl } from "./publish-control";
 import { SavedTaDecision } from "./saved-ta-decision";
@@ -23,16 +25,22 @@ const queryOptions = { retry: false, gcTime: 0, staleTime: 0 } as const;
 
 export function ReviewQueue({ labId }: { readonly labId: string }) {
   const session = useLiveSession();
+  const me = useQuery({
+    queryKey: ["live", "me"],
+    queryFn: getCurrentUser,
+    enabled: session.ready && !session.closing,
+    ...queryOptions,
+  });
   const reviews = useQuery({
     queryKey: ["live", "reviews", labId],
     queryFn: () => listReviews(labId, null),
-    enabled: session.ready && !session.closing,
+    enabled: me.data?.user.role === "ta",
     ...queryOptions,
   });
   const lab = useQuery({
     queryKey: ["live", "lab", labId],
     queryFn: async () => projectStudentLab(await readLab(labId)),
-    enabled: session.ready && !session.closing && reviews.isSuccess,
+    enabled: me.data?.user.role === "ta" && reviews.isSuccess,
     ...queryOptions,
   });
   const notFound = useReplaceNotFound(reviews.error ?? lab.error);
@@ -42,6 +50,17 @@ export function ReviewQueue({ labId }: { readonly labId: string }) {
   const [pageError, setPageError] = useState<unknown>(null);
 
   if (!session.ready || session.closing) return <p className="live-loading">Loading…</p>;
+  if (me.isPending) return <p className="live-loading">Checking your role…</p>;
+  if (me.isError) return <LiveError error={me.error} />;
+  if (me.data.user.role !== "ta") {
+    return (
+      <RolePanel
+        role={me.data.user.role}
+        title="Review queue"
+        detail="The private review queue is limited to the teaching assistant assigned to this class."
+      />
+    );
+  }
   if (notFound) return <LiveNotFound />;
   if (reviews.isPending) {
     return (

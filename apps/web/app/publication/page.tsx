@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Icon } from "../../components/icon";
+import { RoleGate } from "../../components/live/role-gate";
 import { currentLab, isPublicationBlocked, reviewRows } from "../../lib/review-data";
 
 export const metadata: Metadata = {
@@ -223,7 +224,11 @@ function ReleaseGuidance() {
 
 export default function PublicationPage() {
   return (
-    <>
+    <RoleGate
+      allow={["ta"]}
+      title="Release results"
+      detail="Result release is a teaching-assistant workflow. Students see their own result after marks are published; administrators manage TA access."
+    >
       <div className="release-page">
         <header className="release-page-heading">
           <h1>
@@ -252,6 +257,6 @@ export default function PublicationPage() {
           <ReleaseGuidance />
         </div>
       </div>
-    </>
+    </RoleGate>
   );
 }

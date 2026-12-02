@@ -289,3 +289,37 @@
 .practice-tools .live-invitations-table td:nth-child(4) {
   white-space: nowrap;
 }
+
+.practice-tools .live-role-layout {
+  max-width: 760px;
+  margin-top: 32px;
+}
+.practice-tools .live-role-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 32px;
+  border-top: 2px solid #000;
+}
+.practice-tools .live-role-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--muted, #666);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.practice-tools .live-role-badge > span {
+  width: 8px;
+  height: 8px;
+  background: currentColor;
+}
+@media (max-width: 720px) {
+  .practice-tools .live-role-panel {
+    padding: 24px 20px;
+  }
+}

@@ -78,3 +78,12 @@ node --test scripts/browser/ta-publish.test.mjs
 - `/onboarding`, `/invitations` and `/admin` wrap their pages in the same `live-workspace practice-tools` shell and import `live.css`/`practice.css`, so public forms and admin tables keep the workspace typography, controls and focus styles.
 - The admin screen uses a two-column class/email grid that stacks below 720px, keeps student/TA counts visible, renders verification provenance as a status marker, and fixes table column widths so the email, timestamp and Remove action remain visible without horizontal scrolling. Empty TA/invitation lists explain the next action.
 - Auth/invalid-link screens use a bounded panel with a top rule; incomplete verification/invitation links offer a direct recovery action instead of a bare error line.
+
+## Role-based workspace
+
+- Every account has one landing destination: administrators go to `/admin/classes`, teaching assistants to `/live/classes`, and students to the lab catalog at `/`. Sign-in, the signed-in card and the account menu all use that same destination.
+- Workspace navigation follows the role instead of exposing every feature to every account. Administrators see only TA administration; teaching assistants see Classes and Release results; students and signed-out visitors see Labs and Classes.
+- Each page also states whose view it is. Teaching assistants see “Teaching view” context on classes and labs, a read-only lab preview with a link to the private review queue, and TA-only invitation/create-lab screens. Students see the submission editor and their own published result. Administrators see a role panel that explains the page belongs to another role and offers one route back to TA administration.
+- `RoleGate` and `RolePanel` live in `components/live/role-gate.tsx`; destinations and labels live in `lib/live/roles.ts`. The guard is a UX boundary only. The API remains the authority for authentication and authorization, and hidden controls are never treated as access control.
+- Wrong-role access to `/publication`, review queues, submissions, published results, invitations, create-lab and admin pages renders an explanatory panel with a role-appropriate next action rather than a generic not-found page.
+- The home hero, practice strip and sidebar workflow copy follow the signed-in role so the first screen describes the work that account can actually do.

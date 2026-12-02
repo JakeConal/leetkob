@@ -2,19 +2,28 @@
 
 import { useQuery } from "@tanstack/react-query";
 
-import { readSubmission } from "../../lib/live/api";
+import { getCurrentUser, readSubmission } from "../../lib/live/api";
 import { projectStudentStatus } from "../../lib/live/view-rules";
 import { useReplaceNotFound } from "./live-feedback";
 import { LiveError, LiveNotFound } from "./live-status";
+import { RolePanel } from "./role-gate";
 import { useLiveSession } from "./live-shell";
 import { StudentSubmissionStatus } from "./student-submission-status";
 
 export function SubmissionScreen({ submissionId }: { readonly submissionId: string }) {
   const session = useLiveSession();
+  const me = useQuery({
+    queryKey: ["live", "me"],
+    queryFn: getCurrentUser,
+    enabled: session.ready && !session.closing,
+    retry: false,
+    gcTime: 0,
+    staleTime: 0,
+  });
   const submission = useQuery({
     queryKey: ["live", "submission", submissionId],
     queryFn: () => readSubmission(submissionId),
-    enabled: session.ready && !session.closing,
+    enabled: session.ready && !session.closing && me.data?.user.role === "student",
     retry: false,
     gcTime: 0,
     staleTime: 0,
@@ -30,6 +39,17 @@ export function SubmissionScreen({ submissionId }: { readonly submissionId: stri
   });
   const notFound = useReplaceNotFound(submission.error);
   if (!session.ready || session.closing) return <p className="live-loading">Loading…</p>;
+  if (me.isPending) return <p className="live-loading">Checking your role…</p>;
+  if (me.isError) return <LiveError error={me.error} />;
+  if (me.data.user.role !== "student") {
+    return (
+      <RolePanel
+        role={me.data.user.role}
+        title="Submission status"
+        detail="Submission verdicts are visible only to the student who submitted them. Teaching assistants review findings in the lab review queue."
+      />
+    );
+  }
   if (notFound) return <LiveNotFound />;
   if (submission.isPending) return <p className="live-loading">Loading submission status…</p>;
   if (submission.isError) return <LiveError error={submission.error} />;

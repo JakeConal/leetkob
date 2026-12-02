@@ -236,3 +236,39 @@ test("a TA issues and revokes invitations; an admin assigns and removes a TA", a
   await page.getByRole("button", { name: "Remove" }).click();
   assert.equal(adminFixture.calls.filter((call) => call.path.endsWith("/remove")).length, 1);
 });
+
+test("navigation and page actions follow the signed-in role", async (t) => {
+  const studentFixture = await fixture(t, "student");
+  let page = await studentFixture.context.newPage();
+  await page.goto("/");
+  let nav = page.getByRole("navigation", { name: "Workspace" });
+  await expect(nav.getByRole("link", { name: "Labs" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Classes" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Release results" })).toHaveCount(0);
+  await page.goto("/publication");
+  await expect(page.getByText("Result release is a teaching-assistant workflow")).toBeVisible();
+  await page.close();
+
+  const taFixture = await fixture(t, "ta");
+  page = await taFixture.context.newPage();
+  await page.goto("/");
+  nav = page.getByRole("navigation", { name: "Workspace" });
+  await expect(nav.getByRole("link", { name: "Classes" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Release results" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Labs" })).toHaveCount(0);
+  await page.goto(`/live/classes/${classId}/labs/new`);
+  await expect(page.getByRole("heading", { name: "Create lab" })).toBeVisible();
+  await page.close();
+
+  const adminFixture = await fixture(t, "admin");
+  page = await adminFixture.context.newPage();
+  await page.goto("/");
+  nav = page.getByRole("navigation", { name: "Workspace" });
+  await expect(nav.getByRole("link", { name: "TA administration" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Labs" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Administration only" })).toBeVisible();
+  await page.goto("/live/classes");
+  await expect(page.getByText("Administrators manage teaching access")).toBeVisible();
+  await page.goto("/admin/classes");
+  await expect(page.getByLabel("Verified account email")).toBeVisible();
+});

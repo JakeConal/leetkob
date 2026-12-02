@@ -24,6 +24,7 @@ import {
 import type { Invitation } from "../../lib/live/api";
 import { formatDateTime } from "../../lib/live/format";
 import { LiveError } from "./live-status";
+import { RolePanel } from "./role-gate";
 import { useLiveSession } from "./live-shell";
 
 void React;
@@ -209,7 +210,7 @@ export function InvitationAccept() {
   const me = useQuery({
     queryKey: ["live", "me", session.cacheScope],
     queryFn: getCurrentUser,
-    enabled: session.ready && !session.closing && session.csrfToken !== null,
+    enabled: session.ready && !session.closing,
     ...queryOptions,
   });
 
@@ -322,9 +323,11 @@ export function InvitationAccept() {
   if (me.isError) return <LiveError error={me.error} />;
   if (me.data.user.role !== "student") {
     return (
-      <p className="live-panel live-muted">
-        Only a student account can accept a class invitation. Signed in as {me.data.user.role}.
-      </p>
+      <RolePanel
+        role={me.data.user.role}
+        title="Accept invitation"
+        detail="Class invitations are accepted by student accounts. Teaching assistant access is assigned by an administrator."
+      />
     );
   }
   return (
@@ -362,7 +365,7 @@ export function ClassInvitations({ classId }: Readonly<{ classId: string }>) {
   const me = useQuery({
     queryKey: ["live", "me", session.cacheScope],
     queryFn: getCurrentUser,
-    enabled: session.ready && !session.closing && session.csrfToken !== null,
+    enabled: session.ready && !session.closing,
     ...queryOptions,
   });
   const invitations = useQuery({
@@ -409,12 +412,19 @@ export function ClassInvitations({ classId }: Readonly<{ classId: string }>) {
   if (me.isPending) return <p className="live-loading">Loading…</p>;
   if (me.isError) return <LiveError error={me.error} />;
   if (me.data.user.role !== "ta") {
-    return <p className="live-muted">Only an assigned teaching assistant can invite students.</p>;
+    return (
+      <RolePanel
+        role={me.data.user.role}
+        title="Student invitations"
+        detail="Only the teaching assistant assigned to a class can issue or revoke its student invitations."
+      />
+    );
   }
   return (
     <section className="live-page" aria-labelledby="invitations-heading">
       <header className="live-page-head">
         <div className="live-heading-group">
+          <p className="live-role-badge">Teaching assistant view</p>
           <h1 id="invitations-heading">Student invitations</h1>
           <p className="live-muted">
             Single-use links bound to one email address. They expire in seven days.
@@ -514,7 +524,7 @@ export function AdminClasses() {
   const me = useQuery({
     queryKey: ["live", "me", session.cacheScope],
     queryFn: getCurrentUser,
-    enabled: session.ready && !session.closing && session.csrfToken !== null,
+    enabled: session.ready && !session.closing,
     ...queryOptions,
   });
   const classes = useQuery({
@@ -567,12 +577,19 @@ export function AdminClasses() {
   if (me.isPending) return <p className="live-loading">Loading…</p>;
   if (me.isError) return <LiveError error={me.error} />;
   if (me.data.user.role !== "admin") {
-    return <p className="live-muted">Only an administrator can manage TA assignments.</p>;
+    return (
+      <RolePanel
+        role={me.data.user.role}
+        title="TA administration"
+        detail="Only administrators can assign or remove teaching assistants. Your classes stay under the Classes workspace."
+      />
+    );
   }
   return (
     <section className="live-page" aria-labelledby="admin-heading">
       <header className="live-page-head">
         <div className="live-heading-group">
+          <p className="live-role-badge">Administrator workspace</p>
           <h1 id="admin-heading">TA administration</h1>
           <p className="live-muted">
             Assign a verified, unused account to one class. It cannot be a student elsewhere.

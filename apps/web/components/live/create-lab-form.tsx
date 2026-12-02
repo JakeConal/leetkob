@@ -8,6 +8,7 @@ import type { FormEvent } from "react";
 
 import { ApiProblem, createLab, getCurrentUser } from "../../lib/live/api";
 import { LiveError } from "./live-status";
+import { RolePanel } from "./role-gate";
 import { useLiveSession } from "./live-shell";
 
 interface ConstraintDraft {
@@ -193,10 +194,11 @@ export function CreateLabForm({ classId }: { readonly classId: string }) {
   if (!me.isSuccess) return <LiveError error={me.error} />;
   if (me.data.user.role !== "ta") {
     return (
-      <section className="live-panel live-not-found">
-        <h1>Create lab</h1>
-        <p className="live-muted">Only an assigned teaching assistant can create a lab.</p>
-      </section>
+      <RolePanel
+        role={me.data.user.role}
+        title="Create lab"
+        detail="Only the teaching assistant assigned to a class can create its labs. Students open existing labs; administrators manage TA access."
+      />
     );
   }
 
@@ -211,6 +213,7 @@ export function CreateLabForm({ classId }: { readonly classId: string }) {
       </nav>
       <header className="live-page-head">
         <div className="live-heading-group">
+          <p className="live-role-badge">Teaching assistant view</p>
           <h1>Create lab</h1>
           <p className="live-muted">
             The lab is created only when the API accepts it. An error leaves this form in place.
