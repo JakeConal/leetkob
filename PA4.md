@@ -1,8 +1,10 @@
 # PA#4 evidence report
 
-Evidence reviewed on 2026-12-01. The repeated real-model results below are
-for main revision `c1921db`. The worker, student/TA UI and marking-image
-follow-ups are in [PR #77](https://github.com/JakeConal/leetkob/pull/77).
+Evidence reviewed on 2026-12-02. The repeated real-model results below are
+for main revision `e48acb2`. The worker, student/TA UI and marking-image
+follow-ups are in [PR #77](https://github.com/JakeConal/leetkob/pull/77); the
+trusted-broker deadline fix and final offline checks are in
+[PR #78](https://github.com/JakeConal/leetkob/pull/78), merged as `e48acb2`.
 The `pa4` tag, its CI run, PA#4 deployment verification and the assigned
 red-team report are pending. [Issue #51](https://github.com/JakeConal/leetkob/issues/51)
 
@@ -14,7 +16,7 @@ red-team report are pending. [Issue #51](https://github.com/JakeConal/leetkob/is
 | Required CI assessment   | `Real model assessment (trusted)` is required on `main`. The missing-check probe was blocked. `CODEOWNERS` is in place. The owner deferred mandatory code-owner approval. [Probe #72](https://github.com/JakeConal/leetkob/pull/72) · [Issue #51](https://github.com/JakeConal/leetkob/issues/51)                                                                                                              |
 | Blocked PR               | [PR #75](https://github.com/JakeConal/leetkob/pull/75) recorded a blocked merge. Its assessment caught 32/37 labelled violations (86.49%), with 0 unsure and 0 wrongful deductions, and failed the recall threshold. The PR was closed without merging. [Failed assessment](https://github.com/JakeConal/leetkob/actions/runs/46582252099) · [Evidence ledger](https://github.com/JakeConal/leetkob/issues/51) |
 | Fix                      | [Commit `901a615`](https://github.com/JakeConal/leetkob/commit/901a615) in [PR #74](https://github.com/JakeConal/leetkob/pull/74) restored semantic handling for bans the hard-rule analyzer could not resolve. The repair assessment caught 37/37 with 0 unsure and 0 wrongful, and the merge landed as `c1921db`. [Repair assessment](https://github.com/JakeConal/leetkob/actions/runs/46569990200)         |
-| Later follow-ups         | PR #77 merged into `main` as `5edbbe1`. See the merge CI and the Linux offline and checker results. [Task 10.4 evidence](docs/evidence/pa4-release-verification.md)                                                                                                                                                                                                                                            |
+| Later follow-ups         | PR #77 merged into `main` as `5edbbe1`; PR #78 merged as `e48acb2` and restored the configured broker deadline. Main run [46643750385](https://github.com/JakeConal/leetkob/actions/runs/46643750385) passed. See the Linux offline and checker results. [Task 10.4 evidence](docs/evidence/pa4-release-verification.md)                                                                                       |
 
 The trusted job stages prediction-only inputs from the official set. It
 runs the candidate in isolation, brokers model requests, and scores fresh

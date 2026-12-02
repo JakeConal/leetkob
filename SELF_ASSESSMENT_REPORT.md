@@ -1,8 +1,9 @@
 # PA#4 self-assessment
 
 **Provisional claim for owner review: 65/100.** This assessment uses the
-evidence available on 2026-12-01. The final filename total is the sum of
-the rows after the owner rechecks the evidence for the submitted revision.
+evidence available on 2026-12-02 for main revision `e48acb2`. The final
+filename total is the sum of the rows after the owner rechecks the evidence
+for the submitted revision.
 [Evidence report](PA4.md) ·
 [Published rubric](https://drive.google.com/file/d/1IYkhTQ3enkxLebOj1D5VOkCLpwNxn0a8/view)
 
