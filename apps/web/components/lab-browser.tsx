@@ -20,15 +20,13 @@ export function LabBrowser() {
   const me = useQuery({
     queryKey: ["live", "me"],
     queryFn: getCurrentUser,
-    enabled: auth.ready && !auth.closing && auth.csrfToken !== null,
+    enabled: auth.ready && !auth.closing,
     retry: false,
     gcTime: 0,
     staleTime: 30_000,
   });
-  const session =
-    me.data === undefined || auth.closing || auth.csrfToken === null
-      ? null
-      : { user: me.data.user };
+  const session = me.data === undefined || auth.closing ? null : { user: me.data.user };
+  const role = session?.user.role;
   const classes = me.data?.classes ?? [];
   const classId = classes.some((item) => item.id === selectedClass)
     ? selectedClass
@@ -80,17 +78,26 @@ export function LabBrowser() {
     return () => clearInterval(timer);
   }, []);
 
+  if (auth.ready && me.isPending) {
+    return <p className="live-loading">Checking your workspace…</p>;
+  }
+
   return (
     <div className="catalog-layout">
       <section className="catalog" aria-labelledby="catalog-heading">
         <div className="catalog-heading">
           <h2 id="catalog-heading">
-            Your labs<span className="heading-period">.</span>
+            {role === "admin" ? "All labs" : role === "ta" ? "Class labs" : "Your labs"}
+            <span className="heading-period">.</span>
           </h2>
           <span>
             {ready
               ? `${view.page.items.length}${view.page.nextCursor === null ? "" : "+"} labs loaded`
-              : "Made for your classroom"}
+              : role === "admin"
+                ? "Read-only administrator view"
+                : role === "ta"
+                  ? "Teaching view"
+                  : "Made for your classroom"}
           </span>
         </div>
         <div className="catalog-tabs" aria-label="Filter labs by availability">
@@ -147,13 +154,13 @@ export function LabBrowser() {
             <tbody>
               {labs.map((lab) => (
                 <tr key={lab.id}>
-                  <td>
+                  <td data-label="Lab">
                     <Link href={`/live/labs/${encodeURIComponent(lab.id)}`}>
                       {lab.title}
                       <Icon name="arrow" size={16} />
                     </Link>
                   </td>
-                  <td>
+                  <td data-label="Availability">
                     <span
                       className={`availability availability--${labAvailability(lab, now).toLowerCase()}`}
                     >
@@ -161,8 +168,8 @@ export function LabBrowser() {
                       {labAvailability(lab, now)}
                     </span>
                   </td>
-                  <td>{formatTimestamp(lab.deadline)}</td>
-                  <td>{String(lab.revision).padStart(2, "0")}</td>
+                  <td data-label="Deadline">{formatTimestamp(lab.deadline)}</td>
+                  <td data-label="Revision">{String(lab.revision).padStart(2, "0")}</td>
                 </tr>
               ))}
             </tbody>
@@ -205,9 +212,19 @@ export function LabBrowser() {
             </h3>
             <p>
               {view.page.items.length === 0
-                ? "Your TA’s labs will appear here when available."
+                ? role === "ta"
+                  ? "Create the first lab for this class. It appears for students as soon as it is scheduled."
+                  : "Your TA’s labs will appear here when available."
                 : "Try a different search or availability filter."}
             </p>
+            {role === "ta" &&
+            view.page.items.length === 0 &&
+            query === "" &&
+            availability === "All labs" ? (
+              <Link className="primary-action" href={`/live/classes/${view.classId}/labs/new`}>
+                Create lab <Icon name="arrow" size={17} />
+              </Link>
+            ) : null}
             {query !== "" || availability !== "All labs" ? (
               <button
                 className="secondary-action"
@@ -240,12 +257,22 @@ export function LabBrowser() {
         ) : null}
         <p className="catalog-footnote">
           <Icon name="clock" size={15} />
-          Availability follows the lab schedule. The server confirms submission eligibility.
+          {role === "admin"
+            ? "Read-only administrator view. Lab actions stay with the assigned teaching assistant."
+            : role === "ta"
+              ? "Availability follows the lab schedule. Review access is limited to the assigned TA."
+              : "Availability follows the lab schedule. The server confirms submission eligibility."}
         </p>
       </section>
       <aside className="catalog-sidebar" aria-label="Practice guide">
         <section className="workspace-summary">
-          <span className="summary-index">YOUR WORKSPACE</span>
+          <span className="summary-index">
+            {role === "admin"
+              ? "ADMINISTRATOR VIEW"
+              : role === "ta"
+                ? "TEACHING WORKSPACE"
+                : "YOUR WORKSPACE"}
+          </span>
           <h2>
             {session === null ? (
               <>
@@ -264,39 +291,105 @@ export function LabBrowser() {
           <p>
             {session === null
               ? "One place for your labs, solutions, and feedback."
-              : "Find your class, choose a lab, and keep making progress."}
+              : role === "admin"
+                ? "Inspect class labs, submissions, and review evidence without changing them."
+                : role === "ta"
+                  ? "Review the work, confirm deductions, and keep your class moving."
+                  : "Find your class, choose a lab, and keep making progress."}
           </p>
           <Link href={session === null ? "/live" : "/live/classes"}>
-            {session === null ? "Get started" : "View classes"}
+            {session === null
+              ? "Get started"
+              : role === "admin"
+                ? "Browse classes"
+                : role === "ta"
+                  ? "Open classes"
+                  : "View classes"}
             <Icon name="arrow" size={18} />
           </Link>
         </section>
-        <section className="practice-guide">
-          <h3>Before you submit</h3>
-          <ol>
-            <li>
-              <span>01</span>
-              <div>
-                <strong>Check the constraints</strong>
-                <p>Review the rules and deductions before you write.</p>
-              </div>
-            </li>
-            <li>
-              <span>02</span>
-              <div>
-                <strong>Try the samples</strong>
-                <p>Compare your output with the visible examples.</p>
-              </div>
-            </li>
-            <li>
-              <span>03</span>
-              <div>
-                <strong>Keep an eye on time</strong>
-                <p>Submit before the deadline. You can try again while the lab is open.</p>
-              </div>
-            </li>
-          </ol>
-        </section>
+        {role === "admin" ? (
+          <section className="practice-guide">
+            <h3>Observation checklist</h3>
+            <ol>
+              <li>
+                <span>01</span>
+                <div>
+                  <strong>Choose the class</strong>
+                  <p>Every class is available to the administrator account.</p>
+                </div>
+              </li>
+              <li>
+                <span>02</span>
+                <div>
+                  <strong>Open the lab</strong>
+                  <p>Inspect the statement, constraints, and sample tests.</p>
+                </div>
+              </li>
+              <li>
+                <span>03</span>
+                <div>
+                  <strong>Inspect the evidence</strong>
+                  <p>Review findings without deciding or publishing.</p>
+                </div>
+              </li>
+            </ol>
+          </section>
+        ) : role === "ta" ? (
+          <section className="practice-guide">
+            <h3>Teaching workflow</h3>
+            <ol>
+              <li>
+                <span>01</span>
+                <div>
+                  <strong>Create the lab</strong>
+                  <p>Define the statement, constraints, and tests.</p>
+                </div>
+              </li>
+              <li>
+                <span>02</span>
+                <div>
+                  <strong>Review the evidence</strong>
+                  <p>Confirm every model suggestion in the private queue.</p>
+                </div>
+              </li>
+              <li>
+                <span>03</span>
+                <div>
+                  <strong>Prepare release</strong>
+                  <p>Marks stay hidden until the deadline and every review is complete.</p>
+                </div>
+              </li>
+            </ol>
+          </section>
+        ) : (
+          <section className="practice-guide">
+            <h3>Before you submit</h3>
+            <ol>
+              <li>
+                <span>01</span>
+                <div>
+                  <strong>Check the constraints</strong>
+                  <p>Review the rules and deductions before you write.</p>
+                </div>
+              </li>
+              <li>
+                <span>02</span>
+                <div>
+                  <strong>Try the samples</strong>
+                  <p>Compare your output with the visible examples.</p>
+                </div>
+              </li>
+              <li>
+                <span>03</span>
+                <div>
+                  <strong>Keep an eye on time</strong>
+                  <p>Submit before the deadline. You can try again while the lab is open.</p>
+                </div>
+              </li>
+            </ol>
+          </section>
+        )}
         <p className="catalog-sidebar-note">
           <Icon name="review" size={18} />
           <span>

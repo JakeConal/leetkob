@@ -142,7 +142,9 @@ func TestLabAuthoringAndClassIsolation(t *testing.T) {
 		t.Fatal("cross-class response revealed lab data")
 	}
 	adminRead := h.request(http.MethodGet, "/v2/labs/"+labID, admin.cookie, "", "", "192.0.2.10:4242", nil, map[string]string{"X-Role": "ta"})
-	assertProblem(t, adminRead, http.StatusNotFound, "resource-not-found", "Resource not found", detailNotFound)
+	if adminRead.Code != http.StatusOK || strings.Contains(adminRead.Body.String(), hidden) {
+		t.Fatalf("admin read = %d %s", adminRead.Code, adminRead.Body.String())
+	}
 
 	future := labBody(t, "not yet open", "Later.\n", "2026-11-26T00:00:00Z", "2026-11-27T00:00:00Z", "FUTURE-HIDDEN", false)
 	futureRec := h.request(http.MethodPost, classLabs, ta.cookie, ta.csrf, webOrigin, "192.0.2.10:4242", future, map[string]string{

@@ -1,0 +1,51 @@
+# Enable only after configure-onboarding-mail.py installs the private files and
+# the mail-only PostgreSQL role. Secrets are bind-mounted only into trusted API
+# and mail-dispatcher containers; no browser, worker, compiler or analyzer gets
+# them.
+services:
+  api:
+    environment:
+      ONBOARDING_MAIL_KEY_FILE: /run/secrets/onboarding_mail_key
+    secrets: [onboarding_mail_key]
+
+  mail-dispatcher:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.backend
+    entrypoint: ["/usr/local/bin/mail-dispatcher"]
+    restart: unless-stopped
+    mem_limit: 128m
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      DATABASE_URL_FILE: /run/secrets/mail_database_url
+      ONBOARDING_MAIL_KEY_FILE: /run/secrets/onboarding_mail_key
+      SMTP_USERNAME_FILE: /run/secrets/smtp_username
+      SMTP_PASSWORD_FILE: /run/secrets/smtp_password
+    env_file:
+      - ${ONBOARDING_MAIL_ENV_FILE:-/etc/leetkob/onboarding-mail.env}
+    secrets:
+      - onboarding_mail_key
+      - mail_database_url
+      - smtp_username
+      - smtp_password
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "kill -0 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 6
+
+secrets:
+  onboarding_mail_key:
+    file: ${ONBOARDING_MAIL_KEY_FILE:-/etc/leetkob/onboarding-mail.key}
+  mail_database_url:
+    file: ${MAIL_DATABASE_URL_FILE:-/etc/leetkob/mail-database-url}
+  smtp_username:
+    file: ${SMTP_USERNAME_FILE:-/etc/leetkob/smtp-username}
+  smtp_password:
+    file: ${SMTP_PASSWORD_FILE:-/etc/leetkob/smtp-password}

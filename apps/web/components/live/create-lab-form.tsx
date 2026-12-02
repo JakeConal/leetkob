@@ -3,35 +3,25 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
-import type { FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { FormEvent, RefObject } from "react";
 
 import { ApiProblem, createLab, getCurrentUser } from "../../lib/live/api";
+import {
+  MAX_CONSTRAINT_FILE_BYTES,
+  MAX_IMPORT_CONSTRAINTS,
+  parseConstraintFile,
+  type LabConstraintImport,
+} from "../../lib/live/constraint-file";
+import {
+  MAX_IMPORT_TESTS,
+  MAX_TEST_FILE_BYTES,
+  parseTestFile,
+  type LabTestImport,
+} from "../../lib/live/test-file";
 import { LiveError } from "./live-status";
+import { RolePanel } from "./role-gate";
 import { useLiveSession } from "./live-shell";
-
-interface ConstraintDraft {
-  readonly id: string;
-  readonly text: string;
-  readonly deduction: string;
-}
-
-interface TestDraft {
-  readonly id: string;
-  readonly input: string;
-  readonly expectedOutput: string;
-}
-
-const emptyConstraint = (): ConstraintDraft => ({ id: "", text: "", deduction: "" });
-const emptyTest = (): TestDraft => ({ id: "", input: "", expectedOutput: "" });
-
-function parseDeduction(raw: string): number | null {
-  const trimmed = raw.trim();
-  if (!/^\d{1,2}(\.\d{1,2})?$/.test(trimmed)) return null;
-  const value = Number(trimmed);
-  if (value < 0 || value > 10) return null;
-  return value;
-}
 
 function toIso(local: string): string | null {
   if (local.trim().length === 0) return null;
@@ -40,26 +30,36 @@ function toIso(local: string): string | null {
   return time.toISOString();
 }
 
-function collectTests(
-  drafts: readonly TestDraft[],
-  sample: boolean,
-): { id: string; input: string; expectedOutput: string; sample: boolean }[] | string {
-  const tests: { id: string; input: string; expectedOutput: string; sample: boolean }[] = [];
-  for (const draft of drafts) {
-    const blank = draft.id === "" && draft.input === "" && draft.expectedOutput === "";
-    if (blank) continue;
-    if (draft.id === "" || draft.input === "" || draft.expectedOutput === "") {
-      return "Finish every test row or clear it.";
-    }
-    tests.push({
-      id: draft.id.trim(),
-      input: draft.input,
-      expectedOutput: draft.expectedOutput,
-      sample,
-    });
-  }
-  return tests;
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KiB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MiB`;
 }
+
+function formatPoints(points: number): string {
+  return Number.isInteger(points) ? String(points) : points.toFixed(2);
+}
+
+const CONSTRAINT_FILE_FORMAT = `{
+  "constraints": [
+    {
+      "id": "C1",
+      "text": "Do not call \`std::sort\`.",
+      "deduction": 3
+    }
+  ]
+}`;
+
+const TEST_FILE_FORMAT = `{
+  "tests": [
+    {
+      "id": "sample-1",
+      "input": "4\\n9 1 4 2\\n",
+      "expectedOutput": "1 2 4 9\\n",
+      "sample": true
+    }
+  ]
+}`;
 
 export function CreateLabForm({ classId }: { readonly classId: string }) {
   const session = useLiveSession();
@@ -82,23 +82,58 @@ export function CreateLabForm({ classId }: { readonly classId: string }) {
   const [deadline, setDeadline] = useState("");
   const [cpuSeconds, setCpuSeconds] = useState("1");
   const [memoryMiB, setMemoryMiB] = useState("256");
-  const [constraints, setConstraints] = useState<[ConstraintDraft, ConstraintDraft]>([
-    emptyConstraint(),
-    emptyConstraint(),
-  ]);
-  const [sampleTests, setSampleTests] = useState<TestDraft[]>([emptyTest()]);
-  const [hiddenTests, setHiddenTests] = useState<TestDraft[]>([emptyTest()]);
+  const [constraints, setConstraints] = useState<LabConstraintImport[]>([]);
+  const [constraintFileName, setConstraintFileName] = useState("");
+  const [constraintError, setConstraintError] = useState<string | null>(null);
+  const [tests, setTests] = useState<LabTestImport[]>([]);
+  const [testFileName, setTestFileName] = useState("");
+  const [testError, setTestError] = useState<string | null>(null);
   const [formError, setFormError] = useState<unknown>(null);
   const [created, setCreated] = useState<{ id: string; title: string } | null>(null);
   const [pending, setPending] = useState(false);
 
-  function updateConstraint(index: 0 | 1, patch: Partial<ConstraintDraft>) {
-    setConstraints((current) => {
-      const next: [ConstraintDraft, ConstraintDraft] = [...current];
-      const row = next[index];
-      next[index] = { ...row, ...patch };
-      return next;
-    });
+  async function importConstraints(file: File) {
+    setConstraintError(null);
+    if (file.size > MAX_CONSTRAINT_FILE_BYTES) {
+      setConstraintError("The constraints file must be at most 1 MiB.");
+      return;
+    }
+    try {
+      const imported = parseConstraintFile(await file.text());
+      setConstraints(imported);
+      setConstraintFileName(file.name);
+    } catch (failure) {
+      setConstraintError(
+        failure instanceof Error ? failure.message : "The constraints file could not be read.",
+      );
+    }
+  }
+
+  function clearConstraints() {
+    setConstraints([]);
+    setConstraintFileName("");
+    setConstraintError(null);
+  }
+
+  async function importTests(file: File) {
+    setTestError(null);
+    if (file.size > MAX_TEST_FILE_BYTES) {
+      setTestError("The test file must be at most 10 MiB.");
+      return;
+    }
+    try {
+      const imported = parseTestFile(await file.text());
+      setTests(imported);
+      setTestFileName(file.name);
+    } catch (failure) {
+      setTestError(failure instanceof Error ? failure.message : "The test file could not be read.");
+    }
+  }
+
+  function clearTests() {
+    setTests([]);
+    setTestFileName("");
+    setTestError(null);
   }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -123,17 +158,8 @@ export function CreateLabForm({ classId }: { readonly classId: string }) {
       setFormError(new Error("The deadline must be after the opening time."));
       return;
     }
-    const parsedConstraints = [];
-    for (const row of constraints) {
-      const deduction = parseDeduction(row.deduction);
-      if (row.id.trim() === "" || row.text.trim() === "" || deduction === null) {
-        setFormError(new Error("Each constraint needs an id, text, and a deduction from 0 to 10."));
-        return;
-      }
-      parsedConstraints.push({ id: row.id.trim(), text: row.text.trim(), deduction });
-    }
-    if (parsedConstraints[0]?.id === parsedConstraints[1]?.id) {
-      setFormError(new Error("Constraint ids must be different."));
+    if (constraints.length === 0) {
+      setFormError(new Error("Import a constraints file with at least one rule."));
       return;
     }
     const cpu = Number(cpuSeconds);
@@ -146,19 +172,8 @@ export function CreateLabForm({ classId }: { readonly classId: string }) {
       setFormError(new Error("Memory must be a whole number of MiB from 64 to 512."));
       return;
     }
-    const sample = collectTests(sampleTests, true);
-    const hidden = collectTests(hiddenTests, false);
-    if (typeof sample === "string") {
-      setFormError(new Error(sample));
-      return;
-    }
-    if (typeof hidden === "string") {
-      setFormError(new Error(hidden));
-      return;
-    }
-    const tests = [...sample, ...hidden];
     if (tests.length === 0) {
-      setFormError(new Error("Add at least one sample or hidden test."));
+      setFormError(new Error("Import a test file with at least one test."));
       return;
     }
     setPending(true);
@@ -170,7 +185,7 @@ export function CreateLabForm({ classId }: { readonly classId: string }) {
           statement,
           opensAt: opens,
           deadline: closes,
-          constraints: parsedConstraints,
+          constraints,
           tests,
           limits: { cpuSeconds: cpu, memoryMiB: memory },
         },
@@ -191,12 +206,34 @@ export function CreateLabForm({ classId }: { readonly classId: string }) {
   }
   if (signedOut) return <p className="live-muted">Sign in required.</p>;
   if (!me.isSuccess) return <LiveError error={me.error} />;
+  if (me.data.user.role === "admin") {
+    return (
+      <section className="live-page" aria-labelledby="admin-create-heading">
+        <header className="live-page-head">
+          <div className="live-heading-group">
+            <p className="live-role-badge">Administrator view</p>
+            <h1 id="admin-create-heading">Create lab</h1>
+            <p className="live-muted">
+              Lab authoring is reserved for the class’s assigned teaching assistant. Administrators
+              can inspect existing labs and review evidence without changing them.
+            </p>
+          </div>
+        </header>
+        <div className="live-release-actions">
+          <Link className="live-button" href={`/live/classes/${classId}`}>
+            Back to class labs
+          </Link>
+        </div>
+      </section>
+    );
+  }
   if (me.data.user.role !== "ta") {
     return (
-      <section className="live-panel live-not-found">
-        <h1>Create lab</h1>
-        <p className="live-muted">Only an assigned teaching assistant can create a lab.</p>
-      </section>
+      <RolePanel
+        role={me.data.user.role}
+        title="Create lab"
+        detail="Only the teaching assistant assigned to a class can create its labs. Students open existing labs; administrators manage TA access."
+      />
     );
   }
 
@@ -211,6 +248,7 @@ export function CreateLabForm({ classId }: { readonly classId: string }) {
       </nav>
       <header className="live-page-head">
         <div className="live-heading-group">
+          <p className="live-role-badge">Teaching assistant view</p>
           <h1>Create lab</h1>
           <p className="live-muted">
             The lab is created only when the API accepts it. An error leaves this form in place.
@@ -223,7 +261,21 @@ export function CreateLabForm({ classId }: { readonly classId: string }) {
           Created {created.title}. <Link href={`/live/labs/${created.id}`}>Open lab</Link>
         </p>
       ) : null}
-      <fieldset className="live-choice">
+      <nav className="live-form-index" aria-label="Lab setup sections">
+        <a href="#lab-problem">
+          <span aria-hidden="true">01</span> Problem
+        </a>
+        <a href="#lab-schedule">
+          <span aria-hidden="true">02</span> Schedule & limits
+        </a>
+        <a href="#lab-constraints">
+          <span aria-hidden="true">03</span> Constraints
+        </a>
+        <a href="#lab-tests">
+          <span aria-hidden="true">04</span> Tests
+        </a>
+      </nav>
+      <fieldset className="live-choice" id="lab-problem">
         <legend>Problem</legend>
         <label className="live-field" htmlFor="lab-title">
           Title
@@ -245,7 +297,7 @@ export function CreateLabForm({ classId }: { readonly classId: string }) {
           />
         </label>
       </fieldset>
-      <fieldset className="live-choice">
+      <fieldset className="live-choice" id="lab-schedule">
         <legend>Schedule and limits</legend>
         <div className="live-panels">
           <label className="live-field" htmlFor="lab-opens">
@@ -290,47 +342,20 @@ export function CreateLabForm({ classId }: { readonly classId: string }) {
           </label>
         </div>
       </fieldset>
-      {constraints.map((row, index) => (
-        <fieldset className="live-choice" key={index}>
-          <legend>Constraint {index + 1}</legend>
-          <p className="live-hint">
-            Text that starts with “Do not use” or “Do not call”, with banned names in backticks, is
-            decided by code. Any other constraint is checked by the model and confirmed by a TA.
-          </p>
-          <div className="live-constraint-grid">
-            <label className="live-field" htmlFor={`constraint-id-${index}`}>
-              Id
-              <input
-                id={`constraint-id-${index}`}
-                value={row.id}
-                onChange={(event) => updateConstraint(index as 0 | 1, { id: event.target.value })}
-              />
-            </label>
-            <label className="live-field" htmlFor={`constraint-text-${index}`}>
-              Text
-              <textarea
-                id={`constraint-text-${index}`}
-                rows={3}
-                value={row.text}
-                onChange={(event) => updateConstraint(index as 0 | 1, { text: event.target.value })}
-              />
-            </label>
-            <label className="live-field" htmlFor={`constraint-deduction-${index}`}>
-              Deduction
-              <input
-                id={`constraint-deduction-${index}`}
-                inputMode="decimal"
-                value={row.deduction}
-                onChange={(event) =>
-                  updateConstraint(index as 0 | 1, { deduction: event.target.value })
-                }
-              />
-            </label>
-          </div>
-        </fieldset>
-      ))}
-      <TestEditor label="Sample tests" tests={sampleTests} onChange={setSampleTests} />
-      <TestEditor label="Hidden tests" tests={hiddenTests} onChange={setHiddenTests} />
+      <ConstraintFileImport
+        fileName={constraintFileName}
+        constraints={constraints}
+        error={constraintError}
+        onImport={(file) => void importConstraints(file)}
+        onClear={clearConstraints}
+      />
+      <TestFileImport
+        fileName={testFileName}
+        tests={tests}
+        error={testError}
+        onImport={(file) => void importTests(file)}
+        onClear={clearTests}
+      />
       <div className="live-submit-bar">
         <span className="live-hint">Hidden tests are never shown to students.</span>
         <button
@@ -345,73 +370,294 @@ export function CreateLabForm({ classId }: { readonly classId: string }) {
   );
 }
 
-function TestEditor({
-  label,
-  tests,
-  onChange,
+function ConstraintFileImport({
+  fileName,
+  constraints,
+  error,
+  onImport,
+  onClear,
 }: {
-  readonly label: string;
-  readonly tests: readonly TestDraft[];
-  readonly onChange: (tests: TestDraft[]) => void;
+  readonly fileName: string;
+  readonly constraints: readonly LabConstraintImport[];
+  readonly error: string | null;
+  readonly onImport: (file: File) => void;
+  readonly onClear: () => void;
 }) {
-  const prefix = label.toLowerCase().replace(/\s+/g, "-");
+  const fileInput = useRef<HTMLInputElement | null>(null);
+  const totalDeduction = constraints.reduce((total, constraint) => total + constraint.deduction, 0);
+
+  useEffect(() => {
+    if (error !== null && fileInput.current !== null) fileInput.current.value = "";
+  }, [error]);
+
+  function clearImportedConstraints() {
+    onClear();
+    if (fileInput.current !== null) fileInput.current.value = "";
+  }
+
   return (
-    <fieldset className="live-choice">
-      <legend>{label}</legend>
-      {tests.map((test, index) => (
-        <div className="live-test-row" key={`${prefix}-${index}`}>
-          <label className="live-field" htmlFor={`${prefix}-id-${index}`}>
-            Test id
-            <input
-              id={`${prefix}-id-${index}`}
-              value={test.id}
-              onChange={(event) => {
-                const next = tests.map((item, itemIndex) =>
-                  itemIndex === index ? { ...item, id: event.target.value } : item,
-                );
-                onChange(next);
-              }}
-            />
-          </label>
-          <label className="live-field" htmlFor={`${prefix}-input-${index}`}>
-            Input
-            <textarea
-              id={`${prefix}-input-${index}`}
-              rows={3}
-              spellCheck={false}
-              value={test.input}
-              onChange={(event) => {
-                const next = tests.map((item, itemIndex) =>
-                  itemIndex === index ? { ...item, input: event.target.value } : item,
-                );
-                onChange(next);
-              }}
-            />
-          </label>
-          <label className="live-field" htmlFor={`${prefix}-output-${index}`}>
-            Expected output
-            <textarea
-              id={`${prefix}-output-${index}`}
-              rows={3}
-              spellCheck={false}
-              value={test.expectedOutput}
-              onChange={(event) => {
-                const next = tests.map((item, itemIndex) =>
-                  itemIndex === index ? { ...item, expectedOutput: event.target.value } : item,
-                );
-                onChange(next);
-              }}
-            />
-          </label>
-        </div>
-      ))}
-      <button
-        className="live-button live-button-secondary"
-        type="button"
-        onClick={() => onChange([...tests, emptyTest()])}
-      >
-        Add {label.toLowerCase().replace(/s$/, "")}
-      </button>
+    <fieldset className="live-choice" id="lab-constraints">
+      <legend>Constraint file</legend>
+      <p className="live-hint">
+        Import one JSON file with the deduction rules for this lab. Each constraint has{" "}
+        <code>id</code>, <code>text</code> and <code>deduction</code> from 0 to 10. Rules that start
+        with “Do not use” or “Do not call”, with banned names in backticks, are checked by code;
+        other rules are checked by the model and confirmed by a TA.
+      </p>
+      <div className="live-import-upload">
+        <ImportDropzone
+          id="lab-constraints-file"
+          label="Drop a JSON constraints file here"
+          emptyHint="or choose a file · JSON"
+          fileName={fileName}
+          onImport={onImport}
+          inputRef={fileInput}
+        />
+        <a
+          className="live-button live-button-secondary"
+          href="/constraint-file-example.json"
+          download
+        >
+          Download example JSON
+        </a>
+      </div>
+      <details className="live-format-help">
+        <summary>Constraint file format</summary>
+        <pre className="code-block" tabIndex={0} aria-label="Constraint file format example">
+          {CONSTRAINT_FILE_FORMAT}
+        </pre>
+        <p className="live-hint">
+          A bare array of constraint objects also works. IDs must start with a letter, use only
+          letters, numbers, &quot;_&quot; or &quot;-&quot;, and be unique.
+        </p>
+      </details>
+      {error ? (
+        <p className="live-alert" role="alert">
+          {error}
+          {constraints.length > 0 ? " Previously imported constraints were kept." : ""}
+        </p>
+      ) : null}
+      {constraints.length === 0 ? (
+        <p className="live-empty">No constraints imported yet. A lab needs at least one rule.</p>
+      ) : (
+        <>
+          <div className="live-import-summary" role="status" aria-label="Imported constraints">
+            <strong>
+              {constraints.length} {constraints.length === 1 ? "constraint" : "constraints"}
+            </strong>
+            <span>{fileName}</span>
+            <span>limit {MAX_IMPORT_CONSTRAINTS}</span>
+            <span>{formatPoints(totalDeduction)} total deduction</span>
+          </div>
+          <div className="live-table-wrap live-import-preview live-constraints-preview">
+            <table className="live-table">
+              <caption>Imported constraints</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Constraint</th>
+                  <th scope="col">Deduction</th>
+                  <th scope="col">Text</th>
+                </tr>
+              </thead>
+              <tbody>
+                {constraints.map((constraint) => (
+                  <tr key={constraint.id}>
+                    <th scope="row">{constraint.id}</th>
+                    <td>{formatPoints(constraint.deduction)}</td>
+                    <td title={constraint.text}>{constraint.text}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <button
+            className="live-button live-button-secondary"
+            type="button"
+            onClick={clearImportedConstraints}
+          >
+            Remove imported constraints
+          </button>
+        </>
+      )}
     </fieldset>
+  );
+}
+
+function TestFileImport({
+  fileName,
+  tests,
+  error,
+  onImport,
+  onClear,
+}: {
+  readonly fileName: string;
+  readonly tests: readonly LabTestImport[];
+  readonly error: string | null;
+  readonly onImport: (file: File) => void;
+  readonly onClear: () => void;
+}) {
+  const encoder = new TextEncoder();
+  const fileInput = useRef<HTMLInputElement | null>(null);
+  const samples = tests.filter((test) => test.sample).length;
+  const payloadBytes = tests.reduce(
+    (total, test) =>
+      total + encoder.encode(test.input).length + encoder.encode(test.expectedOutput).length,
+    0,
+  );
+
+  useEffect(() => {
+    if (error !== null && fileInput.current !== null) fileInput.current.value = "";
+  }, [error]);
+
+  function clearImportedTests() {
+    onClear();
+    if (fileInput.current !== null) fileInput.current.value = "";
+  }
+
+  return (
+    <fieldset className="live-choice" id="lab-tests">
+      <legend>Test file</legend>
+      <p className="live-hint">
+        Import one JSON file with the tests for this lab. Each test has <code>id</code>,{" "}
+        <code>input</code>, <code>expectedOutput</code> and <code>sample</code>. Use{" "}
+        <code>sample: true</code> for a visible example and <code>false</code> for a hidden test.
+        Extra top-level fields are ignored.
+      </p>
+      <div className="live-import-upload">
+        <ImportDropzone
+          id="lab-tests-file"
+          label="Drop a JSON test file here"
+          emptyHint="or choose a file · JSON"
+          fileName={fileName}
+          onImport={onImport}
+          inputRef={fileInput}
+        />
+        <a className="live-button live-button-secondary" href="/test-file-example.json" download>
+          Download example JSON
+        </a>
+      </div>
+      <details className="live-format-help">
+        <summary>Test file format</summary>
+        <pre className="code-block" tabIndex={0} aria-label="Test file format example">
+          {TEST_FILE_FORMAT}
+        </pre>
+        <p className="live-hint">
+          A bare array of test objects also works. IDs must be unique and at most 64 characters;
+          input and expected output may be empty.
+        </p>
+      </details>
+      {error ? (
+        <p className="live-alert" role="alert">
+          {error}
+          {tests.length > 0 ? " Previously imported tests were kept." : ""}
+        </p>
+      ) : null}
+      {tests.length === 0 ? (
+        <p className="live-empty">No tests imported yet. A lab needs at least one test.</p>
+      ) : (
+        <>
+          <div className="live-import-summary" role="status" aria-label="Imported tests">
+            <strong>
+              {tests.length} {tests.length === 1 ? "test" : "tests"}
+            </strong>
+            <span>{fileName}</span>
+            <span>limit {MAX_IMPORT_TESTS}</span>
+            <span>{samples} sample</span>
+            <span>{tests.length - samples} hidden</span>
+            <span>{formatBytes(payloadBytes)} / 10 MiB payload</span>
+          </div>
+          {samples === 0 ? (
+            <p className="live-hint">
+              This file has no sample tests. Students will not see a worked example.
+            </p>
+          ) : null}
+          <div className="live-table-wrap live-import-preview live-tests-preview">
+            <table className="live-table">
+              <caption>Imported tests</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Test</th>
+                  <th scope="col">Kind</th>
+                  <th scope="col">Input</th>
+                  <th scope="col">Expected output</th>
+                </tr>
+              </thead>
+              <tbody>
+                {tests.map((test) => (
+                  <tr key={test.id}>
+                    <th scope="row">{test.id}</th>
+                    <td>
+                      <span
+                        className={`live-status ${test.sample ? "live-status--ok" : "live-status--info"}`}
+                      >
+                        {test.sample ? "Sample" : "Hidden"}
+                      </span>
+                    </td>
+                    <td>{formatBytes(encoder.encode(test.input).length)}</td>
+                    <td>{formatBytes(encoder.encode(test.expectedOutput).length)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <button
+            className="live-button live-button-secondary"
+            type="button"
+            onClick={clearImportedTests}
+          >
+            Remove imported tests
+          </button>
+        </>
+      )}
+    </fieldset>
+  );
+}
+
+function ImportDropzone({
+  id,
+  label,
+  emptyHint,
+  fileName,
+  onImport,
+  inputRef,
+}: {
+  readonly id: string;
+  readonly label: string;
+  readonly emptyHint: string;
+  readonly fileName: string;
+  readonly onImport: (file: File) => void;
+  readonly inputRef: RefObject<HTMLInputElement | null>;
+}) {
+  const [dragging, setDragging] = useState(false);
+  return (
+    <label
+      className={`live-dropzone${dragging ? " is-dragging" : ""}`}
+      htmlFor={id}
+      onDragOver={(event) => {
+        event.preventDefault();
+        setDragging(true);
+      }}
+      onDragLeave={() => setDragging(false)}
+      onDrop={(event) => {
+        event.preventDefault();
+        setDragging(false);
+        const file = event.dataTransfer.files[0];
+        if (file !== undefined) onImport(file);
+      }}
+    >
+      <input
+        id={id}
+        ref={inputRef}
+        className="live-visually-hidden"
+        type="file"
+        accept="application/json,.json"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          if (file !== undefined) onImport(file);
+        }}
+      />
+      <span className="live-dropzone-title">{fileName === "" ? label : "Replace the file"}</span>
+      <span className="live-dropzone-hint">{fileName === "" ? emptyHint : fileName}</span>
+    </label>
   );
 }

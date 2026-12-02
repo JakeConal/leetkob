@@ -118,17 +118,30 @@ func (s *Store) CreateLab(ctx context.Context, lab labs.StoredLab, replay labs.R
 	})
 }
 
-// ListLabs returns labs of a class the user currently belongs to. A TA
-// sees labs that have not opened. Anyone else sees a lab only once it
-// has opened. Missing membership and a missing class are both not found.
+// ListLabs returns labs of a class the user currently belongs to. A TA or
+// administrator sees labs that have not opened. Anyone else sees a lab only
+// once it has opened. Missing membership and a missing class are both not
+// found for non-administrators.
 func (s *Store) ListLabs(ctx context.Context, userID, role, classID string, now time.Time, limit int, cursor string) ([]labs.Summary, string, error) {
-	member, err := s.CurrentMember(ctx, userID, classID)
-	if err != nil {
-		return nil, "", err
+	if role == access.RoleAdmin {
+		var exists int
+		err := s.pool.QueryRow(ctx, `SELECT 1 FROM classes WHERE id = $1::uuid`, classID).Scan(&exists)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, "", access.ErrNotFound
+		}
+		if err != nil {
+			return nil, "", err
+		}
+	} else {
+		member, err := s.CurrentMember(ctx, userID, classID)
+		if err != nil {
+			return nil, "", err
+		}
+		if !member {
+			return nil, "", access.ErrNotFound
+		}
 	}
-	if !member {
-		return nil, "", access.ErrNotFound
-	}
+	var err error
 	hasCursor := cursor != ""
 	cursorTime := time.Unix(0, 0).UTC()
 	cursorID := "00000000-0000-4000-8000-000000000000"
@@ -138,6 +151,7 @@ func (s *Store) ListLabs(ctx context.Context, userID, role, classID string, now 
 			return nil, "", err
 		}
 	}
+	staff := role == access.RoleTA || role == access.RoleAdmin
 	rows, err := s.pool.Query(ctx, `
 		SELECT id::text, class_id::text, title, opens_at, deadline, current_revision, created_at
 		FROM labs
@@ -150,7 +164,7 @@ func (s *Store) ListLabs(ctx context.Context, userID, role, classID string, now 
 		  )
 		ORDER BY created_at, id
 		LIMIT $7`,
-		classID, role == access.RoleTA, now.UTC(), hasCursor, cursorTime, cursorID, limit+1)
+		classID, staff, now.UTC(), hasCursor, cursorTime, cursorID, limit+1)
 	if err != nil {
 		return nil, "", err
 	}
@@ -177,22 +191,30 @@ func (s *Store) ListLabs(ctx context.Context, userID, role, classID string, now 
 
 // ReadLab loads a lab the user can currently see, with sample tests only.
 // Hidden test rows are not selected. A student does not see a lab before
-// it opens; that case is indistinguishable from a missing lab.
+// it opens; that case is indistinguishable from a missing lab. An
+// administrator can read any lab without becoming a class member.
 func (s *Store) ReadLab(ctx context.Context, userID, role, labID string, now time.Time) (labs.VisibleLab, bool, error) {
 	var lab labs.VisibleLab
 	var constraintRevision, testRevision int
+	staff := role == access.RoleTA || role == access.RoleAdmin
+	observer := role == access.RoleAdmin
 	err := s.pool.QueryRow(ctx, `
 		SELECT l.id::text, l.class_id::text, l.title, l.statement,
 		       l.opens_at, l.deadline, l.current_revision,
 		       l.cpu_seconds, l.memory_mib, l.constraint_revision, l.test_revision
 		FROM labs l
-		JOIN memberships m
-		  ON m.class_id = l.class_id
-		 AND m.user_id = $2::uuid
-		 AND m.removed_at IS NULL
 		WHERE l.id = $1::uuid
-		  AND ($3::bool OR l.opens_at <= $4)`,
-		labID, userID, role == access.RoleTA, now.UTC()).Scan(
+		  AND ($3::bool OR l.opens_at <= $4)
+		  AND (
+		    $5::bool
+		    OR EXISTS (
+		      SELECT 1 FROM memberships m
+		      WHERE m.class_id = l.class_id
+		        AND m.user_id = $2::uuid
+		        AND m.removed_at IS NULL
+		    )
+		  )`,
+		labID, userID, staff, now.UTC(), observer).Scan(
 		&lab.ID, &lab.ClassID, &lab.Title, &lab.Statement,
 		&lab.OpensAt, &lab.Deadline, &lab.Revision,
 		&lab.CPUSeconds, &lab.MemoryMiB, &constraintRevision, &testRevision)

@@ -24,6 +24,33 @@ export const livePublicationPathTemplates = {
   myGrade: "/v2/labs/{labId}/grades/me",
 } as const;
 
+export const liveOnboardingPathTemplates = {
+  register: "/v2/auth/register",
+  resendVerification: "/v2/auth/verifications/resend",
+  completeVerification: "/v2/auth/verifications/complete",
+  classInvitations: "/v2/classes/{classId}/invitations",
+  revokeInvitation: "/v2/classes/{classId}/invitations/{invitationId}/revoke",
+  acceptInvitation: "/v2/invitations/accept",
+  adminClasses: "/v2/admin/classes",
+  adminTAs: "/v2/admin/classes/{classId}/tas",
+  adminRemoveTA: "/v2/admin/classes/{classId}/tas/{userId}/remove",
+} as const;
+
+export const liveOnboardingApi = {
+  register: liveOnboardingPathTemplates.register,
+  resendVerification: liveOnboardingPathTemplates.resendVerification,
+  completeVerification: liveOnboardingPathTemplates.completeVerification,
+  classInvitations: (classId: string) =>
+    fillLivePath(liveOnboardingPathTemplates.classInvitations, { classId }),
+  revokeInvitation: (classId: string, invitationId: string) =>
+    fillLivePath(liveOnboardingPathTemplates.revokeInvitation, { classId, invitationId }),
+  acceptInvitation: liveOnboardingPathTemplates.acceptInvitation,
+  adminClasses: liveOnboardingPathTemplates.adminClasses,
+  adminTAs: (classId: string) => fillLivePath(liveOnboardingPathTemplates.adminTAs, { classId }),
+  adminRemoveTA: (classId: string, userId: string) =>
+    fillLivePath(liveOnboardingPathTemplates.adminRemoveTA, { classId, userId }),
+} as const;
+
 export const liveApi = {
   login: liveApiPathTemplates.login,
   me: liveApiPathTemplates.me,

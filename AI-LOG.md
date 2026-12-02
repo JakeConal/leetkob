@@ -1037,9 +1037,104 @@ want 10`).
 - Rejected: claiming the tag, deployment, red-team result or code-owner
   enforcement before the corresponding action actually completed.
 
+### 2026-12-02 - Verified account onboarding implementation
+
+- Tools: OpenCode, OpenSpec, Go 1.27.4/WSL, Docker PostgreSQL 18, Next.js 16,
+  Playwright 1.65.1 (outside the project) and GitHub issue tracking. No live
+  credential, SMTP send, paid model call or deployment was used.
+- Added the owner-approved onboarding contract/OpenAPI/vectors, additive
+  verification/outbox/TA-audit schema, email-first registration, email-bound
+  invitations, admin-only TA assignment, encrypted outbox, fenced dispatcher,
+  mandatory-TLS SMTP and least-privilege mail grants.
+- Added registration/verification, invitation acceptance, TA invitation and
+  admin assignment screens. Fragment tokens are stripped before exchange.
+- Verification included contract/web tests, PostgreSQL integration tests for
+  concurrency/capacity/upgrade/replay, browser flows and a full HTTP onboarding
+  flow with synthetic mail. See
+  [onboarding evidence](docs/evidence/onboarding.md).
+- Rejected: self-selected TA roles, shared invitation codes, plaintext mail
+  bodies, fabricated verification for legacy accounts, and claiming inbox
+  delivery or deployment from synthetic tests.
+
 ### 2026-12-02 - PA#4 release tag and archive
 
 - Tools: Git, GitHub Actions, WSL zip and Node/Go checks. No live credential was read.
 - Pushed annotated tag `pa4` at `a103dab`; tag CI https://github.com/JakeConal/leetkob/actions/runs/46785512998 passed Lint, Format, Typecheck, Test, Build, Security and the trusted assessment (37/37, 0 unsure, 0 wrongful; 47 completed, 12 HTTP 429; 17m01s).
 - Built `23120045-23120124-23120175-65.zip` (52 MB, 4,876 entries, includes `.git`) from the tag; extraction verified `pa4` at `a103dab` and no `.env`, `marking.env`, key, token or log entries. SHA-256 `3C9D91700147B6C06F326C073A8B7F9A57975E1D33C6FAE2604E0E3E2E5776C8`; stored locally, not submitted.
 - 10.1 remains blocked: the Azure CLI is not authenticated and the VM uses Run Command. No deployment or credential action was attempted.
+
+### 2026-12-02 - Make Release results functional (task 6.1 follow-up)
+
+- Tools/parts: OpenCode, Git/GitHub CLI read-only issue/history inspection,
+  Next.js 16.4.6 bundled guides, UI/UX confirmation/accessibility guidance,
+  Playwright 1.65.1 (installed outside the project), the in-app browser,
+  WSL Go 1.27.4 and a dedicated loopback PostgreSQL 18 fixture.
+- Changed: used current main `a103dab` in an isolated worktree instead of
+  overwriting the older dirty PA#3 checkout. Replaced the static publication
+  preview with real class/lab selection, whole-lab readiness counts, review
+  navigation and the existing confirmation-gated Publish control. Students
+  receive only owner-result links. Kept all server policies and contracts.
+- Changed: ambiguous publication retries reuse the attempt key; definite
+  refusals require a new deliberate attempt. Already-published responses become
+  terminal without inventing publication metadata. Session/selection changes
+  discard previous confirmations, and failed readiness reads fail closed.
+- Verification: the browser regression failed against the original preview at
+  the missing Class selector, then passed after implementation. Existing
+  TA-publish and student-result suites remain unchanged. Both workspaces'
+  TypeScript and unit/contract tests, ESLint, production build and focused Go
+  policy/HTTP/PostgreSQL tests passed. A real local browser publication changed
+  a synthetic student's grade read from concealed 404 to the expected `0.00`
+  for no submission; a future-deadline lab remained blocked. See
+  [test design, observations and verification limits](docs/evidence/release-results.md).
+- Rejected: using queue-page length as readiness, automatically probing
+  publication by POST on page load, extending the API merely to build this
+  screen, claiming Windows path/race-environment failures passed, or treating
+  local verification as an Azure deployment. No model call, protected setting,
+  live credential, tag or coursework submission was used.
+- Handoff authorization: the owner approved opening the PR and **one** automatic
+  live-model CI run under the existing USD 0.25/run and 200-call limits, not a
+  merge, rerun or deployment. The local GPG prompt could not be unlocked remotely;
+  use GitHub's server-signed commit API without changing local signing settings.
+
+### 2026-12-02 - Trusted-eval provider switch and onboarding mail deployment layer
+
+- Tools/parts: GitHub CLI/Actions artifacts, Google Gemini API pricing/model
+  documentation, WSL Go 1.27.4, Python 3, OpenSSL, Docker Compose and synthetic
+  fixtures. No live credential was read, printed or committed.
+- Decision: the free `gemini-3.5-flash-lite` model failed the trusted semantic
+  gate twice with identical quality (24.3% recall, 69.6% unsure, 0 wrongful
+  deductions; thresholds 90%/20%). Zero wrongful deductions does not offset the
+  low recall. Switched the trusted CI variables to the free-tier
+  `gemini-3.8-flash` code with a 4096-token output budget for its mandatory
+  thinking tokens. This is a CI model choice, not a claim that the deployed
+  worker changed.
+- Changed: added an opt-in onboarding Compose overlay and a restricted
+  `mail-dispatcher` service. The API and dispatcher read the outbox key from a
+  mounted file; SMTP credentials and the mail-only database URL are file
+  secrets available only to the dispatcher. The dispatcher now accepts
+  `DATABASE_URL_FILE` and `SMTP_USERNAME_FILE` so secrets never enter an
+  environment variable or Compose rendering.
+- Changed: added `deploy/configure-onboarding-mail.py`, which prompts for
+  credentials without echo, generates a data key and restricted database
+  password, and transfers only RSA-OAEP/SHA-256 ciphertext through Azure Run
+  Command. It creates/reuses `leetkob_mail`, applies the existing least-privilege
+  grants, installs `0400` secret files and removes temporary material.
+- Verification: synthetic offline tests cover ciphertext-only transfer,
+  oversized-value refusal, empty unauthenticated-relay passwords, sanitized
+  Azure failures and database/role name validation; the existing NIM transfer
+  tests and `cmd/mail-dispatcher`/`db` Go tests pass. Compose validation with
+  placeholder files passed. These are local checks, not Azure or SMTP evidence.
+- Result: the authorized `gemini-3.8-flash` run (`46882578036`) was **invalid as
+  a quality comparison**. Broker evidence shows 90 HTTP 429, 34 HTTP 503 and
+  only 1 completed provider attempt; the candidate logged 55 provider timeouts
+  and 24 run-timeout pairs. This is provider rate limiting/quota exhaustion plus
+  upstream 503s, not a reasoning verdict. The two earlier `gemini-3.5-flash-lite`
+  runs had 94 completed attempts each and no 429s, so their 24.3% recall was a
+  real quality result. Do not treat the 3.8 Flash run as evidence that the model
+  is weaker. A valid 3.8 Flash evaluation needs fresh quota; the free-tier daily
+  reset is the next safe window.
+- Rejected: deploying a registration/invitation UI that would return `503`
+  without mail configuration, placing SMTP or database credentials in command
+  arguments, environment variables visible in Compose, chat or Git, and
+  weakening the failing semantic threshold or branch protection to obtain green
+  CI. Merge and deployment remain blocked on required review and green checks.

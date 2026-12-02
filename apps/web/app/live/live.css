@@ -1285,17 +1285,6 @@
   align-items: start;
 }
 
-.live-test-row {
-  display: grid;
-  grid-template-columns: minmax(0, 160px) repeat(2, minmax(0, 1fr));
-  gap: var(--s-3);
-}
-
-.live-test-row + .live-test-row {
-  border-top: 1px solid var(--border);
-  padding-top: var(--s-4);
-}
-
 .live-submit-bar {
   position: sticky;
   bottom: var(--s-4);
@@ -1392,7 +1381,6 @@
 @media (max-width: 640px) {
   .live-panels,
   .live-sample-io,
-  .live-test-row,
   .live-constraint-grid {
     grid-template-columns: minmax(0, 1fr);
   }

@@ -4,13 +4,13 @@ The practice workspace uses Host Grotesk, white and pale-grey surfaces, black ru
 
 ## Implementation
 
-| Layer                          | File                                      | Responsibility                                                                 |
-| ------------------------------ | ----------------------------------------- | ------------------------------------------------------------------------------ |
-| Shared tokens and components   | `apps/web/app/globals.css`                | Host Grotesk, navigation, forms, catalog, split editor, result-release preview |
-| Assessment component structure | `apps/web/app/live/live.css`              | Existing authoring, review, class and submission component structure           |
-| Assessment theme               | `apps/web/app/live/practice.css`          | Maps assessment tokens to the shared Swiss palette and square geometry         |
-| Shared shell                   | `apps/web/components/app-shell.tsx`       | Masthead, persistent workspace index, reading order and footer                 |
-| Session boundary               | `apps/web/components/live/live-shell.tsx` | Existing sign-in, sign-out and protected-query clearing                        |
+| Layer                          | File                                      | Responsibility                                                         |
+| ------------------------------ | ----------------------------------------- | ---------------------------------------------------------------------- |
+| Shared tokens and components   | `apps/web/app/globals.css`                | Host Grotesk, navigation, forms, catalog and split editor              |
+| Assessment component structure | `apps/web/app/live/live.css`              | Existing authoring, review, class and submission component structure   |
+| Assessment theme               | `apps/web/app/live/practice.css`          | Maps assessment tokens to the shared Swiss palette and square geometry |
+| Shared shell                   | `apps/web/components/app-shell.tsx`       | Masthead, persistent workspace index, reading order and footer         |
+| Session boundary               | `apps/web/components/live/live-shell.tsx` | Existing sign-in, sign-out and protected-query clearing                |
 
 `apps/web/app/live/theme.css` retains the earlier Press proof theme as an unimported historical implementation. It is not layered over the practice theme.
 
@@ -33,12 +33,25 @@ Avoid floating cards, shadows, gradients, translucent layers, ornamental backgro
 
 ## Layout and behavior
 
+- Every route uses the same Swiss UI contract: Host Grotesk, black/red/white tokens, semantic page headings, readable 14px+ controls, 44px primary control height, generous grouping, visible keyboard focus and the existing role-specific navigation. Existing API/authorization states remain the source of truth.
+- The signed-out, registration, verification, invitation-recovery and invitation-acceptance pages share a calm account frame: focused form first, brief account guidance alongside on wide screens and below it on mobile.
+- Classes are presented as readable class links; compact class rows pair a clear identity with the next action. Catalog lab rows become labelled stacked records on narrow screens. Admin TA and invitation tables retain labels, wrap long email addresses and keep actions visible rather than clipping columns.
+- Create lab has a four-step section index and clear problem, schedule, constraints and tests groups. Its submit action follows the form in document flow; it never floats over fields while the user is editing.
+- Review queue summaries distinguish whole-lab pending reviews, processing state and the currently loaded page count. Evidence/source and decision areas keep their hierarchy; administrator observers see no decision actions.
+- Publication and grade views keep their existing confirmed-publication and owner-only boundaries. Their status summaries, empty states and tables use the same content width and type hierarchy as other workspace routes.
+- Global and `/live/not-found` states explain the recovery path. The app-level fallback is now themed and includes a single page heading.
+- `scripts/browser/ui-pages.test.mjs` verifies 20 representative signed-in, signed-out and role-specific routes at 320px, 768px and 1440px with synthetic API responses. It asserts no horizontal overflow, no undersized visible controls, exactly one main heading, no browser exceptions and no mutations during inspection.
 - Keep the masthead and persistent index rail aligned with the content. Use continuous rules and deliberate whitespace instead of nested cards.
 - Browse labs in a searchable table, filtered by class and scheduled availability. Availability is informational; the API determines submission eligibility.
 - On wider screens, show the description, constraints and samples beside a line-numbered C++17 editor. Reuse the existing submission projection and polling for inline results and the dedicated submission route.
 - At narrower widths, stack the problem and editor, turn the index into navigation above the content, and keep verdicts and timings readable without page overflow.
 - Keep keyboard focus visible, preserve reading order, label every form field and honor reduced-motion preferences. Never trap Tab inside the editor.
-- The result-release page at `/publication` is explicitly a workflow preview. Separate example readiness, outstanding example reviews, student visibility and navigation to real labs. Live publication is a separate, deliberate TA action in the review queue, gated by server readiness; completing reviews never publishes marks automatically.
+- The lab workspace retains the red/black Swiss palette, white editor and black primary action when integrating PR #79. Syntax colors are confined to source display; they do not introduce a second interface theme.
+- Problem sections use linked ARIA tabs/panels with Arrow Left/Right and Home/End navigation. The visible title and deadline remain outside the tabs. Students get a published-grade link and, on stacked layouts, a shortcut that focuses the editor.
+- The C++17 editor mirrors plain textarea input with display-only syntax spans and synchronized line numbers. React escapes source text; it is never inserted as HTML or executed. Forced colors hide the mirror and keep native textarea text visible. Clear code has a one-step undo, editing disables that undo, and source over 65,536 UTF-8 bytes is visibly marked and cannot be submitted.
+- Accepted submissions focus the inline result heading. Embedded results reuse the existing safe student projection without duplicating the page heading. The dedicated submission view retains administrator observation and TA role guidance.
+- The compact lab navigation adapts to the current role's item count, including all four administrator links. Staff retain the read-only lab panel and links to review evidence/class labs, never a student editor or another student's grade link.
+- `/publication` loads the signed-in user's actual classes and paginated labs. Assigned TAs see live processing/review blockers, a review-queue link, refresh and the shared deliberate Publish confirmation. Students get an owner-only result link without private queue reads. Administrators can observe readiness and review evidence, but receive no Publish controls or student result links. Completing reviews never releases grades automatically.
 
 ## Functional boundaries
 
@@ -49,6 +62,7 @@ The redesign keeps the existing API, session, authorization, hidden-test project
 - The assigned TA's review queue shows deadline, counted-work processing and pending reviews together. An empty page does not mean processing or reviews have finished. A superseded submission still in the queue does not block the current counted work.
 - `Publish lab` opens an inline confirmation with focus on **Cancel**. Escape or Cancel returns focus to `Publish lab`. Tab reaches `Publish final grades` for the separate, deliberate action. At 320px the two actions stack and each has a minimum 44px touch target. Successful publication moves focus to the completion status.
 - The POST checks current assignment, the server deadline, counted work and pending reviews even if the browser showed stale readiness. The UI announces a refusal and refreshes the queue. The browser tests exercise the live Next.js page with synthetic responses. The Go integration test verifies the real Publish handler and PostgreSQL using synthetic identities.
+- The release page uses whole-lab counts, never the length of a findings page. Readiness loads/failures block the action; switching class/lab or session removes the previous confirmation. Connection/5xx/invalid-response retries retain the attempt key; a definite refusal requires a new deliberate attempt. A `lab-already-published` response becomes a terminal status without inventing a publication timestamp. Existing APIs have no TA publication-status read; after a reload this state can only be confirmed by the server on a deliberate attempt.
 
 To repeat the Chromium checks, start Next.js at loopback port 31061 with `npm run dev --workspace @leetkob/web -- --port 31061`. In a second shell from the repository root, install the optional browser tooling outside the project and run the focused tests:
 
@@ -58,7 +72,11 @@ export PLAYWRIGHT_BROWSERS_PATH="$TA_PUBLISH_PLAYWRIGHT_DIR/browsers"
 npm install --prefix "$TA_PUBLISH_PLAYWRIGHT_DIR" --no-save --ignore-scripts playwright@1.65.1
 node "$TA_PUBLISH_PLAYWRIGHT_DIR/node_modules/playwright/cli.js" install chromium --only-shell
 node --test scripts/browser/ta-publish.test.mjs
+node --test scripts/browser/release-results.test.mjs
 ```
+
+Release-page test design and local real-API verification:
+[`docs/evidence/release-results.md`](../evidence/release-results.md).
 
 ## Student result visibility
 
@@ -66,3 +84,45 @@ node --test scripts/browser/ta-publish.test.mjs
 - The judge and submission views keep their existing fields. The published result comes from its own response, which contains no provisional verdicts or private review evidence.
 - Grade reads bypass the HTTP cache. The browser scopes the result query to its current session, cancels obsolete reads and hides the previous result during revalidation. Login and successful logout notify other tabs of the session change using a random marker. The marker contains no account, grade or session credentials. Other tabs clear cached data and discard their previous CSRF proof.
 - Run `node --test scripts/browser/published-result.test.mjs` with the browser setup above. It exercises the Next.js result page with synthetic HTTP responses. The PostgreSQL HTTP integration test covers actual Publish, class and owner authorization, the exact grade response, and logout session revocation.
+
+## Verified onboarding screens
+
+- `/onboarding/register` sends only the normalized email and always shows the same accepted state.
+- `/onboarding/verify` reads the single-use token from the URL fragment, strips it before use, and posts it only in the JSON body. A reload without the fragment asks for the email link again.
+- `/invitations/accept` never enrolls on GET. It offers inline sign-in for the invited email, then an explicit Join action with CSRF and an idempotency key.
+- `/live/classes/[classId]/invitations` is limited to the assigned TA and shows status plus honest mail state (`queued`, `sending`, `accepted`, `failed`); `accepted` means the SMTP server accepted the message, not inbox delivery.
+- `/admin/classes` is admin-only: class counts, TA list with `verified`/`operator` provenance, assign by verified email and remove. Role conflicts are explained without exposing another account's data.
+- Run `node --test scripts/browser/onboarding.test.mjs` with the browser setup above. The synthetic fixtures cover registration, fragment-token verification, invitation acceptance, TA issue/revoke and admin assign/remove.
+- `/onboarding`, `/invitations` and `/admin` wrap their pages in the same `live-workspace practice-tools` shell and import `live.css`/`practice.css`, so public forms and admin tables keep the workspace typography, controls and focus styles.
+- The admin screen uses a two-column class/email grid that stacks below 720px, keeps student/TA counts visible, renders verification provenance as a status marker, and fixes table column widths so the email, timestamp and Remove action remain visible without horizontal scrolling. Empty TA/invitation lists explain the next action.
+- Auth/invalid-link screens use a bounded panel with a top rule; incomplete verification/invitation links offer a direct recovery action instead of a bare error line.
+
+## Role-based workspace
+
+- Every account has one landing destination: administrators go to `/admin/classes`, teaching assistants to `/live/classes`, and students to the lab catalog at `/`. Sign-in, the signed-in card and the account menu all use that same destination.
+- Workspace navigation follows the role. Administrators see Labs, Classes, Release results and TA administration; teaching assistants see Classes and Release results; students and signed-out visitors see Labs and Classes.
+- Administrators are read-only observers across the workspace: they can open every class, lab, review queue, submission, invitation list, result-page notice and live publication-readiness page, but mutations stay with the owning role. Lab creation, invitations, decisions, publish and student submission controls are hidden for administrators. The API enforces the same boundary: admin reads are allowed on those routes, while TA/student mutation handlers keep their role checks.
+- Student grades remain owner-only even for administrators. `/live/labs/[labId]/result` shows the administrator a read-only explanation and a link to the review evidence instead of another student's grade.
+- Each page states whose view it is. Teaching assistants see “Teaching view” context on classes and labs, a read-only lab preview with a link to the private review queue, and TA-only invitation/create-lab screens. Students see the submission editor and their own published result. Administrators see “Administrator view” context and read-only controls.
+- `RoleGate` and `RolePanel` live in `components/live/role-gate.tsx`; destinations and labels live in `lib/live/roles.ts`. The guard is a UX boundary only. The API remains the authority for authentication and authorization, and hidden controls are never treated as access control.
+- Wrong-role access to action-only screens such as invitation acceptance and create-lab renders an explanatory panel with a role-appropriate next action rather than a generic not-found page.
+- The home hero, practice strip and sidebar workflow copy follow the signed-in role so the first screen describes the work that account can actually do.
+
+## Lab file imports in Create lab
+
+### Constraints
+
+- Constraints are imported from one JSON file instead of two fixed editors. The documented shape is `{ "constraints": [{ "id", "text", "deduction" }] }`; a bare array is accepted and extra top-level fields are ignored.
+- The parser trims IDs, enforces the API's letter-first ID pattern and uniqueness, requires 1–4096 characters of text, accepts deductions from 0 to 10 with at most two decimals, and enforces 1–20 constraints.
+- The form shows the imported file name, rule count, total deduction and a preview with each rule's ID, deduction and text. A failed import keeps the previous constraints and displays the parser error. `/constraint-file-example.json` is a downloadable template.
+
+### Tests
+
+- Tests are imported from one JSON file instead of being typed row by row. The documented shape is `{ "tests": [{ "id", "input", "expectedOutput", "sample" }] }`; a bare array is accepted and extra top-level fields are ignored.
+- The parser trims IDs, requires unique IDs up to 64 characters, accepts empty input/output strings, enforces 1–500 tests and the 10 MiB combined payload, and rejects unknown per-test fields so the browser does not build a body the API will refuse.
+- The form shows the imported file name, test count, sample/hidden split, payload size and a scrollable preview with per-test byte sizes. A failed import keeps the previous tests and displays the parser error. `/test-file-example.json` is a downloadable template.
+
+### Shared behavior
+
+- Both import controls are drag-and-drop zones that also open the file picker, with collapsible format examples and native validation. They follow the bulk-import pattern used by HackerRank, DOMjudge/Kattis and Polygon, while keeping the per-test `sample` flag that those systems express through separate directories or checkboxes.
+- Parsing is client-side only. The API still receives the standard `constraints` and `tests` arrays and remains authoritative for validation and storage.

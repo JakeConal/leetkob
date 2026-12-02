@@ -99,7 +99,8 @@ async function signIn(page, account) {
   await page.getByRole("textbox", { name: "Email" }).fill(`${account}@example.test`);
   await page.getByLabel("Password").fill("synthetic-browser-fixture");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page).toHaveURL(new URL("/live/classes", origin).href);
+  // The role-based workspace lands students at their lab catalog.
+  await expect(page).toHaveURL(new URL("/", origin).href);
 }
 
 test("publication releases the owner's grade and confirmed deductions only", async (t) => {

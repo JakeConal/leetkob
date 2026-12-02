@@ -8,12 +8,14 @@ import (
 	"mime"
 	"net"
 	"net/http"
+	"net/netip"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/JakeConal/leetkob/backend/internal/access"
 	"github.com/JakeConal/leetkob/backend/internal/labs"
+	"github.com/JakeConal/leetkob/backend/internal/onboarding"
 )
 
 const (
@@ -35,10 +37,13 @@ const (
 // Current browsers still store a Secure cookie on http://localhost and
 // http://127.0.0.1.
 type Dependencies struct {
-	Accounts  access.Repository
-	Labs      labs.Repository
-	Now       func() time.Time
-	WebOrigin string
+	Accounts       access.Repository
+	Labs           labs.Repository
+	Onboarding     onboarding.InvitationStore
+	Sealer         onboarding.Sealer
+	Now            func() time.Time
+	WebOrigin      string
+	TrustedProxies []netip.Prefix
 }
 
 type api struct {
@@ -52,11 +57,22 @@ type api struct {
 func Register(mux *http.ServeMux, deps Dependencies) {
 	h := &api{deps: deps}
 	mux.HandleFunc("POST /v2/auth/login", h.login)
+	mux.HandleFunc("POST /v2/auth/register", h.register)
+	mux.HandleFunc("POST /v2/auth/verifications/resend", h.resendVerification)
+	mux.HandleFunc("POST /v2/auth/verifications/complete", h.completeVerification)
 	mux.HandleFunc("GET /v2/auth/me", h.me)
 	mux.HandleFunc("POST /v2/auth/logout", h.logout)
 	mux.HandleFunc("GET /v2/classes", h.listClasses)
 	mux.HandleFunc("GET /v2/classes/{classId}/labs", h.listLabs)
 	mux.HandleFunc("POST /v2/classes/{classId}/labs", h.createLab)
+	mux.HandleFunc("GET /v2/classes/{classId}/invitations", h.listInvitations)
+	mux.HandleFunc("POST /v2/classes/{classId}/invitations", h.createInvitation)
+	mux.HandleFunc("POST /v2/classes/{classId}/invitations/{invitationId}/revoke", h.revokeInvitation)
+	mux.HandleFunc("POST /v2/invitations/accept", h.acceptInvitation)
+	mux.HandleFunc("GET /v2/admin/classes", h.adminListClasses)
+	mux.HandleFunc("GET /v2/admin/classes/{classId}/tas", h.adminListTAs)
+	mux.HandleFunc("POST /v2/admin/classes/{classId}/tas", h.adminAssignTA)
+	mux.HandleFunc("POST /v2/admin/classes/{classId}/tas/{userId}/remove", h.adminRemoveTA)
 	mux.HandleFunc("GET /v2/labs/{labId}", h.getLab)
 	mux.HandleFunc("/", h.notFound)
 }

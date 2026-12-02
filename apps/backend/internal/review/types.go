@@ -90,6 +90,15 @@ func Allowed(access Access) bool {
 	return access.UserExists && access.LabExists && access.Role == "ta" && access.Member
 }
 
+// CanView reports whether this user may read the private queue. An
+// administrator may observe without becoming a TA; only Allowed may decide.
+func CanView(access Access) bool {
+	if !access.UserExists || !access.LabExists {
+		return false
+	}
+	return access.Role == "admin" || (access.Role == "ta" && access.Member)
+}
+
 // DecisionRequest is one explicit decision. Evidence is required only when
 // Verdict is violation.
 type DecisionRequest struct {

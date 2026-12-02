@@ -1,0 +1,14 @@
+{
+  "constraints": [
+    {
+      "id": "C1",
+      "text": "Do not call `std::sort`.",
+      "deduction": 3
+    },
+    {
+      "id": "C2",
+      "text": "Implement merge sort.",
+      "deduction": 4
+    }
+  ]
+}

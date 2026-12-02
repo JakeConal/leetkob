@@ -10,6 +10,7 @@ import { useReplaceNotFound } from "./live-feedback";
 import { LiveError, LiveNotFound } from "./live-status";
 import { formatDateTime } from "../../lib/live/format";
 import { useLiveSession } from "./live-shell";
+import { Icon } from "../icon";
 
 const queryOptions = { retry: false, gcTime: 0, staleTime: 0 } as const;
 
@@ -40,10 +41,13 @@ export function ClassList() {
   const notFound = useReplaceNotFound(classes.error);
 
   if (!session.ready || session.closing) return <p className="live-loading">Loading…</p>;
-  if (signedOut || notFound)
-    return notFound ? <LiveNotFound /> : <p className="live-muted">Sign in required.</p>;
-  if (me.isPending || classes.isPending) return <p className="live-loading">Loading classes…</p>;
+  if (me.isPending) return <p className="live-loading">Checking your role…</p>;
+  if (signedOut) return <p className="live-muted">Sign in required.</p>;
   if (me.isError) return <LiveError error={me.error} />;
+  if (!me.data) return null;
+  const role = me.data.user.role;
+  if (notFound) return <LiveNotFound />;
+  if (classes.isPending) return <p className="live-loading">Loading classes…</p>;
   if (classes.isError) return <LiveError error={classes.error} />;
   if (!classes.data) return null;
 
@@ -53,19 +57,41 @@ export function ClassList() {
         <div className="live-heading-group">
           <h1 id="classes-heading">Classes</h1>
           <p className="live-muted">
-            {me.data.user.displayName} · {me.data.user.role}
+            {me.data.user.displayName} ·{" "}
+            {role === "admin"
+              ? "all classes · read-only"
+              : role === "ta"
+                ? "classes you teach"
+                : "classes you are enrolled in"}
           </p>
         </div>
+        <span className="live-count">
+          {classes.data.items.length} {classes.data.items.length === 1 ? "class" : "classes"} loaded
+        </span>
       </header>
       {classes.data.items.length === 0 ? (
-        <p className="live-empty">No classes are assigned to this account.</p>
+        <p className="live-empty">
+          {role === "admin"
+            ? "No classes exist yet."
+            : role === "ta"
+              ? "No classes are assigned to this account yet. An administrator assigns TA access."
+              : "No classes are assigned to this account. Accept your invitation email to join one."}
+        </p>
       ) : (
         <ul className="live-panel live-rows">
           {classes.data.items.map((item) => (
             <li key={item.id}>
               <Link className="live-row-link" href={`/live/classes/${item.id}`}>
-                <span>{item.name}</span>
-                <span className="live-muted">View labs</span>
+                <span className="live-class-identity">
+                  <span className="live-class-icon">
+                    <Icon name="classes" size={22} />
+                  </span>
+                  <strong>{item.name}</strong>
+                </span>
+                <span className="live-row-action">
+                  {role === "student" ? "View labs" : "Open labs"}
+                  <Icon name="arrow" size={18} />
+                </span>
               </Link>
             </li>
           ))}
@@ -93,14 +119,17 @@ export function ClassLabs({ classId }: { readonly classId: string }) {
   const notFound = useReplaceNotFound(labs.error);
 
   if (!session.ready || session.closing) return <p className="live-loading">Loading…</p>;
+  if (me.isPending) return <p className="live-loading">Checking your role…</p>;
   if (signedOut) return <p className="live-muted">Sign in required.</p>;
-  if (notFound) return <LiveNotFound />;
-  if (me.isPending || labs.isPending) return <p className="live-loading">Loading labs…</p>;
   if (me.isError) return <LiveError error={me.error} />;
-  if (labs.isError) return <LiveError error={labs.error} />;
-  if (!labs.data || !me.data) return null;
+  if (!me.data) return null;
 
-  const isTa = me.data.user.role === "ta";
+  const role = me.data.user.role;
+  if (notFound) return <LiveNotFound />;
+  if (labs.isPending) return <p className="live-loading">Loading labs…</p>;
+  if (labs.isError) return <LiveError error={labs.error} />;
+  if (!labs.data) return null;
+  const isTa = role === "ta";
   const now = Date.now();
   return (
     <section className="live-page" aria-labelledby="labs-heading">
@@ -110,11 +139,31 @@ export function ClassLabs({ classId }: { readonly classId: string }) {
         <span aria-current="page">Labs</span>
       </nav>
       <header className="live-page-head">
-        <h1 id="labs-heading">Labs</h1>
+        <div className="live-heading-group">
+          <p className="live-role-badge">
+            {me.data.classes.find((item) => item.id === classId)?.name ?? "Class workspace"}
+          </p>
+          <h1 id="labs-heading">Labs</h1>
+          <p className="live-muted">
+            {role === "admin"
+              ? "Administrator view · inspect labs and review evidence without changing them."
+              : isTa
+                ? "Teaching view · create labs, invite students, and review findings."
+                : "Student view · open a lab and submit before its deadline."}
+          </p>
+        </div>
         {isTa ? (
-          <Link className="live-button" href={`/live/classes/${classId}/labs/new`}>
-            Create lab
-          </Link>
+          <div className="live-release-actions">
+            <Link
+              className="live-button live-button-secondary"
+              href={`/live/classes/${classId}/invitations`}
+            >
+              Invite students
+            </Link>
+            <Link className="live-button" href={`/live/classes/${classId}/labs/new`}>
+              Create lab
+            </Link>
+          </div>
         ) : null}
       </header>
       {labs.data.items.length === 0 ? (
