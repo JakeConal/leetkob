@@ -38,6 +38,11 @@ Avoid floating cards, shadows, gradients, translucent layers, ornamental backgro
 - On wider screens, show the description, constraints and samples beside a line-numbered C++17 editor. Reuse the existing submission projection and polling for inline results and the dedicated submission route.
 - At narrower widths, stack the problem and editor, turn the index into navigation above the content, and keep verdicts and timings readable without page overflow.
 - Keep keyboard focus visible, preserve reading order, label every form field and honor reduced-motion preferences. Never trap Tab inside the editor.
+- The lab workspace retains the red/black Swiss palette, white editor and black primary action when integrating PR #79. Syntax colors are confined to source display; they do not introduce a second interface theme.
+- Problem sections use linked ARIA tabs/panels with Arrow Left/Right and Home/End navigation. The visible title and deadline remain outside the tabs. Students get a published-grade link and, on stacked layouts, a shortcut that focuses the editor.
+- The C++17 editor mirrors plain textarea input with display-only syntax spans and synchronized line numbers. React escapes source text; it is never inserted as HTML or executed. Forced colors hide the mirror and keep native textarea text visible. Clear code has a one-step undo, editing disables that undo, and source over 65,536 UTF-8 bytes is visibly marked and cannot be submitted.
+- Accepted submissions focus the inline result heading. Embedded results reuse the existing safe student projection without duplicating the page heading. The dedicated submission view retains administrator observation and TA role guidance.
+- The compact lab navigation adapts to the current role's item count, including all four administrator links. Staff retain the read-only lab panel and links to review evidence/class labs, never a student editor or another student's grade link.
 - The result-release page at `/publication` is explicitly a workflow preview. Separate example readiness, outstanding example reviews, student visibility and navigation to real labs. Live publication is a separate, deliberate TA action in the review queue, gated by server readiness; completing reviews never publishes marks automatically.
 
 ## Functional boundaries

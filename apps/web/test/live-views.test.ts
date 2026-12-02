@@ -109,6 +109,26 @@ test("a model verdict is not rendered on the student status view", () => {
   assert.equal(html.includes("violation"), false);
 });
 
+test("embedded status uses the result heading without leaking private review data", () => {
+  const html = renderToStaticMarkup(
+    createElement(StudentSubmissionStatus, {
+      embedded: true,
+      payload: {
+        id: submissionId,
+        labId,
+        state: "judged",
+        receivedAt: "2026-11-24T01:00:00.000Z",
+        source: "PRIVATE_REVIEW_SOURCE",
+        findings: [{ deduction: 4, evidence: "PRIVATE_FINDING_EVIDENCE" }],
+        judge: { verdict: "AC", tests: [{ id: "sample-1", verdict: "AC", timeMs: 12 }] },
+      },
+    }),
+  );
+  assert.match(html, /aria-labelledby="lab-result-heading"/);
+  assert.match(html, /Test timing/);
+  assert.doesNotMatch(html, /<h1|PRIVATE_REVIEW_SOURCE|PRIVATE_FINDING_EVIDENCE|deduction/);
+});
+
 test("student lab view keeps sample tests and drops hidden tests", () => {
   const lab = projectStudentLab({
     id: labId,

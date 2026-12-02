@@ -10,7 +10,13 @@ import { RolePanel } from "./role-gate";
 import { useLiveSession } from "./live-shell";
 import { StudentSubmissionStatus } from "./student-submission-status";
 
-export function SubmissionScreen({ submissionId }: { readonly submissionId: string }) {
+export function SubmissionScreen({
+  submissionId,
+  embedded = false,
+}: {
+  readonly submissionId: string;
+  readonly embedded?: boolean;
+}) {
   const session = useLiveSession();
   const me = useQuery({
     queryKey: ["live", "me"],
@@ -58,11 +64,11 @@ export function SubmissionScreen({ submissionId }: { readonly submissionId: stri
   if (submission.isError) return <LiveError error={submission.error} />;
   if (submission.data === undefined) return null;
   return (
-    <div className="live-page">
+    <div className={embedded ? "embedded-submission" : "live-page"}>
       {me.data.user.role === "admin" ? (
         <p className="live-hint">Read-only administrator view.</p>
       ) : null}
-      <StudentSubmissionStatus payload={submission.data} />
+      <StudentSubmissionStatus payload={submission.data} embedded={embedded} />
       <button
         className="live-button live-button-secondary"
         type="button"

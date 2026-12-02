@@ -98,68 +98,80 @@
 .practice-tools .live-empty {
   border-radius: 0;
 }
-.practice-tools .coding-workspace {
-  min-height: 670px;
-}
 .practice-tools .problem-pane .panel-heading h2 {
-  font-size: 29px;
+  font-size: 22px;
 }
 .practice-tools .problem-tabs button,
 .practice-tools .editor-heading button {
-  min-height: auto;
+  min-height: var(--lab-control);
   border: 0;
+  padding: 8px;
   background: transparent;
-  color: #666;
+  color: var(--workspace-muted);
   border-radius: 0;
-  padding: 0 0 13px;
-  font-size: 11px;
+  font-size: var(--dp-typography-metadata);
 }
 .practice-tools .problem-tabs button {
+  width: 100%;
+  align-self: stretch;
   border-bottom: 2px solid transparent;
+  font-weight: var(--workspace-tab-weight);
+  white-space: normal;
 }
-.practice-tools .problem-tabs button[aria-pressed="true"] {
-  color: #000;
-  border-bottom-color: #c90000;
+.practice-tools .problem-tabs button[aria-selected="true"] {
+  color: var(--lab-accent-ink);
+  background: var(--lab-accent-tint);
+  border-bottom-color: var(--lab-accent);
+}
+.practice-tools .problem-tabs button:hover,
+.practice-tools .problem-tabs button:active {
+  background: var(--lab-accent-tint);
+  color: var(--lab-accent-ink);
+  transform: none;
+}
+.practice-tools .problem-tabs button:focus-visible {
+  outline-offset: -4px;
 }
 .practice-tools .editor-heading button {
-  padding: 0;
+  color: var(--editor-muted);
 }
-.practice-tools .editor-heading h2 {
-  font-size: 12px;
+.practice-tools .editor-heading button:hover:not(:disabled),
+.practice-tools .editor-heading button:active:not(:disabled) {
+  background: var(--editor-rule);
+  color: var(--editor-ink);
+  transform: none;
 }
-.practice-tools .code-editor textarea {
-  padding: 0 20px 0 0;
-  border: 0;
-  background: transparent;
-  border-radius: 0;
-  color: #000;
-  min-height: 0;
-  font-size: 12px;
-  line-height: 23px;
+.practice-tools .editor-heading button:focus-visible {
+  outline-color: var(--editor-focus);
+}
+.practice-tools .editor-heading button:disabled {
+  opacity: 0.65;
+}
+.practice-tools .code-editor textarea:focus-visible {
+  outline: none;
 }
 .practice-tools .editor-submit-bar .primary-action {
-  background: #000;
-  color: #fff;
-  font-size: 11px;
-  min-height: 41px;
+  min-height: var(--lab-control);
+  border-color: var(--dp-color-ink);
   border-radius: 0;
+  background: var(--dp-color-ink);
+  color: var(--dp-color-ground);
+  font-size: var(--dp-typography-metadata);
+}
+.practice-tools .editor-submit-bar .primary-action:hover:not(:disabled) {
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
 }
 .practice-tools .editor-submit-bar .primary-action:disabled {
-  background: #e4e4e4;
-  color: #777;
+  border-color: var(--lab-accent-rule);
+  background: var(--lab-accent-tint);
+  color: var(--workspace-muted);
 }
-.practice-tools .submission-result .live-page {
-  padding: 20px;
-}
-.practice-tools .submission-result h1 {
-  font-size: 20px;
-}
-.practice-tools .submission-result .live-page-head {
-  padding-bottom: 16px;
-  border-bottom-width: 1px;
-}
-.practice-tools .submission-result .live-page .live-page {
-  padding: 0;
+.practice-tools .submission-result > .inline-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--lab-control);
+  margin-inline: var(--lab-inset);
 }
 @media (max-width: 700px) {
   .practice-tools .live-page {
@@ -168,40 +180,6 @@
   .practice-tools .live-auth {
     padding-block: 25px;
   }
-  .practice-tools .coding-workspace {
-    min-height: 0;
-  }
-}
-
-.practice-tools .problem-tabs button:hover:not(:disabled),
-.practice-tools .problem-tabs button:active:not(:disabled),
-.practice-tools .editor-heading button:hover:not(:disabled),
-.practice-tools .editor-heading button:active:not(:disabled) {
-  background: transparent;
-  color: #000;
-  box-shadow: none;
-  transform: none;
-}
-.practice-tools .code-editor textarea:focus-visible {
-  outline: none;
-  box-shadow: none;
-}
-.practice-tools .model-notice h2 {
-  font-size: 17px;
-  margin-bottom: 12px;
-}
-.practice-tools .model-notice p {
-  margin-block: 8px;
-}
-.practice-tools .prose-block h3 {
-  margin-bottom: 12px;
-}
-.practice-tools .result-heading h3 {
-  font-size: 11px;
-}
-.practice-tools .submission-result > .inline-action {
-  display: inline-block;
-  margin: 0 20px 20px;
 }
 
 .practice-tools .live-release-actions {
