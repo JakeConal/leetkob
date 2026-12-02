@@ -81,6 +81,37 @@ one local TLS stub, and a `NO_PROXY` exclusion prevented direct access.
 Each mode emitted two valid JSONL rows. [Local qualification](AI-LOG.md#2026-12-01---qualify-the-checker-marking-image-pa4-task-73) ·
 [PR #77](https://github.com/JakeConal/leetkob/pull/77)
 
+### Creating the marking key
+
+The team did not attach a live key. To run the held-out set with the model on,
+create a free key and a `marking.env` outside the checkout:
+
+1. Sign in at <https://build.nvidia.com>, open
+   `minimaxai/minimax-m3.1-flash`, choose **Get API Key** and copy the
+   `nvapi-...` value.
+2. In a trusted terminal, run the following. The key is read without echo and
+   never appears in the shell history:
+
+   ```sh
+   umask 077
+   read -rs "K?NVIDIA key: "   # bash: read -rsp "NVIDIA key: " K
+   printf '%s\n' \
+     'MODEL_URL=https://integrate.api.nvidia.com/v1/chat/completions' \
+     'MODEL_NAME=minimaxai/minimax-m3.1-flash' \
+     "MODEL_TOKEN=$K" \
+     'MODEL_INPUT_MICRO_USD_PER_TOKEN=0' \
+     'MODEL_OUTPUT_MICRO_USD_PER_TOKEN=0' \
+     'MODEL_MAX_INPUT_TOKENS=120000' \
+     'MODEL_MAX_OUTPUT_TOKENS=2048' \
+     'RUN_TIMEOUT_SECONDS=1740' > marking.env
+   unset K
+   ```
+
+3. Pass `marking.env` to the checker container as described in
+   [Checker commands](apps/backend/checker/README.md). The proxy must allow
+   only `integrate.api.nvidia.com:443`.
+4. Revoke the key after the run.
+
 ## Who pays?
 
 The team is responsible for provider use, CI time and hosting. Students
