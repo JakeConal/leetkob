@@ -4,13 +4,13 @@ The practice workspace uses Host Grotesk, white and pale-grey surfaces, black ru
 
 ## Implementation
 
-| Layer                          | File                                      | Responsibility                                                                 |
-| ------------------------------ | ----------------------------------------- | ------------------------------------------------------------------------------ |
-| Shared tokens and components   | `apps/web/app/globals.css`                | Host Grotesk, navigation, forms, catalog, split editor, result-release preview |
-| Assessment component structure | `apps/web/app/live/live.css`              | Existing authoring, review, class and submission component structure           |
-| Assessment theme               | `apps/web/app/live/practice.css`          | Maps assessment tokens to the shared Swiss palette and square geometry         |
-| Shared shell                   | `apps/web/components/app-shell.tsx`       | Masthead, persistent workspace index, reading order and footer                 |
-| Session boundary               | `apps/web/components/live/live-shell.tsx` | Existing sign-in, sign-out and protected-query clearing                        |
+| Layer                          | File                                      | Responsibility                                                         |
+| ------------------------------ | ----------------------------------------- | ---------------------------------------------------------------------- |
+| Shared tokens and components   | `apps/web/app/globals.css`                | Host Grotesk, navigation, forms, catalog and split editor              |
+| Assessment component structure | `apps/web/app/live/live.css`              | Existing authoring, review, class and submission component structure   |
+| Assessment theme               | `apps/web/app/live/practice.css`          | Maps assessment tokens to the shared Swiss palette and square geometry |
+| Shared shell                   | `apps/web/components/app-shell.tsx`       | Masthead, persistent workspace index, reading order and footer         |
+| Session boundary               | `apps/web/components/live/live-shell.tsx` | Existing sign-in, sign-out and protected-query clearing                |
 
 `apps/web/app/live/theme.css` retains the earlier Press proof theme as an unimported historical implementation. It is not layered over the practice theme.
 
@@ -43,7 +43,7 @@ Avoid floating cards, shadows, gradients, translucent layers, ornamental backgro
 - The C++17 editor mirrors plain textarea input with display-only syntax spans and synchronized line numbers. React escapes source text; it is never inserted as HTML or executed. Forced colors hide the mirror and keep native textarea text visible. Clear code has a one-step undo, editing disables that undo, and source over 65,536 UTF-8 bytes is visibly marked and cannot be submitted.
 - Accepted submissions focus the inline result heading. Embedded results reuse the existing safe student projection without duplicating the page heading. The dedicated submission view retains administrator observation and TA role guidance.
 - The compact lab navigation adapts to the current role's item count, including all four administrator links. Staff retain the read-only lab panel and links to review evidence/class labs, never a student editor or another student's grade link.
-- The result-release page at `/publication` is explicitly a workflow preview. Separate example readiness, outstanding example reviews, student visibility and navigation to real labs. Live publication is a separate, deliberate TA action in the review queue, gated by server readiness; completing reviews never publishes marks automatically.
+- `/publication` loads the signed-in user's actual classes and paginated labs. Assigned TAs see live processing/review blockers, a review-queue link, refresh and the shared deliberate Publish confirmation. Students get an owner-only result link without private queue reads. Administrators can observe readiness and review evidence, but receive no Publish controls or student result links. Completing reviews never releases grades automatically.
 
 ## Functional boundaries
 
@@ -54,6 +54,7 @@ The redesign keeps the existing API, session, authorization, hidden-test project
 - The assigned TA's review queue shows deadline, counted-work processing and pending reviews together. An empty page does not mean processing or reviews have finished. A superseded submission still in the queue does not block the current counted work.
 - `Publish lab` opens an inline confirmation with focus on **Cancel**. Escape or Cancel returns focus to `Publish lab`. Tab reaches `Publish final grades` for the separate, deliberate action. At 320px the two actions stack and each has a minimum 44px touch target. Successful publication moves focus to the completion status.
 - The POST checks current assignment, the server deadline, counted work and pending reviews even if the browser showed stale readiness. The UI announces a refusal and refreshes the queue. The browser tests exercise the live Next.js page with synthetic responses. The Go integration test verifies the real Publish handler and PostgreSQL using synthetic identities.
+- The release page uses whole-lab counts, never the length of a findings page. Readiness loads/failures block the action; switching class/lab or session removes the previous confirmation. Connection/5xx/invalid-response retries retain the attempt key; a definite refusal requires a new deliberate attempt. A `lab-already-published` response becomes a terminal status without inventing a publication timestamp. Existing APIs have no TA publication-status read; after a reload this state can only be confirmed by the server on a deliberate attempt.
 
 To repeat the Chromium checks, start Next.js at loopback port 31061 with `npm run dev --workspace @leetkob/web -- --port 31061`. In a second shell from the repository root, install the optional browser tooling outside the project and run the focused tests:
 
@@ -63,7 +64,11 @@ export PLAYWRIGHT_BROWSERS_PATH="$TA_PUBLISH_PLAYWRIGHT_DIR/browsers"
 npm install --prefix "$TA_PUBLISH_PLAYWRIGHT_DIR" --no-save --ignore-scripts playwright@1.65.1
 node "$TA_PUBLISH_PLAYWRIGHT_DIR/node_modules/playwright/cli.js" install chromium --only-shell
 node --test scripts/browser/ta-publish.test.mjs
+node --test scripts/browser/release-results.test.mjs
 ```
+
+Release-page test design and local real-API verification:
+[`docs/evidence/release-results.md`](../evidence/release-results.md).
 
 ## Student result visibility
 
@@ -88,7 +93,7 @@ node --test scripts/browser/ta-publish.test.mjs
 
 - Every account has one landing destination: administrators go to `/admin/classes`, teaching assistants to `/live/classes`, and students to the lab catalog at `/`. Sign-in, the signed-in card and the account menu all use that same destination.
 - Workspace navigation follows the role. Administrators see Labs, Classes, Release results and TA administration; teaching assistants see Classes and Release results; students and signed-out visitors see Labs and Classes.
-- Administrators are read-only observers across the workspace: they can open every class, lab, review queue, submission, invitation list, result page and publication preview, but mutations stay with the owning role. Lab creation, invitations, decisions, publish and student submission controls are hidden for administrators. The API enforces the same boundary: admin reads are allowed on those routes, while TA/student mutation handlers keep their role checks.
+- Administrators are read-only observers across the workspace: they can open every class, lab, review queue, submission, invitation list, result-page notice and live publication-readiness page, but mutations stay with the owning role. Lab creation, invitations, decisions, publish and student submission controls are hidden for administrators. The API enforces the same boundary: admin reads are allowed on those routes, while TA/student mutation handlers keep their role checks.
 - Student grades remain owner-only even for administrators. `/live/labs/[labId]/result` shows the administrator a read-only explanation and a link to the review evidence instead of another student's grade.
 - Each page states whose view it is. Teaching assistants see “Teaching view” context on classes and labs, a read-only lab preview with a link to the private review queue, and TA-only invitation/create-lab screens. Students see the submission editor and their own published result. Administrators see “Administrator view” context and read-only controls.
 - `RoleGate` and `RolePanel` live in `components/live/role-gate.tsx`; destinations and labels live in `lib/live/roles.ts`. The guard is a UX boundary only. The API remains the authority for authentication and authorization, and hidden controls are never treated as access control.

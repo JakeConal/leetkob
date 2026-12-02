@@ -129,6 +129,41 @@ test("embedded status uses the result heading without leaking private review dat
   assert.doesNotMatch(html, /<h1|PRIVATE_REVIEW_SOURCE|PRIVATE_FINDING_EVIDENCE|deduction/);
 });
 
+test("read-only publication readiness never renders mutation or confirmation controls", () => {
+  const gate = livePublicationGate({
+    deadlinePassed: true,
+    processingPending: false,
+    reviewPending: 0,
+  });
+  for (const loading of [false, true]) {
+    const html = renderToStaticMarkup(
+      createElement(PublishGate, { gate, readOnly: true, confirming: true, loading }),
+    );
+    assert.doesNotMatch(html, /<button|Confirm publication|Publish final grades|role="group"/);
+    if (!loading) {
+      assert.match(html, /Readiness checks complete/);
+      assert.match(html, /This does not indicate whether results have already been published/);
+      assert.match(html, /Pending reviews: 0/);
+    }
+  }
+});
+
+test("already-published confirmation is terminal without inventing publication metadata", () => {
+  const html = renderToStaticMarkup(
+    createElement(PublishGate, {
+      gate: livePublicationGate({
+        deadlinePassed: true,
+        processingPending: false,
+        reviewPending: 0,
+      }),
+      alreadyPublished: true,
+    }),
+  );
+  assert.match(html, /Already published/);
+  assert.match(html, /Results have already been released/);
+  assert.doesNotMatch(html, /<button|<time|UTC|Publication complete|publishedBy/);
+});
+
 test("student lab view keeps sample tests and drops hidden tests", () => {
   const lab = projectStudentLab({
     id: labId,

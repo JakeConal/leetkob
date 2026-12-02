@@ -1,4 +1,45 @@
 /* The assessment routes keep their API and state boundaries inside the shared practice shell. */
+.live-release-selectors {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  margin-block: 24px;
+}
+.live-release-selectors select {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+.live-release-selectors select:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.live-release-lab {
+  min-width: 0;
+  margin-top: 24px;
+}
+.live-release-lab h2 {
+  overflow-wrap: anywhere;
+}
+.live-release-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-block: 24px;
+}
+@media (max-width: 640px) {
+  .live-release-selectors {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .live-release-actions > * {
+    width: 100%;
+  }
+}
 .live-workspace.practice-tools {
   --bg: #fff;
   --surface: #fff;

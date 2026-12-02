@@ -66,6 +66,13 @@ TA access is administrator-assigned and never self-selected. See the
 [onboarding contract](docs/contract/onboarding-api.md) and
 [backend setup](apps/backend/README.md#verified-onboarding).
 
+The **Release results** page (`/publication`) uses your actual classes and
+paginated labs. Assigned TAs can refresh readiness, resolve blockers in the
+review queue and deliberately confirm publication. Students can open their
+own finalized result; administrators can observe live readiness and review
+evidence read-only, but cannot release marks or view students' published grades.
+[Release-page behavior and local verification](docs/evidence/release-results.md).
+
 The `pa4` tag and tag CI, PA#4 deployment verification and lecturer's held-out
 result are pending. Red team is awaiting target assignment.
 [Current evidence and gaps](PA4.md#red-team-and-release-evidence-still-pending) ·

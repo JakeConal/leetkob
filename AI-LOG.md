@@ -1062,3 +1062,36 @@ want 10`).
 - Pushed annotated tag `pa4` at `a103dab`; tag CI https://github.com/JakeConal/leetkob/actions/runs/46785512998 passed Lint, Format, Typecheck, Test, Build, Security and the trusted assessment (37/37, 0 unsure, 0 wrongful; 47 completed, 12 HTTP 429; 17m01s).
 - Built `23120045-23120124-23120175-65.zip` (52 MB, 4,876 entries, includes `.git`) from the tag; extraction verified `pa4` at `a103dab` and no `.env`, `marking.env`, key, token or log entries. SHA-256 `3C9D91700147B6C06F326C073A8B7F9A57975E1D33C6FAE2604E0E3E2E5776C8`; stored locally, not submitted.
 - 10.1 remains blocked: the Azure CLI is not authenticated and the VM uses Run Command. No deployment or credential action was attempted.
+
+### 2026-12-02 - Make Release results functional (task 6.1 follow-up)
+
+- Tools/parts: OpenCode, Git/GitHub CLI read-only issue/history inspection,
+  Next.js 16.4.6 bundled guides, UI/UX confirmation/accessibility guidance,
+  Playwright 1.65.1 (installed outside the project), the in-app browser,
+  WSL Go 1.27.4 and a dedicated loopback PostgreSQL 18 fixture.
+- Changed: used current main `a103dab` in an isolated worktree instead of
+  overwriting the older dirty PA#3 checkout. Replaced the static publication
+  preview with real class/lab selection, whole-lab readiness counts, review
+  navigation and the existing confirmation-gated Publish control. Students
+  receive only owner-result links. Kept all server policies and contracts.
+- Changed: ambiguous publication retries reuse the attempt key; definite
+  refusals require a new deliberate attempt. Already-published responses become
+  terminal without inventing publication metadata. Session/selection changes
+  discard previous confirmations, and failed readiness reads fail closed.
+- Verification: the browser regression failed against the original preview at
+  the missing Class selector, then passed after implementation. Existing
+  TA-publish and student-result suites remain unchanged. Both workspaces'
+  TypeScript and unit/contract tests, ESLint, production build and focused Go
+  policy/HTTP/PostgreSQL tests passed. A real local browser publication changed
+  a synthetic student's grade read from concealed 404 to the expected `0.00`
+  for no submission; a future-deadline lab remained blocked. See
+  [test design, observations and verification limits](docs/evidence/release-results.md).
+- Rejected: using queue-page length as readiness, automatically probing
+  publication by POST on page load, extending the API merely to build this
+  screen, claiming Windows path/race-environment failures passed, or treating
+  local verification as an Azure deployment. No model call, protected setting,
+  live credential, tag or coursework submission was used.
+- Handoff authorization: the owner approved opening the PR and **one** automatic
+  live-model CI run under the existing USD 0.25/run and 200-call limits, not a
+  merge, rerun or deployment. The local GPG prompt could not be unlocked remotely;
+  use GitHub's server-signed commit API without changing local signing settings.

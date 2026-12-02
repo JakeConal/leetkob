@@ -314,7 +314,16 @@ test("navigation and page actions follow the signed-in role", async (t) => {
   await expect(nav.getByRole("link", { name: "Classes" })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Release results" })).toHaveCount(0);
   await page.goto("/publication");
-  await expect(page.getByText("Result release is a teaching-assistant workflow")).toBeVisible();
+  await expect(page.getByRole("link", { name: "View my result" })).toHaveAttribute(
+    "href",
+    "/live/labs/257dcc57-e773-4465-a01b-dcd1102a4675/result",
+  );
+  await expect(page.getByRole("button", { name: /Publish/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Open review queue" })).toHaveCount(0);
+  assert.equal(
+    studentFixture.calls.some((call) => call.path.endsWith("/reviews")),
+    false,
+  );
   await page.close();
 
   const taFixture = await fixture(t, "ta");
