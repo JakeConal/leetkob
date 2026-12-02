@@ -203,3 +203,89 @@
   display: inline-block;
   margin: 0 20px 20px;
 }
+
+.practice-tools .live-release-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.practice-tools .live-admin-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: end;
+}
+@media (max-width: 720px) {
+  .practice-tools .live-admin-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.practice-tools .live-admin-tas td:nth-child(1),
+.practice-tools .live-admin-tas td:nth-child(4) {
+  white-space: nowrap;
+}
+.practice-tools .live-admin-tas td:nth-child(2) {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.practice-tools .live-admin-tas td:nth-child(5) {
+  white-space: nowrap;
+}
+
+.practice-tools .live-admin-tas {
+  table-layout: fixed;
+}
+.practice-tools .live-admin-tas th:nth-child(1) {
+  width: 14%;
+}
+.practice-tools .live-admin-tas th:nth-child(2) {
+  width: 31%;
+}
+.practice-tools .live-admin-tas th:nth-child(3) {
+  width: 14%;
+}
+.practice-tools .live-admin-tas th:nth-child(4) {
+  width: 24%;
+}
+.practice-tools .live-admin-tas th:nth-child(5) {
+  width: 17%;
+}
+
+.practice-tools .live-admin-tas {
+  font-size: var(--text-sm);
+}
+
+.practice-tools .live-auth-panel {
+  max-width: 640px;
+  margin-top: 24px;
+  padding: 24px;
+  border-top: 2px solid #000;
+}
+.practice-tools .live-invitations-table {
+  font-size: var(--text-sm);
+  table-layout: fixed;
+}
+.practice-tools .live-invitations-table th:nth-child(1) {
+  width: 32%;
+}
+.practice-tools .live-invitations-table th:nth-child(2) {
+  width: 12%;
+}
+.practice-tools .live-invitations-table th:nth-child(3) {
+  width: 14%;
+}
+.practice-tools .live-invitations-table th:nth-child(4) {
+  width: 26%;
+}
+.practice-tools .live-invitations-table th:nth-child(5) {
+  width: 16%;
+}
+.practice-tools .live-invitations-table td:nth-child(1) {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.practice-tools .live-invitations-table td:nth-child(4) {
+  white-space: nowrap;
+}

@@ -140,9 +140,16 @@ export function VerifyForm() {
 
   if (token === "") {
     return (
-      <p className="live-panel live-muted">
-        This verification link is incomplete. Open the newest link from your email.
-      </p>
+      <section className="live-panel live-auth-panel" aria-labelledby="verify-missing-heading">
+        <h1 id="verify-missing-heading">Verification link</h1>
+        <p className="live-muted">
+          This verification link is incomplete. Open the newest link from your email, or start again
+          with your address.
+        </p>
+        <Link className="live-button" href="/onboarding/register">
+          Start registration
+        </Link>
+      </section>
     );
   }
   return (
@@ -244,7 +251,18 @@ export function InvitationAccept() {
   }
 
   if (token === "") {
-    return <p className="live-panel live-muted">This invitation link is incomplete.</p>;
+    return (
+      <section className="live-panel live-auth-panel" aria-labelledby="invite-missing-heading">
+        <h1 id="invite-missing-heading">Invitation link</h1>
+        <p className="live-muted">
+          This invitation link is incomplete. Open the full link from your email, or sign in to see
+          your classes.
+        </p>
+        <Link className="live-button" href="/live">
+          Sign in
+        </Link>
+      </section>
+    );
   }
   if (message !== null) {
     return (
@@ -427,43 +445,59 @@ export function ClassInvitations({ classId }: Readonly<{ classId: string }>) {
       {invitations.isPending ? <p className="live-loading">Loading invitations…</p> : null}
       {invitations.isError ? <LiveError error={invitations.error} /> : null}
       {invitations.data ? (
-        <div className="live-panel live-table-wrap">
-          <table className="live-table">
-            <thead>
-              <tr>
-                <th scope="col">Email</th>
-                <th scope="col">Status</th>
-                <th scope="col">Delivery</th>
-                <th scope="col">Expires</th>
-                <th scope="col">
-                  <span className="live-visually-hidden">Actions</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {invitations.data.items.map((invitation) => (
-                <tr key={invitation.id}>
-                  <td>{invitation.email}</td>
-                  <td>{invitation.status}</td>
-                  <td>
-                    <Delivery invitation={invitation} />
-                  </td>
-                  <td>{formatDateTime(invitation.expiresAt)}</td>
-                  <td>
-                    {invitation.status === "pending" ? (
-                      <button
-                        className="live-button live-button-secondary live-button-sm"
-                        onClick={() => void revoke(invitation)}
-                      >
-                        Revoke
-                      </button>
-                    ) : null}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <section aria-labelledby="issued-invitations-heading">
+          <h2 className="live-group-title" id="issued-invitations-heading">
+            Issued invitations
+            <span className="live-muted">
+              {invitations.data.items.length}{" "}
+              {invitations.data.items.length === 1 ? "invitation" : "invitations"}
+            </span>
+          </h2>
+          {invitations.data.items.length === 0 ? (
+            <p className="live-empty">
+              No invitations yet. Issue one above; the student receives a single-use link bound to
+              their email.
+            </p>
+          ) : (
+            <div className="live-panel live-table-wrap">
+              <table className="live-table live-invitations-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Email</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Delivery</th>
+                    <th scope="col">Expires</th>
+                    <th scope="col">
+                      <span className="live-visually-hidden">Actions</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {invitations.data.items.map((invitation) => (
+                    <tr key={invitation.id}>
+                      <td title={invitation.email}>{invitation.email}</td>
+                      <td>{invitation.status}</td>
+                      <td>
+                        <Delivery invitation={invitation} />
+                      </td>
+                      <td>{formatDateTime(invitation.expiresAt)}</td>
+                      <td>
+                        {invitation.status === "pending" ? (
+                          <button
+                            className="live-button live-button-secondary live-button-sm"
+                            onClick={() => void revoke(invitation)}
+                          >
+                            Revoke
+                          </button>
+                        ) : null}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
       ) : null}
     </section>
   );
@@ -528,6 +562,8 @@ export function AdminClasses() {
     }
   }
 
+  const currentClass = classes.data?.items.find((item) => item.id === classId);
+
   if (me.isPending) return <p className="live-loading">Loading…</p>;
   if (me.isError) return <LiveError error={me.error} />;
   if (me.data.user.role !== "admin") {
@@ -547,77 +583,106 @@ export function AdminClasses() {
       {classes.isError ? <LiveError error={classes.error} /> : null}
       {classes.data ? (
         <>
-          <label className="live-field" htmlFor="admin-class">
-            Class
-            <select
-              id="admin-class"
-              value={classId}
-              onChange={(event) => setSelected(event.target.value)}
-            >
-              {classes.data.items.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
-          </label>
           <form className="live-panel live-form" onSubmit={(event) => void assign(event)}>
+            <div className="live-admin-grid">
+              <div className="live-field">
+                <label htmlFor="admin-class">Class</label>
+                <select
+                  id="admin-class"
+                  value={classId}
+                  onChange={(event) => setSelected(event.target.value)}
+                >
+                  {classes.data.items.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="live-field">
+                <label htmlFor="admin-ta-email">Verified account email</label>
+                <input
+                  id="admin-ta-email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                />
+              </div>
+            </div>
+            {currentClass ? (
+              <p className="live-muted">
+                {currentClass.activeStudentCount} active students · {currentClass.taCount}{" "}
+                {currentClass.taCount === 1 ? "TA" : "TAs"} assigned
+              </p>
+            ) : null}
             {error ? <LiveError error={error} /> : null}
             {notice ? (
               <p className="live-status live-status--ok" role="status">
                 {notice}
               </p>
             ) : null}
-            <label className="live-field" htmlFor="admin-ta-email">
-              Verified account email
-              <input
-                id="admin-ta-email"
-                type="email"
-                required
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-              />
-            </label>
-            <button className="live-button" type="submit" disabled={pending}>
-              {pending ? "Assigning…" : "Assign TA"}
-            </button>
+            <div className="live-release-actions">
+              <button className="live-button" type="submit" disabled={pending}>
+                {pending ? "Assigning…" : "Assign TA"}
+              </button>
+            </div>
           </form>
           {tas.isPending ? <p className="live-loading">Loading TAs…</p> : null}
           {tas.isError ? <LiveError error={tas.error} /> : null}
           {tas.data ? (
-            <div className="live-panel live-table-wrap">
-              <table className="live-table">
-                <thead>
-                  <tr>
-                    <th scope="col">TA</th>
-                    <th scope="col">Email</th>
-                    <th scope="col">Verification</th>
-                    <th scope="col">Assigned</th>
-                    <th scope="col">
-                      <span className="live-visually-hidden">Actions</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {tas.data.items.map((entry) => (
-                    <tr key={entry.userId}>
-                      <td>{entry.displayName}</td>
-                      <td>{entry.email}</td>
-                      <td>{entry.verification}</td>
-                      <td>{formatDateTime(entry.assignedAt)}</td>
-                      <td>
-                        <button
-                          className="live-button live-button-secondary live-button-sm"
-                          onClick={() => void remove(entry.userId)}
-                        >
-                          Remove
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <section aria-labelledby="assigned-tas-heading">
+              <h2 className="live-group-title" id="assigned-tas-heading">
+                Assigned TAs
+                <span className="live-muted">
+                  {tas.data.items.length} {tas.data.items.length === 1 ? "account" : "accounts"}
+                </span>
+              </h2>
+              {tas.data.items.length === 0 ? (
+                <p className="live-empty">No TAs are assigned to this class yet.</p>
+              ) : (
+                <div className="live-panel live-table-wrap">
+                  <table className="live-table live-admin-tas">
+                    <thead>
+                      <tr>
+                        <th scope="col">TA</th>
+                        <th scope="col">Email</th>
+                        <th scope="col">Verification</th>
+                        <th scope="col">Assigned</th>
+                        <th scope="col">
+                          <span className="live-visually-hidden">Actions</span>
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {tas.data.items.map((entry) => (
+                        <tr key={entry.userId}>
+                          <td>{entry.displayName}</td>
+                          <td title={entry.email}>{entry.email}</td>
+                          <td>
+                            <span
+                              className={`live-status ${entry.verification === "verified" ? "live-status--ok" : "live-status--info"}`}
+                            >
+                              {entry.verification}
+                            </span>
+                          </td>
+                          <td>{formatDateTime(entry.assignedAt)}</td>
+                          <td>
+                            <button
+                              className="live-button live-button-secondary live-button-sm"
+                              onClick={() => void remove(entry.userId)}
+                            >
+                              Remove
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
           ) : null}
         </>
       ) : null}
