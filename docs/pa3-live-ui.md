@@ -19,11 +19,40 @@ The home page at `/` is the searchable lab catalog. Sign-in is at `/live`, and e
 
 A `404` from a lab, class, submission, or review request replaces the screen with Not found. That page does not render class, source, or review data.
 
+## Test-file import
+
+Create lab does not ask the TA to add tests one row at a time. The TA imports one JSON file and the form sends that file's `tests` array with the create-lab request.
+
+The documented file is a JSON object with a top-level `tests` array. A bare array is also accepted as a shortcut, and extra top-level fields are ignored so a full lab export such as `scripts/e2e/data.json` can be imported directly.
+
+```json
+{
+  "tests": [
+    {
+      "id": "sample-1",
+      "input": "4\n9 1 4 2\n",
+      "expectedOutput": "1 2 4 9\n",
+      "sample": true
+    },
+    {
+      "id": "hidden-1",
+      "input": "5\n3 -1 3 0 -1\n",
+      "expectedOutput": "-1 -1 0 3 3\n",
+      "sample": false
+    }
+  ]
+}
+```
+
+Each test contains exactly `id`, `input`, `expectedOutput` and `sample`. `sample: true` makes the test visible to students; `false` keeps it hidden. IDs are trimmed, must be unique, and are limited to 64 characters. The combined input and output payload is limited to 10 MiB and the file to 500 tests, matching the API contract. Test inputs and expected outputs may be empty strings.
+
+The form keeps the previously imported tests when a later file fails validation, shows the parser error, and offers `/test-file-example.json` as a download. The dropzone accepts drag-and-drop or a file picker, a collapsible format example shows the exact shape, and the preview lists every imported ID with sample/hidden state and byte sizes. Parsing happens entirely in the browser; no file path or file contents are sent to a separate service. The API still validates and stores the submitted tests and remains authoritative.
+
 ## Authoring walkthrough
 
 1. Start the Go API on port 8080 and the web app (`npm run dev:web` from the repository root). Set `PA3_API_ORIGIN` if the API is not on `http://127.0.0.1:8080`. The API web origin must be the Next origin so cookie and CSRF checks accept the browser.
 2. Open `http://127.0.0.1:3000/live` and sign in as the assigned TA. A wrong password stays on the form and shows the problem `detail`.
-3. Open the class, then Create lab. Enter the statement, sample tests, hidden tests, two constraints with deductions, the opening time, the deadline, CPU seconds, and memory. Submit.
+3. Open the class, then Create lab. Enter the statement, two constraints with deductions, the opening time, the deadline, CPU seconds, and memory. Import the JSON test file described below; the form previews the imported test IDs and counts before submission. Submit.
 4. If the API rejects the body, the form stays and shows the problem `detail`. No lab id is shown for that attempt.
 5. Log out. The class and lab data leave the screen. Sign in as an enrolled student, open the lab, and confirm the model-review notice and sample tests. Hidden test contents are not on the page.
 6. Submit source. The status page polls `GET /v2/submissions/{submissionId}` and shows judge state and test timing only.

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { after, before, test } from "node:test";
-import { URL } from "node:url";
+import { fileURLToPath, URL } from "node:url";
 
 const origin = new URL(process.env.ONBOARDING_TEST_ORIGIN ?? "http://127.0.0.1:31063");
 assert.equal(origin.hostname, "127.0.0.1", "Run onboarding fixtures only against a local server.");
@@ -14,6 +14,9 @@ const { chromium } = requirePlaywright("playwright");
 const { expect } = requirePlaywright("playwright/test");
 
 const classId = "6f0c1a10-7b21-4a11-8c11-aaaaaaaaaaaa";
+const exampleTestFile = fileURLToPath(
+  new URL("../../apps/web/public/test-file-example.json", import.meta.url),
+);
 const student = {
   id: "6f0c1a10-7b21-4a11-8c11-444444444444",
   displayName: "Student A1",
@@ -108,6 +111,15 @@ async function fixture(t, role) {
         acceptedAt: null,
         revokedAt: null,
         delivery: { state: "queued", attempts: 0, lastAttemptAt: null },
+      });
+    }
+    if (path === "/v2/classes/" + classId + "/labs" && request.method() === "POST") {
+      const body = JSON.parse(request.postData() ?? "{}");
+      return json(201, {
+        id: "8c1e0a10-7b21-4a11-8c11-999999999999",
+        classId,
+        title: body.title,
+        modelNotice: "Synthetic model notice.",
       });
     }
     if (path.endsWith("/revoke")) {
@@ -235,6 +247,39 @@ test("a TA issues and revokes invitations; an admin assigns and removes a TA", a
   );
   await page.getByRole("button", { name: "Remove" }).click();
   assert.equal(adminFixture.calls.filter((call) => call.path.endsWith("/remove")).length, 1);
+});
+
+test("a TA imports a JSON test file instead of adding tests row by row", async (t) => {
+  const ta = await fixture(t, "ta");
+  const page = await ta.context.newPage();
+  await page.goto(`/live/classes/${classId}/labs/new`);
+  await page.getByLabel("Title").fill("Imported test lab");
+  await page.getByLabel("Statement").fill("Synthetic imported tests.");
+  await page.locator("#constraint-id-0").fill("C1");
+  await page.locator("#constraint-text-0").fill("Do not call `std::sort`.");
+  await page.locator("#constraint-deduction-0").fill("3");
+  await page.locator("#constraint-id-1").fill("C2");
+  await page.locator("#constraint-text-1").fill("Implement merge sort.");
+  await page.locator("#constraint-deduction-1").fill("4");
+  await page.locator("#lab-opens").fill("2026-12-10T09:00");
+  await page.locator("#lab-deadline").fill("2026-12-17T09:00");
+  await page.locator("#lab-tests-file").setInputFiles(exampleTestFile);
+  await expect(page.getByRole("status")).toContainText("3 tests");
+  await expect(page.getByRole("status")).toContainText("test-file-example.json");
+  await page.getByRole("button", { name: "Create lab" }).click();
+  await expect(page.getByText("Created Imported test lab.")).toBeVisible();
+  const create = ta.calls.find(
+    (call) => call.path === `/v2/classes/${classId}/labs` && call.method === "POST",
+  );
+  assert.ok(create);
+  const body = JSON.parse(create.body);
+  assert.equal(body.tests.length, 3);
+  assert.deepEqual(
+    body.tests.map((test) => test.sample),
+    [true, false, false],
+  );
+  assert.equal(body.tests[0].id, "sample-1");
+  assert.equal(create.headers["x-csrf-token"], csrf);
 });
 
 test("navigation and page actions follow the signed-in role", async (t) => {

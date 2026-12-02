@@ -87,3 +87,11 @@ node --test scripts/browser/ta-publish.test.mjs
 - `RoleGate` and `RolePanel` live in `components/live/role-gate.tsx`; destinations and labels live in `lib/live/roles.ts`. The guard is a UX boundary only. The API remains the authority for authentication and authorization, and hidden controls are never treated as access control.
 - Wrong-role access to `/publication`, review queues, submissions, published results, invitations, create-lab and admin pages renders an explanatory panel with a role-appropriate next action rather than a generic not-found page.
 - The home hero, practice strip and sidebar workflow copy follow the signed-in role so the first screen describes the work that account can actually do.
+
+## Test-file import in Create lab
+
+- Tests are imported from one JSON file instead of being typed row by row. The documented shape is `{ "tests": [{ "id", "input", "expectedOutput", "sample" }] }`; a bare array is accepted and extra top-level fields are ignored.
+- The parser trims IDs, requires unique IDs up to 64 characters, accepts empty input/output strings, enforces 1–500 tests and the 10 MiB combined payload, and rejects unknown per-test fields so the browser does not build a body the API will refuse.
+- The form shows the imported file name, test count, sample/hidden split, payload size and a scrollable preview with per-test byte sizes. A failed import keeps the previous tests and displays the parser error. `/test-file-example.json` is a downloadable template.
+- The import control is a drag-and-drop zone that also opens the file picker, with a collapsible format example and a “no sample tests” warning. It follows the bulk-import pattern used by HackerRank, DOMjudge/Kattis and Polygon, while keeping the per-test `sample` flag that those systems express through separate directories or checkboxes.
+- Parsing is client-side only. The API still receives the standard `tests` array and remains authoritative for validation and storage.
