@@ -1095,3 +1095,37 @@ want 10`).
   live-model CI run under the existing USD 0.25/run and 200-call limits, not a
   merge, rerun or deployment. The local GPG prompt could not be unlocked remotely;
   use GitHub's server-signed commit API without changing local signing settings.
+
+### 2026-12-02 - Trusted-eval provider switch and onboarding mail deployment layer
+
+- Tools/parts: GitHub CLI/Actions artifacts, Google Gemini API pricing/model
+  documentation, WSL Go 1.27.4, Python 3, OpenSSL, Docker Compose and synthetic
+  fixtures. No live credential was read, printed or committed.
+- Decision: the free `gemini-3.5-flash-lite` model failed the trusted semantic
+  gate twice with identical quality (24.3% recall, 69.6% unsure, 0 wrongful
+  deductions; thresholds 90%/20%). Zero wrongful deductions does not offset the
+  low recall. Switched the trusted CI variables to the free-tier
+  `gemini-3.8-flash` code with a 4096-token output budget for its mandatory
+  thinking tokens. This is a CI model choice, not a claim that the deployed
+  worker changed.
+- Changed: added an opt-in onboarding Compose overlay and a restricted
+  `mail-dispatcher` service. The API and dispatcher read the outbox key from a
+  mounted file; SMTP credentials and the mail-only database URL are file
+  secrets available only to the dispatcher. The dispatcher now accepts
+  `DATABASE_URL_FILE` and `SMTP_USERNAME_FILE` so secrets never enter an
+  environment variable or Compose rendering.
+- Changed: added `deploy/configure-onboarding-mail.py`, which prompts for
+  credentials without echo, generates a data key and restricted database
+  password, and transfers only RSA-OAEP/SHA-256 ciphertext through Azure Run
+  Command. It creates/reuses `leetkob_mail`, applies the existing least-privilege
+  grants, installs `0400` secret files and removes temporary material.
+- Verification: synthetic offline tests cover ciphertext-only transfer,
+  oversized-value refusal, empty unauthenticated-relay passwords, sanitized
+  Azure failures and database/role name validation; the existing NIM transfer
+  tests and `cmd/mail-dispatcher`/`db` Go tests pass. Compose validation with
+  placeholder files passed. These are local checks, not Azure or SMTP evidence.
+- Rejected: deploying a registration/invitation UI that would return `503`
+  without mail configuration, placing SMTP or database credentials in command
+  arguments, environment variables visible in Compose, chat or Git, and
+  weakening the failing semantic threshold or branch protection to obtain green
+  CI. Merge and deployment remain blocked on required review and green checks.

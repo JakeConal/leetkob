@@ -8,7 +8,6 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
-	"fmt"
 	"log/slog"
 	"os"
 	"os/signal"
@@ -36,10 +35,13 @@ func run(logger *slog.Logger) error {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
-	databaseURL := os.Getenv("DATABASE_URL")
+	databaseURL, err := databaseURLFromEnv()
+	if err != nil {
+		return err
+	}
 	keyPath := os.Getenv("ONBOARDING_MAIL_KEY_FILE")
 	if databaseURL == "" || keyPath == "" {
-		return errors.New("DATABASE_URL and ONBOARDING_MAIL_KEY_FILE are required")
+		return errors.New("database URL and ONBOARDING_MAIL_KEY_FILE are required")
 	}
 	cipher, err := mail.LoadKeyFile(keyPath)
 	if err != nil {
@@ -142,19 +144,46 @@ func smtpFromEnv() (*mail.SMTP, error) {
 	if err != nil {
 		return nil, errors.New("SMTP_PORT must be an integer")
 	}
+	username := os.Getenv("SMTP_USERNAME")
+	if path := os.Getenv("SMTP_USERNAME_FILE"); path != "" {
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			return nil, errors.New("read SMTP username file")
+		}
+		username = strings.TrimSpace(string(raw))
+	}
 	password := ""
 	if path := os.Getenv("SMTP_PASSWORD_FILE"); path != "" {
 		raw, err := os.ReadFile(path)
 		if err != nil {
-			return nil, fmt.Errorf("read SMTP password: %w", err)
+			return nil, errors.New("read SMTP password file")
 		}
 		password = strings.TrimSpace(string(raw))
 	}
 	mode := os.Getenv("SMTP_TLS_MODE")
 	return mail.NewSMTP(mail.SMTPConfig{
-		Host: host, Port: port, Username: os.Getenv("SMTP_USERNAME"), Password: password,
+		Host: host, Port: port, Username: username, Password: password,
 		From: from, Implicit: mode == "implicit", ServerName: os.Getenv("SMTP_SERVER_NAME"),
 	})
+}
+
+func databaseURLFromEnv() (string, error) {
+	value := strings.TrimSpace(os.Getenv("DATABASE_URL"))
+	path := strings.TrimSpace(os.Getenv("DATABASE_URL_FILE"))
+	if value != "" && path != "" {
+		return "", errors.New("configure only one of DATABASE_URL or DATABASE_URL_FILE")
+	}
+	if path != "" {
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			return "", errors.New("read database URL file")
+		}
+		value = strings.TrimSpace(string(raw))
+	}
+	if value == "" {
+		return "", errors.New("DATABASE_URL or DATABASE_URL_FILE is required")
+	}
+	return value, nil
 }
 
 func randomOwner() (string, error) {

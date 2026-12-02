@@ -9,6 +9,8 @@ It first became reachable on November 28, before the updated November 29,
   estimated USD 42.91/month baseline, USD 50 notification budget, recovery and rollback.
 - [Private NVIDIA NIM setup](NIM.md): operator-only credential installation and
   bounded live worker overlay. Never render Compose configuration with secrets.
+- [Verified-onboarding mail setup](ONBOARDING-MAIL.md): operator-only SMTP
+  provisioning and the opt-in mail-dispatcher Compose overlay.
 - [Evidence index](../PA3.md): accounts, actual deployment checks and recording.
 
 The base composition runs PostgreSQL, API, web and the trusted worker. Caddy
@@ -24,6 +26,11 @@ It is active on the public VM and verified by the
 [official live walkthrough](../docs/evidence/pa3-review/live-model/README.md).
 Always retain both Compose files when recreating/updating the live worker;
 using only the base file selects model-off.
+
+The onboarding UI/API can be deployed without mail, but registration and class
+invitations return `503` until the operator configures the encrypted outbox key,
+SMTP relay, and dedicated restricted mail database login. Do not expose those
+credentials in chat, Git, screenshots or Azure command arguments.
 
 Use the private runtime configuration at `/etc/leetkob/deploy.env` on the VM.
 For a separate synthetic local deployment, copy `.env.example` into an ignored
