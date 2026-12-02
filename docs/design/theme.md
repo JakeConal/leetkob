@@ -66,3 +66,12 @@ node --test scripts/browser/ta-publish.test.mjs
 - The judge and submission views keep their existing fields. The published result comes from its own response, which contains no provisional verdicts or private review evidence.
 - Grade reads bypass the HTTP cache. The browser scopes the result query to its current session, cancels obsolete reads and hides the previous result during revalidation. Login and successful logout notify other tabs of the session change using a random marker. The marker contains no account, grade or session credentials. Other tabs clear cached data and discard their previous CSRF proof.
 - Run `node --test scripts/browser/published-result.test.mjs` with the browser setup above. It exercises the Next.js result page with synthetic HTTP responses. The PostgreSQL HTTP integration test covers actual Publish, class and owner authorization, the exact grade response, and logout session revocation.
+
+## Verified onboarding screens
+
+- `/onboarding/register` sends only the normalized email and always shows the same accepted state.
+- `/onboarding/verify` reads the single-use token from the URL fragment, strips it before use, and posts it only in the JSON body. A reload without the fragment asks for the email link again.
+- `/invitations/accept` never enrolls on GET. It offers inline sign-in for the invited email, then an explicit Join action with CSRF and an idempotency key.
+- `/live/classes/[classId]/invitations` is limited to the assigned TA and shows status plus honest mail state (`queued`, `sending`, `accepted`, `failed`); `accepted` means the SMTP server accepted the message, not inbox delivery.
+- `/admin/classes` is admin-only: class counts, TA list with `verified`/`operator` provenance, assign by verified email and remove. Role conflicts are explained without exposing another account's data.
+- Run `node --test scripts/browser/onboarding.test.mjs` with the browser setup above. The synthetic fixtures cover registration, fragment-token verification, invitation acceptance, TA issue/revoke and admin assign/remove.

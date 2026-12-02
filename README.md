@@ -59,6 +59,13 @@ execution and HTTPS proxy access to `integrate.api.nvidia.com`.
 [Publish boundary](PA4.md#where-we-stop-it) ·
 [Checker commands](apps/backend/checker/README.md)
 
+Verified onboarding adds `/onboarding/register`, `/onboarding/verify`,
+`/invitations/accept`, per-class invitation management for assigned TAs and
+`/admin/classes` for administrators. Accounts are email-verified students;
+TA access is administrator-assigned and never self-selected. See the
+[onboarding contract](docs/contract/onboarding-api.md) and
+[backend setup](apps/backend/README.md#verified-onboarding).
+
 The `pa4` tag and tag CI, PA#4 deployment verification and lecturer's held-out
 result are pending. Red team is awaiting target assignment.
 [Current evidence and gaps](PA4.md#red-team-and-release-evidence-still-pending) ·

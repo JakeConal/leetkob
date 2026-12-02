@@ -8,14 +8,32 @@ import { getCurrentUser } from "../lib/live/api";
 import { useLiveSession } from "./live/live-shell";
 import { Icon } from "./icon";
 
-const destinations = [
-  { href: "/", label: "Labs", icon: "labs", number: "01" },
-  { href: "/live/classes", label: "Classes", icon: "classes", number: "02" },
-  { href: "/publication", label: "Release results", icon: "review", number: "03" },
-] as const;
-
 export function WorkspaceNavigation() {
   const pathname = usePathname();
+  const session = useLiveSession();
+  const me = useQuery({
+    queryKey: ["live", "me"],
+    queryFn: getCurrentUser,
+    enabled: session.ready && !session.closing && session.csrfToken !== null,
+    retry: false,
+    gcTime: 0,
+    staleTime: 30_000,
+  });
+  const destinations = [
+    { href: "/", label: "Labs", icon: "labs", number: "01" },
+    { href: "/live/classes", label: "Classes", icon: "classes", number: "02" },
+    { href: "/publication", label: "Release results", icon: "review", number: "03" },
+    ...(me.data?.user.role === "admin"
+      ? [
+          {
+            href: "/admin/classes",
+            label: "TA administration",
+            icon: "review",
+            number: "04",
+          } as const,
+        ]
+      : []),
+  ] as const;
   return (
     <nav className="workspace-nav" aria-label="Workspace">
       <p className="nav-label">Workspace</p>

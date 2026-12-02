@@ -1,0 +1,238 @@
+/* global window, document, process */
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
+import { after, before, test } from "node:test";
+import { URL } from "node:url";
+
+const origin = new URL(process.env.ONBOARDING_TEST_ORIGIN ?? "http://127.0.0.1:31063");
+assert.equal(origin.hostname, "127.0.0.1", "Run onboarding fixtures only against a local server.");
+const requirePlaywright = createRequire(
+  resolve(process.env.TA_PUBLISH_PLAYWRIGHT_DIR, "package.json"),
+);
+const { chromium } = requirePlaywright("playwright");
+const { expect } = requirePlaywright("playwright/test");
+
+const classId = "6f0c1a10-7b21-4a11-8c11-aaaaaaaaaaaa";
+const student = {
+  id: "6f0c1a10-7b21-4a11-8c11-444444444444",
+  displayName: "Student A1",
+  role: "student",
+};
+const admin = { id: "6f0c1a10-7b21-4a11-8c11-111111111111", displayName: "Admin", role: "admin" };
+const csrf = "synthetic-onboarding-csrf";
+let browser;
+before(async () => {
+  browser = await chromium.launch();
+});
+after(async () => {
+  await browser?.close();
+});
+
+async function fixture(t, role) {
+  const context = await browser.newContext({
+    baseURL: origin.origin,
+    viewport: { width: 1100, height: 900 },
+  });
+  t.after(() => context.close());
+  const calls = [];
+  await context.addInitScript((token) => {
+    window.sessionStorage.setItem("leetkob.live.csrf", token);
+  }, csrf);
+  await context.route("**/v2/**", async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    calls.push({
+      method: request.method(),
+      path,
+      body: request.postData(),
+      headers: request.headers(),
+    });
+    const json = (status, body) => route.fulfill({ status, json: body });
+    if (path === "/v2/auth/me") {
+      return json(200, {
+        user:
+          role === "admin"
+            ? admin
+            : role === "student"
+              ? student
+              : { ...student, role: "ta", displayName: "TA A" },
+        classes: [{ id: classId, name: "Synthetic Class" }],
+      });
+    }
+    if (path === "/v2/auth/register" || path === "/v2/auth/verifications/resend") {
+      return json(202, { status: "accepted" });
+    }
+    if (path === "/v2/auth/login") {
+      return json(200, {
+        user: role === "admin" ? admin : student,
+        csrfToken: csrf,
+        expiresAt: "2026-12-02T18:00:00.000Z",
+      });
+    }
+    if (path === "/v2/auth/verifications/complete") {
+      return json(201, {
+        user: student,
+        csrfToken: csrf,
+        expiresAt: "2026-12-02T18:00:00.000Z",
+      });
+    }
+    if (path === "/v2/classes")
+      return json(200, { items: [{ id: classId, name: "Synthetic Class" }], nextCursor: null });
+    if (path === "/v2/classes/" + classId + "/invitations" && request.method() === "GET") {
+      return json(200, {
+        items: [
+          {
+            id: "7c1e0a10-7b21-4a11-8c11-111111111111",
+            classId,
+            email: "invited@example.test",
+            status: "pending",
+            createdAt: "2026-12-02T10:00:00.000Z",
+            expiresAt: "2026-12-09T10:00:00.000Z",
+            acceptedAt: null,
+            revokedAt: null,
+            delivery: { state: "queued", attempts: 0, lastAttemptAt: null },
+          },
+        ],
+        nextCursor: null,
+      });
+    }
+    if (path === "/v2/classes/" + classId + "/invitations" && request.method() === "POST") {
+      return json(201, {
+        id: "7c1e0a10-7b21-4a11-8c11-222222222222",
+        classId,
+        email: "new@example.test",
+        status: "pending",
+        createdAt: "2026-12-02T10:00:00.000Z",
+        expiresAt: "2026-12-09T10:00:00.000Z",
+        acceptedAt: null,
+        revokedAt: null,
+        delivery: { state: "queued", attempts: 0, lastAttemptAt: null },
+      });
+    }
+    if (path.endsWith("/revoke")) {
+      return json(200, {
+        id: "7c1e0a10-7b21-4a11-8c11-111111111111",
+        classId,
+        email: "invited@example.test",
+        status: "revoked",
+        createdAt: "2026-12-02T10:00:00.000Z",
+        expiresAt: "2026-12-09T10:00:00.000Z",
+        acceptedAt: null,
+        revokedAt: "2026-12-02T11:00:00.000Z",
+        delivery: { state: "queued", attempts: 0, lastAttemptAt: null },
+      });
+    }
+    if (path === "/v2/invitations/accept") {
+      return json(200, {
+        classId,
+        className: "Synthetic Class",
+        enrolledAt: "2026-12-02T11:00:00.000Z",
+        alreadyEnrolled: false,
+      });
+    }
+    if (path === "/v2/admin/classes") {
+      return json(200, {
+        items: [{ id: classId, name: "Synthetic Class", activeStudentCount: 2, taCount: 1 }],
+        nextCursor: null,
+      });
+    }
+    if (path === "/v2/admin/classes/" + classId + "/tas" && request.method() === "GET") {
+      return json(200, {
+        items: [
+          {
+            userId: "6f0c1a10-7b21-4a11-8c11-222222222222",
+            email: "ta@example.test",
+            displayName: "TA A",
+            assignedAt: "2026-12-02T10:00:00.000Z",
+            verification: "operator",
+          },
+        ],
+        nextCursor: null,
+      });
+    }
+    if (path === "/v2/admin/classes/" + classId + "/tas" && request.method() === "POST") {
+      return json(201, {
+        userId: "6f0c1a10-7b21-4a11-8c11-333333333333",
+        classId,
+        role: "ta",
+        assignedAt: "2026-12-02T11:00:00.000Z",
+      });
+    }
+    if (path.endsWith("/remove")) {
+      return json(200, {
+        userId: "6f0c1a10-7b21-4a11-8c11-222222222222",
+        classId,
+        role: "ta",
+        removedAt: "2026-12-02T11:00:00.000Z",
+      });
+    }
+    return route.abort();
+  });
+  return { context, calls };
+}
+
+test("registration stays generic and verification consumes a fragment token", async (t) => {
+  const { context, calls } = await fixture(t, "student");
+  const page = await context.newPage();
+  await page.goto("/onboarding/register");
+  await page.getByLabel("Email").fill("Student@Example.Test");
+  await page.getByRole("button", { name: "Send verification link" }).click();
+  await expect(page.getByRole("heading", { name: "Check your inbox" })).toBeVisible();
+  assert.equal(calls.filter((call) => call.path === "/v2/auth/register").length, 1);
+
+  const token = "A".repeat(43);
+  await page.goto(`/onboarding/verify#token=${token}`);
+  await expect(page.getByRole("heading", { name: "Finish your account" })).toBeVisible();
+  assert.equal(await page.evaluate(() => document.location.hash), "");
+  await page.getByLabel("Display name").fill("Synthetic Student");
+  await page.getByLabel("Password").fill("synthetic-password-1");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page).toHaveURL(/\/live\/classes/);
+  const complete = calls.find((call) => call.path === "/v2/auth/verifications/complete");
+  assert.ok(complete);
+  assert.equal(JSON.parse(complete.body).token, token);
+  assert.equal(
+    calls.some((call) => call.path.includes(token)),
+    false,
+  );
+});
+
+test("a signed-in student accepts the invitation explicitly", async (t) => {
+  const { context, calls } = await fixture(t, "student");
+  const page = await context.newPage();
+  const token = "B".repeat(43);
+  await page.goto(`/invitations/accept#token=${token}`);
+  await page.getByRole("button", { name: "Join class" }).click();
+  await expect(page.getByRole("heading", { name: "Invitation accepted" })).toBeVisible();
+  const accept = calls.find((call) => call.path === "/v2/invitations/accept");
+  assert.ok(accept);
+  assert.equal(JSON.parse(accept.body).token, token);
+  assert.equal(accept.headers["x-csrf-token"], csrf);
+});
+
+test("a TA issues and revokes invitations; an admin assigns and removes a TA", async (t) => {
+  const ta = await fixture(t, "ta");
+  let page = await ta.context.newPage();
+  await page.goto(`/live/classes/${classId}/invitations`);
+  await page.getByLabel("Student email").fill("new@example.test");
+  await page.getByRole("button", { name: "Issue invitation" }).click();
+  await expect(page.getByRole("status")).toContainText("Invitation for new@example.test");
+  await page.getByRole("button", { name: "Revoke" }).click();
+  assert.equal(ta.calls.filter((call) => call.path.endsWith("/revoke")).length, 1);
+  await page.close();
+
+  const adminFixture = await fixture(t, "admin");
+  page = await adminFixture.context.newPage();
+  await page.goto("/admin/classes");
+  await page.getByLabel("Verified account email").fill("pristine@example.test");
+  await page.getByRole("button", { name: "Assign TA" }).click();
+  await expect(page.getByRole("status")).toContainText("Assigned");
+  assert.equal(
+    adminFixture.calls.filter((call) => call.path.endsWith("/tas") && call.method === "POST")
+      .length,
+    1,
+  );
+  await page.getByRole("button", { name: "Remove" }).click();
+  assert.equal(adminFixture.calls.filter((call) => call.path.endsWith("/remove")).length, 1);
+});

@@ -1037,6 +1037,25 @@ want 10`).
 - Rejected: claiming the tag, deployment, red-team result or code-owner
   enforcement before the corresponding action actually completed.
 
+### 2026-12-02 - Verified account onboarding implementation
+
+- Tools: OpenCode, OpenSpec, Go 1.27.4/WSL, Docker PostgreSQL 18, Next.js 16,
+  Playwright 1.65.1 (outside the project) and GitHub issue tracking. No live
+  credential, SMTP send, paid model call or deployment was used.
+- Added the owner-approved onboarding contract/OpenAPI/vectors, additive
+  verification/outbox/TA-audit schema, email-first registration, email-bound
+  invitations, admin-only TA assignment, encrypted outbox, fenced dispatcher,
+  mandatory-TLS SMTP and least-privilege mail grants.
+- Added registration/verification, invitation acceptance, TA invitation and
+  admin assignment screens. Fragment tokens are stripped before exchange.
+- Verification included contract/web tests, PostgreSQL integration tests for
+  concurrency/capacity/upgrade/replay, browser flows and a full HTTP onboarding
+  flow with synthetic mail. See
+  [onboarding evidence](docs/evidence/onboarding.md).
+- Rejected: self-selected TA roles, shared invitation codes, plaintext mail
+  bodies, fabricated verification for legacy accounts, and claiming inbox
+  delivery or deployment from synthetic tests.
+
 ### 2026-12-02 - PA#4 release tag and archive
 
 - Tools: Git, GitHub Actions, WSL zip and Node/Go checks. No live credential was read.

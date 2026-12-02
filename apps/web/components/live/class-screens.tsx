@@ -112,9 +112,17 @@ export function ClassLabs({ classId }: { readonly classId: string }) {
       <header className="live-page-head">
         <h1 id="labs-heading">Labs</h1>
         {isTa ? (
-          <Link className="live-button" href={`/live/classes/${classId}/labs/new`}>
-            Create lab
-          </Link>
+          <div className="live-release-actions">
+            <Link
+              className="live-button live-button-secondary"
+              href={`/live/classes/${classId}/invitations`}
+            >
+              Invite students
+            </Link>
+            <Link className="live-button" href={`/live/classes/${classId}/labs/new`}>
+              Create lab
+            </Link>
+          </div>
         ) : null}
       </header>
       {labs.data.items.length === 0 ? (

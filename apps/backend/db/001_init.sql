@@ -328,6 +328,91 @@ CREATE TABLE IF NOT EXISTS auth_rate_limits (
     PRIMARY KEY (bucket, subject, window_started_at)
 );
 
+-- Verified onboarding (additive). Existing accounts keep a NULL verification
+-- timestamp; initialization never invents email proof or rewrites credentials.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified_at timestamptz;
+
+CREATE TABLE IF NOT EXISTS email_outbox (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    category text NOT NULL CHECK (category IN ('account-verification', 'class-invitation')),
+    recipient text NOT NULL CHECK (char_length(recipient) BETWEEN 3 AND 254),
+    key_id text NOT NULL CHECK (char_length(key_id) BETWEEN 1 AND 64),
+    nonce bytea NOT NULL,
+    ciphertext bytea NOT NULL,
+    state text NOT NULL DEFAULT 'queued'
+        CHECK (state IN ('queued', 'sending', 'accepted', 'failed')),
+    attempts integer NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+    max_attempts integer NOT NULL DEFAULT 8 CHECK (max_attempts BETWEEN 1 AND 32),
+    next_attempt_at timestamptz NOT NULL DEFAULT now(),
+    lease_owner text,
+    lease_expires_at timestamptz,
+    fence bigint NOT NULL DEFAULT 0 CHECK (fence >= 0),
+    last_error_code text CHECK (last_error_code IS NULL OR char_length(last_error_code) <= 64),
+    accepted_at timestamptz,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS email_outbox_claim_idx
+    ON email_outbox (state, next_attempt_at, created_at);
+
+CREATE TABLE IF NOT EXISTS email_delivery_attempts (
+    id bigserial PRIMARY KEY,
+    outbox_id uuid NOT NULL REFERENCES email_outbox (id),
+    attempt integer NOT NULL CHECK (attempt >= 1),
+    fence bigint NOT NULL CHECK (fence >= 0),
+    started_at timestamptz NOT NULL DEFAULT now(),
+    finished_at timestamptz,
+    outcome text NOT NULL CHECK (outcome IN ('accepted', 'retryable', 'failed')),
+    smtp_status integer,
+    error_code text CHECK (error_code IS NULL OR char_length(error_code) <= 64),
+    UNIQUE (outbox_id, fence)
+);
+
+CREATE TABLE IF NOT EXISTS onboarding_tokens (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    purpose text NOT NULL
+        CHECK (purpose IN ('account-verification', 'class-invitation')),
+    email text NOT NULL CHECK (char_length(email) BETWEEN 3 AND 254),
+    class_id uuid REFERENCES classes (id),
+    invited_by uuid REFERENCES users (id),
+    token_hash bytea NOT NULL UNIQUE,
+    outbox_id uuid REFERENCES email_outbox (id),
+    attempts integer NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+    created_at timestamptz NOT NULL DEFAULT now(),
+    expires_at timestamptz NOT NULL,
+    consumed_at timestamptz,
+    consumed_by uuid REFERENCES users (id),
+    revoked_at timestamptz,
+    CHECK (expires_at > created_at),
+    CHECK (
+        (purpose = 'class-invitation' AND class_id IS NOT NULL AND invited_by IS NOT NULL)
+        OR (purpose = 'account-verification' AND class_id IS NULL AND invited_by IS NULL)
+    )
+);
+
+CREATE INDEX IF NOT EXISTS onboarding_tokens_email_idx
+    ON onboarding_tokens (purpose, lower(email), created_at DESC);
+
+CREATE INDEX IF NOT EXISTS onboarding_tokens_class_idx
+    ON onboarding_tokens (class_id, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS onboarding_tokens_expiry_idx
+    ON onboarding_tokens (expires_at);
+
+CREATE TABLE IF NOT EXISTS ta_assignment_audit (
+    id bigserial PRIMARY KEY,
+    class_id uuid NOT NULL REFERENCES classes (id),
+    target_user_id uuid NOT NULL REFERENCES users (id),
+    actor_user_id uuid NOT NULL REFERENCES users (id),
+    action text NOT NULL CHECK (action IN ('assign', 'remove')),
+    source text NOT NULL CHECK (source IN ('verified', 'operator')),
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS ta_assignment_audit_class_idx
+    ON ta_assignment_audit (class_id, created_at DESC);
+
 INSERT INTO schema_migrations (version)
 VALUES ('001_init')
 ON CONFLICT (version) DO NOTHING;

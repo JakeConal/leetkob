@@ -1,0 +1,166 @@
+// Command mail-dispatcher delivers encrypted onboarding messages from the
+// durable outbox. It is the only process that reads the mail encryption key
+// and SMTP credential; the API only encrypts and enqueues.
+package main
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"log/slog"
+	"os"
+	"os/signal"
+	"strconv"
+	"strings"
+	"syscall"
+	"time"
+
+	"github.com/JakeConal/leetkob/backend/internal/adapters/postgres"
+	"github.com/JakeConal/leetkob/backend/internal/mail"
+)
+
+const leaseDuration = 2 * time.Minute
+
+func main() {
+	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil)).With("command", "mail-dispatcher")
+	if err := run(logger); err != nil {
+		logger.Error("mail dispatcher exited with error", "error", err)
+		os.Exit(1)
+	}
+	logger.Info("mail dispatcher stopped")
+}
+
+func run(logger *slog.Logger) error {
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	databaseURL := os.Getenv("DATABASE_URL")
+	keyPath := os.Getenv("ONBOARDING_MAIL_KEY_FILE")
+	if databaseURL == "" || keyPath == "" {
+		return errors.New("DATABASE_URL and ONBOARDING_MAIL_KEY_FILE are required")
+	}
+	cipher, err := mail.LoadKeyFile(keyPath)
+	if err != nil {
+		return err
+	}
+	sender, err := smtpFromEnv()
+	if err != nil {
+		return err
+	}
+	store, err := postgres.New(ctx, databaseURL)
+	if err != nil {
+		return err
+	}
+	defer store.Close()
+	owner, err := randomOwner()
+	if err != nil {
+		return err
+	}
+	logger.Info("mail dispatcher ready", "owner", owner)
+
+	ticker := time.NewTicker(2 * time.Second)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-ticker.C:
+		}
+		for {
+			claimed, ok, err := store.ClaimOutbox(ctx, owner, time.Now().UTC(), time.Now().UTC().Add(leaseDuration))
+			if err != nil {
+				logger.Error("claim failed", "error", err)
+				break
+			}
+			if !ok {
+				break
+			}
+			deliver(ctx, logger, cipher, sender, store, claimed)
+		}
+	}
+}
+
+func deliver(ctx context.Context, logger *slog.Logger, cipher *mail.Cipher, sender *mail.SMTP, store *postgres.Store, item mail.OutboxItem) {
+	plain, err := cipher.Open(item.KeyID, item.Nonce, item.Ciphertext)
+	if err != nil {
+		settle(ctx, logger, store, item, "failed", "open-failed")
+		return
+	}
+	message, err := mail.UnmarshalMessage(plain)
+	if err != nil {
+		settle(ctx, logger, store, item, "failed", "message-invalid")
+		return
+	}
+	if err := sender.Send(item.Recipient, message); err != nil {
+		logger.Warn("delivery failed", "outbox", item.ID, "attempt", item.Attempts, "code", errorCode(err))
+		settle(ctx, logger, store, item, "retryable", errorCode(err))
+		return
+	}
+	settle(ctx, logger, store, item, "accepted", "")
+}
+
+func settle(ctx context.Context, logger *slog.Logger, store *postgres.Store, item mail.OutboxItem, outcome, code string) {
+	settled, err := store.SettleOutbox(ctx, item, outcome, nil, code, time.Now().UTC())
+	if err != nil {
+		logger.Error("settle failed", "outbox", item.ID, "error", err)
+		return
+	}
+	if !settled {
+		logger.Warn("stale fence refused", "outbox", item.ID, "fence", item.Fence)
+		return
+	}
+	logger.Info("delivery settled", "outbox", item.ID, "outcome", outcome, "attempt", item.Attempts)
+}
+
+func errorCode(err error) string {
+	switch {
+	case strings.Contains(err.Error(), "connect"), strings.Contains(err.Error(), "client"):
+		return "smtp-connect"
+	case strings.Contains(err.Error(), "starttls"):
+		return "smtp-tls"
+	case strings.Contains(err.Error(), "auth"):
+		return "smtp-auth"
+	case strings.Contains(err.Error(), "from"), strings.Contains(err.Error(), "recipient"):
+		return "smtp-envelope"
+	case strings.Contains(err.Error(), "data"), strings.Contains(err.Error(), "write"), strings.Contains(err.Error(), "close"):
+		return "smtp-data"
+	default:
+		return "smtp-send"
+	}
+}
+
+func smtpFromEnv() (*mail.SMTP, error) {
+	host := os.Getenv("SMTP_HOST")
+	portRaw := os.Getenv("SMTP_PORT")
+	from := os.Getenv("SMTP_FROM")
+	if host == "" || portRaw == "" || from == "" {
+		return nil, errors.New("SMTP_HOST, SMTP_PORT and SMTP_FROM are required")
+	}
+	port, err := strconv.Atoi(portRaw)
+	if err != nil {
+		return nil, errors.New("SMTP_PORT must be an integer")
+	}
+	password := ""
+	if path := os.Getenv("SMTP_PASSWORD_FILE"); path != "" {
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			return nil, fmt.Errorf("read SMTP password: %w", err)
+		}
+		password = strings.TrimSpace(string(raw))
+	}
+	mode := os.Getenv("SMTP_TLS_MODE")
+	return mail.NewSMTP(mail.SMTPConfig{
+		Host: host, Port: port, Username: os.Getenv("SMTP_USERNAME"), Password: password,
+		From: from, Implicit: mode == "implicit", ServerName: os.Getenv("SMTP_SERVER_NAME"),
+	})
+}
+
+func randomOwner() (string, error) {
+	raw := make([]byte, 8)
+	if _, err := rand.Read(raw); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(raw), nil
+}

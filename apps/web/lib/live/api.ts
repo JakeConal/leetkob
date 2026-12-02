@@ -1,4 +1,4 @@
-import { liveApi, withCursor } from "./paths";
+import { liveApi, liveOnboardingApi, withCursor } from "./paths";
 
 export interface Problem {
   readonly type: string;
@@ -79,7 +79,7 @@ export interface LiveRequest {
   readonly csrfToken?: string;
   readonly idempotencyKey?: string;
   readonly signal?: AbortSignal;
-  readonly expect: number;
+  readonly expect: number | readonly number[];
 }
 
 export async function liveFetch(request: LiveRequest): Promise<unknown> {
@@ -115,8 +115,10 @@ export async function liveFetch(request: LiveRequest): Promise<unknown> {
       throw new ContractError();
     }
   }
-  if (response.status !== request.expect)
+  const accepted = Array.isArray(request.expect) ? request.expect : [request.expect];
+  if (!accepted.includes(response.status)) {
     throw new ApiProblem(parseProblem(parsed, response.status));
+  }
   return parsed;
 }
 
@@ -598,4 +600,361 @@ export function deadlineHasPassed(deadline: string, now: number): boolean {
   const time = Date.parse(deadline);
   if (Number.isNaN(time)) return false;
   return now >= time;
+}
+
+export interface InvitationDelivery {
+  readonly state: "queued" | "sending" | "accepted" | "failed";
+  readonly attempts: number;
+  readonly lastAttemptAt: string | null;
+}
+
+export interface Invitation {
+  readonly id: string;
+  readonly classId: string;
+  readonly email: string;
+  readonly status: "pending" | "accepted" | "revoked" | "expired";
+  readonly createdAt: string;
+  readonly expiresAt: string;
+  readonly acceptedAt: string | null;
+  readonly revokedAt: string | null;
+  readonly delivery: InvitationDelivery;
+}
+
+export interface AcceptedInvitation {
+  readonly classId: string;
+  readonly className: string;
+  readonly enrolledAt: string;
+  readonly alreadyEnrolled: boolean;
+}
+
+export interface AdminClass {
+  readonly id: string;
+  readonly name: string;
+  readonly activeStudentCount: number;
+  readonly taCount: number;
+}
+
+export interface TAEntry {
+  readonly userId: string;
+  readonly email: string;
+  readonly displayName: string;
+  readonly assignedAt: string;
+  readonly verification: "verified" | "operator";
+}
+
+export interface TAAssignment {
+  readonly userId: string;
+  readonly classId: string;
+  readonly role: "ta";
+  readonly assignedAt: string;
+}
+
+export interface TARemoval {
+  readonly userId: string;
+  readonly classId: string;
+  readonly role: "ta";
+  readonly removedAt: string;
+}
+
+const DELIVERY_STATES = new Set(["queued", "sending", "accepted", "failed"]);
+const INVITATION_STATES = new Set(["pending", "accepted", "revoked", "expired"]);
+
+function nullableString(record: Record<string, unknown>, key: string): string | null {
+  const value = record[key];
+  if (value === null) return null;
+  if (typeof value !== "string" || value.length === 0) throw new ContractError();
+  return value;
+}
+
+function integer(record: Record<string, unknown>, key: string): number {
+  const value = record[key];
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 0) throw new ContractError();
+  return value;
+}
+
+const INVITATION_KEYS = new Set([
+  "id",
+  "classId",
+  "email",
+  "status",
+  "createdAt",
+  "expiresAt",
+  "acceptedAt",
+  "revokedAt",
+  "delivery",
+]);
+const DELIVERY_KEYS = new Set(["state", "attempts", "lastAttemptAt"]);
+
+export function parseInvitation(value: unknown): Invitation {
+  const record = expectRecord(value);
+  for (const key of Object.keys(record)) {
+    if (!INVITATION_KEYS.has(key)) throw new ContractError();
+  }
+  const status = expectString(record, "status");
+  const deliveryRecord = expectRecord(record["delivery"]);
+  for (const key of Object.keys(deliveryRecord)) {
+    if (!DELIVERY_KEYS.has(key)) throw new ContractError();
+  }
+  const deliveryState = expectString(deliveryRecord, "state");
+  if (!INVITATION_STATES.has(status) || !DELIVERY_STATES.has(deliveryState)) {
+    throw new ContractError();
+  }
+  return {
+    id: expectString(record, "id"),
+    classId: expectString(record, "classId"),
+    email: expectString(record, "email"),
+    status: status as Invitation["status"],
+    createdAt: expectString(record, "createdAt"),
+    expiresAt: expectString(record, "expiresAt"),
+    acceptedAt: nullableString(record, "acceptedAt"),
+    revokedAt: nullableString(record, "revokedAt"),
+    delivery: {
+      state: deliveryState as InvitationDelivery["state"],
+      attempts: integer(deliveryRecord, "attempts"),
+      lastAttemptAt: nullableString(deliveryRecord, "lastAttemptAt"),
+    },
+  };
+}
+
+export function parseInvitationList(value: unknown): {
+  items: Invitation[];
+  nextCursor: string | null;
+} {
+  const record = expectRecord(value);
+  if (!Array.isArray(record["items"])) throw new ContractError();
+  return {
+    items: record["items"].map(parseInvitation),
+    nextCursor: parseCursor(record["nextCursor"]),
+  };
+}
+
+export function parseAcceptedInvitation(value: unknown): AcceptedInvitation {
+  const record = expectRecord(value);
+  if (typeof record["alreadyEnrolled"] !== "boolean") throw new ContractError();
+  return {
+    classId: expectString(record, "classId"),
+    className: expectString(record, "className"),
+    enrolledAt: expectString(record, "enrolledAt"),
+    alreadyEnrolled: record["alreadyEnrolled"],
+  };
+}
+
+export function parseAdminClasses(value: unknown): {
+  items: AdminClass[];
+  nextCursor: string | null;
+} {
+  const record = expectRecord(value);
+  if (!Array.isArray(record["items"])) throw new ContractError();
+  return {
+    items: record["items"].map((item) => {
+      const row = expectRecord(item);
+      return {
+        id: expectString(row, "id"),
+        name: expectString(row, "name"),
+        activeStudentCount: integer(row, "activeStudentCount"),
+        taCount: integer(row, "taCount"),
+      };
+    }),
+    nextCursor: parseCursor(record["nextCursor"]),
+  };
+}
+
+export function parseTAs(value: unknown): { items: TAEntry[]; nextCursor: string | null } {
+  const record = expectRecord(value);
+  if (!Array.isArray(record["items"])) throw new ContractError();
+  return {
+    items: record["items"].map((item) => {
+      const row = expectRecord(item);
+      const verification = expectString(row, "verification");
+      if (verification !== "verified" && verification !== "operator") throw new ContractError();
+      return {
+        userId: expectString(row, "userId"),
+        email: expectString(row, "email"),
+        displayName: expectString(row, "displayName"),
+        assignedAt: expectString(row, "assignedAt"),
+        verification,
+      };
+    }),
+    nextCursor: parseCursor(record["nextCursor"]),
+  };
+}
+
+export function parseTAAssignment(value: unknown): TAAssignment {
+  const record = expectRecord(value);
+  if (record["role"] !== "ta") throw new ContractError();
+  return {
+    userId: expectString(record, "userId"),
+    classId: expectString(record, "classId"),
+    role: "ta",
+    assignedAt: expectString(record, "assignedAt"),
+  };
+}
+
+export function parseTARemoval(value: unknown): TARemoval {
+  const record = expectRecord(value);
+  if (record["role"] !== "ta") throw new ContractError();
+  return {
+    userId: expectString(record, "userId"),
+    classId: expectString(record, "classId"),
+    role: "ta",
+    removedAt: expectString(record, "removedAt"),
+  };
+}
+
+export async function registerAccount(email: string): Promise<void> {
+  await liveFetch({
+    method: "POST",
+    path: liveOnboardingApi.register,
+    body: { email },
+    expect: 202,
+  });
+}
+
+export async function resendVerification(email: string): Promise<void> {
+  await liveFetch({
+    method: "POST",
+    path: liveOnboardingApi.resendVerification,
+    body: { email },
+    expect: 202,
+  });
+}
+
+export async function completeVerification(
+  token: string,
+  password: string,
+  displayName: string,
+): Promise<UserSession> {
+  return parseUserSession(
+    await liveFetch({
+      method: "POST",
+      path: liveOnboardingApi.completeVerification,
+      body: { token, password, displayName },
+      expect: 201,
+    }),
+  );
+}
+
+export async function listInvitations(
+  classId: string,
+  cursor: string | null = null,
+): Promise<{ items: Invitation[]; nextCursor: string | null }> {
+  return parseInvitationList(
+    await liveFetch({
+      method: "GET",
+      path: withCursor(liveOnboardingApi.classInvitations(classId), cursor),
+      expect: 200,
+    }),
+  );
+}
+
+export async function createInvitation(
+  classId: string,
+  email: string,
+  csrfToken: string,
+  idempotencyKey: string,
+): Promise<Invitation> {
+  return parseInvitation(
+    await liveFetch({
+      method: "POST",
+      path: liveOnboardingApi.classInvitations(classId),
+      body: { email },
+      csrfToken,
+      idempotencyKey,
+      expect: [201, 200],
+    }),
+  );
+}
+
+export async function revokeInvitation(
+  classId: string,
+  invitationId: string,
+  csrfToken: string,
+  idempotencyKey: string,
+): Promise<Invitation> {
+  return parseInvitation(
+    await liveFetch({
+      method: "POST",
+      path: liveOnboardingApi.revokeInvitation(classId, invitationId),
+      csrfToken,
+      idempotencyKey,
+      expect: 200,
+    }),
+  );
+}
+
+export async function acceptInvitation(
+  token: string,
+  csrfToken: string,
+  idempotencyKey: string,
+): Promise<AcceptedInvitation> {
+  return parseAcceptedInvitation(
+    await liveFetch({
+      method: "POST",
+      path: liveOnboardingApi.acceptInvitation,
+      body: { token },
+      csrfToken,
+      idempotencyKey,
+      expect: 200,
+    }),
+  );
+}
+
+export async function listAdminClasses(
+  cursor: string | null = null,
+): Promise<{ items: AdminClass[]; nextCursor: string | null }> {
+  return parseAdminClasses(
+    await liveFetch({
+      method: "GET",
+      path: withCursor(liveOnboardingApi.adminClasses, cursor),
+      expect: 200,
+    }),
+  );
+}
+
+export async function listAdminTAs(
+  classId: string,
+  cursor: string | null = null,
+): Promise<{ items: TAEntry[]; nextCursor: string | null }> {
+  return parseTAs(
+    await liveFetch({
+      method: "GET",
+      path: withCursor(liveOnboardingApi.adminTAs(classId), cursor),
+      expect: 200,
+    }),
+  );
+}
+
+export async function assignTA(
+  classId: string,
+  email: string,
+  csrfToken: string,
+  idempotencyKey: string,
+): Promise<TAAssignment> {
+  return parseTAAssignment(
+    await liveFetch({
+      method: "POST",
+      path: liveOnboardingApi.adminTAs(classId),
+      body: { email },
+      csrfToken,
+      idempotencyKey,
+      expect: [201, 200],
+    }),
+  );
+}
+
+export async function removeTA(
+  classId: string,
+  userId: string,
+  csrfToken: string,
+  idempotencyKey: string,
+): Promise<TARemoval> {
+  return parseTARemoval(
+    await liveFetch({
+      method: "POST",
+      path: liveOnboardingApi.adminRemoveTA(classId, userId),
+      csrfToken,
+      idempotencyKey,
+      expect: 200,
+    }),
+  );
 }
