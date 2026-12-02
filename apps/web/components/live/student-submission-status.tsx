@@ -13,15 +13,24 @@ const STEP_LABELS: Record<SubmissionState, string> = {
 
 void React;
 
-export function StudentSubmissionStatus({ payload }: { readonly payload: unknown }) {
+export function StudentSubmissionStatus({
+  payload,
+  embedded = false,
+}: {
+  readonly payload: unknown;
+  readonly embedded?: boolean;
+}) {
   try {
     const status = projectStudentStatus(payload);
     const current = STEPS.indexOf(status.state);
     return (
-      <article className="live-page" aria-labelledby="submission-status-heading">
-        <header className="live-page-head">
+      <article
+        className={embedded ? "embedded-submission-status" : "live-page"}
+        aria-labelledby={embedded ? "lab-result-heading" : "submission-status-heading"}
+      >
+        <header className={embedded ? undefined : "live-page-head"}>
           <div className="live-heading-group">
-            <h1 id="submission-status-heading">Submission status</h1>
+            {embedded ? null : <h1 id="submission-status-heading">Submission status</h1>}
             <p className="live-muted">
               Received <time dateTime={status.receivedAt}>{formatDateTime(status.receivedAt)}</time>
             </p>
@@ -65,7 +74,7 @@ export function StudentSubmissionStatus({ payload }: { readonly payload: unknown
         </dl>
         {status.judge ? (
           <div className="live-panel live-table-wrap">
-            <table className="live-table">
+            <table className="live-table live-table--stack">
               <caption>Test timing</caption>
               <thead>
                 <tr>
@@ -79,17 +88,19 @@ export function StudentSubmissionStatus({ payload }: { readonly payload: unknown
               <tbody>
                 {status.judge.tests.map((test) => (
                   <tr key={test.id}>
-                    <td>
+                    <td data-label="Test">
                       <code>{test.id}</code>
                     </td>
-                    <td>
+                    <td data-label="Judge result">
                       <span
                         className={`live-status ${test.verdict === "AC" ? "live-status--ok" : "live-status--bad"}`}
                       >
                         {test.verdict}
                       </span>
                     </td>
-                    <td className="live-num">{test.timeMs}</td>
+                    <td className="live-num" data-label="Time (ms)">
+                      {test.timeMs}
+                    </td>
                   </tr>
                 ))}
               </tbody>

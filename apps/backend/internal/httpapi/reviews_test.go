@@ -108,6 +108,25 @@ func TestAssignedQueueShowsFindingFieldsAndHidesThemFromOthers(t *testing.T) {
 	}
 }
 
+func TestAdministratorCanReadQueueButCannotDecide(t *testing.T) {
+	store, auth := queueFixture()
+	handler := &ReviewsHandler{Auth: auth, Reviews: store, WebOrigin: httpOrigin, Now: fixedNow}
+
+	admin := getQueue(t, handler, "admin-token")
+	if admin.Code != http.StatusOK || !strings.Contains(admin.Body.String(), "MARKER_SOURCE_LINE") {
+		t.Fatalf("admin queue = %d %s", admin.Code, admin.Body.String())
+	}
+	path := "/v2/labs/" + httpLab + "/reviews/" + httpUnsure + "/decision"
+	rec := postDecision(t, handler, "admin-token", "admin-csrf", "admin-decide-01", path,
+		`{"expectedRevision":1,"verdict":"pass","reason":"Admin must not decide."}`)
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("admin decision = %d %s", rec.Code, rec.Body.String())
+	}
+	if store.DecisionCount(httpUnsure) != 0 {
+		t.Fatal("admin decision was written")
+	}
+}
+
 func TestDecisionIsExplicitRevisionBoundAndDoesNotPublish(t *testing.T) {
 	store, auth := queueFixture()
 	handler := &ReviewsHandler{Auth: auth, Reviews: store, WebOrigin: httpOrigin, Now: fixedNow}

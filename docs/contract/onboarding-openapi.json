@@ -1,0 +1,841 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "LeeTKOB verified onboarding API",
+    "version": "1.0.0-proposed.1",
+    "description": "Proposed additive /v2 family for verified student registration, assigned-TA class invitations and administrator-only TA assignment. It reuses the PA#3 session cookie, CSRF/Origin rules, RFC 9457 problems and no-store behavior. Proposed for owner approval; no route is implemented by publishing this document.",
+    "x-status": "proposed-owner-approval-required"
+  },
+  "servers": [{ "url": "https://leetkob.example" }],
+  "tags": [{ "name": "onboarding" }, { "name": "invitations" }, { "name": "admin" }],
+  "security": [{ "cookieAuth": [] }],
+  "paths": {
+    "/v2/auth/register": {
+      "post": {
+        "tags": ["onboarding"],
+        "operationId": "registerAccount",
+        "summary": "Start email-first student registration.",
+        "security": [],
+        "parameters": [{ "$ref": "#/components/parameters/Origin" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RegisterRequest" }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Identical generic acceptance for new, pending and existing emails.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Accepted" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/InvalidRequest" },
+          "403": { "$ref": "#/components/responses/RoleRequired" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/v2/auth/verifications/resend": {
+      "post": {
+        "tags": ["onboarding"],
+        "operationId": "resendVerification",
+        "summary": "Resend a pending verification link without invalidating earlier links.",
+        "security": [],
+        "parameters": [{ "$ref": "#/components/parameters/Origin" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ResendRequest" }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Generic acceptance.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Accepted" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/InvalidRequest" },
+          "403": { "$ref": "#/components/responses/RoleRequired" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/v2/auth/verifications/complete": {
+      "post": {
+        "tags": ["onboarding"],
+        "operationId": "completeVerification",
+        "summary": "Consume a verification token, create the verified student and start a session.",
+        "security": [],
+        "parameters": [{ "$ref": "#/components/parameters/Origin" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerificationCompleteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The verified student and a normal PA#3 session; sets the host-only session cookie.",
+            "headers": {
+              "Set-Cookie": {
+                "schema": { "type": "string" },
+                "description": "Opaque HttpOnly session cookie."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SessionStarted" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/InvalidRequest" },
+          "403": { "$ref": "#/components/responses/RoleRequired" },
+          "409": { "$ref": "#/components/responses/VerificationUnavailable" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/v2/classes/{classId}/invitations": {
+      "parameters": [{ "$ref": "#/components/parameters/ClassId" }],
+      "get": {
+        "tags": ["invitations"],
+        "operationId": "listClassInvitations",
+        "summary": "List invitation metadata and honest delivery state for one assigned class.",
+        "parameters": [
+          { "$ref": "#/components/parameters/Limit" },
+          { "$ref": "#/components/parameters/Cursor" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Invitations for the class, newest first.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/InvitationList" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/InvalidRequest" },
+          "401": { "$ref": "#/components/responses/AuthenticationRequired" },
+          "403": { "$ref": "#/components/responses/RoleRequired" },
+          "404": { "$ref": "#/components/responses/ResourceNotFound" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      },
+      "post": {
+        "tags": ["invitations"],
+        "operationId": "createClassInvitation",
+        "summary": "Issue one email-bound, single-use class invitation.",
+        "parameters": [
+          { "$ref": "#/components/parameters/IdempotencyKey" },
+          { "$ref": "#/components/parameters/CSRF" },
+          { "$ref": "#/components/parameters/Origin" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/InvitationIssueRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "New invitation and queued message committed together.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Invitation" }
+              }
+            }
+          },
+          "200": {
+            "description": "An active invitation already exists; metadata only, no second token or message.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Invitation" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/InvalidRequest" },
+          "401": { "$ref": "#/components/responses/AuthenticationRequired" },
+          "403": { "$ref": "#/components/responses/RoleRequired" },
+          "404": { "$ref": "#/components/responses/ResourceNotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/v2/classes/{classId}/invitations/{invitationId}/revoke": {
+      "post": {
+        "tags": ["invitations"],
+        "operationId": "revokeClassInvitation",
+        "summary": "Revoke a pending invitation; an existing membership is not removed.",
+        "parameters": [
+          { "$ref": "#/components/parameters/ClassId" },
+          { "$ref": "#/components/parameters/InvitationId" },
+          { "$ref": "#/components/parameters/IdempotencyKey" },
+          { "$ref": "#/components/parameters/CSRF" },
+          { "$ref": "#/components/parameters/Origin" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Invitation is revoked or was already revoked.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Invitation" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/InvalidRequest" },
+          "401": { "$ref": "#/components/responses/AuthenticationRequired" },
+          "403": { "$ref": "#/components/responses/RoleRequired" },
+          "404": { "$ref": "#/components/responses/ResourceNotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/v2/invitations/accept": {
+      "post": {
+        "tags": ["invitations"],
+        "operationId": "acceptInvitation",
+        "summary": "Enroll the intended verified student with explicit acceptance.",
+        "parameters": [
+          { "$ref": "#/components/parameters/IdempotencyKey" },
+          { "$ref": "#/components/parameters/CSRF" },
+          { "$ref": "#/components/parameters/Origin" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/InvitationAcceptRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "One active membership exists for the intended student.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AcceptedInvitation" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/InvalidRequest" },
+          "401": { "$ref": "#/components/responses/AuthenticationRequired" },
+          "403": { "$ref": "#/components/responses/RoleRequired" },
+          "409": { "$ref": "#/components/responses/InvitationUnavailable" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/v2/admin/classes": {
+      "get": {
+        "tags": ["admin"],
+        "operationId": "adminListClasses",
+        "summary": "List classes with current student and TA counts.",
+        "parameters": [
+          { "$ref": "#/components/parameters/Limit" },
+          { "$ref": "#/components/parameters/Cursor" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Class administration page.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AdminClassList" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/InvalidRequest" },
+          "401": { "$ref": "#/components/responses/AuthenticationRequired" },
+          "403": { "$ref": "#/components/responses/RoleRequired" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/v2/admin/classes/{classId}/tas": {
+      "parameters": [{ "$ref": "#/components/parameters/ClassId" }],
+      "get": {
+        "tags": ["admin"],
+        "operationId": "adminListTAs",
+        "summary": "List TAs currently assigned to a class.",
+        "parameters": [
+          { "$ref": "#/components/parameters/Limit" },
+          { "$ref": "#/components/parameters/Cursor" }
+        ],
+        "responses": {
+          "200": {
+            "description": "TA assignment page.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/TAList" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/InvalidRequest" },
+          "401": { "$ref": "#/components/responses/AuthenticationRequired" },
+          "403": { "$ref": "#/components/responses/RoleRequired" },
+          "404": { "$ref": "#/components/responses/ResourceNotFound" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      },
+      "post": {
+        "tags": ["admin"],
+        "operationId": "adminAssignTA",
+        "summary": "Promote one eligible verified account to TA for this class.",
+        "parameters": [
+          { "$ref": "#/components/parameters/IdempotencyKey" },
+          { "$ref": "#/components/parameters/CSRF" },
+          { "$ref": "#/components/parameters/Origin" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/TAAssignRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "New TA assignment, role change, session revocation and audit committed atomically.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/TAAssignment" }
+              }
+            }
+          },
+          "200": {
+            "description": "Account is already assigned to this class.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/TAAssignment" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/InvalidRequest" },
+          "401": { "$ref": "#/components/responses/AuthenticationRequired" },
+          "403": { "$ref": "#/components/responses/RoleRequired" },
+          "404": { "$ref": "#/components/responses/ResourceNotFound" },
+          "409": { "$ref": "#/components/responses/TAAssignmentRejected" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/v2/admin/classes/{classId}/tas/{userId}/remove": {
+      "post": {
+        "tags": ["admin"],
+        "operationId": "adminRemoveTA",
+        "summary": "End one class assignment without demoting the global TA role.",
+        "parameters": [
+          { "$ref": "#/components/parameters/ClassId" },
+          { "$ref": "#/components/parameters/UserId" },
+          { "$ref": "#/components/parameters/IdempotencyKey" },
+          { "$ref": "#/components/parameters/CSRF" },
+          { "$ref": "#/components/parameters/Origin" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Assignment ended or was already ended.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/TARemoval" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/InvalidRequest" },
+          "401": { "$ref": "#/components/responses/AuthenticationRequired" },
+          "403": { "$ref": "#/components/responses/RoleRequired" },
+          "404": { "$ref": "#/components/responses/ResourceNotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "cookieAuth": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "leetkob_session"
+      }
+    },
+    "parameters": {
+      "ClassId": {
+        "name": "classId",
+        "in": "path",
+        "required": true,
+        "schema": { "$ref": "#/components/schemas/UUID" }
+      },
+      "InvitationId": {
+        "name": "invitationId",
+        "in": "path",
+        "required": true,
+        "schema": { "$ref": "#/components/schemas/UUID" }
+      },
+      "UserId": {
+        "name": "userId",
+        "in": "path",
+        "required": true,
+        "schema": { "$ref": "#/components/schemas/UUID" }
+      },
+      "Limit": {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 50 }
+      },
+      "Cursor": {
+        "name": "cursor",
+        "in": "query",
+        "required": false,
+        "schema": { "type": "string", "minLength": 1, "maxLength": 512 }
+      },
+      "IdempotencyKey": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{16,128}$"
+        }
+      },
+      "CSRF": {
+        "name": "X-CSRF-Token",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "minLength": 1, "maxLength": 512 }
+      },
+      "Origin": {
+        "name": "Origin",
+        "in": "header",
+        "required": false,
+        "schema": { "type": "string", "format": "uri" }
+      }
+    },
+    "schemas": {
+      "UUID": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+      },
+      "Timestamp": {
+        "type": "string",
+        "format": "date-time",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
+      },
+      "Problem": {
+        "type": "object",
+        "required": ["type", "title", "status", "detail", "instance"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "pattern": "^https://leetkob\\.example/problems/[a-z][a-z0-9-]*$"
+          },
+          "title": { "type": "string" },
+          "status": { "type": "integer", "minimum": 400, "maximum": 599 },
+          "detail": { "type": "string" },
+          "instance": { "type": "string" },
+          "conflictKind": { "type": "string" },
+          "capacity": { "type": "integer", "minimum": 0 },
+          "reason": {
+            "type": "string",
+            "enum": ["not-found", "unverified", "student-history", "not-a-student", "admin-target"]
+          },
+          "errors": {
+            "type": "array",
+            "items": { "type": "string" },
+            "maxItems": 32
+          }
+        },
+        "additionalProperties": true
+      },
+      "Accepted": {
+        "type": "object",
+        "required": ["status"],
+        "properties": { "status": { "type": "string", "enum": ["accepted"] } },
+        "additionalProperties": false
+      },
+      "RegisterRequest": {
+        "type": "object",
+        "required": ["email"],
+        "properties": {
+          "email": { "type": "string", "minLength": 3, "maxLength": 254 }
+        },
+        "additionalProperties": false
+      },
+      "ResendRequest": {
+        "type": "object",
+        "required": ["email"],
+        "properties": {
+          "email": { "type": "string", "minLength": 3, "maxLength": 254 }
+        },
+        "additionalProperties": false
+      },
+      "VerificationCompleteRequest": {
+        "type": "object",
+        "required": ["token", "password", "displayName"],
+        "properties": {
+          "token": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$"
+          },
+          "password": { "type": "string", "minLength": 12, "maxLength": 128 },
+          "displayName": { "type": "string", "minLength": 1, "maxLength": 100 }
+        },
+        "additionalProperties": false
+      },
+      "User": {
+        "type": "object",
+        "required": ["id", "displayName", "role"],
+        "properties": {
+          "id": { "$ref": "#/components/schemas/UUID" },
+          "displayName": { "type": "string" },
+          "role": { "type": "string", "enum": ["admin", "ta", "student"] }
+        },
+        "additionalProperties": false
+      },
+      "SessionStarted": {
+        "type": "object",
+        "required": ["user", "csrfToken", "expiresAt"],
+        "properties": {
+          "user": { "$ref": "#/components/schemas/User" },
+          "csrfToken": { "type": "string", "minLength": 1 },
+          "expiresAt": { "$ref": "#/components/schemas/Timestamp" }
+        },
+        "additionalProperties": false
+      },
+      "InvitationDelivery": {
+        "type": "object",
+        "required": ["state", "attempts", "lastAttemptAt"],
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": ["queued", "sending", "accepted", "failed"]
+          },
+          "attempts": { "type": "integer", "minimum": 0 },
+          "lastAttemptAt": {
+            "oneOf": [{ "$ref": "#/components/schemas/Timestamp" }, { "type": "null" }]
+          }
+        },
+        "additionalProperties": false
+      },
+      "Invitation": {
+        "type": "object",
+        "required": [
+          "id",
+          "classId",
+          "email",
+          "status",
+          "createdAt",
+          "expiresAt",
+          "acceptedAt",
+          "revokedAt",
+          "delivery"
+        ],
+        "properties": {
+          "id": { "$ref": "#/components/schemas/UUID" },
+          "classId": { "$ref": "#/components/schemas/UUID" },
+          "email": { "type": "string" },
+          "status": {
+            "type": "string",
+            "enum": ["pending", "accepted", "revoked", "expired"]
+          },
+          "createdAt": { "$ref": "#/components/schemas/Timestamp" },
+          "expiresAt": { "$ref": "#/components/schemas/Timestamp" },
+          "acceptedAt": {
+            "oneOf": [{ "$ref": "#/components/schemas/Timestamp" }, { "type": "null" }]
+          },
+          "revokedAt": {
+            "oneOf": [{ "$ref": "#/components/schemas/Timestamp" }, { "type": "null" }]
+          },
+          "delivery": { "$ref": "#/components/schemas/InvitationDelivery" }
+        },
+        "additionalProperties": false
+      },
+      "InvitationList": {
+        "type": "object",
+        "required": ["items", "nextCursor"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Invitation" }
+          },
+          "nextCursor": {
+            "oneOf": [{ "type": "string" }, { "type": "null" }]
+          }
+        },
+        "additionalProperties": false
+      },
+      "InvitationIssueRequest": {
+        "type": "object",
+        "required": ["email"],
+        "properties": {
+          "email": { "type": "string", "minLength": 3, "maxLength": 254 }
+        },
+        "additionalProperties": false
+      },
+      "InvitationAcceptRequest": {
+        "type": "object",
+        "required": ["token"],
+        "properties": {
+          "token": { "type": "string", "pattern": "^[A-Za-z0-9_-]{43}$" }
+        },
+        "additionalProperties": false
+      },
+      "AcceptedInvitation": {
+        "type": "object",
+        "required": ["classId", "className", "enrolledAt", "alreadyEnrolled"],
+        "properties": {
+          "classId": { "$ref": "#/components/schemas/UUID" },
+          "className": { "type": "string" },
+          "enrolledAt": { "$ref": "#/components/schemas/Timestamp" },
+          "alreadyEnrolled": { "type": "boolean" }
+        },
+        "additionalProperties": false
+      },
+      "AdminClass": {
+        "type": "object",
+        "required": ["id", "name", "activeStudentCount", "taCount"],
+        "properties": {
+          "id": { "$ref": "#/components/schemas/UUID" },
+          "name": { "type": "string" },
+          "activeStudentCount": { "type": "integer", "minimum": 0 },
+          "taCount": { "type": "integer", "minimum": 0 }
+        },
+        "additionalProperties": false
+      },
+      "AdminClassList": {
+        "type": "object",
+        "required": ["items", "nextCursor"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/AdminClass" }
+          },
+          "nextCursor": {
+            "oneOf": [{ "type": "string" }, { "type": "null" }]
+          }
+        },
+        "additionalProperties": false
+      },
+      "TAEntry": {
+        "type": "object",
+        "required": ["userId", "email", "displayName", "assignedAt", "verification"],
+        "properties": {
+          "userId": { "$ref": "#/components/schemas/UUID" },
+          "email": { "type": "string" },
+          "displayName": { "type": "string" },
+          "assignedAt": { "$ref": "#/components/schemas/Timestamp" },
+          "verification": {
+            "type": "string",
+            "enum": ["verified", "operator"]
+          }
+        },
+        "additionalProperties": false
+      },
+      "TAList": {
+        "type": "object",
+        "required": ["items", "nextCursor"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/TAEntry" }
+          },
+          "nextCursor": {
+            "oneOf": [{ "type": "string" }, { "type": "null" }]
+          }
+        },
+        "additionalProperties": false
+      },
+      "TAAssignRequest": {
+        "type": "object",
+        "required": ["email"],
+        "properties": {
+          "email": { "type": "string", "minLength": 3, "maxLength": 254 }
+        },
+        "additionalProperties": false
+      },
+      "TAAssignment": {
+        "type": "object",
+        "required": ["userId", "classId", "role", "assignedAt"],
+        "properties": {
+          "userId": { "$ref": "#/components/schemas/UUID" },
+          "classId": { "$ref": "#/components/schemas/UUID" },
+          "role": { "type": "string", "enum": ["ta"] },
+          "assignedAt": { "$ref": "#/components/schemas/Timestamp" }
+        },
+        "additionalProperties": false
+      },
+      "TARemoval": {
+        "type": "object",
+        "required": ["userId", "classId", "role", "removedAt"],
+        "properties": {
+          "userId": { "$ref": "#/components/schemas/UUID" },
+          "classId": { "$ref": "#/components/schemas/UUID" },
+          "role": { "type": "string", "enum": ["ta"] },
+          "removedAt": { "$ref": "#/components/schemas/Timestamp" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "responses": {
+      "InvalidRequest": {
+        "description": "Malformed or out-of-bounds request.",
+        "content": {
+          "application/problem+json": {
+            "schema": { "$ref": "#/components/schemas/Problem" }
+          }
+        }
+      },
+      "AuthenticationRequired": {
+        "description": "Missing or invalid session.",
+        "content": {
+          "application/problem+json": {
+            "schema": { "$ref": "#/components/schemas/Problem" }
+          }
+        }
+      },
+      "RoleRequired": {
+        "description": "Wrong role, class assignment, CSRF proof or Origin.",
+        "content": {
+          "application/problem+json": {
+            "schema": { "$ref": "#/components/schemas/Problem" }
+          }
+        }
+      },
+      "ResourceNotFound": {
+        "description": "Concealed missing or inaccessible resource.",
+        "content": {
+          "application/problem+json": {
+            "schema": { "$ref": "#/components/schemas/Problem" }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "Idempotency content mismatch.",
+        "content": {
+          "application/problem+json": {
+            "schema": { "$ref": "#/components/schemas/Problem" }
+          }
+        }
+      },
+      "VerificationUnavailable": {
+        "description": "Unknown, expired, consumed, revoked, cross-purpose or already-account email.",
+        "content": {
+          "application/problem+json": {
+            "schema": { "$ref": "#/components/schemas/Problem" }
+          }
+        }
+      },
+      "InvitationUnavailable": {
+        "description": "Invitation cannot enroll this caller, or the class is at capacity.",
+        "content": {
+          "application/problem+json": {
+            "schema": { "$ref": "#/components/schemas/Problem" }
+          }
+        }
+      },
+      "TAAssignmentRejected": {
+        "description": "Target is not eligible for TA promotion.",
+        "content": {
+          "application/problem+json": {
+            "schema": { "$ref": "#/components/schemas/Problem" }
+          }
+        }
+      },
+      "RateLimited": {
+        "description": "Durable attempt limit reached.",
+        "headers": {
+          "Retry-After": {
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 86400 }
+          }
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": { "$ref": "#/components/schemas/Problem" }
+          }
+        }
+      },
+      "PayloadTooLarge": {
+        "description": "Request body exceeds the operation limit.",
+        "content": {
+          "application/problem+json": {
+            "schema": { "$ref": "#/components/schemas/Problem" }
+          }
+        }
+      },
+      "UnsupportedMediaType": {
+        "description": "Request body is not application/json.",
+        "content": {
+          "application/problem+json": {
+            "schema": { "$ref": "#/components/schemas/Problem" }
+          }
+        }
+      },
+      "InternalError": {
+        "description": "Generic internal failure.",
+        "content": {
+          "application/problem+json": {
+            "schema": { "$ref": "#/components/schemas/Problem" }
+          }
+        }
+      },
+      "Unavailable": {
+        "description": "Service temporarily unavailable.",
+        "content": {
+          "application/problem+json": {
+            "schema": { "$ref": "#/components/schemas/Problem" }
+          }
+        }
+      }
+    }
+  }
+}

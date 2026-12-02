@@ -77,6 +77,12 @@ verify this change at application revision `b8a0b53`. The token is mounted only
 into the trusted worker; compilation and parsing remain credential-free.
 The first full evaluation in `evaluation/dev-run/` is separate historical evidence.
 
+Verified onboarding additionally requires the separately reviewed
+[private mail setup](ONBOARDING-MAIL.md). Until that operator configuration is
+present, registration and invitations fail closed with `503`. Do not claim
+email verification or invitations are deployed/working until the mail
+dispatcher is healthy and an authorized synthetic recipient test is recorded.
+
 Keep the completed runtime configuration outside the source checkout, for
 example `/etc/leetkob/deploy.env`, with mode 0600. Set `WEB_ORIGIN` and
 `PUBLIC_HOST` to the actual Azure DNS hostname once it exists, `DOCKER_GID` to

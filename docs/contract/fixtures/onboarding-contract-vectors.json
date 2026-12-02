@@ -1,0 +1,1585 @@
+{
+  "version": 1,
+  "contract": "onboarding-api",
+  "document": "docs/contract/onboarding-api.md",
+  "openapi": "docs/contract/onboarding-openapi.json",
+  "status": "proposed-owner-approval-required",
+  "defaults": {
+    "origin": "http://127.0.0.1:3000",
+    "now": "2026-12-02T10:00:00.000Z",
+    "verificationTtlHours": 24,
+    "invitationTtlDays": 7,
+    "classCapacity": 100
+  },
+  "fixtures": {
+    "adminId": "6f0c1a10-7b21-4a11-8c11-111111111111",
+    "taAId": "6f0c1a10-7b21-4a11-8c11-222222222222",
+    "taBId": "6f0c1a10-7b21-4a11-8c11-333333333333",
+    "studentA1Id": "6f0c1a10-7b21-4a11-8c11-444444444444",
+    "studentA2Id": "6f0c1a10-7b21-4a11-8c11-555555555555",
+    "classAId": "6f0c1a10-7b21-4a11-8c11-aaaaaaaaaaaa",
+    "classBId": "6f0c1a10-7b21-4a11-8c11-bbbbbbbbbbbb",
+    "invitationAId": "7c1e0a10-7b21-4a11-8c11-111111111111",
+    "invitationBId": "7c1e0a10-7b21-4a11-8c11-222222222222",
+    "verificationToken": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "invitationToken": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+    "password": "synthetic-onboarding-password-1",
+    "displayName": "Synthetic Student",
+    "emailNew": "new.student@example.test",
+    "emailStudentA1": "student-a1@assessment.leetkob.test",
+    "emailStudentA2": "student-a2@assessment.leetkob.test",
+    "emailTAA": "ta-a@assessment.leetkob.test",
+    "emailTAB": "ta-b@assessment.leetkob.test",
+    "emailAdmin": "admin@assessment.leetkob.test",
+    "idempotencyKey": "synthetic-onboarding-key-0001"
+  },
+  "vectors": [
+    {
+      "id": "onboarding.register.new",
+      "scenario": "ONBOARD-01",
+      "layer": "http",
+      "operation": "registerAccount",
+      "pathTemplate": "/v2/auth/register",
+      "actor": "public",
+      "precondition": "No account or pending challenge exists for the normalized email.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/auth/register",
+        "headers": { "Origin": "{{origin}}" },
+        "body": { "email": "{{emailNew}}" }
+      },
+      "expect": {
+        "status": 202,
+        "body": { "status": "accepted" },
+        "effects": [
+          "one pending account-verification challenge",
+          "one encrypted verification outbox row"
+        ],
+        "absent": ["users row", "password column value", "session"]
+      }
+    },
+    {
+      "id": "onboarding.register.attacker-pre-register",
+      "scenario": "ONBOARD-02",
+      "layer": "http",
+      "operation": "registerAccount",
+      "pathTemplate": "/v2/auth/register",
+      "actor": "public",
+      "precondition": "An attacker knows another person's unused email address.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/auth/register",
+        "headers": { "Origin": "{{origin}}" },
+        "body": { "email": "victim@example.test" }
+      },
+      "expect": {
+        "status": 202,
+        "body": { "status": "accepted" },
+        "effects": ["pending challenge addressed only to the email owner"],
+        "absent": ["active account", "attacker-chosen password", "session", "token in the response"]
+      }
+    },
+    {
+      "id": "onboarding.register.pending-repeat",
+      "scenario": "ONBOARD-05",
+      "layer": "http",
+      "operation": "registerAccount",
+      "pathTemplate": "/v2/auth/register",
+      "actor": "public",
+      "precondition": "A pending challenge exists; its link has not been consumed.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/auth/register",
+        "headers": { "Origin": "{{origin}}" },
+        "body": { "email": "{{emailNew}}" }
+      },
+      "expect": {
+        "status": 202,
+        "body": { "status": "accepted" },
+        "effects": ["one additional verification challenge and outbox row"],
+        "absent": ["users row"]
+      }
+    },
+    {
+      "id": "onboarding.register.existing",
+      "scenario": "ONBOARD-04",
+      "layer": "http",
+      "operation": "registerAccount",
+      "pathTemplate": "/v2/auth/register",
+      "actor": "public",
+      "precondition": "The email already belongs to an existing assessment account.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/auth/register",
+        "headers": { "Origin": "{{origin}}" },
+        "body": { "email": "{{emailStudentA1}}" }
+      },
+      "expect": {
+        "status": 202,
+        "body": { "status": "accepted" },
+        "effects": [],
+        "absent": ["new challenge", "new outbox row", "password change", "session", "role change"]
+      }
+    },
+    {
+      "id": "onboarding.register.invalid-role-field",
+      "scenario": "ONBOARD-03",
+      "layer": "http",
+      "operation": "registerAccount",
+      "pathTemplate": "/v2/auth/register",
+      "actor": "public",
+      "precondition": "No account uses the email.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/auth/register",
+        "headers": { "Origin": "{{origin}}" },
+        "body": { "email": "{{emailNew}}", "role": "ta" }
+      },
+      "expect": {
+        "status": 400,
+        "problem": "invalid-request",
+        "effects": [],
+        "absent": ["challenge", "outbox row", "users row", "session"]
+      }
+    },
+    {
+      "id": "onboarding.register.invalid-email",
+      "scenario": "ONBOARD-01",
+      "layer": "http",
+      "operation": "registerAccount",
+      "pathTemplate": "/v2/auth/register",
+      "actor": "public",
+      "precondition": "Malformed email syntax.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/auth/register",
+        "headers": { "Origin": "{{origin}}" },
+        "body": { "email": "not-an-email" }
+      },
+      "expect": {
+        "status": 400,
+        "problem": "invalid-request",
+        "effects": [],
+        "absent": ["challenge", "outbox row"]
+      }
+    },
+    {
+      "id": "onboarding.resend.pending",
+      "scenario": "ONBOARD-05",
+      "layer": "http",
+      "operation": "resendVerification",
+      "pathTemplate": "/v2/auth/verifications/resend",
+      "actor": "public",
+      "precondition": "A pending verification link exists and is still unexpired.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/auth/verifications/resend",
+        "headers": { "Origin": "{{origin}}" },
+        "body": { "email": "{{emailNew}}" }
+      },
+      "expect": {
+        "status": 202,
+        "body": { "status": "accepted" },
+        "effects": ["one new challenge and outbox row"],
+        "absent": ["invalidation of the earlier unexpired link"]
+      }
+    },
+    {
+      "id": "onboarding.resend.existing",
+      "scenario": "ONBOARD-04",
+      "layer": "http",
+      "operation": "resendVerification",
+      "pathTemplate": "/v2/auth/verifications/resend",
+      "actor": "public",
+      "precondition": "The email belongs to an existing account.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/auth/verifications/resend",
+        "headers": { "Origin": "{{origin}}" },
+        "body": { "email": "{{emailStudentA1}}" }
+      },
+      "expect": {
+        "status": 202,
+        "body": { "status": "accepted" },
+        "effects": [],
+        "absent": ["onboarding link", "outbox row", "account change"]
+      }
+    },
+    {
+      "id": "onboarding.complete.success",
+      "scenario": "ONBOARD-01",
+      "layer": "http",
+      "operation": "completeVerification",
+      "pathTemplate": "/v2/auth/verifications/complete",
+      "actor": "public",
+      "precondition": "One unexpired verification challenge for a new email; no account exists.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/auth/verifications/complete",
+        "headers": { "Origin": "{{origin}}" },
+        "body": {
+          "token": "{{verificationToken}}",
+          "password": "{{password}}",
+          "displayName": "{{displayName}}"
+        }
+      },
+      "expect": {
+        "status": 201,
+        "body": {
+          "user": {
+            "id": "generated UUID",
+            "displayName": "{{displayName}}",
+            "role": "student"
+          },
+          "csrfToken": "non-empty opaque value",
+          "expiresAt": "ISO-8601 timestamp"
+        },
+        "effects": [
+          "one verified student account with actual email_verified_at",
+          "one opaque session and CSRF digest",
+          "all sibling verification challenges for this email consumed",
+          "HttpOnly session cookie"
+        ],
+        "absent": ["role other than student", "class membership"]
+      }
+    },
+    {
+      "id": "onboarding.complete.password-policy",
+      "scenario": "ONBOARD-01",
+      "layer": "http",
+      "operation": "completeVerification",
+      "pathTemplate": "/v2/auth/verifications/complete",
+      "actor": "public",
+      "precondition": "A valid unexpired challenge exists.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/auth/verifications/complete",
+        "headers": { "Origin": "{{origin}}" },
+        "body": {
+          "token": "{{verificationToken}}",
+          "password": "eleven-char",
+          "displayName": "{{displayName}}"
+        }
+      },
+      "expect": {
+        "status": 400,
+        "problem": "invalid-request",
+        "effects": [],
+        "absent": ["challenge consumption", "users row", "session"]
+      }
+    },
+    {
+      "id": "onboarding.complete.expired",
+      "scenario": "ONBOARD-06",
+      "layer": "http",
+      "operation": "completeVerification",
+      "pathTemplate": "/v2/auth/verifications/complete",
+      "actor": "public",
+      "precondition": "The challenge expired at or before the injected server time.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/auth/verifications/complete",
+        "headers": { "Origin": "{{origin}}" },
+        "body": {
+          "token": "{{verificationToken}}",
+          "password": "{{password}}",
+          "displayName": "{{displayName}}"
+        }
+      },
+      "expect": {
+        "status": 409,
+        "problem": "verification-unavailable",
+        "effects": [],
+        "absent": ["users row", "session"]
+      }
+    },
+    {
+      "id": "onboarding.complete.concurrent",
+      "scenario": "ONBOARD-07",
+      "layer": "http",
+      "operation": "completeVerification",
+      "pathTemplate": "/v2/auth/verifications/complete",
+      "actor": "public",
+      "precondition": "Two processes consume one token or two sibling tokens for the same normalized email at the same time.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/auth/verifications/complete",
+        "headers": { "Origin": "{{origin}}" },
+        "body": {
+          "token": "{{verificationToken}}",
+          "password": "{{password}}",
+          "displayName": "{{displayName}}"
+        }
+      },
+      "expect": {
+        "status": 201,
+        "body": {
+          "user": { "role": "student" },
+          "csrfToken": "non-empty opaque value",
+          "expiresAt": "ISO-8601 timestamp"
+        },
+        "effects": ["exactly one account and one successful session"],
+        "absent": ["second account", "second successful session", "password overwrite"]
+      }
+    },
+    {
+      "id": "onboarding.complete.existing-account",
+      "scenario": "ONBOARD-04",
+      "layer": "http",
+      "operation": "completeVerification",
+      "pathTemplate": "/v2/auth/verifications/complete",
+      "actor": "public",
+      "precondition": "A challenge was issued while no account existed, then an account appeared for that email.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/auth/verifications/complete",
+        "headers": { "Origin": "{{origin}}" },
+        "body": {
+          "token": "{{verificationToken}}",
+          "password": "{{password}}",
+          "displayName": "{{displayName}}"
+        }
+      },
+      "expect": {
+        "status": 409,
+        "problem": "verification-unavailable",
+        "effects": [],
+        "absent": ["existing password change", "existing role change", "new session"]
+      }
+    },
+    {
+      "id": "onboarding.complete.wrong-origin",
+      "scenario": "ONBOARD-22",
+      "layer": "http",
+      "operation": "completeVerification",
+      "pathTemplate": "/v2/auth/verifications/complete",
+      "actor": "public",
+      "precondition": "A valid challenge exists; the request sends a different Origin.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/auth/verifications/complete",
+        "headers": { "Origin": "http://evil.example" },
+        "body": {
+          "token": "{{verificationToken}}",
+          "password": "{{password}}",
+          "displayName": "{{displayName}}"
+        }
+      },
+      "expect": {
+        "status": 403,
+        "problem": "role-required",
+        "effects": [],
+        "absent": ["challenge consumption", "users row", "session"]
+      }
+    },
+    {
+      "id": "onboarding.register.rate-limited",
+      "scenario": "ONBOARD-21",
+      "layer": "http",
+      "operation": "registerAccount",
+      "pathTemplate": "/v2/auth/register",
+      "actor": "public",
+      "precondition": "The per-email or per-client registration window is exhausted.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/auth/register",
+        "headers": { "Origin": "{{origin}}" },
+        "body": { "email": "{{emailNew}}" }
+      },
+      "expect": {
+        "status": 429,
+        "problem": "rate-limited",
+        "headers": { "Retry-After": "positive whole seconds" },
+        "effects": [],
+        "absent": ["challenge", "outbox row"]
+      }
+    },
+    {
+      "id": "onboarding.complete.cross-purpose",
+      "scenario": "EMAIL-01",
+      "layer": "http",
+      "operation": "completeVerification",
+      "pathTemplate": "/v2/auth/verifications/complete",
+      "actor": "public",
+      "precondition": "A class-invitation token is presented to the verification endpoint.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/auth/verifications/complete",
+        "headers": { "Origin": "{{origin}}" },
+        "body": {
+          "token": "{{invitationToken}}",
+          "password": "{{password}}",
+          "displayName": "{{displayName}}"
+        }
+      },
+      "expect": {
+        "status": 409,
+        "problem": "verification-unavailable",
+        "effects": [],
+        "absent": ["users row", "session", "invitation consumption"]
+      }
+    },
+    {
+      "id": "invitation.issue.new",
+      "scenario": "ONBOARD-08",
+      "layer": "http",
+      "operation": "createClassInvitation",
+      "pathTemplate": "/v2/classes/{classId}/invitations",
+      "actor": "taA",
+      "precondition": "The TA is assigned to class A; no active invitation exists for the email.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/classes/{{classAId}}/invitations",
+        "headers": {
+          "Origin": "{{origin}}",
+          "X-CSRF-Token": "synthetic-csrf",
+          "Idempotency-Key": "{{idempotencyKey}}"
+        },
+        "body": { "email": "{{emailNew}}" }
+      },
+      "expect": {
+        "status": 201,
+        "body": {
+          "id": "generated UUID",
+          "classId": "{{classAId}}",
+          "email": "{{emailNew}}",
+          "status": "pending",
+          "delivery": { "state": "queued", "attempts": 0 }
+        },
+        "effects": [
+          "one pending class-invitation token row",
+          "one encrypted invitation outbox row"
+        ],
+        "absent": ["raw token in response", "membership", "seat reservation"]
+      }
+    },
+    {
+      "id": "invitation.issue.duplicate-active",
+      "scenario": "ONBOARD-08",
+      "layer": "http",
+      "operation": "createClassInvitation",
+      "pathTemplate": "/v2/classes/{classId}/invitations",
+      "actor": "taA",
+      "precondition": "An active pending invitation already exists for the class and email.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/classes/{{classAId}}/invitations",
+        "headers": {
+          "Origin": "{{origin}}",
+          "X-CSRF-Token": "synthetic-csrf",
+          "Idempotency-Key": "synthetic-onboarding-key-0002"
+        },
+        "body": { "email": "{{emailNew}}" }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "id": "{{invitationAId}}",
+          "status": "pending"
+        },
+        "effects": [],
+        "absent": ["second token", "second outbox row"]
+      }
+    },
+    {
+      "id": "invitation.issue.student-denied",
+      "scenario": "ONBOARD-09",
+      "layer": "http",
+      "operation": "createClassInvitation",
+      "pathTemplate": "/v2/classes/{classId}/invitations",
+      "actor": "studentA1",
+      "precondition": "The caller is a student.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/classes/{{classAId}}/invitations",
+        "headers": {
+          "Origin": "{{origin}}",
+          "X-CSRF-Token": "synthetic-csrf",
+          "Idempotency-Key": "synthetic-onboarding-key-0003"
+        },
+        "body": { "email": "{{emailNew}}" }
+      },
+      "expect": {
+        "status": 403,
+        "problem": "role-required",
+        "effects": [],
+        "absent": ["token", "outbox row"]
+      }
+    },
+    {
+      "id": "invitation.issue.other-class-ta",
+      "scenario": "ONBOARD-09",
+      "layer": "http",
+      "operation": "createClassInvitation",
+      "pathTemplate": "/v2/classes/{classId}/invitations",
+      "actor": "taB",
+      "precondition": "The TA is assigned only to class B and targets class A.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/classes/{{classAId}}/invitations",
+        "headers": {
+          "Origin": "{{origin}}",
+          "X-CSRF-Token": "synthetic-csrf",
+          "Idempotency-Key": "synthetic-onboarding-key-0004"
+        },
+        "body": { "email": "{{emailNew}}" }
+      },
+      "expect": {
+        "status": 404,
+        "problem": "resource-not-found",
+        "effects": [],
+        "absent": ["class existence leak", "token", "outbox row"]
+      }
+    },
+    {
+      "id": "invitation.list.assigned",
+      "scenario": "ONBOARD-08",
+      "layer": "http",
+      "operation": "listClassInvitations",
+      "pathTemplate": "/v2/classes/{classId}/invitations",
+      "actor": "taA",
+      "precondition": "One pending invitation exists for class A.",
+      "request": {
+        "method": "GET",
+        "path": "/v2/classes/{{classAId}}/invitations",
+        "headers": {}
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "items": [
+            {
+              "id": "{{invitationAId}}",
+              "status": "pending",
+              "delivery": { "state": "queued" }
+            }
+          ],
+          "nextCursor": null
+        },
+        "effects": [],
+        "absent": ["raw token", "message body", "SMTP transcript"]
+      }
+    },
+    {
+      "id": "invitation.list.other-class-ta",
+      "scenario": "ONBOARD-09",
+      "layer": "http",
+      "operation": "listClassInvitations",
+      "pathTemplate": "/v2/classes/{classId}/invitations",
+      "actor": "taB",
+      "precondition": "The TA is not assigned to class A.",
+      "request": {
+        "method": "GET",
+        "path": "/v2/classes/{{classAId}}/invitations",
+        "headers": {}
+      },
+      "expect": {
+        "status": 404,
+        "problem": "resource-not-found",
+        "effects": [],
+        "absent": ["invitation metadata"]
+      }
+    },
+    {
+      "id": "invitation.revoke.pending",
+      "scenario": "ONBOARD-10",
+      "layer": "http",
+      "operation": "revokeClassInvitation",
+      "pathTemplate": "/v2/classes/{classId}/invitations/{invitationId}/revoke",
+      "actor": "taA",
+      "precondition": "A pending invitation exists for class A.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/classes/{{classAId}}/invitations/{{invitationAId}}/revoke",
+        "headers": {
+          "Origin": "{{origin}}",
+          "X-CSRF-Token": "synthetic-csrf",
+          "Idempotency-Key": "synthetic-onboarding-key-0005"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "id": "{{invitationAId}}",
+          "status": "revoked",
+          "revokedAt": "ISO-8601 timestamp"
+        },
+        "effects": ["invitation token revoked"],
+        "absent": ["membership removal"]
+      }
+    },
+    {
+      "id": "invitation.revoke.repeat",
+      "scenario": "ONBOARD-10",
+      "layer": "http",
+      "operation": "revokeClassInvitation",
+      "pathTemplate": "/v2/classes/{classId}/invitations/{invitationId}/revoke",
+      "actor": "taA",
+      "precondition": "The same invitation is already revoked.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/classes/{{classAId}}/invitations/{{invitationAId}}/revoke",
+        "headers": {
+          "Origin": "{{origin}}",
+          "X-CSRF-Token": "synthetic-csrf",
+          "Idempotency-Key": "synthetic-onboarding-key-0006"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": { "status": "revoked" },
+        "effects": [],
+        "absent": ["second audit event", "membership removal"]
+      }
+    },
+    {
+      "id": "invitation.accept.success",
+      "scenario": "ONBOARD-11",
+      "layer": "http",
+      "operation": "acceptInvitation",
+      "pathTemplate": "/v2/invitations/accept",
+      "actor": "verifiedStudent",
+      "precondition": "An active invitation for the student's verified email; the class has fewer than 100 students.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/invitations/accept",
+        "headers": {
+          "Origin": "{{origin}}",
+          "X-CSRF-Token": "synthetic-csrf",
+          "Idempotency-Key": "{{idempotencyKey}}"
+        },
+        "body": { "token": "{{invitationToken}}" }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "classId": "{{classAId}}",
+          "className": "PA3 Class A",
+          "enrolledAt": "ISO-8601 timestamp",
+          "alreadyEnrolled": false
+        },
+        "effects": ["one active membership", "invitation consumed by this user"],
+        "absent": ["second membership", "seat reservation before acceptance"]
+      }
+    },
+    {
+      "id": "invitation.accept.repeat-same-key",
+      "scenario": "ONBOARD-13",
+      "layer": "http",
+      "operation": "acceptInvitation",
+      "pathTemplate": "/v2/invitations/accept",
+      "actor": "verifiedStudent",
+      "precondition": "The successful acceptance used the supplied idempotency key.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/invitations/accept",
+        "headers": {
+          "Origin": "{{origin}}",
+          "X-CSRF-Token": "synthetic-csrf",
+          "Idempotency-Key": "{{idempotencyKey}}"
+        },
+        "body": { "token": "{{invitationToken}}" }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "classId": "{{classAId}}",
+          "alreadyEnrolled": false
+        },
+        "effects": [],
+        "absent": ["second membership", "second audit event"]
+      }
+    },
+    {
+      "id": "invitation.accept.repeat-new-key-active",
+      "scenario": "ONBOARD-13",
+      "layer": "http",
+      "operation": "acceptInvitation",
+      "pathTemplate": "/v2/invitations/accept",
+      "actor": "verifiedStudent",
+      "precondition": "The invitation was consumed by this same user and the active membership still exists.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/invitations/accept",
+        "headers": {
+          "Origin": "{{origin}}",
+          "X-CSRF-Token": "synthetic-csrf",
+          "Idempotency-Key": "synthetic-onboarding-key-0007"
+        },
+        "body": { "token": "{{invitationToken}}" }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "classId": "{{classAId}}",
+          "alreadyEnrolled": true
+        },
+        "effects": [],
+        "absent": ["second membership", "second audit event"]
+      }
+    },
+    {
+      "id": "invitation.accept.wrong-email",
+      "scenario": "ONBOARD-12",
+      "layer": "http",
+      "operation": "acceptInvitation",
+      "pathTemplate": "/v2/invitations/accept",
+      "actor": "verifiedStudentOther",
+      "precondition": "A forwarded invitation is presented by a different verified student.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/invitations/accept",
+        "headers": {
+          "Origin": "{{origin}}",
+          "X-CSRF-Token": "synthetic-csrf",
+          "Idempotency-Key": "synthetic-onboarding-key-0008"
+        },
+        "body": { "token": "{{invitationToken}}" }
+      },
+      "expect": {
+        "status": 409,
+        "problem": "invitation-unavailable",
+        "effects": [],
+        "absent": ["membership", "recipient email disclosure", "token consumption"]
+      }
+    },
+    {
+      "id": "invitation.accept.ta-role",
+      "scenario": "ONBOARD-12",
+      "layer": "http",
+      "operation": "acceptInvitation",
+      "pathTemplate": "/v2/invitations/accept",
+      "actor": "taA",
+      "precondition": "A TA presents an invitation token.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/invitations/accept",
+        "headers": {
+          "Origin": "{{origin}}",
+          "X-CSRF-Token": "synthetic-csrf",
+          "Idempotency-Key": "synthetic-onboarding-key-0009"
+        },
+        "body": { "token": "{{invitationToken}}" }
+      },
+      "expect": {
+        "status": 403,
+        "problem": "role-required",
+        "effects": [],
+        "absent": ["membership", "token consumption"]
+      }
+    },
+    {
+      "id": "invitation.accept.unauthenticated",
+      "scenario": "ONBOARD-12",
+      "layer": "http",
+      "operation": "acceptInvitation",
+      "pathTemplate": "/v2/invitations/accept",
+      "actor": "anonymous",
+      "precondition": "No session cookie.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/invitations/accept",
+        "headers": {
+          "Origin": "{{origin}}",
+          "Idempotency-Key": "synthetic-onboarding-key-0010"
+        },
+        "body": { "token": "{{invitationToken}}" }
+      },
+      "expect": {
+        "status": 401,
+        "problem": "authentication-required",
+        "effects": [],
+        "absent": ["membership", "token consumption"]
+      }
+    },
+    {
+      "id": "invitation.accept.expired",
+      "scenario": "ONBOARD-06",
+      "layer": "http",
+      "operation": "acceptInvitation",
+      "pathTemplate": "/v2/invitations/accept",
+      "actor": "verifiedStudent",
+      "precondition": "The invitation is exactly at or past its seven-day expiry.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/invitations/accept",
+        "headers": {
+          "Origin": "{{origin}}",
+          "X-CSRF-Token": "synthetic-csrf",
+          "Idempotency-Key": "synthetic-onboarding-key-0011"
+        },
+        "body": { "token": "{{invitationToken}}" }
+      },
+      "expect": {
+        "status": 409,
+        "problem": "invitation-unavailable",
+        "effects": [],
+        "absent": ["membership"]
+      }
+    },
+    {
+      "id": "invitation.accept.after-removal",
+      "scenario": "ONBOARD-13",
+      "layer": "http",
+      "operation": "acceptInvitation",
+      "pathTemplate": "/v2/invitations/accept",
+      "actor": "verifiedStudent",
+      "precondition": "The invitation was accepted earlier, but the membership was subsequently removed.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/invitations/accept",
+        "headers": {
+          "Origin": "{{origin}}",
+          "X-CSRF-Token": "synthetic-csrf",
+          "Idempotency-Key": "synthetic-onboarding-key-0012"
+        },
+        "body": { "token": "{{invitationToken}}" }
+      },
+      "expect": {
+        "status": 409,
+        "problem": "invitation-unavailable",
+        "effects": [],
+        "absent": ["membership restoration"]
+      }
+    },
+    {
+      "id": "invitation.accept.class-full-race",
+      "scenario": "ONBOARD-14",
+      "layer": "http",
+      "operation": "acceptInvitation",
+      "pathTemplate": "/v2/invitations/accept",
+      "actor": "verifiedStudent",
+      "precondition": "Class A has 99 active students; two invited students accept concurrently.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/invitations/accept",
+        "headers": {
+          "Origin": "{{origin}}",
+          "X-CSRF-Token": "synthetic-csrf",
+          "Idempotency-Key": "synthetic-onboarding-key-0013"
+        },
+        "body": { "token": "{{invitationToken}}" }
+      },
+      "expect": {
+        "status": 200,
+        "body": { "classId": "{{classAId}}", "alreadyEnrolled": false },
+        "effects": ["exactly one of the two accepts commits"],
+        "absent": ["101st active student", "two successful accepts"]
+      }
+    },
+    {
+      "id": "invitation.accept.class-full",
+      "scenario": "ONBOARD-14",
+      "layer": "http",
+      "operation": "acceptInvitation",
+      "pathTemplate": "/v2/invitations/accept",
+      "actor": "verifiedStudent",
+      "precondition": "Class A already has 100 active students and the caller is not enrolled.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/invitations/accept",
+        "headers": {
+          "Origin": "{{origin}}",
+          "X-CSRF-Token": "synthetic-csrf",
+          "Idempotency-Key": "synthetic-onboarding-key-0014"
+        },
+        "body": { "token": "{{invitationToken}}" }
+      },
+      "expect": {
+        "status": 409,
+        "problem": "class-capacity-reached",
+        "extensions": { "capacity": 100 },
+        "effects": [],
+        "absent": ["101st active student", "membership"]
+      }
+    },
+    {
+      "id": "invitation.accept.already-enrolled-full",
+      "scenario": "ONBOARD-15",
+      "layer": "http",
+      "operation": "acceptInvitation",
+      "pathTemplate": "/v2/invitations/accept",
+      "actor": "verifiedStudent",
+      "precondition": "The caller already has an active membership in a 100-student class and presents the corresponding consumed token.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/invitations/accept",
+        "headers": {
+          "Origin": "{{origin}}",
+          "X-CSRF-Token": "synthetic-csrf",
+          "Idempotency-Key": "synthetic-onboarding-key-0015"
+        },
+        "body": { "token": "{{invitationToken}}" }
+      },
+      "expect": {
+        "status": 200,
+        "body": { "classId": "{{classAId}}", "alreadyEnrolled": true },
+        "effects": [],
+        "absent": ["capacity error for an existing member", "second membership"]
+      }
+    },
+    {
+      "id": "invitation.accept.cross-purpose",
+      "scenario": "EMAIL-01",
+      "layer": "http",
+      "operation": "acceptInvitation",
+      "pathTemplate": "/v2/invitations/accept",
+      "actor": "verifiedStudent",
+      "precondition": "A verification token is presented to invitation acceptance.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/invitations/accept",
+        "headers": {
+          "Origin": "{{origin}}",
+          "X-CSRF-Token": "synthetic-csrf",
+          "Idempotency-Key": "synthetic-onboarding-key-0016"
+        },
+        "body": { "token": "{{verificationToken}}" }
+      },
+      "expect": {
+        "status": 409,
+        "problem": "invitation-unavailable",
+        "effects": [],
+        "absent": ["membership", "verification consumption"]
+      }
+    },
+    {
+      "id": "admin.classes.list",
+      "scenario": "ONBOARD-16",
+      "layer": "http",
+      "operation": "adminListClasses",
+      "pathTemplate": "/v2/admin/classes",
+      "actor": "admin",
+      "precondition": "Two classes exist with current counts.",
+      "request": {
+        "method": "GET",
+        "path": "/v2/admin/classes",
+        "headers": {}
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "items": [
+            {
+              "id": "{{classAId}}",
+              "name": "PA3 Class A",
+              "activeStudentCount": 2,
+              "taCount": 1
+            }
+          ],
+          "nextCursor": null
+        },
+        "effects": [],
+        "absent": ["student identities", "grades"]
+      }
+    },
+    {
+      "id": "admin.tas.list",
+      "scenario": "ONBOARD-16",
+      "layer": "http",
+      "operation": "adminListTAs",
+      "pathTemplate": "/v2/admin/classes/{classId}/tas",
+      "actor": "admin",
+      "precondition": "Class A has one verified TA and one operator-provisioned TA.",
+      "request": {
+        "method": "GET",
+        "path": "/v2/admin/classes/{{classAId}}/tas",
+        "headers": {}
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "items": [
+            {
+              "userId": "{{taAId}}",
+              "email": "{{emailTAA}}",
+              "verification": "operator"
+            },
+            {
+              "userId": "generated UUID",
+              "email": "pristine.verified@example.test",
+              "verification": "verified"
+            }
+          ],
+          "nextCursor": null
+        },
+        "effects": [],
+        "absent": ["fabricated verification for operator accounts"]
+      }
+    },
+    {
+      "id": "admin.assign.verified",
+      "scenario": "ONBOARD-16",
+      "layer": "http",
+      "operation": "adminAssignTA",
+      "pathTemplate": "/v2/admin/classes/{classId}/tas",
+      "actor": "admin",
+      "precondition": "A verified student account has no memberships, submissions or published grades.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/admin/classes/{{classAId}}/tas",
+        "headers": {
+          "Origin": "{{origin}}",
+          "X-CSRF-Token": "synthetic-csrf",
+          "Idempotency-Key": "{{idempotencyKey}}"
+        },
+        "body": { "email": "pristine.verified@example.test" }
+      },
+      "expect": {
+        "status": 201,
+        "body": {
+          "userId": "generated UUID",
+          "classId": "{{classAId}}",
+          "role": "ta",
+          "assignedAt": "ISO-8601 timestamp"
+        },
+        "effects": [
+          "global role becomes ta",
+          "one active class membership",
+          "all target sessions revoked",
+          "one assign audit row"
+        ],
+        "absent": ["assignment to another class", "grade or publication write"]
+      }
+    },
+    {
+      "id": "admin.assign.already-assigned",
+      "scenario": "ONBOARD-16",
+      "layer": "http",
+      "operation": "adminAssignTA",
+      "pathTemplate": "/v2/admin/classes/{classId}/tas",
+      "actor": "admin",
+      "precondition": "The target is already a TA assigned to this class.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/admin/classes/{{classAId}}/tas",
+        "headers": {
+          "Origin": "{{origin}}",
+          "X-CSRF-Token": "synthetic-csrf",
+          "Idempotency-Key": "synthetic-onboarding-key-0017"
+        },
+        "body": { "email": "{{emailTAA}}" }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "userId": "{{taAId}}",
+          "classId": "{{classAId}}",
+          "role": "ta"
+        },
+        "effects": [],
+        "absent": ["second membership", "second audit row", "session revocation"]
+      }
+    },
+    {
+      "id": "admin.assign.operator-ta",
+      "scenario": "ONBOARD-16",
+      "layer": "http",
+      "operation": "adminAssignTA",
+      "pathTemplate": "/v2/admin/classes/{classId}/tas",
+      "actor": "admin",
+      "precondition": "An operator-provisioned TA account has no verification timestamp and is assigned to class B.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/admin/classes/{{classAId}}/tas",
+        "headers": {
+          "Origin": "{{origin}}",
+          "X-CSRF-Token": "synthetic-csrf",
+          "Idempotency-Key": "synthetic-onboarding-key-0018"
+        },
+        "body": { "email": "{{emailTAB}}" }
+      },
+      "expect": {
+        "status": 201,
+        "body": {
+          "userId": "{{taBId}}",
+          "classId": "{{classAId}}",
+          "role": "ta"
+        },
+        "effects": ["one additional class assignment"],
+        "absent": ["fabricated email verification", "role demotion"]
+      }
+    },
+    {
+      "id": "admin.assign.student-history",
+      "scenario": "ONBOARD-17",
+      "layer": "http",
+      "operation": "adminAssignTA",
+      "pathTemplate": "/v2/admin/classes/{classId}/tas",
+      "actor": "admin",
+      "precondition": "The target is a verified student with an active or historical student membership.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/admin/classes/{{classAId}}/tas",
+        "headers": {
+          "Origin": "{{origin}}",
+          "X-CSRF-Token": "synthetic-csrf",
+          "Idempotency-Key": "synthetic-onboarding-key-0019"
+        },
+        "body": { "email": "{{emailStudentA1}}" }
+      },
+      "expect": {
+        "status": 409,
+        "problem": "ta-assignment-rejected",
+        "extensions": { "reason": "student-history" },
+        "effects": [],
+        "absent": ["role change", "class membership", "session revocation", "audit row"]
+      }
+    },
+    {
+      "id": "admin.assign.unverified",
+      "scenario": "ONBOARD-17",
+      "layer": "http",
+      "operation": "adminAssignTA",
+      "pathTemplate": "/v2/admin/classes/{classId}/tas",
+      "actor": "admin",
+      "precondition": "A student account has no email_verified_at and no student participation.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/admin/classes/{{classAId}}/tas",
+        "headers": {
+          "Origin": "{{origin}}",
+          "X-CSRF-Token": "synthetic-csrf",
+          "Idempotency-Key": "synthetic-onboarding-key-0020"
+        },
+        "body": { "email": "unverified@example.test" }
+      },
+      "expect": {
+        "status": 409,
+        "problem": "ta-assignment-rejected",
+        "extensions": { "reason": "unverified" },
+        "effects": [],
+        "absent": ["role change", "membership", "audit row"]
+      }
+    },
+    {
+      "id": "admin.assign.admin-target",
+      "scenario": "ONBOARD-18",
+      "layer": "http",
+      "operation": "adminAssignTA",
+      "pathTemplate": "/v2/admin/classes/{classId}/tas",
+      "actor": "admin",
+      "precondition": "The target email belongs to an administrator.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/admin/classes/{{classAId}}/tas",
+        "headers": {
+          "Origin": "{{origin}}",
+          "X-CSRF-Token": "synthetic-csrf",
+          "Idempotency-Key": "synthetic-onboarding-key-0021"
+        },
+        "body": { "email": "{{emailAdmin}}" }
+      },
+      "expect": {
+        "status": 409,
+        "problem": "ta-assignment-rejected",
+        "extensions": { "reason": "admin-target" },
+        "effects": [],
+        "absent": ["role change", "membership"]
+      }
+    },
+    {
+      "id": "admin.assign.non-admin",
+      "scenario": "ONBOARD-18",
+      "layer": "http",
+      "operation": "adminAssignTA",
+      "pathTemplate": "/v2/admin/classes/{classId}/tas",
+      "actor": "taA",
+      "precondition": "An assigned TA calls an admin endpoint.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/admin/classes/{{classAId}}/tas",
+        "headers": {
+          "Origin": "{{origin}}",
+          "X-CSRF-Token": "synthetic-csrf",
+          "Idempotency-Key": "synthetic-onboarding-key-0022"
+        },
+        "body": { "email": "pristine.verified@example.test" }
+      },
+      "expect": {
+        "status": 403,
+        "problem": "role-required",
+        "effects": [],
+        "absent": ["role change", "membership", "audit row"]
+      }
+    },
+    {
+      "id": "admin.assign.concurrent-enrollment",
+      "scenario": "ONBOARD-20",
+      "layer": "http",
+      "operation": "adminAssignTA",
+      "pathTemplate": "/v2/admin/classes/{classId}/tas",
+      "actor": "admin",
+      "precondition": "The target pristine student accepts a class invitation while the admin promotes it concurrently.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/admin/classes/{{classAId}}/tas",
+        "headers": {
+          "Origin": "{{origin}}",
+          "X-CSRF-Token": "synthetic-csrf",
+          "Idempotency-Key": "synthetic-onboarding-key-0023"
+        },
+        "body": { "email": "pristine.verified@example.test" }
+      },
+      "expect": {
+        "status": 201,
+        "body": { "role": "ta" },
+        "effects": ["one of promotion/enrollment commits"],
+        "absent": [
+          "student membership reinterpreted as TA assignment",
+          "TA role with active student membership"
+        ]
+      }
+    },
+    {
+      "id": "admin.remove.assignment",
+      "scenario": "ONBOARD-19",
+      "layer": "http",
+      "operation": "adminRemoveTA",
+      "pathTemplate": "/v2/admin/classes/{classId}/tas/{userId}/remove",
+      "actor": "admin",
+      "precondition": "The TA has two active class assignments.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/admin/classes/{{classAId}}/tas/{{taAId}}/remove",
+        "headers": {
+          "Origin": "{{origin}}",
+          "X-CSRF-Token": "synthetic-csrf",
+          "Idempotency-Key": "synthetic-onboarding-key-0024"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "userId": "{{taAId}}",
+          "classId": "{{classAId}}",
+          "role": "ta",
+          "removedAt": "ISO-8601 timestamp"
+        },
+        "effects": [
+          "class A membership removed",
+          "one remove audit row",
+          "class A access denied on the next request"
+        ],
+        "absent": ["global role demotion", "class B assignment change", "grade/publication write"]
+      }
+    },
+    {
+      "id": "admin.remove.repeat",
+      "scenario": "ONBOARD-19",
+      "layer": "http",
+      "operation": "adminRemoveTA",
+      "pathTemplate": "/v2/admin/classes/{classId}/tas/{userId}/remove",
+      "actor": "admin",
+      "precondition": "The assignment is already removed.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/admin/classes/{{classAId}}/tas/{{taAId}}/remove",
+        "headers": {
+          "Origin": "{{origin}}",
+          "X-CSRF-Token": "synthetic-csrf",
+          "Idempotency-Key": "synthetic-onboarding-key-0025"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "userId": "{{taAId}}",
+          "classId": "{{classAId}}",
+          "role": "ta"
+        },
+        "effects": [],
+        "absent": ["second audit row", "role change"]
+      }
+    },
+    {
+      "id": "admin.remove.non-admin",
+      "scenario": "ONBOARD-18",
+      "layer": "http",
+      "operation": "adminRemoveTA",
+      "pathTemplate": "/v2/admin/classes/{classId}/tas/{userId}/remove",
+      "actor": "taB",
+      "precondition": "A TA calls the admin removal endpoint.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/admin/classes/{{classAId}}/tas/{{taAId}}/remove",
+        "headers": {
+          "Origin": "{{origin}}",
+          "X-CSRF-Token": "synthetic-csrf",
+          "Idempotency-Key": "synthetic-onboarding-key-0026"
+        }
+      },
+      "expect": {
+        "status": 403,
+        "problem": "role-required",
+        "effects": [],
+        "absent": ["membership change", "audit row"]
+      }
+    },
+    {
+      "id": "email.enqueue-failure-registration",
+      "scenario": "EMAIL-03",
+      "layer": "http",
+      "operation": "registerAccount",
+      "pathTemplate": "/v2/auth/register",
+      "actor": "public",
+      "precondition": "The outbox insert fails inside the registration transaction.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/auth/register",
+        "headers": { "Origin": "{{origin}}" },
+        "body": { "email": "{{emailNew}}" }
+      },
+      "expect": {
+        "status": 500,
+        "problem": "internal-error",
+        "effects": [],
+        "absent": ["pending challenge", "users row", "outbox row"]
+      }
+    },
+    {
+      "id": "email.enqueue-failure-invitation",
+      "scenario": "EMAIL-03",
+      "layer": "http",
+      "operation": "createClassInvitation",
+      "pathTemplate": "/v2/classes/{classId}/invitations",
+      "actor": "taA",
+      "precondition": "The outbox insert fails inside the invitation transaction.",
+      "request": {
+        "method": "POST",
+        "path": "/v2/classes/{{classAId}}/invitations",
+        "headers": {
+          "Origin": "{{origin}}",
+          "X-CSRF-Token": "synthetic-csrf",
+          "Idempotency-Key": "synthetic-onboarding-key-0027"
+        },
+        "body": { "email": "{{emailNew}}" }
+      },
+      "expect": {
+        "status": 500,
+        "problem": "internal-error",
+        "effects": [],
+        "absent": ["invitation token row", "outbox row"]
+      }
+    },
+    {
+      "id": "email.unsupported-purpose",
+      "scenario": "EMAIL-02",
+      "layer": "unit",
+      "operation": null,
+      "precondition": "A caller or job attempts to queue an undeclared message kind.",
+      "expect": {
+        "status": null,
+        "effects": [],
+        "absent": ["outbox row", "delivery attempt"]
+      }
+    },
+    {
+      "id": "email.smtp-outage",
+      "scenario": "EMAIL-04",
+      "layer": "dispatcher",
+      "operation": null,
+      "precondition": "An invitation committed, then SMTP became unavailable.",
+      "expect": {
+        "status": null,
+        "effects": [
+          "invitation remains pending",
+          "delivery returns to queued with bounded retry metadata"
+        ],
+        "absent": ["invitation rollback", "second invitation"]
+      }
+    },
+    {
+      "id": "email.lease-expiry",
+      "scenario": "EMAIL-05",
+      "layer": "dispatcher",
+      "operation": null,
+      "precondition": "A dispatcher claimed a message and crashed; its lease expired.",
+      "expect": {
+        "status": null,
+        "effects": ["a new fence holder may retry", "stale settlement is refused"],
+        "absent": ["stale delivered state", "unbounded duplicate send"]
+      }
+    },
+    {
+      "id": "email.permanent-failure",
+      "scenario": "EMAIL-06",
+      "layer": "dispatcher",
+      "operation": null,
+      "precondition": "SMTP permanently rejects the recipient or the retry/age budget is exhausted.",
+      "expect": {
+        "status": null,
+        "effects": ["delivery state becomes failed with bounded metadata"],
+        "absent": ["invitation deletion", "account deletion", "unbounded retry"]
+      }
+    },
+    {
+      "id": "email.duplicate-claim",
+      "scenario": "EMAIL-07",
+      "layer": "dispatcher",
+      "operation": null,
+      "precondition": "Two dispatchers attempt one eligible message concurrently.",
+      "expect": {
+        "status": null,
+        "effects": ["one current fence holder may send"],
+        "absent": ["two accepted sends for one message"]
+      }
+    },
+    {
+      "id": "email.starttls-downgrade",
+      "scenario": "EMAIL-08",
+      "layer": "dispatcher",
+      "operation": null,
+      "precondition": "The SMTP server refuses STARTTLS or presents an invalid certificate.",
+      "expect": {
+        "status": null,
+        "effects": ["delivery fails closed without credentials or message content"],
+        "absent": ["plaintext send", "credential logging"]
+      }
+    },
+    {
+      "id": "email.secret-canary",
+      "scenario": "EMAIL-09",
+      "layer": "dispatcher",
+      "operation": null,
+      "precondition": "A synthetic credential canary is configured for the trusted dispatcher.",
+      "expect": {
+        "status": null,
+        "effects": [],
+        "absent": [
+          "canary in logs",
+          "canary in outbox rows",
+          "canary in responses",
+          "canary in test fixtures"
+        ]
+      }
+    },
+    {
+      "id": "email.database-digests",
+      "scenario": "EMAIL-10",
+      "layer": "dispatcher",
+      "operation": null,
+      "precondition": "An operator reads pending verification and invitation rows directly.",
+      "expect": {
+        "status": null,
+        "effects": [],
+        "absent": ["plaintext token", "password", "plaintext message body"]
+      }
+    },
+    {
+      "id": "email.log-redaction",
+      "scenario": "EMAIL-11",
+      "layer": "dispatcher",
+      "operation": null,
+      "precondition": "A synthetic message is delivered or rejected in a test.",
+      "expect": {
+        "status": null,
+        "effects": ["bounded IDs, status and attempt counts may be logged"],
+        "absent": ["recipient address", "token", "body", "SMTP transcript"]
+      }
+    },
+    {
+      "id": "email.synthetic-transport-only",
+      "scenario": "EMAIL-12",
+      "layer": "unit",
+      "operation": null,
+      "precondition": "Unit, contract, integration and local browser tests need a message.",
+      "expect": {
+        "status": null,
+        "effects": ["synthetic mailbox receives the message"],
+        "absent": ["external network send"]
+      }
+    },
+    {
+      "id": "email.missing-config",
+      "scenario": "EMAIL-13",
+      "layer": "dispatcher",
+      "operation": null,
+      "precondition": "The trusted dispatcher starts without required SMTP or encryption configuration.",
+      "expect": {
+        "status": null,
+        "effects": ["dispatcher refuses delivery with a safe diagnostic"],
+        "absent": ["plaintext fallback", "credential disclosure"]
+      }
+    },
+    {
+      "id": "email.interpolation-safety",
+      "scenario": "EMAIL-14",
+      "layer": "unit",
+      "operation": null,
+      "precondition": "A display name or class title contains HTML, line breaks or exceeds the bound.",
+      "expect": {
+        "status": null,
+        "effects": ["output is escaped/bounded"],
+        "absent": ["header injection", "unsafe markup", "oversized message"]
+      }
+    },
+    {
+      "id": "email.accessible-content",
+      "scenario": "EMAIL-15",
+      "layer": "unit",
+      "operation": null,
+      "precondition": "A recipient reads either message variant with a screen reader.",
+      "expect": {
+        "status": null,
+        "effects": ["purpose, absolute link and expiry are understandable"],
+        "absent": ["meaning conveyed only by color or images"]
+      }
+    },
+    {
+      "id": "migration.legacy-credentials",
+      "scenario": "ONBOARD-23",
+      "layer": "integration",
+      "operation": null,
+      "precondition": "Additive initialization runs twice over an existing assessment database.",
+      "expect": {
+        "status": null,
+        "effects": [
+          "legacy passwords still authenticate",
+          "legacy assignments and published grades are unchanged"
+        ],
+        "absent": ["fabricated email_verified_at", "password rewrite", "publication change"]
+      }
+    },
+    {
+      "id": "publication.enrollment-no-grade",
+      "scenario": "ONBOARD-24",
+      "layer": "integration",
+      "operation": null,
+      "precondition": "A student joins a class after a lab's results were published.",
+      "expect": {
+        "status": null,
+        "effects": ["membership is created"],
+        "absent": ["grade row in the frozen snapshot", "another student's result disclosure"]
+      }
+    },
+    {
+      "id": "browser.invitation-fragment",
+      "scenario": "ONBOARD-25",
+      "layer": "browser",
+      "operation": null,
+      "precondition": "An unregistered recipient opens an invitation link.",
+      "expect": {
+        "status": null,
+        "effects": ["registration, verification, sign-in and explicit acceptance are offered"],
+        "absent": [
+          "token in a server request before the exchange",
+          "token in persistent browser storage",
+          "automatic enrollment"
+        ]
+      }
+    },
+    {
+      "id": "browser.session-switch",
+      "scenario": "ONBOARD-26",
+      "layer": "browser",
+      "operation": null,
+      "precondition": "A user signs out or changes account while a private invitation/admin screen is open.",
+      "expect": {
+        "status": null,
+        "effects": ["private data and actionable forms disappear"],
+        "absent": ["previous user's data", "stale confirmations"]
+      }
+    }
+  ]
+}

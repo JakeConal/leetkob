@@ -39,6 +39,38 @@ telemetry package or JWT library is used: provider transport is the Go
 standard library behind an injected port, and sessions are opaque
 server-side tokens.
 
+## Verified onboarding
+
+Registration, email verification, class invitations and administrator TA
+assignment live under `/v2/auth/register`, `/v2/auth/verifications/*`,
+`/v2/classes/{classId}/invitations`, `/v2/invitations/accept` and
+`/v2/admin/classes*`. The approved contract is
+[`docs/contract/onboarding-api.md`](../../docs/contract/onboarding-api.md).
+
+Environment for the API:
+
+- `ONBOARDING_MAIL_KEY_FILE` — 32-byte AES key (raw or base64), mode 0400. If
+  absent, onboarding mutations return `503`; there is no plaintext fallback.
+- `TRUSTED_PROXY_CIDRS` — optional comma-separated CIDRs. Only when the direct
+  peer is inside one is `X-Forwarded-For` used for rate-limit subjects.
+
+The encrypted outbox is delivered by a separate trusted process. It needs its
+own restricted `leetkob_mail` login (apply `db/003_mail_permissions.sql`), the
+same key file, and:
+
+- `DATABASE_URL`
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, optional `SMTP_USERNAME`,
+  `SMTP_PASSWORD_FILE`, `SMTP_SERVER_NAME`
+- `SMTP_TLS_MODE=starttls` (default) or `implicit`
+
+```bash
+go run ./cmd/mail-dispatcher
+```
+
+STARTTLS is mandatory unless implicit TLS is selected; certificate verification
+uses the system roots and configured host. Tests and local development use the
+synthetic transport only; no test sends external email.
+
 ## Startup
 
 ```bash

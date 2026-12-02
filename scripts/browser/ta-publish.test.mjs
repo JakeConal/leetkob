@@ -56,6 +56,18 @@ async function openReview(t, options = {}) {
   await page.route("**/v2/**", async (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
+    if (path === "/v2/auth/me" && request.method() === "GET") {
+      return route.fulfill({
+        json: {
+          user: {
+            id: options.role === "admin" ? "admin" : "ta-a",
+            displayName: "Synthetic review observer",
+            role: options.role ?? "ta",
+          },
+          classes: [{ id: lab.classId, name: "Synthetic class" }],
+        },
+      });
+    }
     if (path === `${labApi}/reviews` && request.method() === "GET") {
       return route.fulfill({
         json: {
@@ -166,4 +178,14 @@ test("a server refusal replaces stale readiness and leaves Publish disabled", as
   await expect(page.getByRole("button", { name: "Publish lab" })).toBeDisabled();
   await expect(page.getByText("Publication complete", { exact: true })).toHaveCount(0);
   assert.equal(requests.length, 1);
+});
+
+test("administrator sees the review queue without any publication action", async (t) => {
+  const { page, requests } = await openReview(t, { role: "admin", width: 320 });
+  await expect(page.getByRole("heading", { name: "Review queue", exact: true })).toBeVisible();
+  await expect(page.getByText(/Administrator view · read-only/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Publish lab" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Publish final grades" })).toHaveCount(0);
+  await expect(page.getByRole("group", { name: "Confirm publication" })).toHaveCount(0);
+  assert.equal(requests.length, 0);
 });

@@ -16,3 +16,9 @@ var InitSQL string
 //
 //go:embed 002_worker_permissions.sql
 var WorkerPermissionsSQL string
+
+// MailDispatcherSQL is the operator-applied least-privilege grant script for
+// the mail dispatcher login.
+//
+//go:embed 003_mail_permissions.sql
+var MailDispatcherSQL string

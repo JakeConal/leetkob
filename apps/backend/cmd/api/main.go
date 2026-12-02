@@ -8,12 +8,15 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net"
 	"net/http"
+	"net/netip"
 	"os"
 	"os/signal"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
@@ -21,6 +24,8 @@ import (
 	"github.com/JakeConal/leetkob/backend/internal/adapters/postgres"
 	"github.com/JakeConal/leetkob/backend/internal/domain"
 	"github.com/JakeConal/leetkob/backend/internal/httpapi"
+	"github.com/JakeConal/leetkob/backend/internal/mail"
+	"github.com/JakeConal/leetkob/backend/internal/onboarding"
 	"github.com/JakeConal/leetkob/backend/internal/submit"
 )
 
@@ -51,7 +56,19 @@ func run(logger *slog.Logger) error {
 			return err
 		}
 		health.Pinger = store
-		mountProductionRoutes(mux, store, os.Getenv("WEB_ORIGIN"))
+		var sealer onboarding.Sealer
+		if path := os.Getenv("ONBOARDING_MAIL_KEY_FILE"); path != "" {
+			cipher, err := mail.LoadKeyFile(path)
+			if err != nil {
+				return err
+			}
+			sealer = cipher
+		}
+		trusted, err := trustedProxies(os.Getenv("TRUSTED_PROXY_CIDRS"))
+		if err != nil {
+			return err
+		}
+		mountProductionRoutes(mux, store, os.Getenv("WEB_ORIGIN"), sealer, trusted)
 		logger.Info("durable store initialized")
 	} else {
 		logger.Info("no DATABASE_URL configured; health reports process state only")
@@ -107,14 +124,17 @@ func run(logger *slog.Logger) error {
 // mountProductionRoutes attaches the published /v2 families. Session
 // proofs stay hashed; submission and review handlers check the header
 // against that hash.
-func mountProductionRoutes(mux *http.ServeMux, store *postgres.Store, origin string) {
+func mountProductionRoutes(mux *http.ServeMux, store *postgres.Store, origin string, onboardingSealer onboarding.Sealer, trusted []netip.Prefix) {
 	if origin == "" {
 		origin = "http://127.0.0.1:3000"
 	}
 	httpapi.Register(mux, httpapi.Dependencies{
-		Accounts:  store,
-		Labs:      store,
-		WebOrigin: origin,
+		Accounts:       store,
+		Labs:           store,
+		Onboarding:     store,
+		Sealer:         onboardingSealer,
+		WebOrigin:      origin,
+		TrustedProxies: trusted,
 	})
 	authn := sessionAuth{accounts: store}
 	(&submit.Handler{
@@ -135,6 +155,22 @@ func mountProductionRoutes(mux *http.ServeMux, store *postgres.Store, origin str
 
 type sessionAuth struct {
 	accounts access.Repository
+}
+
+func trustedProxies(value string) ([]netip.Prefix, error) {
+	var prefixes []netip.Prefix
+	for _, raw := range strings.Split(value, ",") {
+		raw = strings.TrimSpace(raw)
+		if raw == "" {
+			continue
+		}
+		prefix, err := netip.ParsePrefix(raw)
+		if err != nil {
+			return nil, fmt.Errorf("invalid TRUSTED_PROXY_CIDRS entry: %w", err)
+		}
+		prefixes = append(prefixes, prefix.Masked())
+	}
+	return prefixes, nil
 }
 
 func (s sessionAuth) now() time.Time { return time.Now().UTC() }

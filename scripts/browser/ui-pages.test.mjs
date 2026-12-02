@@ -1,0 +1,308 @@
+/* global document, getComputedStyle, window */
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
+import process from "node:process";
+import { after, before, test } from "node:test";
+import { URL } from "node:url";
+
+const origin = new URL(process.env.TA_PUBLISH_TEST_ORIGIN ?? "http://127.0.0.1:31062");
+assert.equal(origin.hostname, "127.0.0.1", "UI fixtures must stay on loopback.");
+assert.equal(origin.protocol, "http:");
+assert.ok(process.env.TA_PUBLISH_PLAYWRIGHT_DIR);
+const requirePlaywright = createRequire(
+  resolve(process.env.TA_PUBLISH_PLAYWRIGHT_DIR, "package.json"),
+);
+const { chromium } = requirePlaywright("playwright");
+const { expect } = requirePlaywright("playwright/test");
+const classId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const labId = "11111111-1111-4111-8111-111111111111";
+const submissionId = "22222222-2222-4222-8222-222222222222";
+const classes = [{ id: classId, name: "Algorithms and problem solving" }];
+const lab = {
+  id: labId,
+  classId,
+  title: "Sorting values with duplicates",
+  statement: "Read the values and print them in ascending order.",
+  opensAt: "2025-01-01T00:00:00Z",
+  deadline: "2026-01-01T00:00:00Z",
+  revision: 1,
+  limits: { cpuSeconds: 2, memoryMiB: 128 },
+  modelNotice: "A teaching assistant confirms each deduction before publication.",
+  constraints: [{ id: "C1", text: "Do not call std::sort.", deduction: 3 }],
+  sampleTests: [{ id: "sample", input: "3\n9 1 4", expectedOutput: "1 4 9", sample: true }],
+};
+const cases = [
+  {
+    name: "catalog",
+    path: "/",
+    role: "student",
+    heading: "A little practice. A better programmer.",
+  },
+  { name: "sign-in", path: "/live", role: "guest", heading: "Sign in" },
+  { name: "signed-in", path: "/live", role: "ta", heading: "Signed in" },
+  { name: "register", path: "/onboarding/register", role: "guest", heading: "Create account" },
+  {
+    name: "verify-recovery",
+    path: "/onboarding/verify",
+    role: "guest",
+    heading: "Verification link",
+  },
+  {
+    name: "verify",
+    path: `/onboarding/verify#token=${"A".repeat(43)}`,
+    role: "guest",
+    heading: "Finish your account",
+  },
+  {
+    name: "invitation-recovery",
+    path: "/invitations/accept",
+    role: "guest",
+    heading: "Invitation link",
+  },
+  {
+    name: "accept-invitation",
+    path: `/invitations/accept#token=${"A".repeat(43)}`,
+    role: "student",
+    heading: "Accept invitation",
+  },
+  { name: "classes", path: "/live/classes", role: "ta", heading: "Classes" },
+  { name: "class-labs", path: `/live/classes/${classId}`, role: "ta", heading: "Labs" },
+  {
+    name: "create-lab",
+    path: `/live/classes/${classId}/labs/new`,
+    role: "ta",
+    heading: "Create lab",
+  },
+  {
+    name: "invitations",
+    path: `/live/classes/${classId}/invitations`,
+    role: "ta",
+    heading: "Student invitations",
+  },
+  { name: "student-lab", path: `/live/labs/${labId}`, role: "student", heading: lab.title },
+  { name: "staff-lab", path: `/live/labs/${labId}`, role: "admin", heading: lab.title },
+  { name: "reviews", path: `/live/labs/${labId}/reviews`, role: "ta", heading: "Review queue" },
+  {
+    name: "submission",
+    path: `/live/submissions/${submissionId}`,
+    role: "student",
+    heading: "Submission status",
+  },
+  {
+    name: "published-result",
+    path: `/live/labs/${labId}/result`,
+    role: "student",
+    heading: "Published result",
+  },
+  { name: "release", path: "/publication", role: "ta", heading: "Release results" },
+  { name: "admin", path: "/admin/classes", role: "admin", heading: "TA administration" },
+  { name: "not-found", path: "/live/not-found", role: "student", heading: "Not found" },
+  { name: "unknown-route", path: "/page-that-does-not-exist", role: "guest", heading: "Not found" },
+];
+let browser;
+before(async () => {
+  browser = await chromium.launch();
+});
+after(async () => {
+  await browser?.close();
+});
+
+async function fixture(t, role) {
+  const context = await browser.newContext({ baseURL: origin.origin });
+  t.after(() => context.close());
+  if (role !== "guest") {
+    await context.addInitScript(() =>
+      window.sessionStorage.setItem("leetkob.live.csrf", "synthetic-ui-csrf"),
+    );
+  }
+  const writes = [];
+  await context.route("**/v2/**", async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (request.method() !== "GET") {
+      writes.push(path);
+      return route.abort();
+    }
+    const json = (body) => route.fulfill({ json: body });
+    if (path === "/v2/auth/me") {
+      if (role === "guest")
+        return route.fulfill({
+          status: 401,
+          contentType: "application/problem+json",
+          json: {
+            status: 401,
+            type: "https://leetkob.example/problems/authentication-required",
+            detail: "Sign in required.",
+          },
+        });
+      return json({
+        user: { id: `synthetic-${role}`, displayName: "Synthetic Alex Nguyen", role },
+        classes,
+      });
+    }
+    if (path === "/v2/classes") return json({ items: classes, nextCursor: null });
+    if (path === `/v2/classes/${classId}/labs`) return json({ items: [lab], nextCursor: null });
+    if (path === `/v2/labs/${labId}`) return json(lab);
+    if (path === `/v2/labs/${labId}/reviews`)
+      return json({
+        items: [
+          {
+            id: "finding-1",
+            submissionId,
+            labId,
+            constraintId: "C1",
+            constraintRevision: 1,
+            revision: 1,
+            source: "int main() {\n    return 0;\n}\n",
+            checkerVerdict: "unsure",
+            unsureCause: "provider-timeout",
+            evidence: [{ line: 2, text: "    return 0;" }],
+            deduction: 3,
+            requiredReview: true,
+          },
+        ],
+        nextCursor: null,
+        processingPending: false,
+        reviewPending: 1,
+      });
+    if (path === `/v2/submissions/${submissionId}`)
+      return json({
+        id: submissionId,
+        labId,
+        receivedAt: "2026-01-01T00:00:00Z",
+        state: "judged",
+        judge: { verdict: "AC", tests: [{ id: "sample", verdict: "AC", timeMs: 12 }] },
+      });
+    if (path === `/v2/labs/${labId}/grades/me`)
+      return json({
+        labId,
+        grade: "7.00",
+        formulaGrade: "7.00",
+        deductions: [
+          {
+            constraintId: "C1",
+            amount: "3.00",
+            reason: "Confirmed by the assigned teaching assistant.",
+          },
+        ],
+      });
+    if (path === `/v2/classes/${classId}/invitations`)
+      return json({
+        items: [
+          {
+            id: "invitation-1",
+            classId,
+            email: "student-with-a-long-address@example.test",
+            status: "pending",
+            createdAt: "2026-01-01T00:00:00Z",
+            expiresAt: "2026-12-09T00:00:00Z",
+            acceptedAt: null,
+            revokedAt: null,
+            delivery: { state: "queued", attempts: 0, lastAttemptAt: null },
+          },
+        ],
+        nextCursor: null,
+      });
+    if (path === "/v2/admin/classes")
+      return json({
+        items: [{ ...classes[0], activeStudentCount: 24, taCount: 1 }],
+        nextCursor: null,
+      });
+    if (path === `/v2/admin/classes/${classId}/tas`)
+      return json({
+        items: [
+          {
+            userId: "ta-1",
+            displayName: "Synthetic TA",
+            email: "teaching-assistant-with-a-long-address@example.test",
+            assignedAt: "2026-01-01T00:00:00Z",
+            verification: "verified",
+          },
+        ],
+        nextCursor: null,
+      });
+    return route.abort();
+  });
+  return { page: await context.newPage(), writes };
+}
+
+for (const entry of cases) {
+  test(`${entry.name}: readable, touch-friendly layout at phone, tablet and desktop widths`, async (t) => {
+    const { page, writes } = await fixture(t, entry.role);
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    for (const width of [320, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(entry.path);
+      await expect(
+        page.getByRole("heading", { name: entry.heading, exact: true }).first(),
+      ).toBeVisible();
+      await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toHaveCount(1);
+      const settledContent = {
+        catalog: ".catalog-table tbody tr",
+        admin: ".live-admin-tas tbody tr",
+        invitations: ".live-invitations-table tbody tr",
+        reviews: ".live-source",
+        release: ".live-gate-facts",
+      }[entry.name];
+      if (settledContent) await expect(page.locator(settledContent).first()).toBeVisible();
+      await expect(page.locator(".live-loading")).toHaveCount(0);
+      await page.evaluate(() => document.fonts.ready);
+      const layout = await page.evaluate(() => ({
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        controls: [
+          ...document.querySelectorAll(
+            "main button, main a.live-button, main input:not([type=file]):not([type=radio]), main select",
+          ),
+        ]
+          .filter((element) => element.getClientRects().length > 0)
+          .map((element) => ({
+            text: element.textContent.trim() || element.getAttribute("aria-label") || element.id,
+            height: element.getBoundingClientRect().height,
+            font: Number.parseFloat(getComputedStyle(element).fontSize),
+          })),
+      }));
+      assert.equal(layout.overflow, 0, `${entry.name}: page overflow at ${width}px`);
+      assert.deepEqual(
+        layout.controls.filter(({ height }) => height < 44),
+        [],
+        `${entry.name}: small touch targets at ${width}px`,
+      );
+      assert.deepEqual(
+        layout.controls.filter(({ font }) => font < 14),
+        [],
+        `${entry.name}: undersized control text at ${width}px`,
+      );
+      if (entry.name === "create-lab") {
+        const placement = await page.evaluate(() => ({
+          submitTop: document.querySelector(".live-submit-bar").getBoundingClientRect().top,
+          lastSectionBottom: document.querySelector("#lab-tests").getBoundingClientRect().bottom,
+        }));
+        assert.ok(
+          placement.submitTop >= placement.lastSectionBottom,
+          "Submit actions cannot cover authoring fields.",
+        );
+      }
+      if (entry.name === "admin" && width === 320) {
+        const email = page.getByRole("cell", {
+          name: /teaching-assistant-with-a-long-address@example\.test/,
+        });
+        await expect(email).toHaveCSS("white-space", "normal");
+        assert.equal(
+          await email.evaluate((element) => element.scrollWidth > element.clientWidth),
+          false,
+          "The full email must wrap, not clip.",
+        );
+      }
+      if (process.env.UI_SCREENSHOT_DIR) {
+        await page.screenshot({
+          path: resolve(process.env.UI_SCREENSHOT_DIR, `${entry.name}-${width}.png`),
+          fullPage: true,
+        });
+      }
+    }
+    assert.deepEqual(errors, [], "No browser runtime errors.");
+    assert.deepEqual(writes, [], "UI inspection must never send mutations.");
+  });
+}

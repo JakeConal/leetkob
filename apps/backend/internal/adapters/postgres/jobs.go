@@ -337,15 +337,20 @@ func (s *Store) GetSubmission(ctx context.Context, userID, submissionID string, 
 	if err != nil {
 		return submit.View{}, err
 	}
-	if !enrolled {
+	if !enrolled && role != "admin" {
 		return submit.View{}, submit.ErrNotFound
 	}
 	switch role {
 	case "ta":
+		if !enrolled {
+			return submit.View{}, submit.ErrNotFound
+		}
 	case "student":
 		if author != userID || now.Before(opensAt) {
 			return submit.View{}, submit.ErrNotFound
 		}
+	case "admin":
+		// Read-only observer: no membership is required.
 	default:
 		return submit.View{}, submit.ErrForbidden
 	}

@@ -313,6 +313,10 @@ var requiredSchemaTables = []string{
 	"budget_reservations",
 	"admission_leases",
 	"auth_rate_limits",
+	"email_outbox",
+	"email_delivery_attempts",
+	"onboarding_tokens",
+	"ta_assignment_audit",
 }
 
 func insertDisposableUser(ctx context.Context, tx *Tx, id, email string) error {

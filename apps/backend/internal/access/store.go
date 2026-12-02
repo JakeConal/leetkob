@@ -62,6 +62,7 @@ type Repository interface {
 	SessionByTokenHash(ctx context.Context, tokenHash []byte) (SessionRow, bool, error)
 	RevokeSession(ctx context.Context, tokenHash []byte, at time.Time) error
 	Memberships(ctx context.Context, userID string) ([]Class, error)
+	AllClasses(ctx context.Context) ([]Class, error)
 	RemoveMembership(ctx context.Context, userID, classID string, at time.Time) error
 	FailureCount(ctx context.Context, bucket, subject string, windowStart time.Time) (int, error)
 	AddFailure(ctx context.Context, bucket, subject string, windowStart time.Time) (int, error)

@@ -32,7 +32,7 @@ func TestIdentitySessions(t *testing.T) {
 	}
 
 	admin := h.signIn(access.EmailAdmin, passwords.Admin)
-	if admin.user.Role != access.RoleAdmin || len(admin.classes) != 0 {
+	if admin.user.Role != access.RoleAdmin || len(admin.classes) != 2 {
 		t.Fatalf("admin = %#v classes %#v", admin.user, admin.classes)
 	}
 	taA := h.signIn(access.EmailTAA, passwords.TeachingAssistantA)
@@ -136,10 +136,11 @@ func TestLoginRateLimit(t *testing.T) {
 }
 
 type harness struct {
-	t     *testing.T
-	mux   *http.ServeMux
-	store *postgres.Store
-	now   time.Time
+	t      *testing.T
+	mux    *http.ServeMux
+	store  *postgres.Store
+	sealer *captureSealer
+	now    time.Time
 }
 
 type signedIn struct {
@@ -153,16 +154,19 @@ type signedIn struct {
 func newHarness(t *testing.T) *harness {
 	t.Helper()
 	h := &harness{
-		t:     t,
-		mux:   http.NewServeMux(),
-		store: openAPIStore(t),
-		now:   time.Date(2026, 11, 24, 3, 0, 0, 0, time.UTC),
+		t:      t,
+		mux:    http.NewServeMux(),
+		store:  openAPIStore(t),
+		sealer: &captureSealer{},
+		now:    time.Date(2026, 11, 24, 3, 0, 0, 0, time.UTC),
 	}
 	Register(h.mux, Dependencies{
-		Accounts:  h.store,
-		Labs:      h.store,
-		Now:       func() time.Time { return h.now },
-		WebOrigin: webOrigin,
+		Accounts:   h.store,
+		Labs:       h.store,
+		Onboarding: h.store,
+		Sealer:     h.sealer,
+		Now:        func() time.Time { return h.now },
+		WebOrigin:  webOrigin,
 	})
 	return h
 }

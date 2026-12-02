@@ -131,6 +131,31 @@ func (s *Store) Memberships(ctx context.Context, userID string) ([]access.Class,
 	return classes, nil
 }
 
+// AllClasses returns every class in name order. It is used only to populate
+// the read-only administrator observer; it does not grant membership.
+func (s *Store) AllClasses(ctx context.Context) ([]access.Class, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT id::text, name
+		FROM classes
+		ORDER BY name, id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	classes := []access.Class{}
+	for rows.Next() {
+		var class access.Class
+		if err := rows.Scan(&class.ID, &class.Name); err != nil {
+			return nil, err
+		}
+		classes = append(classes, class)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return classes, nil
+}
+
 // RemoveMembership ends one current membership. The row stays, so a later
 // provisioning run does not insert a replacement.
 func (s *Store) RemoveMembership(ctx context.Context, userID, classID string, at time.Time) error {
