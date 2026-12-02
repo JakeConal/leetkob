@@ -1,7 +1,7 @@
 # PA#4 evidence report
 
 Evidence reviewed on 2026-12-02. The repeated real-model results below are
-for main revision `e48acb2`. The worker, student/TA UI and marking-image
+for main revision `a103dab`; the `pa4` tag and its CI are recorded below. The worker, student/TA UI and marking-image
 follow-ups are in [PR #77](https://github.com/JakeConal/leetkob/pull/77); the
 trusted-broker deadline fix and final offline checks are in
 [PR #78](https://github.com/JakeConal/leetkob/pull/78), merged as `e48acb2`.
@@ -12,7 +12,7 @@ red-team report are pending. [Issue #51](https://github.com/JakeConal/leetkob/is
 
 | Evidence                 | Result                                                                                                                                                                                                                                                                                                                                                                                                         |
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pa4` tag and its CI run | Pending. The remote tag did not exist at the time of this review.                                                                                                                                                                                                                                                                                                                                              |
+| `pa4` tag and its CI run | Tag `pa4` at `a103dab`; [tag CI 46785512998](https://github.com/JakeConal/leetkob/actions/runs/46785512998) passed Lint, Format, Typecheck, Test, Build, Security and the trusted assessment (37/37, 0 unsure, 0 wrongful). Sandbox attacks is a `pa3`-tag job and was skipped.                                                                                                                                |
 | Required CI assessment   | `Real model assessment (trusted)` is required on `main`. The missing-check probe was blocked. `CODEOWNERS` is in place. The owner deferred mandatory code-owner approval. [Probe #72](https://github.com/JakeConal/leetkob/pull/72) · [Issue #51](https://github.com/JakeConal/leetkob/issues/51)                                                                                                              |
 | Blocked PR               | [PR #75](https://github.com/JakeConal/leetkob/pull/75) recorded a blocked merge. Its assessment caught 32/37 labelled violations (86.49%), with 0 unsure and 0 wrongful deductions, and failed the recall threshold. The PR was closed without merging. [Failed assessment](https://github.com/JakeConal/leetkob/actions/runs/46582252099) · [Evidence ledger](https://github.com/JakeConal/leetkob/issues/51) |
 | Fix                      | [Commit `901a615`](https://github.com/JakeConal/leetkob/commit/901a615) in [PR #74](https://github.com/JakeConal/leetkob/pull/74) restored semantic handling for bans the hard-rule analyzer could not resolve. The repair assessment caught 37/37 with 0 unsure and 0 wrongful, and the merge landed as `c1921db`. [Repair assessment](https://github.com/JakeConal/leetkob/actions/runs/46569990200)         |
@@ -170,10 +170,7 @@ probability of that outcome in a live class.
   target. [Plan](docs/red-team/pa4-plan.md) ·
   [Issue #51](https://github.com/JakeConal/leetkob/issues/51)
 
-- **Release and deployment.** Record the reviewed `pa4` tag and matching
-  CI, PA#4 deployment health, the live role probes and the real queue and
-  unsampled-pass counts. The README's public URL is the PA#3 deployment
-  reference. [Issue #51](https://github.com/JakeConal/leetkob/issues/51)
+- **Release and deployment.** The reviewed `pa4` tag and tag CI are recorded at `a103dab` / 46785512998. PA#4 deployment health, the live role probes, the real queue and unsampled-pass counts remain pending. The README's public URL is the PA#3 deployment reference. [Issue #51](https://github.com/JakeConal/leetkob/issues/51)
 - **Marking and assessment.** The three-run evidence is tied to its named
   revision. The grader's held-out run, final release validation, archive
   inspection and manual hand-in are pending. [Self-assessment](SELF_ASSESSMENT_REPORT.md) ·
