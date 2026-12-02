@@ -1,7 +1,7 @@
 # PA#4 self-assessment
 
 **Provisional claim for owner review: 65/100.** This assessment uses the
-evidence available on 2026-12-02 for main revision `e48acb2`. The final
+evidence available on 2026-12-02 for main revision `a103dab`. The final
 filename total is the sum of the rows after the owner rechecks the evidence
 for the submitted revision.
 [Evidence report](PA4.md) ·
@@ -31,9 +31,7 @@ can materially change the result. [Repeated dev runs and earlier failure](PA4.md
 
 - **Red team.** The lecturer's pairing is still pending. The current claim
   is zero for this criterion. [Issue #51](https://github.com/JakeConal/leetkob/issues/51)
-- **Tag and deployment.** The reviewed `pa4` tag, matching tag CI, final archive
-  and PA#4 deployment verification are pending. The queue counts above come
-  from a disposable database. [Release evidence](PA4.md#red-team-and-release-evidence-still-pending)
+- **Tag and deployment.** The `pa4` tag, tag CI and archive are complete at `a103dab` / 46785512998. PA#4 deployment verification and live role probes remain pending. The archive was prepared but not submitted; the queue counts above come from a disposable database. [Release evidence](PA4.md#red-team-and-release-evidence-still-pending)
 - **Final-revision evidence.** The three real-model runs apply to `c1921db`.
   PR #77 contains later changes. The trusted CI job for the later PR head
   was still in progress when this report was reviewed.

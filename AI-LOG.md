@@ -1036,3 +1036,10 @@ want 10`).
   attempted.
 - Rejected: claiming the tag, deployment, red-team result or code-owner
   enforcement before the corresponding action actually completed.
+
+### 2026-12-02 - PA#4 release tag and archive
+
+- Tools: Git, GitHub Actions, WSL zip and Node/Go checks. No live credential was read.
+- Pushed annotated tag `pa4` at `a103dab`; tag CI https://github.com/JakeConal/leetkob/actions/runs/46785512998 passed Lint, Format, Typecheck, Test, Build, Security and the trusted assessment (37/37, 0 unsure, 0 wrongful; 47 completed, 12 HTTP 429; 17m01s).
+- Built `23120045-23120124-23120175-65.zip` (52 MB, 4,876 entries, includes `.git`) from the tag; extraction verified `pa4` at `a103dab` and no `.env`, `marking.env`, key, token or log entries. SHA-256 `3C9D91700147B6C06F326C073A8B7F9A57975E1D33C6FAE2604E0E3E2E5776C8`; stored locally, not submitted.
+- 10.1 remains blocked: the Azure CLI is not authenticated and the VM uses Run Command. No deployment or credential action was attempted.
