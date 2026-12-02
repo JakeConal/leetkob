@@ -4,13 +4,13 @@ The practice workspace uses Host Grotesk, white and pale-grey surfaces, black ru
 
 ## Implementation
 
-| Layer                          | File                                      | Responsibility                                                                 |
-| ------------------------------ | ----------------------------------------- | ------------------------------------------------------------------------------ |
-| Shared tokens and components   | `apps/web/app/globals.css`                | Host Grotesk, navigation, forms, catalog, split editor, result-release preview |
-| Assessment component structure | `apps/web/app/live/live.css`              | Existing authoring, review, class and submission component structure           |
-| Assessment theme               | `apps/web/app/live/practice.css`          | Maps assessment tokens to the shared Swiss palette and square geometry         |
-| Shared shell                   | `apps/web/components/app-shell.tsx`       | Masthead, persistent workspace index, reading order and footer                 |
-| Session boundary               | `apps/web/components/live/live-shell.tsx` | Existing sign-in, sign-out and protected-query clearing                        |
+| Layer                          | File                                      | Responsibility                                                         |
+| ------------------------------ | ----------------------------------------- | ---------------------------------------------------------------------- |
+| Shared tokens and components   | `apps/web/app/globals.css`                | Host Grotesk, navigation, forms, catalog and split editor              |
+| Assessment component structure | `apps/web/app/live/live.css`              | Existing authoring, review, class and submission component structure   |
+| Assessment theme               | `apps/web/app/live/practice.css`          | Maps assessment tokens to the shared Swiss palette and square geometry |
+| Shared shell                   | `apps/web/components/app-shell.tsx`       | Masthead, persistent workspace index, reading order and footer         |
+| Session boundary               | `apps/web/components/live/live-shell.tsx` | Existing sign-in, sign-out and protected-query clearing                |
 
 `apps/web/app/live/theme.css` retains the earlier Press proof theme as an unimported historical implementation. It is not layered over the practice theme.
 
@@ -38,7 +38,7 @@ Avoid floating cards, shadows, gradients, translucent layers, ornamental backgro
 - On wider screens, show the description, constraints and samples beside a line-numbered C++17 editor. Reuse the existing submission projection and polling for inline results and the dedicated submission route.
 - At narrower widths, stack the problem and editor, turn the index into navigation above the content, and keep verdicts and timings readable without page overflow.
 - Keep keyboard focus visible, preserve reading order, label every form field and honor reduced-motion preferences. Never trap Tab inside the editor.
-- The result-release page at `/publication` is explicitly a workflow preview. Separate example readiness, outstanding example reviews, student visibility and navigation to real labs. Live publication is a separate, deliberate TA action in the review queue, gated by server readiness; completing reviews never publishes marks automatically.
+- `/publication` loads the signed-in user's actual classes and paginated labs. Assigned TAs see live processing/review blockers, a review-queue link, refresh and the shared deliberate Publish confirmation. Students get an owner-only result link; admins cannot publish. Completing reviews never releases grades automatically.
 
 ## Functional boundaries
 
@@ -49,6 +49,7 @@ The redesign keeps the existing API, session, authorization, hidden-test project
 - The assigned TA's review queue shows deadline, counted-work processing and pending reviews together. An empty page does not mean processing or reviews have finished. A superseded submission still in the queue does not block the current counted work.
 - `Publish lab` opens an inline confirmation with focus on **Cancel**. Escape or Cancel returns focus to `Publish lab`. Tab reaches `Publish final grades` for the separate, deliberate action. At 320px the two actions stack and each has a minimum 44px touch target. Successful publication moves focus to the completion status.
 - The POST checks current assignment, the server deadline, counted work and pending reviews even if the browser showed stale readiness. The UI announces a refusal and refreshes the queue. The browser tests exercise the live Next.js page with synthetic responses. The Go integration test verifies the real Publish handler and PostgreSQL using synthetic identities.
+- The release page uses whole-lab counts, never the length of a findings page. Readiness loads/failures block the action; switching class/lab or session removes the previous confirmation. Connection/5xx/invalid-response retries retain the attempt key; a definite refusal requires a new deliberate attempt. A `lab-already-published` response becomes a terminal status without inventing a publication timestamp. Existing APIs have no TA publication-status read; after a reload this state can only be confirmed by the server on a deliberate attempt.
 
 To repeat the Chromium checks, start Next.js at loopback port 31061 with `npm run dev --workspace @leetkob/web -- --port 31061`. In a second shell from the repository root, install the optional browser tooling outside the project and run the focused tests:
 
@@ -58,7 +59,11 @@ export PLAYWRIGHT_BROWSERS_PATH="$TA_PUBLISH_PLAYWRIGHT_DIR/browsers"
 npm install --prefix "$TA_PUBLISH_PLAYWRIGHT_DIR" --no-save --ignore-scripts playwright@1.65.1
 node "$TA_PUBLISH_PLAYWRIGHT_DIR/node_modules/playwright/cli.js" install chromium --only-shell
 node --test scripts/browser/ta-publish.test.mjs
+node --test scripts/browser/release-results.test.mjs
 ```
+
+Release-page test design and local real-API verification:
+[`docs/evidence/release-results.md`](../evidence/release-results.md).
 
 ## Student result visibility
 

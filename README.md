@@ -59,6 +59,12 @@ execution and HTTPS proxy access to `integrate.api.nvidia.com`.
 [Publish boundary](PA4.md#where-we-stop-it) ·
 [Checker commands](apps/backend/checker/README.md)
 
+The **Release results** page (`/publication`) uses your actual classes and
+paginated labs. Assigned TAs can refresh readiness, resolve blockers in the
+review queue and deliberately confirm publication. Students can open their
+own finalized result; admins cannot release marks.
+[Release-page behavior and local verification](docs/evidence/release-results.md).
+
 The `pa4` tag and tag CI, PA#4 deployment verification and lecturer's held-out
 result are pending. Red team is awaiting target assignment.
 [Current evidence and gaps](PA4.md#red-team-and-release-evidence-still-pending) ·

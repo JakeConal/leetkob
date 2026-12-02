@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import React, { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent, Ref } from "react";
 
-import { publishLab } from "../../lib/live/api";
+import { ApiProblem, publishLab } from "../../lib/live/api";
 import type { Publication } from "../../lib/live/api";
 import { formatDateTime } from "../../lib/live/format";
 import { livePublicationGate } from "../../lib/live/view-rules";
@@ -22,6 +22,7 @@ export function PublishGate({
   pending = false,
   confirming = false,
   published = null,
+  alreadyPublished = false,
   error = null,
   loading = false,
   onStart,
@@ -35,6 +36,7 @@ export function PublishGate({
   readonly pending?: boolean;
   readonly confirming?: boolean;
   readonly published?: Publication | null;
+  readonly alreadyPublished?: boolean;
   readonly error?: unknown;
   readonly loading?: boolean;
   readonly onStart?: () => void;
@@ -76,17 +78,31 @@ export function PublishGate({
   };
 
   const state =
-    published !== null ? "published" : error ? "error" : gate.publishable ? "ready" : "blocked";
+    published !== null || alreadyPublished
+      ? "published"
+      : error
+        ? "error"
+        : gate.publishable
+          ? "ready"
+          : "blocked";
   return (
     <section className="live-gate live-publish" aria-labelledby={HEADING_ID} data-state={state}>
       <div>
         <h2 id={HEADING_ID}>
-          {published !== null ? "Published" : error ? "Publication not completed" : gate.title}
+          {alreadyPublished
+            ? "Already published"
+            : published !== null
+              ? "Published"
+              : error
+                ? "Publication not completed"
+                : gate.title}
         </h2>
         <p id={EXPLANATION_ID}>
-          {published !== null
-            ? `Published ${formatDateTime(published.publishedAt)}. Final grades and confirmed deductions are now visible to students in this class.`
-            : gate.explanation}
+          {alreadyPublished
+            ? "The server confirms this lab already has a final publication snapshot. It cannot be published again."
+            : published !== null
+              ? `Published ${formatDateTime(published.publishedAt)}. Final grades and confirmed deductions are now visible to students in this class.`
+              : gate.explanation}
         </p>
         <ul className="live-gate-facts">
           <li data-ok={gate.deadlinePassed === null ? undefined : String(gate.deadlinePassed)}>
@@ -100,14 +116,14 @@ export function PublishGate({
         {error ? <LiveError error={error} /> : null}
       </div>
       <div className="live-publish-actions">
-        {published !== null ? (
+        {published !== null || alreadyPublished ? (
           <p
             ref={completedStatusRef}
             className="live-status live-status--ok"
             role="status"
             tabIndex={-1}
           >
-            Publication complete
+            {alreadyPublished ? "Results have already been released." : "Publication complete"}
           </p>
         ) : confirming && gate.publishable ? (
           <div
@@ -162,6 +178,8 @@ export function PublishControl(
         readonly reviewPending: number;
         readonly processingPending: boolean;
         readonly deadlinePassed: boolean | null;
+        readonly refreshing?: boolean;
+        readonly readinessError?: unknown;
       },
 ) {
   if ("loading" in props) return <PublishGate loading />;
@@ -173,11 +191,15 @@ function PublishAction({
   reviewPending,
   processingPending,
   deadlinePassed,
+  refreshing = false,
+  readinessError = null,
 }: {
   readonly labId: string;
   readonly reviewPending: number;
   readonly processingPending: boolean;
   readonly deadlinePassed: boolean | null;
+  readonly refreshing?: boolean;
+  readonly readinessError?: unknown;
 }) {
   const session = useLiveSession();
   const queryClient = useQueryClient();
@@ -185,14 +207,22 @@ function PublishAction({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [published, setPublished] = useState<Publication | null>(null);
+  const [alreadyPublished, setAlreadyPublished] = useState(false);
+  // A connection/5xx/invalid-response failure is ambiguous: retry that same
+  // attempt rather than creating a second irreversible operation.
+  const attemptKey = useRef<string | null>(null);
   const startButtonRef = useRef<HTMLButtonElement>(null);
   const cancelButtonRef = useRef<HTMLButtonElement>(null);
   const completedStatusRef = useRef<HTMLParagraphElement>(null);
   const hasOpenedConfirmation = useRef(false);
-  const gate = livePublicationGate({ reviewPending, processingPending, deadlinePassed });
+  const gate = livePublicationGate({
+    reviewPending,
+    processingPending: processingPending || refreshing || readinessError !== null,
+    deadlinePassed,
+  });
 
   useEffect(() => {
-    if (published !== null) {
+    if (published !== null || alreadyPublished) {
       completedStatusRef.current?.focus();
     } else if (confirming) {
       hasOpenedConfirmation.current = true;
@@ -201,14 +231,14 @@ function PublishAction({
       hasOpenedConfirmation.current = false;
       startButtonRef.current?.focus();
     }
-  }, [confirming, published]);
+  }, [confirming, published, alreadyPublished]);
 
   useEffect(() => {
     if (!gate.publishable) setConfirming(false);
   }, [gate.publishable]);
 
   async function confirmPublish() {
-    if (!gate.publishable || pending || published !== null) return;
+    if (!gate.publishable || pending || published !== null || alreadyPublished) return;
     if (session.csrfToken === null) {
       setConfirming(false);
       setError(new Error("Sign in again before publishing."));
@@ -217,17 +247,37 @@ function PublishAction({
     setPending(true);
     setError(null);
     try {
-      const result = await publishLab(labId, session.csrfToken, crypto.randomUUID());
+      attemptKey.current ??= crypto.randomUUID();
+      const result = await publishLab(labId, session.csrfToken, attemptKey.current);
       setPublished(result);
       setConfirming(false);
       await queryClient.invalidateQueries({ queryKey: ["live", "reviews", labId] });
       await queryClient.invalidateQueries({ queryKey: ["live", "lab", labId] });
     } catch (failure) {
-      setError(failure);
-      await queryClient.invalidateQueries({ queryKey: ["live", "reviews", labId] });
+      if (
+        failure instanceof ApiProblem &&
+        failure.status === 409 &&
+        failure.problem.type.endsWith("/lab-already-published")
+      ) {
+        setAlreadyPublished(true);
+        setConfirming(false);
+      } else {
+        setError(failure);
+      }
+      if (failure instanceof ApiProblem && failure.status < 500) {
+        attemptKey.current = null;
+        setConfirming(false);
+        await queryClient.invalidateQueries({ queryKey: ["live", "reviews", labId] });
+      }
     } finally {
       setPending(false);
     }
+  }
+
+  // Keep the action mounted during refetch failures so a confirmed successful
+  // POST cannot be forgotten, but never offer an action from stale readiness.
+  if (readinessError !== null && published === null && !alreadyPublished) {
+    return <LiveError error={readinessError} />;
   }
 
   return (
@@ -236,6 +286,8 @@ function PublishAction({
       pending={pending}
       confirming={confirming}
       published={published}
+      alreadyPublished={alreadyPublished}
+      loading={refreshing && published === null && !alreadyPublished}
       error={error}
       onStart={() => {
         setError(null);
