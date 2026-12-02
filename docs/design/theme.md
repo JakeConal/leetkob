@@ -82,10 +82,12 @@ node --test scripts/browser/ta-publish.test.mjs
 ## Role-based workspace
 
 - Every account has one landing destination: administrators go to `/admin/classes`, teaching assistants to `/live/classes`, and students to the lab catalog at `/`. Sign-in, the signed-in card and the account menu all use that same destination.
-- Workspace navigation follows the role instead of exposing every feature to every account. Administrators see only TA administration; teaching assistants see Classes and Release results; students and signed-out visitors see Labs and Classes.
-- Each page also states whose view it is. Teaching assistants see “Teaching view” context on classes and labs, a read-only lab preview with a link to the private review queue, and TA-only invitation/create-lab screens. Students see the submission editor and their own published result. Administrators see a role panel that explains the page belongs to another role and offers one route back to TA administration.
+- Workspace navigation follows the role. Administrators see Labs, Classes, Release results and TA administration; teaching assistants see Classes and Release results; students and signed-out visitors see Labs and Classes.
+- Administrators are read-only observers across the workspace: they can open every class, lab, review queue, submission, invitation list, result page and publication preview, but mutations stay with the owning role. Lab creation, invitations, decisions, publish and student submission controls are hidden for administrators. The API enforces the same boundary: admin reads are allowed on those routes, while TA/student mutation handlers keep their role checks.
+- Student grades remain owner-only even for administrators. `/live/labs/[labId]/result` shows the administrator a read-only explanation and a link to the review evidence instead of another student's grade.
+- Each page states whose view it is. Teaching assistants see “Teaching view” context on classes and labs, a read-only lab preview with a link to the private review queue, and TA-only invitation/create-lab screens. Students see the submission editor and their own published result. Administrators see “Administrator view” context and read-only controls.
 - `RoleGate` and `RolePanel` live in `components/live/role-gate.tsx`; destinations and labels live in `lib/live/roles.ts`. The guard is a UX boundary only. The API remains the authority for authentication and authorization, and hidden controls are never treated as access control.
-- Wrong-role access to `/publication`, review queues, submissions, published results, invitations, create-lab and admin pages renders an explanatory panel with a role-appropriate next action rather than a generic not-found page.
+- Wrong-role access to action-only screens such as invitation acceptance and create-lab renders an explanatory panel with a role-appropriate next action rather than a generic not-found page.
 - The home hero, practice strip and sidebar workflow copy follow the signed-in role so the first screen describes the work that account can actually do.
 
 ## Lab file imports in Create lab

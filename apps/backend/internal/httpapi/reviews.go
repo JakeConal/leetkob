@@ -96,7 +96,7 @@ func (h *ReviewsHandler) list(w http.ResponseWriter, r *http.Request, labID stri
 	if !ok {
 		return
 	}
-	if !h.allow(w, r, labID, identity.UserID) {
+	if !h.allowView(w, r, labID, identity.UserID) {
 		return
 	}
 	limit, cursor, ok := listQuery(w, r)
@@ -208,6 +208,19 @@ func (h *ReviewsHandler) identify(w http.ResponseWriter, r *http.Request) (Ident
 }
 
 func (h *ReviewsHandler) allow(w http.ResponseWriter, r *http.Request, labID, userID string) bool {
+	return h.allowWith(w, r, labID, userID, review.Allowed)
+}
+
+func (h *ReviewsHandler) allowView(w http.ResponseWriter, r *http.Request, labID, userID string) bool {
+	return h.allowWith(w, r, labID, userID, review.CanView)
+}
+
+func (h *ReviewsHandler) allowWith(
+	w http.ResponseWriter,
+	r *http.Request,
+	labID, userID string,
+	allowed func(review.Access) bool,
+) bool {
 	if h.Reviews == nil {
 		reviewWriteInternal(w, r.URL.Path)
 		return false
@@ -221,7 +234,7 @@ func (h *ReviewsHandler) allow(w http.ResponseWriter, r *http.Request, labID, us
 		reviewWriteAuth(w, r.URL.Path)
 		return false
 	}
-	if !review.Allowed(access) {
+	if !allowed(access) {
 		reviewWriteNotFound(w, r.URL.Path)
 		return false
 	}

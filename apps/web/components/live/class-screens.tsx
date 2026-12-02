@@ -9,7 +9,6 @@ import { ApiProblem, getCurrentUser, listClasses, listLabs } from "../../lib/liv
 import { useReplaceNotFound } from "./live-feedback";
 import { LiveError, LiveNotFound } from "./live-status";
 import { formatDateTime } from "../../lib/live/format";
-import { RolePanel } from "./role-gate";
 import { useLiveSession } from "./live-shell";
 
 const queryOptions = { retry: false, gcTime: 0, staleTime: 0 } as const;
@@ -34,7 +33,7 @@ export function ClassList() {
   const classes = useQuery({
     queryKey: ["live", "classes"],
     queryFn: listClasses,
-    enabled: session.ready && !session.closing && me.isSuccess && me.data?.user.role !== "admin",
+    enabled: session.ready && !session.closing && me.isSuccess,
     ...queryOptions,
   });
   const signedOut = useRedirectSignedOut(me.error ?? classes.error);
@@ -46,15 +45,6 @@ export function ClassList() {
   if (me.isError) return <LiveError error={me.error} />;
   if (!me.data) return null;
   const role = me.data.user.role;
-  if (role === "admin") {
-    return (
-      <RolePanel
-        role="admin"
-        title="Classes"
-        detail="Administrators manage teaching access from TA administration. Class labs stay with teaching assistants and enrolled students."
-      />
-    );
-  }
   if (notFound) return <LiveNotFound />;
   if (classes.isPending) return <p className="live-loading">Loading classes…</p>;
   if (classes.isError) return <LiveError error={classes.error} />;
@@ -67,15 +57,21 @@ export function ClassList() {
           <h1 id="classes-heading">Classes</h1>
           <p className="live-muted">
             {me.data.user.displayName} ·{" "}
-            {role === "ta" ? "classes you teach" : "classes you are enrolled in"}
+            {role === "admin"
+              ? "all classes · read-only"
+              : role === "ta"
+                ? "classes you teach"
+                : "classes you are enrolled in"}
           </p>
         </div>
       </header>
       {classes.data.items.length === 0 ? (
         <p className="live-empty">
-          {role === "ta"
-            ? "No classes are assigned to this account yet. An administrator assigns TA access."
-            : "No classes are assigned to this account. Accept your invitation email to join one."}
+          {role === "admin"
+            ? "No classes exist yet."
+            : role === "ta"
+              ? "No classes are assigned to this account yet. An administrator assigns TA access."
+              : "No classes are assigned to this account. Accept your invitation email to join one."}
         </p>
       ) : (
         <ul className="live-panel live-rows">
@@ -83,7 +79,7 @@ export function ClassList() {
             <li key={item.id}>
               <Link className="live-row-link" href={`/live/classes/${item.id}`}>
                 <span>{item.name}</span>
-                <span className="live-muted">{role === "ta" ? "Open labs" : "View labs"}</span>
+                <span className="live-muted">{role === "student" ? "View labs" : "Open labs"}</span>
               </Link>
             </li>
           ))}
@@ -104,7 +100,7 @@ export function ClassLabs({ classId }: { readonly classId: string }) {
   const labs = useQuery({
     queryKey: ["live", "labs", classId],
     queryFn: () => listLabs(classId),
-    enabled: session.ready && !session.closing && me.isSuccess && me.data?.user.role !== "admin",
+    enabled: session.ready && !session.closing && me.isSuccess,
     ...queryOptions,
   });
   const signedOut = useRedirectSignedOut(me.error ?? labs.error);
@@ -117,15 +113,6 @@ export function ClassLabs({ classId }: { readonly classId: string }) {
   if (!me.data) return null;
 
   const role = me.data.user.role;
-  if (role === "admin") {
-    return (
-      <RolePanel
-        role="admin"
-        title="Class labs"
-        detail="Administrators do not join or manage class labs. Assign teaching assistants from TA administration instead."
-      />
-    );
-  }
   if (notFound) return <LiveNotFound />;
   if (labs.isPending) return <p className="live-loading">Loading labs…</p>;
   if (labs.isError) return <LiveError error={labs.error} />;
@@ -143,9 +130,11 @@ export function ClassLabs({ classId }: { readonly classId: string }) {
         <div className="live-heading-group">
           <h1 id="labs-heading">Labs</h1>
           <p className="live-muted">
-            {isTa
-              ? "Teaching view · create labs, invite students, and review findings."
-              : "Student view · open a lab and submit before its deadline."}
+            {role === "admin"
+              ? "Administrator view · inspect labs and review evidence without changing them."
+              : isTa
+                ? "Teaching view · create labs, invite students, and review findings."
+                : "Student view · open a lab and submit before its deadline."}
           </p>
         </div>
         {isTa ? (

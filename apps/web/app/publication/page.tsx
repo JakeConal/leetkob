@@ -225,9 +225,9 @@ function ReleaseGuidance() {
 export default function PublicationPage() {
   return (
     <RoleGate
-      allow={["ta"]}
+      allow={["ta", "admin"]}
       title="Release results"
-      detail="Result release is a teaching-assistant workflow. Students see their own result after marks are published; administrators manage TA access."
+      detail="Result release is a teaching-assistant workflow. Administrators may observe it read-only; students see their own result after marks are published."
     >
       <div className="release-page">
         <header className="release-page-heading">

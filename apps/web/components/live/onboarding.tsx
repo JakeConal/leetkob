@@ -371,7 +371,7 @@ export function ClassInvitations({ classId }: Readonly<{ classId: string }>) {
   const invitations = useQuery({
     queryKey: ["live", "invitations", classId, session.cacheScope],
     queryFn: () => listInvitations(classId),
-    enabled: me.data?.user.role === "ta",
+    enabled: me.data?.user.role === "ta" || me.data?.user.role === "admin",
     ...queryOptions,
   });
 
@@ -411,7 +411,7 @@ export function ClassInvitations({ classId }: Readonly<{ classId: string }>) {
 
   if (me.isPending) return <p className="live-loading">Loading…</p>;
   if (me.isError) return <LiveError error={me.error} />;
-  if (me.data.user.role !== "ta") {
+  if (me.data.user.role !== "ta" && me.data.user.role !== "admin") {
     return (
       <RolePanel
         role={me.data.user.role}
@@ -420,38 +420,47 @@ export function ClassInvitations({ classId }: Readonly<{ classId: string }>) {
       />
     );
   }
+  const readOnly = me.data.user.role === "admin";
   return (
     <section className="live-page" aria-labelledby="invitations-heading">
       <header className="live-page-head">
         <div className="live-heading-group">
-          <p className="live-role-badge">Teaching assistant view</p>
+          <p className="live-role-badge">
+            {readOnly ? "Administrator view" : "Teaching assistant view"}
+          </p>
           <h1 id="invitations-heading">Student invitations</h1>
           <p className="live-muted">
             Single-use links bound to one email address. They expire in seven days.
           </p>
         </div>
       </header>
-      <form className="live-panel live-form" onSubmit={(event) => void issue(event)}>
-        {error ? <LiveError error={error} /> : null}
-        {notice ? (
-          <p className="live-status live-status--ok" role="status">
-            {notice}
-          </p>
-        ) : null}
-        <label className="live-field" htmlFor="invite-student-email">
-          Student email
-          <input
-            id="invite-student-email"
-            type="email"
-            required
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-          />
-        </label>
-        <button className="live-button" type="submit" disabled={pending}>
-          {pending ? "Issuing…" : "Issue invitation"}
-        </button>
-      </form>
+      {readOnly ? (
+        <p className="live-hint">
+          Read-only administrator view. Issuing and revoking stay with the assigned TA.
+        </p>
+      ) : (
+        <form className="live-panel live-form" onSubmit={(event) => void issue(event)}>
+          {error ? <LiveError error={error} /> : null}
+          {notice ? (
+            <p className="live-status live-status--ok" role="status">
+              {notice}
+            </p>
+          ) : null}
+          <label className="live-field" htmlFor="invite-student-email">
+            Student email
+            <input
+              id="invite-student-email"
+              type="email"
+              required
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+            />
+          </label>
+          <button className="live-button" type="submit" disabled={pending}>
+            {pending ? "Issuing…" : "Issue invitation"}
+          </button>
+        </form>
+      )}
       {invitations.isPending ? <p className="live-loading">Loading invitations…</p> : null}
       {invitations.isError ? <LiveError error={invitations.error} /> : null}
       {invitations.data ? (
@@ -465,8 +474,9 @@ export function ClassInvitations({ classId }: Readonly<{ classId: string }>) {
           </h2>
           {invitations.data.items.length === 0 ? (
             <p className="live-empty">
-              No invitations yet. Issue one above; the student receives a single-use link bound to
-              their email.
+              {readOnly
+                ? "No invitations have been issued for this class."
+                : "No invitations yet. Issue one above; the student receives a single-use link bound to their email."}
             </p>
           ) : (
             <div className="live-panel live-table-wrap">
@@ -477,9 +487,11 @@ export function ClassInvitations({ classId }: Readonly<{ classId: string }>) {
                     <th scope="col">Status</th>
                     <th scope="col">Delivery</th>
                     <th scope="col">Expires</th>
-                    <th scope="col">
-                      <span className="live-visually-hidden">Actions</span>
-                    </th>
+                    {readOnly ? null : (
+                      <th scope="col">
+                        <span className="live-visually-hidden">Actions</span>
+                      </th>
+                    )}
                   </tr>
                 </thead>
                 <tbody>
@@ -491,16 +503,18 @@ export function ClassInvitations({ classId }: Readonly<{ classId: string }>) {
                         <Delivery invitation={invitation} />
                       </td>
                       <td>{formatDateTime(invitation.expiresAt)}</td>
-                      <td>
-                        {invitation.status === "pending" ? (
-                          <button
-                            className="live-button live-button-secondary live-button-sm"
-                            onClick={() => void revoke(invitation)}
-                          >
-                            Revoke
-                          </button>
-                        ) : null}
-                      </td>
+                      {readOnly ? null : (
+                        <td>
+                          {invitation.status === "pending" ? (
+                            <button
+                              className="live-button live-button-secondary live-button-sm"
+                              onClick={() => void revoke(invitation)}
+                            >
+                              Revoke
+                            </button>
+                          ) : null}
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>

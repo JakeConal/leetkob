@@ -38,6 +38,20 @@ func checkTAClass(ctx context.Context, tx *Tx, classID, actorID string) error {
 	return nil
 }
 
+// checkClassRead lets an administrator read class-scoped metadata without
+// becoming a member. Everyone else must still be the assigned TA.
+func checkClassRead(ctx context.Context, tx *Tx, classID, actorID, actorRole string) error {
+	if actorRole != "admin" {
+		return checkTAClass(ctx, tx, classID, actorID)
+	}
+	var exists int
+	err := tx.QueryRow(ctx, `SELECT 1 FROM classes WHERE id = $1::uuid`, classID).Scan(&exists)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return onboarding.ErrClassNotFound
+	}
+	return err
+}
+
 // ClassForTA returns the class name only to a currently assigned TA.
 func (s *Store) ClassForTA(ctx context.Context, classID, actorID string) (string, error) {
 	var name string
@@ -136,7 +150,7 @@ func (s *Store) CreateInvitation(ctx context.Context, in onboarding.CreateInvita
 func (s *Store) ListInvitations(ctx context.Context, in onboarding.ListInvitationsInput) (onboarding.InvitationPage, error) {
 	var page onboarding.InvitationPage
 	err := s.Within(ctx, func(ctx context.Context, tx *Tx) error {
-		if err := checkTAClass(ctx, tx, in.ClassID, in.ActorID); err != nil {
+		if err := checkClassRead(ctx, tx, in.ClassID, in.ActorID, in.ActorRole); err != nil {
 			return err
 		}
 		rows, err := tx.Query(ctx, invitationProjection+`

@@ -32,7 +32,7 @@ func TestIdentitySessions(t *testing.T) {
 	}
 
 	admin := h.signIn(access.EmailAdmin, passwords.Admin)
-	if admin.user.Role != access.RoleAdmin || len(admin.classes) != 0 {
+	if admin.user.Role != access.RoleAdmin || len(admin.classes) != 2 {
 		t.Fatalf("admin = %#v classes %#v", admin.user, admin.classes)
 	}
 	taA := h.signIn(access.EmailTAA, passwords.TeachingAssistantA)

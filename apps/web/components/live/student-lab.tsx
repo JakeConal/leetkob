@@ -11,7 +11,6 @@ import type { StudentLabView } from "../../lib/live/view-rules";
 import { useReplaceNotFound } from "./live-feedback";
 import { LiveError, LiveNotFound } from "./live-status";
 import { formatDateTime } from "../../lib/live/format";
-import { RolePanel } from "./role-gate";
 import { useLiveSession } from "./live-shell";
 import { Icon } from "../icon";
 import { SubmissionScreen } from "./submission-screen";
@@ -29,22 +28,13 @@ export function StudentLab({ labId }: { readonly labId: string }) {
   const lab = useQuery({
     queryKey: ["live", "lab", labId],
     queryFn: async () => projectStudentLab(await readLab(labId)),
-    enabled: session.ready && !session.closing && me.isSuccess && me.data.user.role !== "admin",
+    enabled: session.ready && !session.closing && me.isSuccess,
     ...queryOptions,
   });
   const notFound = useReplaceNotFound(lab.error);
   if (!session.ready || session.closing) return <p className="live-loading">Loading…</p>;
   if (me.isPending) return <p className="live-loading">Checking your role…</p>;
   if (me.isError) return <LiveError error={me.error} />;
-  if (me.data.user.role === "admin") {
-    return (
-      <RolePanel
-        role="admin"
-        title="Lab workspace"
-        detail="Administrators manage TA assignments rather than opening class labs. Use TA administration to manage teaching access."
-      />
-    );
-  }
   if (notFound) return <LiveNotFound />;
   if (lab.isPending) return <p className="live-loading">Loading lab…</p>;
   if (lab.isError) return <LiveError error={lab.error} />;
@@ -98,20 +88,21 @@ function LabBody({ lab }: { readonly lab: StudentLabView }) {
     }
   }
 
-  const isTa = me.data?.user.role === "ta";
+  const role = me.data?.user.role;
+  const isStaff = role === "ta" || role === "admin";
   return (
     <div className="practice-lab">
       <h1 className="sr-only">Lab workspace</h1>
       <div className="lab-workspace-toolbar">
         <div>
-          <Link href={isTa ? "/live/classes" : "/"}>
-            <Icon name={isTa ? "classes" : "labs"} size={17} />
-            {isTa ? "Classes" : "Your labs"}
+          <Link href={isStaff ? "/live/classes" : "/"}>
+            <Icon name={isStaff ? "classes" : "labs"} size={17} />
+            {isStaff ? "Classes" : "Your labs"}
           </Link>
           <Icon name="chevron" size={14} />
           <span>Lab workspace</span>
         </div>
-        {isTa ? (
+        {isStaff ? (
           <Link className="secondary-action" href={`/live/labs/${lab.id}/reviews`}>
             Open review queue
             <Icon name="arrow" size={16} />
@@ -236,9 +227,11 @@ function LabBody({ lab }: { readonly lab: StudentLabView }) {
           </section>
         </div>
         <div className="solution-pane">
-          {isTa ? (
+          {isStaff ? (
             <section className="live-panel live-role-panel" aria-labelledby="ta-lab-heading">
-              <p className="live-role-badge">Teaching assistant view</p>
+              <p className="live-role-badge">
+                {role === "admin" ? "Administrator view" : "Teaching assistant view"}
+              </p>
               <h2 id="ta-lab-heading">Review this lab</h2>
               <p className="live-muted">
                 The statement and samples are read-only here. Resolve student findings in the

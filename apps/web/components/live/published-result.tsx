@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React, { useEffect } from "react";
 
@@ -46,6 +47,30 @@ export function PublishedResult({ labId }: { readonly labId: string }) {
   if (me.isPending) return <p className="live-loading">Checking your role…</p>;
   if (meSignedOut) return <p className="live-muted">Sign in required.</p>;
   if (me.isError) return <LiveError error={me.error} />;
+  if (me.data.user.role === "admin") {
+    return (
+      <section className="live-page" aria-labelledby="admin-result-heading">
+        <header className="live-page-head">
+          <div className="live-heading-group">
+            <p className="live-role-badge">Administrator view</p>
+            <h1 id="admin-result-heading">Published result</h1>
+            <p className="live-muted">
+              Final marks and confirmed deductions are owner-only. Administrators can inspect the
+              lab’s review evidence without seeing or changing a student’s grade.
+            </p>
+          </div>
+        </header>
+        <div className="live-release-actions">
+          <Link className="live-button" href={`/live/labs/${labId}/reviews`}>
+            Open review queue
+          </Link>
+          <Link className="live-button live-button-secondary" href="/live/classes">
+            Back to classes
+          </Link>
+        </div>
+      </section>
+    );
+  }
   if (me.data.user.role !== "student") {
     return (
       <RolePanel

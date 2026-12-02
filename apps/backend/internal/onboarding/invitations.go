@@ -53,11 +53,12 @@ type CreateInvitationInput struct {
 
 // ListInvitationsInput is the class-scoped metadata page.
 type ListInvitationsInput struct {
-	ClassID string
-	ActorID string
-	Limit   int
-	Offset  int
-	Now     time.Time
+	ClassID   string
+	ActorID   string
+	ActorRole string
+	Limit     int
+	Offset    int
+	Now       time.Time
 }
 
 // InvitationPage is one page of invitation metadata.

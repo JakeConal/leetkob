@@ -23,7 +23,12 @@ const guestNavigation: readonly NavItem[] = [
 ];
 
 const navigationByRole: Record<Role, readonly NavItem[]> = {
-  admin: [{ href: "/admin/classes", label: "TA administration", icon: "review", number: "01" }],
+  admin: [
+    { href: "/", label: "Labs", icon: "labs", number: "01" },
+    { href: "/live/classes", label: "Classes", icon: "classes", number: "02" },
+    { href: "/publication", label: "Release results", icon: "review", number: "03" },
+    { href: "/admin/classes", label: "TA administration", icon: "review", number: "04" },
+  ],
   ta: [
     { href: "/live/classes", label: "Classes", icon: "classes", number: "01" },
     { href: "/publication", label: "Release results", icon: "review", number: "02" },
@@ -72,9 +77,9 @@ export function WorkspaceNavigation() {
         <p>
           {role === "admin" ? (
             <>
-              Assign deliberately.
+              Observe every class.
               <br />
-              <strong>Protect class access.</strong>
+              <strong>Protect teaching access.</strong>
             </>
           ) : role === "ta" ? (
             <>
@@ -91,9 +96,11 @@ export function WorkspaceNavigation() {
           )}
         </p>
         <small>
-          {role === "admin" || role === "ta"
-            ? "Verified teaching access"
-            : "C++17 assessment workspace"}
+          {role === "admin"
+            ? "Read-only observer"
+            : role === "ta"
+              ? "Verified teaching access"
+              : "C++17 assessment workspace"}
         </small>
       </div>
     </nav>

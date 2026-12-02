@@ -206,6 +206,27 @@ export function CreateLabForm({ classId }: { readonly classId: string }) {
   }
   if (signedOut) return <p className="live-muted">Sign in required.</p>;
   if (!me.isSuccess) return <LiveError error={me.error} />;
+  if (me.data.user.role === "admin") {
+    return (
+      <section className="live-page" aria-labelledby="admin-create-heading">
+        <header className="live-page-head">
+          <div className="live-heading-group">
+            <p className="live-role-badge">Administrator view</p>
+            <h1 id="admin-create-heading">Create lab</h1>
+            <p className="live-muted">
+              Lab authoring is reserved for the class’s assigned teaching assistant. Administrators
+              can inspect existing labs and review evidence without changing them.
+            </p>
+          </div>
+        </header>
+        <div className="live-release-actions">
+          <Link className="live-button" href={`/live/classes/${classId}`}>
+            Back to class labs
+          </Link>
+        </div>
+      </section>
+    );
+  }
   if (me.data.user.role !== "ta") {
     return (
       <RolePanel

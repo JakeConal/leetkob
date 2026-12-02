@@ -19,6 +19,10 @@ The home page at `/` is the searchable lab catalog. Sign-in is at `/live`, and e
 
 A `404` from a lab, class, submission, or review request replaces the screen with Not found. That page does not render class, source, or review data.
 
+## Administrator observer
+
+The administrator account is a read-only observer over the same class, lab, submission and review data. `/v2/classes` returns every class; class-lab and lab reads skip the membership requirement for administrators; the review queue, submission status and invitation list allow an admin read. The admin still cannot submit, create a lab, invite or revoke a student, decide a finding, publish, or see another account’s published grade. Those handlers keep their TA/student checks, and `/live/labs/{labId}/result` shows the administrator an owner-only notice instead of a grade.
+
 ## Lab authoring imports
 
 Create lab does not ask the TA to add constraints or tests one row at a time. The TA imports two JSON files and the form sends their `constraints` and `tests` arrays with the create-lab request.

@@ -34,13 +34,13 @@ export function ReviewQueue({ labId }: { readonly labId: string }) {
   const reviews = useQuery({
     queryKey: ["live", "reviews", labId],
     queryFn: () => listReviews(labId, null),
-    enabled: me.data?.user.role === "ta",
+    enabled: me.data?.user.role === "ta" || me.data?.user.role === "admin",
     ...queryOptions,
   });
   const lab = useQuery({
     queryKey: ["live", "lab", labId],
     queryFn: async () => projectStudentLab(await readLab(labId)),
-    enabled: me.data?.user.role === "ta" && reviews.isSuccess,
+    enabled: (me.data?.user.role === "ta" || me.data?.user.role === "admin") && reviews.isSuccess,
     ...queryOptions,
   });
   const notFound = useReplaceNotFound(reviews.error ?? lab.error);
@@ -52,20 +52,21 @@ export function ReviewQueue({ labId }: { readonly labId: string }) {
   if (!session.ready || session.closing) return <p className="live-loading">Loading…</p>;
   if (me.isPending) return <p className="live-loading">Checking your role…</p>;
   if (me.isError) return <LiveError error={me.error} />;
-  if (me.data.user.role !== "ta") {
+  if (me.data.user.role !== "ta" && me.data.user.role !== "admin") {
     return (
       <RolePanel
         role={me.data.user.role}
         title="Review queue"
-        detail="The private review queue is limited to the teaching assistant assigned to this class."
+        detail="The private review queue is limited to the assigned teaching assistant and read-only administrators."
       />
     );
   }
+  const readOnly = me.data.user.role === "admin";
   if (notFound) return <LiveNotFound />;
   if (reviews.isPending) {
     return (
       <div className="live-page">
-        <PublishControl loading />
+        {readOnly ? null : <PublishControl loading />}
         <p className="live-loading">Loading review queue…</p>
       </div>
     );
@@ -114,17 +115,20 @@ export function ReviewQueue({ labId }: { readonly labId: string }) {
         <div className="live-heading-group">
           <h1>Review queue</h1>
           <p className="live-muted">
+            {readOnly ? "Administrator view · read-only. " : ""}
             {groups.size} {groups.size === 1 ? "submission" : "submissions"} · {items.length}{" "}
             {items.length === 1 ? "finding" : "findings"} loaded
           </p>
         </div>
       </header>
-      <PublishControl
-        labId={labId}
-        reviewPending={reviews.data.reviewPending}
-        processingPending={reviews.data.processingPending}
-        deadlinePassed={deadlinePassed}
-      />
+      {readOnly ? null : (
+        <PublishControl
+          labId={labId}
+          reviewPending={reviews.data.reviewPending}
+          processingPending={reviews.data.processingPending}
+          deadlinePassed={deadlinePassed}
+        />
+      )}
       {items.length === 0 ? <p className="live-empty">No findings are in this queue.</p> : null}
       {[...groups.entries()].map(([submissionId, findings]) => (
         <section
@@ -139,7 +143,7 @@ export function ReviewQueue({ labId }: { readonly labId: string }) {
             </span>
           </h2>
           {findings.map((finding) => (
-            <FindingReview key={finding.id} labId={labId} finding={finding} />
+            <FindingReview key={finding.id} labId={labId} finding={finding} readOnly={readOnly} />
           ))}
         </section>
       ))}
@@ -158,7 +162,15 @@ export function ReviewQueue({ labId }: { readonly labId: string }) {
   );
 }
 
-function FindingReview({ labId, finding }: { readonly labId: string; readonly finding: Finding }) {
+function FindingReview({
+  labId,
+  finding,
+  readOnly,
+}: {
+  readonly labId: string;
+  readonly finding: Finding;
+  readonly readOnly: boolean;
+}) {
   const session = useLiveSession();
   const queryClient = useQueryClient();
   const [choice, setChoice] = useState<"pass" | "violation" | "unsure" | null>(null);
@@ -288,63 +300,72 @@ function FindingReview({ labId, finding }: { readonly labId: string; readonly fi
             ))}
           </pre>
         </div>
-        <form onSubmit={(event) => void onSubmit(event)}>
-          <SavedTaDecision decision={finding.decision} deduction={configured} />
-          <fieldset className="live-fieldset">
-            <legend>Decision</legend>
-            <div className="live-segment">
-              {(["pass", "violation", "unsure"] as const).map((option) => (
-                <label key={option} htmlFor={`${finding.id}-${option}`} data-option={option}>
-                  <input
-                    id={`${finding.id}-${option}`}
-                    type="radio"
-                    name={`decision-${finding.id}`}
-                    value={option}
-                    checked={choice === option}
-                    onChange={() => setChoice(option)}
-                  />
-                  {option === "pass" ? "Pass" : option === "violation" ? "Violation" : "Unsure"}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <p className="live-muted">{chosen}</p>
-          {choice === "violation" ? (
+        {readOnly ? (
+          <div>
+            <SavedTaDecision decision={finding.decision} deduction={configured} />
+            <p className="live-hint">
+              Read-only administrator view. Decisions stay with the assigned teaching assistant.
+            </p>
+          </div>
+        ) : (
+          <form onSubmit={(event) => void onSubmit(event)}>
+            <SavedTaDecision decision={finding.decision} deduction={configured} />
             <fieldset className="live-fieldset">
-              <legend>Violation evidence</legend>
-              <div className="live-evidence-pick">
-                {finding.evidence.map((item) => {
-                  const key = `${item.line}:${item.text}`;
-                  return (
-                    <label key={key} htmlFor={`${finding.id}-evidence-${key}`}>
-                      <input
-                        id={`${finding.id}-evidence-${key}`}
-                        type="radio"
-                        name={`evidence-${finding.id}`}
-                        checked={evidenceKey === key}
-                        onChange={() => setEvidenceKey(key)}
-                      />
-                      Line {item.line}
-                    </label>
-                  );
-                })}
+              <legend>Decision</legend>
+              <div className="live-segment">
+                {(["pass", "violation", "unsure"] as const).map((option) => (
+                  <label key={option} htmlFor={`${finding.id}-${option}`} data-option={option}>
+                    <input
+                      id={`${finding.id}-${option}`}
+                      type="radio"
+                      name={`decision-${finding.id}`}
+                      value={option}
+                      checked={choice === option}
+                      onChange={() => setChoice(option)}
+                    />
+                    {option === "pass" ? "Pass" : option === "violation" ? "Violation" : "Unsure"}
+                  </label>
+                ))}
               </div>
             </fieldset>
-          ) : null}
-          <label className="live-field" htmlFor={`${finding.id}-reason`}>
-            Reason
-            <textarea
-              id={`${finding.id}-reason`}
-              rows={3}
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-            />
-          </label>
-          {message ? <LiveError error={message} /> : null}
-          <button className="live-button" type="submit" disabled={pending}>
-            {pending ? "Saving…" : "Save decision"}
-          </button>
-        </form>
+            <p className="live-muted">{chosen}</p>
+            {choice === "violation" ? (
+              <fieldset className="live-fieldset">
+                <legend>Violation evidence</legend>
+                <div className="live-evidence-pick">
+                  {finding.evidence.map((item) => {
+                    const key = `${item.line}:${item.text}`;
+                    return (
+                      <label key={key} htmlFor={`${finding.id}-evidence-${key}`}>
+                        <input
+                          id={`${finding.id}-evidence-${key}`}
+                          type="radio"
+                          name={`evidence-${finding.id}`}
+                          checked={evidenceKey === key}
+                          onChange={() => setEvidenceKey(key)}
+                        />
+                        Line {item.line}
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            ) : null}
+            <label className="live-field" htmlFor={`${finding.id}-reason`}>
+              Reason
+              <textarea
+                id={`${finding.id}-reason`}
+                rows={3}
+                value={reason}
+                onChange={(event) => setReason(event.target.value)}
+              />
+            </label>
+            {message ? <LiveError error={message} /> : null}
+            <button className="live-button" type="submit" disabled={pending}>
+              {pending ? "Saving…" : "Save decision"}
+            </button>
+          </form>
+        )}
       </div>
     </article>
   );

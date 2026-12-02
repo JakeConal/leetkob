@@ -23,7 +23,10 @@ export function SubmissionScreen({ submissionId }: { readonly submissionId: stri
   const submission = useQuery({
     queryKey: ["live", "submission", submissionId],
     queryFn: () => readSubmission(submissionId),
-    enabled: session.ready && !session.closing && me.data?.user.role === "student",
+    enabled:
+      session.ready &&
+      !session.closing &&
+      (me.data?.user.role === "student" || me.data?.user.role === "admin"),
     retry: false,
     gcTime: 0,
     staleTime: 0,
@@ -41,12 +44,12 @@ export function SubmissionScreen({ submissionId }: { readonly submissionId: stri
   if (!session.ready || session.closing) return <p className="live-loading">Loading…</p>;
   if (me.isPending) return <p className="live-loading">Checking your role…</p>;
   if (me.isError) return <LiveError error={me.error} />;
-  if (me.data.user.role !== "student") {
+  if (me.data.user.role !== "student" && me.data.user.role !== "admin") {
     return (
       <RolePanel
         role={me.data.user.role}
         title="Submission status"
-        detail="Submission verdicts are visible only to the student who submitted them. Teaching assistants review findings in the lab review queue."
+        detail="Submission verdicts are visible only to the student who submitted them and read-only administrators."
       />
     );
   }
@@ -56,6 +59,9 @@ export function SubmissionScreen({ submissionId }: { readonly submissionId: stri
   if (submission.data === undefined) return null;
   return (
     <div className="live-page">
+      {me.data.user.role === "admin" ? (
+        <p className="live-hint">Read-only administrator view.</p>
+      ) : null}
       <StudentSubmissionStatus payload={submission.data} />
       <button
         className="live-button live-button-secondary"

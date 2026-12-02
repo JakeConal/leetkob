@@ -118,7 +118,7 @@ func (h *api) listInvitations(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if authn.Principal.User.Role != access.RoleTA {
+	if authn.Principal.User.Role != access.RoleTA && authn.Principal.User.Role != access.RoleAdmin {
 		writeRole(w, r)
 		return
 	}
@@ -137,7 +137,8 @@ func (h *api) listInvitations(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	page, err := h.deps.Onboarding.ListInvitations(r.Context(), onboarding.ListInvitationsInput{
-		ClassID: classID, ActorID: authn.Principal.User.ID, Limit: limit, Offset: offset, Now: h.now(),
+		ClassID: classID, ActorID: authn.Principal.User.ID, ActorRole: authn.Principal.User.Role,
+		Limit: limit, Offset: offset, Now: h.now(),
 	})
 	if err != nil {
 		writeOnboardingError(w, r, err, true)

@@ -99,6 +99,14 @@ func TestInvitationIssueListAcceptAndRevoke(t *testing.T) {
 	if err != nil || len(page.Items) != 1 || page.Items[0].ID != first.ID {
 		t.Fatalf("list = %+v %v", page, err)
 	}
+	adminID := newUUID(t)
+	seedOnboardingUser(t, store, adminID, "admin-"+adminID+"@example.test", "admin", false)
+	adminPage, err := store.ListInvitations(ctx, onboarding.ListInvitationsInput{
+		ClassID: classID, ActorID: adminID, ActorRole: "admin", Limit: 50, Now: now,
+	})
+	if err != nil || len(adminPage.Items) != 1 || adminPage.Items[0].ID != first.ID {
+		t.Fatalf("admin list = %+v %v", adminPage, err)
+	}
 
 	result, err := store.AcceptInvitation(ctx, onboarding.AcceptInvitationInput{
 		UserID: studentID, TokenHash: token.Hash, Now: now,

@@ -162,6 +162,13 @@ func Load(ctx context.Context, repo Repository, rawToken string, now time.Time) 
 	if err != nil {
 		return Authenticated{}, err
 	}
+	if row.Role == RoleAdmin {
+		// An administrator observes every class but never becomes a member.
+		classes, err = repo.AllClasses(ctx)
+		if err != nil {
+			return Authenticated{}, err
+		}
+	}
 	if classes == nil {
 		classes = []Class{}
 	}

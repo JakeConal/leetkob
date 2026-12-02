@@ -8,7 +8,6 @@ import { ApiProblem, getCurrentUser, listLabs } from "../lib/live/api";
 import { formatDateTime as formatTimestamp } from "../lib/live/format";
 import { filterLabs, labAvailability } from "../lib/lab-catalog";
 import { useLiveSession } from "./live/live-shell";
-import { RolePanel } from "./live/role-gate";
 import { Icon } from "./icon";
 
 export function LabBrowser() {
@@ -37,7 +36,7 @@ export function LabBrowser() {
     queryFn: ({ pageParam }) => listLabs(classId, pageParam),
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.nextCursor,
-    enabled: session !== null && classId !== "" && role !== "admin",
+    enabled: session !== null && classId !== "",
     retry: false,
     gcTime: 0,
     staleTime: 0,
@@ -82,30 +81,23 @@ export function LabBrowser() {
   if (auth.ready && me.isPending) {
     return <p className="live-loading">Checking your workspace…</p>;
   }
-  if (session?.user.role === "admin") {
-    return (
-      <RolePanel
-        role="admin"
-        title="Administration only"
-        detail="Administrators manage TA assignments rather than joining class labs. Open TA administration to review class access."
-      />
-    );
-  }
 
   return (
     <div className="catalog-layout">
       <section className="catalog" aria-labelledby="catalog-heading">
         <div className="catalog-heading">
           <h2 id="catalog-heading">
-            {role === "ta" ? "Class labs" : "Your labs"}
+            {role === "admin" ? "All labs" : role === "ta" ? "Class labs" : "Your labs"}
             <span className="heading-period">.</span>
           </h2>
           <span>
             {ready
               ? `${view.page.items.length}${view.page.nextCursor === null ? "" : "+"} labs loaded`
-              : role === "ta"
-                ? "Teaching view"
-                : "Made for your classroom"}
+              : role === "admin"
+                ? "Read-only administrator view"
+                : role === "ta"
+                  ? "Teaching view"
+                  : "Made for your classroom"}
           </span>
         </div>
         <div className="catalog-tabs" aria-label="Filter labs by availability">
@@ -265,15 +257,21 @@ export function LabBrowser() {
         ) : null}
         <p className="catalog-footnote">
           <Icon name="clock" size={15} />
-          {role === "ta"
-            ? "Availability follows the lab schedule. Review access is limited to the assigned TA."
-            : "Availability follows the lab schedule. The server confirms submission eligibility."}
+          {role === "admin"
+            ? "Read-only administrator view. Lab actions stay with the assigned teaching assistant."
+            : role === "ta"
+              ? "Availability follows the lab schedule. Review access is limited to the assigned TA."
+              : "Availability follows the lab schedule. The server confirms submission eligibility."}
         </p>
       </section>
       <aside className="catalog-sidebar" aria-label="Practice guide">
         <section className="workspace-summary">
           <span className="summary-index">
-            {role === "ta" ? "TEACHING WORKSPACE" : "YOUR WORKSPACE"}
+            {role === "admin"
+              ? "ADMINISTRATOR VIEW"
+              : role === "ta"
+                ? "TEACHING WORKSPACE"
+                : "YOUR WORKSPACE"}
           </span>
           <h2>
             {session === null ? (
@@ -293,16 +291,51 @@ export function LabBrowser() {
           <p>
             {session === null
               ? "One place for your labs, solutions, and feedback."
-              : role === "ta"
-                ? "Review the work, confirm deductions, and keep your class moving."
-                : "Find your class, choose a lab, and keep making progress."}
+              : role === "admin"
+                ? "Inspect class labs, submissions, and review evidence without changing them."
+                : role === "ta"
+                  ? "Review the work, confirm deductions, and keep your class moving."
+                  : "Find your class, choose a lab, and keep making progress."}
           </p>
           <Link href={session === null ? "/live" : "/live/classes"}>
-            {session === null ? "Get started" : role === "ta" ? "Open classes" : "View classes"}
+            {session === null
+              ? "Get started"
+              : role === "admin"
+                ? "Browse classes"
+                : role === "ta"
+                  ? "Open classes"
+                  : "View classes"}
             <Icon name="arrow" size={18} />
           </Link>
         </section>
-        {role === "ta" ? (
+        {role === "admin" ? (
+          <section className="practice-guide">
+            <h3>Observation checklist</h3>
+            <ol>
+              <li>
+                <span>01</span>
+                <div>
+                  <strong>Choose the class</strong>
+                  <p>Every class is available to the administrator account.</p>
+                </div>
+              </li>
+              <li>
+                <span>02</span>
+                <div>
+                  <strong>Open the lab</strong>
+                  <p>Inspect the statement, constraints, and sample tests.</p>
+                </div>
+              </li>
+              <li>
+                <span>03</span>
+                <div>
+                  <strong>Inspect the evidence</strong>
+                  <p>Review findings without deciding or publishing.</p>
+                </div>
+              </li>
+            </ol>
+          </section>
+        ) : role === "ta" ? (
           <section className="practice-guide">
             <h3>Teaching workflow</h3>
             <ol>

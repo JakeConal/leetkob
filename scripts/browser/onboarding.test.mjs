@@ -116,6 +116,21 @@ async function fixture(t, role) {
         delivery: { state: "queued", attempts: 0, lastAttemptAt: null },
       });
     }
+    if (path === "/v2/classes/" + classId + "/labs" && request.method() === "GET") {
+      return json(200, {
+        items: [
+          {
+            id: "257dcc57-e773-4465-a01b-dcd1102a4675",
+            classId,
+            title: "Synthetic Lab",
+            opensAt: "2026-12-01T00:00:00.000Z",
+            deadline: "2026-12-20T00:00:00.000Z",
+            revision: 1,
+          },
+        ],
+        nextCursor: null,
+      });
+    }
     if (path === "/v2/classes/" + classId + "/labs" && request.method() === "POST") {
       const body = JSON.parse(request.postData() ?? "{}");
       return json(201, {
@@ -318,10 +333,14 @@ test("navigation and page actions follow the signed-in role", async (t) => {
   await page.goto("/");
   nav = page.getByRole("navigation", { name: "Workspace" });
   await expect(nav.getByRole("link", { name: "TA administration" })).toBeVisible();
-  await expect(nav.getByRole("link", { name: "Labs" })).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Administration only" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Labs" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Classes" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Release results" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "All labs" })).toBeVisible();
   await page.goto("/live/classes");
-  await expect(page.getByText("Administrators manage teaching access")).toBeVisible();
+  await expect(page.getByText("all classes · read-only")).toBeVisible();
+  await page.goto(`/live/classes/${classId}`);
+  await expect(page.getByText("Administrator view · inspect labs")).toBeVisible();
   await page.goto("/admin/classes");
   await expect(page.getByLabel("Verified account email")).toBeVisible();
 });
