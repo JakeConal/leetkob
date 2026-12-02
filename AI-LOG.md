@@ -1124,6 +1124,15 @@ want 10`).
   Azure failures and database/role name validation; the existing NIM transfer
   tests and `cmd/mail-dispatcher`/`db` Go tests pass. Compose validation with
   placeholder files passed. These are local checks, not Azure or SMTP evidence.
+- Result: the authorized `gemini-3.8-flash` run (`46882578036`) was **invalid as
+  a quality comparison**. Broker evidence shows 90 HTTP 429, 34 HTTP 503 and
+  only 1 completed provider attempt; the candidate logged 55 provider timeouts
+  and 24 run-timeout pairs. This is provider rate limiting/quota exhaustion plus
+  upstream 503s, not a reasoning verdict. The two earlier `gemini-3.5-flash-lite`
+  runs had 94 completed attempts each and no 429s, so their 24.3% recall was a
+  real quality result. Do not treat the 3.8 Flash run as evidence that the model
+  is weaker. A valid 3.8 Flash evaluation needs fresh quota; the free-tier daily
+  reset is the next safe window.
 - Rejected: deploying a registration/invitation UI that would return `503`
   without mail configuration, placing SMTP or database credentials in command
   arguments, environment variables visible in Compose, chat or Git, and
