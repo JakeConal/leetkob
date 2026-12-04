@@ -10,15 +10,19 @@ import { Icon } from "./icon";
 const destinations = [
   { href: "/", label: "Labs", icon: "labs", number: "01" },
   { href: "/classes", label: "Classes", icon: "classes", number: "02" },
-  { href: "/publication", label: "Release results", icon: "review", number: "03" },
+  { href: "/publication", label: "Mark assignments", icon: "review", number: "03" },
 ] as const;
 
 export function WorkspaceNavigation() {
   const pathname = usePathname();
+  const session = useSyncExternalStore(subscribeProtectedState, getSession, () => null);
+  const visibleDestinations = destinations.filter(
+    (item) => item.href !== "/publication" || session?.user.role === "ta",
+  );
   return (
     <nav className="workspace-nav" aria-label="Workspace">
       <p className="nav-label">Workspace</p>
-      {destinations.map((item) => {
+      {visibleDestinations.map((item) => {
         const active =
           item.href === "/"
             ? pathname === "/" || pathname.startsWith("/labs/")

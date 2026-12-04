@@ -1796,6 +1796,12 @@ pre {
 }
 
 /* Result release: keep readiness, example reviews, and next steps distinct. */
+.marking-summary .table-region {
+  margin-top: 16px;
+}
+.marking-summary-note {
+  margin-top: 12px;
+}
 .release-page {
   max-width: 1240px;
   margin-inline: auto;
@@ -1932,6 +1938,76 @@ pre {
   font-size: 11px;
   font-weight: 700;
   text-underline-offset: 4px;
+}
+.release-status-callout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 24px;
+  border-left: 3px solid var(--dp-color-accent);
+  background: var(--dp-color-surface);
+}
+.release-status-callout h3 {
+  margin: 0;
+  font-size: 21px;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+}
+.release-status-callout p {
+  max-width: 58ch;
+  margin: 9px 0 0;
+  font-size: 12px;
+  line-height: 1.7;
+  color: #555;
+}
+.release-status-callout .primary-action {
+  flex-shrink: 0;
+  font-size: 11px;
+}
+.release-boundaries {
+  padding-top: 35px;
+}
+.release-boundary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 22px;
+  border-block: 1px solid var(--workspace-rule);
+}
+.release-boundary-grid article {
+  padding: 24px 24px 24px 0;
+}
+.release-boundary-grid article + article {
+  padding-left: 24px;
+  border-left: 1px solid var(--workspace-rule);
+}
+.release-boundary-grid h3 {
+  margin: 0 0 14px;
+  font-size: 19px;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+}
+.release-boundary-grid ul {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.release-boundary-grid li {
+  position: relative;
+  padding: 10px 0 10px 16px;
+  border-top: 1px solid var(--workspace-rule);
+  color: var(--workspace-muted);
+  font-size: 12px;
+  line-height: 1.65;
+}
+.release-boundary-grid li::before {
+  position: absolute;
+  top: 17px;
+  left: 0;
+  width: 5px;
+  height: 5px;
+  background: #000;
+  content: "";
 }
 .release-steps {
   padding: 0;
@@ -2228,6 +2304,10 @@ pre {
     align-items: center;
     flex-direction: row;
   }
+  .release-status-callout {
+    align-items: flex-start;
+    flex-direction: column;
+  }
 }
 @media (max-width: 700px) {
   .release-page-heading {
@@ -2252,6 +2332,17 @@ pre {
   }
   .release-lab-heading h2 {
     font-size: 24px;
+  }
+  .release-boundary-grid {
+    grid-template-columns: 1fr;
+  }
+  .release-boundary-grid article {
+    padding-right: 0;
+  }
+  .release-boundary-grid article + article {
+    padding-left: 0;
+    border-top: 1px solid var(--workspace-rule);
+    border-left: 0;
   }
   .release-summary {
     align-items: flex-start;

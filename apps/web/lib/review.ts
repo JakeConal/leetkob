@@ -495,6 +495,49 @@ export function staleRevisionMessage(conflict: StaleRevisionConflict): string {
   return `This finding changed before your decision was saved. You submitted revision ${conflict.expectedRevision}; the current revision is ${conflict.currentRevision}. The queue was refreshed: review the latest evidence and decide again.`;
 }
 
+export interface SubmissionMark {
+  readonly submissionId: string;
+  readonly findings: number;
+  readonly confirmedViolations: number;
+  readonly pending: number;
+  readonly deduction: number;
+  readonly mark: string;
+  readonly firstFindingId: string;
+}
+
+/**
+ * Calculates a submission mark from the TA's confirmed deductions:
+ * 10.00 minus violation deductions, clamped at 0.00. Only an explicit
+ * violation decision confirms a deduction; passes and unresolved findings do
+ * not. Unresolved required findings make the mark provisional.
+ */
+export function submissionMarks(findings: readonly ReviewFinding[]): readonly SubmissionMark[] {
+  const grouped = new Map<string, ReviewFinding[]>();
+  for (const finding of findings) {
+    const group = grouped.get(finding.submissionId) ?? [];
+    group.push(finding);
+    grouped.set(finding.submissionId, group);
+  }
+  return Array.from(grouped, ([submissionId, group]) => {
+    const confirmedViolations = group.filter(
+      (finding) => finding.decision?.verdict === "violation",
+    );
+    const pending = group.filter(
+      (finding) => finding.requiredReview && finding.decision === undefined,
+    ).length;
+    const deduction = confirmedViolations.reduce((total, finding) => total + finding.deduction, 0);
+    return {
+      submissionId,
+      findings: group.length,
+      confirmedViolations: confirmedViolations.length,
+      pending,
+      deduction,
+      mark: Math.max(0, 10 - deduction).toFixed(2),
+      firstFindingId: group[0]?.id ?? "",
+    };
+  });
+}
+
 export interface PublicationCheck {
   readonly processingIncomplete: boolean;
   readonly pendingReviews: number;

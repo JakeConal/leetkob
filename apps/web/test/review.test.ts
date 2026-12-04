@@ -15,6 +15,7 @@ import {
   REVIEW_PRIVATE_MEMBERS,
   staleRevisionConflict,
   staleRevisionMessage,
+  submissionMarks,
   submitReviewDecision,
   UNSURE_CAUSES,
   unsureCauseLabel,
@@ -180,6 +181,63 @@ test("the current finding revision comes from the decision, defaulting to the in
     },
   });
   assert.equal(currentFindingRevision(decided), 4);
+});
+
+test("marks use only confirmed violation deductions and flag unresolved reviews", () => {
+  const decidedViolation = {
+    ...findingBody,
+    deduction: 3,
+    decision: {
+      verdict: "violation" as const,
+      reason: "banned call",
+      evidence: { line: 2, text: "  std::sort(a, a + n);" },
+      revision: 2,
+      decidedBy: userA.id,
+      decidedAt: "2026-11-23T10:00:00.000Z",
+    },
+  };
+  const unresolvedUnsure = {
+    ...findingBody,
+    id: "44444444-4444-4444-8444-444444444444",
+    checkerVerdict: "unsure" as const,
+    unsureCause: "model-off" as const,
+    deduction: 4,
+    evidence: [],
+    requiredReview: true,
+  };
+  const provisional = submissionMarks([decidedViolation, unresolvedUnsure]);
+  assert.equal(provisional.length, 1);
+  assert.equal(provisional[0]?.deduction, 3);
+  assert.equal(provisional[0]?.mark, "7.00");
+  assert.equal(provisional[0]?.pending, 1);
+  assert.equal(provisional[0]?.confirmedViolations, 1);
+
+  const decidedPass = {
+    ...unresolvedUnsure,
+    decision: {
+      verdict: "pass" as const,
+      reason: "satisfied",
+      revision: 2,
+      decidedBy: userA.id,
+      decidedAt: "2026-11-23T10:00:00.000Z",
+    },
+  };
+  const completed = submissionMarks([decidedViolation, decidedPass]);
+  assert.equal(completed[0]?.pending, 0);
+  assert.equal(completed[0]?.mark, "7.00");
+
+  const clamped = submissionMarks([{ ...decidedViolation, deduction: 12 }]);
+  assert.equal(clamped[0]?.mark, "0.00");
+
+  const otherSubmission = submissionMarks([
+    {
+      ...decidedViolation,
+      id: "55555555-5555-4555-8555-555555555555",
+      submissionId: SUBMISSION_ID.replace("2222", "3333"),
+    },
+  ]);
+  assert.equal(otherSubmission.length, 1);
+  assert.notEqual(otherSubmission[0]?.submissionId, provisional[0]?.submissionId);
 });
 
 test("processing or pending reviews never enable production publication (PA3-UI-01)", () => {

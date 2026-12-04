@@ -19,10 +19,12 @@ import {
   fetchReviewQueue,
   publicationCheck,
   staleRevisionMessage,
+  submissionMarks,
   unsureCauseLabel,
   type ReviewFinding,
   type ReviewQueue,
   type StaleRevisionConflict,
+  type SubmissionMark,
 } from "../../../../lib/review";
 import { AccountChangedError, fetchCurrentUser } from "../../../../lib/session-client";
 import { DecisionForm } from "./decision-form";
@@ -326,6 +328,8 @@ export function ReviewQueuePanel({ labId }: Readonly<{ labId: string }>) {
         )}
       </section>
 
+      <MarkingSummary marks={submissionMarks(queue.items)} />
+
       {queue.items.length === 0 ? (
         <section className="panel" aria-labelledby="empty-heading">
           <div className="panel-heading">
@@ -381,6 +385,64 @@ export function ReviewQueuePanel({ labId }: Readonly<{ labId: string }>) {
         </section>
       )}
     </>
+  );
+}
+
+function MarkingSummary({ marks }: Readonly<{ marks: readonly SubmissionMark[] }>) {
+  if (marks.length === 0) return null;
+  return (
+    <section className="panel marking-summary" aria-labelledby="marking-summary-heading">
+      <div className="panel-heading">
+        <p className="panel-label">Calculated marks</p>
+        <h2 id="marking-summary-heading">Assignment marks</h2>
+        <p>
+          Calculated as 10.00 minus the deductions confirmed by your review decisions. A mark with
+          pending reviews is provisional. Nothing here is published.
+        </p>
+      </div>
+      <div
+        className="table-region"
+        role="region"
+        aria-labelledby="marking-summary-heading"
+        tabIndex={0}
+      >
+        <table className="data-table">
+          <thead>
+            <tr>
+              <th scope="col">Submission</th>
+              <th scope="col">Findings</th>
+              <th scope="col">Confirmed violations</th>
+              <th scope="col">Pending review</th>
+              <th scope="col">Deduction</th>
+              <th scope="col">Mark</th>
+            </tr>
+          </thead>
+          <tbody>
+            {marks.map((mark) => (
+              <tr key={mark.submissionId}>
+                <td>
+                  <a className="inline-action" href={`#finding-${mark.firstFindingId}-heading`}>
+                    {mark.submissionId}
+                  </a>
+                </td>
+                <td>{mark.findings}</td>
+                <td>{mark.confirmedViolations}</td>
+                <td>{mark.pending === 0 ? "None" : `${mark.pending} required`}</td>
+                <td>{mark.deduction.toFixed(2)}</td>
+                <td>
+                  <strong>{mark.mark}</strong>
+                  {mark.pending === 0 ? null : <small className="field-hint"> provisional</small>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="field-hint marking-summary-note">
+        Mark calculation: 10.00 − confirmed deductions, clamped at 0.00. Publication is unavailable
+        in this version.
+      </p>
+    </section>
   );
 }
 
