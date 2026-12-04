@@ -1138,3 +1138,22 @@ want 10`).
   arguments, environment variables visible in Compose, chat or Git, and
   weakening the failing semantic threshold or branch protection to obtain green
   CI. Merge and deployment remain blocked on required review and green checks.
+
+### 2026-12-04 - Record the PA#3 public retention spot check (task 8.3)
+
+- Tools: OpenCode, Node.js 22 HTTPS/DNS/TLS clients, the public deployment and
+  the intentionally public synthetic PA3 accounts in `PA3.md`. No live secret
+  was read, printed or committed.
+- Observed at `2026-12-04T03:38:53.556Z`: `/live` returned `200` over a valid
+  TLS 1.3 Let's Encrypt certificate; TA A and TA B signed in; TA A read
+  `PA3 Class A`, its 11 labs and the official sort-merge review queue; TA B
+  received the concealed `404 application/problem+json` for TA A's lab.
+- Changed: recorded the actual response metadata, certificate details,
+  account/class projections and privacy result in
+  [`docs/evidence/pa3-review/retention/2026-12-04.json`](docs/evidence/pa3-review/retention/2026-12-04.json),
+  with the procedure and limits in the adjacent `README.md`. Linked the check
+  from `PA3.md`, the walkthrough and the final review index.
+- Rejected: describing this one spot check as continuous uptime, as proof that
+  PA#4 marks were released, or as completion of task 8.3. Session cookies and
+  CSRF tokens were not retained in the artifact. No model call, submission,
+  review decision or publication was made.
