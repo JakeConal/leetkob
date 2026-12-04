@@ -1,0 +1,178 @@
+openapi: 3.1.0
+info:
+  title: LeeTKOB PA#4 publication slice
+  version: 1.0.0
+  description: >
+    Owner-approved narrow PA#4 contract only. See pa4-api.md for evaluation
+    order and docs/contract/fixtures/pa4-contract-vectors.json for acceptance
+    vectors. This does not approve the remaining v2 draft.
+servers:
+  - url: /
+security:
+  - sessionCookie: []
+paths:
+  /v2/labs/{labId}/publish:
+    post:
+      operationId: publishLabPa4
+      summary: Publish finalized whole-lab grades and deductions.
+      description: >
+        Empty-body, idempotent mutation. Current TA role and class assignment
+        are verified before replay or readiness. See pa4-api.md.
+      x-leetkob:
+        phase: PA4
+        actors: [ta]
+        scope: assigned-class
+        csrf: token
+        idempotency: required
+        problems:
+          - invalid-request
+          - authentication-required
+          - csrf-rejected
+          - ta-role-required
+          - lab-not-found
+          - lab-already-published
+          - lab-still-open
+          - lab-processing-incomplete
+          - reviews-pending
+      parameters:
+        - $ref: "#/components/parameters/LabId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/CsrfToken"
+      responses:
+        "200":
+          description: Publication committed atomically.
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Publication" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "500": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+  /v2/labs/{labId}/grades/me:
+    get:
+      operationId: getMyPublishedGradePa4
+      summary: Read only the session owner's published grade.
+      description: >
+        Conceals unpublished grades and students outside the frozen roster with
+        grade-not-found. Never returns provisional findings or review metadata.
+      x-leetkob:
+        phase: PA4
+        actors: [student]
+        scope: own
+        csrf: none
+        idempotency: none
+        problems:
+          - invalid-request
+          - authentication-required
+          - student-role-required
+          - lab-not-found
+          - grade-not-found
+      parameters:
+        - $ref: "#/components/parameters/LabId"
+      responses:
+        "200":
+          description: The caller's finalized grade and confirmed deductions.
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StudentGrade" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "500": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: leetkob_session
+      description: >
+        Opaque PA#3 session cookie; current server-side role and membership
+        determine authorization. Mutations also require X-CSRF-Token.
+  parameters:
+    LabId:
+      name: labId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+        pattern: "^[!-~]+$"
+    CsrfToken:
+      name: X-CSRF-Token
+      in: header
+      required: true
+      schema: { type: string, minLength: 1 }
+  schemas:
+    Publication:
+      type: object
+      additionalProperties: false
+      required: [labId, status, publishedAt, publishedBy]
+      properties:
+        labId: { type: string, format: uuid }
+        status: { type: string, const: published }
+        publishedAt: { type: string, format: date-time }
+        publishedBy: { type: string, format: uuid }
+    StudentGrade:
+      type: object
+      additionalProperties: false
+      required: [labId, publishedAt, grade, deductions]
+      properties:
+        labId: { type: string, format: uuid }
+        publishedAt: { type: string, format: date-time }
+        grade: { type: string, pattern: "^(?:[0-9]|10)\\.[0-9]{2}$" }
+        deductions:
+          type: array
+          items: { $ref: "#/components/schemas/ConfirmedDeduction" }
+    ConfirmedDeduction:
+      type: object
+      additionalProperties: false
+      required: [constraintId, amount, reason, evidence]
+      properties:
+        constraintId: { type: string, minLength: 1 }
+        amount: { type: string, pattern: "^(?:[0-9]|10)\\.[0-9]{2}$" }
+        reason: { type: string, minLength: 1 }
+        evidence:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [line, text]
+            properties:
+              line: { type: integer, minimum: 1 }
+              text: { type: string, minLength: 1 }
+    Problem:
+      type: object
+      required: [type, title, status, detail, instance]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer, minimum: 400, maximum: 599 }
+        detail: { type: string }
+        instance: { type: string }
+      additionalProperties: true
+  responses:
+    Problem:
+      description: RFC 9457 application problem.
+      headers:
+        Cache-Control:
+          schema: { type: string, const: no-store }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }

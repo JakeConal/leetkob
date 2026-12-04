@@ -1,0 +1,538 @@
+{
+  "title": "PA#4 Publish, owner-grade and exact-evidence contract vectors",
+  "contract": "../pa4-api.md",
+  "openapi": "../pa4-openapi.yaml",
+  "status": "approved-contract; implementation-pending",
+  "problemBase": "https://leetkob.example/problems/",
+  "problemResponses": {
+    "authentication-required": {
+      "type": "https://leetkob.example/problems/authentication-required",
+      "title": "Authentication required",
+      "status": 401,
+      "detail": "A valid session is required.",
+      "instance": "/v2/labs/{labA}/publish"
+    },
+    "csrf-rejected": {
+      "type": "https://leetkob.example/problems/csrf-rejected",
+      "title": "Cross-site request rejected",
+      "status": 403,
+      "detail": "The request did not satisfy the same-origin protection.",
+      "instance": "/v2/labs/{labA}/publish"
+    },
+    "invalid-request": {
+      "type": "https://leetkob.example/problems/invalid-request",
+      "title": "Invalid request",
+      "status": 400,
+      "detail": "The request is invalid.",
+      "instance": "/v2/labs/{labA}/publish"
+    },
+    "ta-role-required": {
+      "type": "https://leetkob.example/problems/ta-role-required",
+      "title": "TA role required",
+      "status": 403,
+      "detail": "This operation requires an assigned TA.",
+      "instance": "/v2/labs/{labA}/publish"
+    },
+    "student-role-required": {
+      "type": "https://leetkob.example/problems/student-role-required",
+      "title": "Student role required",
+      "status": 403,
+      "detail": "This operation requires a student account.",
+      "instance": "/v2/labs/{labA}/grades/me"
+    },
+    "lab-not-found": {
+      "type": "https://leetkob.example/problems/lab-not-found",
+      "title": "Lab not found",
+      "status": 404,
+      "detail": "The lab was not found.",
+      "instance": "/v2/labs/{labA}/publish"
+    },
+    "lab-already-published": {
+      "type": "https://leetkob.example/problems/lab-already-published",
+      "title": "Lab already published",
+      "status": 409,
+      "detail": "The lab has already been published.",
+      "instance": "/v2/labs/{labA}/publish",
+      "labId": "{labA}",
+      "publishedAt": "{publishedAt}",
+      "publishedBy": "user-ta-a"
+    },
+    "lab-still-open": {
+      "type": "https://leetkob.example/problems/lab-still-open",
+      "title": "Submissions still open",
+      "status": 409,
+      "detail": "The submission deadline has not passed.",
+      "instance": "/v2/labs/{labA}/publish",
+      "submissionDeadline": "{futureDeadline}"
+    },
+    "lab-processing-incomplete": {
+      "type": "https://leetkob.example/problems/lab-processing-incomplete",
+      "title": "Lab processing incomplete",
+      "status": 409,
+      "detail": "Required lab processing is not complete.",
+      "instance": "/v2/labs/{labA}/publish",
+      "admissionsInFlight": 0,
+      "judgingIncomplete": 0,
+      "judgingFailed": 1,
+      "checkingIncomplete": 0,
+      "checkingFailed": 0,
+      "samplingFinalized": true
+    },
+    "reviews-pending": {
+      "type": "https://leetkob.example/problems/reviews-pending",
+      "title": "Reviews pending",
+      "status": 409,
+      "detail": "Required TA reviews remain.",
+      "instance": "/v2/labs/{labA}/publish",
+      "pendingReviews": 1
+    },
+    "grade-not-found": {
+      "type": "https://leetkob.example/problems/grade-not-found",
+      "title": "Grade not found",
+      "status": 404,
+      "detail": "No published grade is visible to this account.",
+      "instance": "/v2/labs/{labA}/grades/me"
+    },
+    "evidence-invalid": {
+      "type": "https://leetkob.example/problems/evidence-invalid",
+      "title": "Evidence invalid",
+      "status": 400,
+      "detail": "One or more evidence lines do not match the sanitized source.",
+      "instance": "/v2/labs/{labA}/reviews/finding-a/decision",
+      "invalidLines": [1]
+    }
+  },
+  "identity": {
+    "taA": { "subject": "user-ta-a", "role": "ta", "classes": ["class-a"] },
+    "taB": { "subject": "user-ta-b", "role": "ta", "classes": ["class-b"] },
+    "studentA": {
+      "subject": "user-student-a",
+      "role": "student",
+      "classes": ["class-a"]
+    },
+    "studentB": {
+      "subject": "user-student-b",
+      "role": "student",
+      "classes": ["class-a"]
+    },
+    "admin": { "subject": "user-admin", "role": "admin", "classes": [] }
+  },
+  "fixtures": {
+    "labA": "1ab00000-0000-4000-8000-000000000001",
+    "labB": "1ab00000-0000-4000-8000-000000000002",
+    "absentLab": "1ab00000-0000-4000-8000-000000000099",
+    "publishedAt": "2026-11-29T12:00:00.000Z",
+    "passedDeadline": "2026-11-29T11:00:00.000Z",
+    "futureDeadline": "2026-11-29T13:00:00.000Z"
+  },
+  "httpScenarios": [
+    {
+      "id": "PA4-CONTRACT-PUB-01",
+      "name": "missing-session-precedes-role-and-readiness",
+      "request": {
+        "method": "POST",
+        "path": "/v2/labs/{labA}/publish",
+        "idempotencyKey": "publish-vector-01",
+        "body": null,
+        "session": null
+      },
+      "state": { "lab": "pending-reviews", "now": "{publishedAt}" },
+      "expect": {
+        "status": 401,
+        "problem": "authentication-required",
+        "writes": []
+      }
+    },
+    {
+      "id": "PA4-CONTRACT-PUB-02",
+      "name": "student-role-precedes-readiness",
+      "request": {
+        "method": "POST",
+        "path": "/v2/labs/{labA}/publish",
+        "idempotencyKey": "publish-vector-02",
+        "session": "studentA",
+        "csrf": "valid",
+        "origin": "configured-origin"
+      },
+      "state": { "lab": "pending-reviews", "now": "{publishedAt}" },
+      "expect": {
+        "status": 403,
+        "problem": "ta-role-required",
+        "writes": []
+      }
+    },
+    {
+      "id": "PA4-CONTRACT-PUB-03",
+      "name": "other-class-ta-is-concealed-before-replay",
+      "request": {
+        "method": "POST",
+        "path": "/v2/labs/{labA}/publish",
+        "idempotencyKey": "publish-vector-03",
+        "session": "taB",
+        "csrf": "valid",
+        "origin": "configured-origin"
+      },
+      "state": {
+        "labClass": "class-a",
+        "storedReplay": "200",
+        "now": "{publishedAt}"
+      },
+      "expect": {
+        "status": 404,
+        "problem": "lab-not-found",
+        "writes": [],
+        "replayDisclosed": false
+      }
+    },
+    {
+      "id": "PA4-CONTRACT-PUB-04",
+      "name": "assigned-ta-sees-pending-reviews-after-auth-and-replay-check",
+      "request": {
+        "method": "POST",
+        "path": "/v2/labs/{labA}/publish",
+        "idempotencyKey": "publish-vector-04",
+        "session": "taA",
+        "csrf": "valid",
+        "origin": "configured-origin"
+      },
+      "state": {
+        "labClass": "class-a",
+        "pendingReviews": 1,
+        "now": "{publishedAt}"
+      },
+      "expect": {
+        "status": 409,
+        "problem": "reviews-pending",
+        "extensions": { "pendingReviews": 1 },
+        "writes": []
+      }
+    },
+    {
+      "id": "PA4-CONTRACT-PUB-05",
+      "name": "server-deadline-is-authoritative",
+      "request": {
+        "method": "POST",
+        "path": "/v2/labs/{labA}/publish",
+        "idempotencyKey": "publish-vector-05",
+        "session": "taA",
+        "csrf": "valid",
+        "origin": "configured-origin",
+        "clientTime": "{publishedAt}"
+      },
+      "state": {
+        "labClass": "class-a",
+        "submissionDeadline": "{futureDeadline}",
+        "pendingReviews": 0,
+        "now": "{publishedAt}"
+      },
+      "expect": {
+        "status": 409,
+        "problem": "lab-still-open",
+        "extensions": { "submissionDeadline": "{futureDeadline}" },
+        "writes": []
+      }
+    },
+    {
+      "id": "PA4-CONTRACT-PUB-06",
+      "name": "incomplete-processing-precedes-review-readiness",
+      "request": {
+        "method": "POST",
+        "path": "/v2/labs/{labA}/publish",
+        "idempotencyKey": "publish-vector-06",
+        "session": "taA",
+        "csrf": "valid",
+        "origin": "configured-origin"
+      },
+      "state": {
+        "labClass": "class-a",
+        "submissionDeadline": "{passedDeadline}",
+        "processing": "failed-required-job",
+        "pendingReviews": 1,
+        "now": "{publishedAt}"
+      },
+      "expect": {
+        "status": 409,
+        "problem": "lab-processing-incomplete",
+        "writes": []
+      }
+    },
+    {
+      "id": "PA4-CONTRACT-PUB-07",
+      "name": "successful-publication-is-atomic",
+      "request": {
+        "method": "POST",
+        "path": "/v2/labs/{labA}/publish",
+        "idempotencyKey": "publish-vector-07",
+        "session": "taA",
+        "csrf": "valid",
+        "origin": "configured-origin"
+      },
+      "state": {
+        "labClass": "class-a",
+        "submissionDeadline": "{passedDeadline}",
+        "processing": "complete",
+        "sampling": "finalized",
+        "pendingReviews": 0,
+        "now": "{publishedAt}"
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "labId": "{labA}",
+          "status": "published",
+          "publishedAt": "{publishedAt}",
+          "publishedBy": "user-ta-a"
+        },
+        "atomicWrites": [
+          "publication",
+          "grade-snapshot",
+          "confirmed-deductions",
+          "audit",
+          "idempotency-response"
+        ]
+      }
+    },
+    {
+      "id": "PA4-CONTRACT-PUB-08",
+      "name": "revoked-assignment-precedes-success-replay",
+      "request": {
+        "method": "POST",
+        "path": "/v2/labs/{labA}/publish",
+        "idempotencyKey": "publish-vector-08",
+        "session": "taA",
+        "csrf": "valid",
+        "origin": "configured-origin"
+      },
+      "state": {
+        "labClass": "class-a",
+        "membership": "revoked",
+        "storedReplay": "200"
+      },
+      "expect": {
+        "status": 404,
+        "problem": "lab-not-found",
+        "writes": [],
+        "replayDisclosed": false
+      }
+    },
+    {
+      "id": "PA4-CONTRACT-PUB-09",
+      "name": "admin-role-is-not-ta-authorization",
+      "request": {
+        "method": "POST",
+        "path": "/v2/labs/{labA}/publish",
+        "idempotencyKey": "publish-vector-09",
+        "session": "admin",
+        "csrf": "valid",
+        "origin": "configured-origin"
+      },
+      "state": { "labClass": "class-a", "pendingReviews": 1 },
+      "expect": {
+        "status": 403,
+        "problem": "ta-role-required",
+        "writes": []
+      }
+    },
+    {
+      "id": "PA4-CONTRACT-PUB-10",
+      "name": "csrf-rejection-precedes-body-validation",
+      "request": {
+        "method": "POST",
+        "path": "/v2/labs/{labA}/publish",
+        "idempotencyKey": "publish-vector-10",
+        "session": "taA",
+        "origin": "configured-origin",
+        "body": { "unexpected": true }
+      },
+      "state": { "labClass": "class-a" },
+      "expect": {
+        "status": 403,
+        "problem": "csrf-rejected",
+        "writes": []
+      }
+    },
+    {
+      "id": "PA4-CONTRACT-PUB-11",
+      "name": "new-key-after-success-is-already-published",
+      "request": {
+        "method": "POST",
+        "path": "/v2/labs/{labA}/publish",
+        "idempotencyKey": "publish-vector-new",
+        "session": "taA",
+        "csrf": "valid",
+        "origin": "configured-origin"
+      },
+      "state": {
+        "labClass": "class-a",
+        "published": true,
+        "publishedAt": "{publishedAt}",
+        "publishedBy": "user-ta-a"
+      },
+      "expect": {
+        "status": 409,
+        "problem": "lab-already-published",
+        "writes": []
+      }
+    },
+    {
+      "id": "PA4-CONTRACT-PUB-12",
+      "name": "authorized-same-key-replays-before-published-state",
+      "request": {
+        "method": "POST",
+        "path": "/v2/labs/{labA}/publish",
+        "idempotencyKey": "publish-vector-07",
+        "session": "taA",
+        "csrf": "valid",
+        "origin": "configured-origin"
+      },
+      "state": {
+        "labClass": "class-a",
+        "published": true,
+        "storedReplay": "200"
+      },
+      "expect": {
+        "status": 200,
+        "replay": "exact-stored-response",
+        "writes": []
+      }
+    },
+    {
+      "id": "PA4-CONTRACT-GRADE-01",
+      "name": "unpublished-grade-is-concealed",
+      "request": {
+        "method": "GET",
+        "path": "/v2/labs/{labA}/grades/me",
+        "session": "studentA"
+      },
+      "state": { "labClass": "class-a", "published": false },
+      "expect": {
+        "status": 404,
+        "problem": "grade-not-found",
+        "sensitiveFields": []
+      }
+    },
+    {
+      "id": "PA4-CONTRACT-GRADE-02",
+      "name": "owner-reads-only-finalized-projection",
+      "request": {
+        "method": "GET",
+        "path": "/v2/labs/{labA}/grades/me",
+        "session": "studentA"
+      },
+      "state": {
+        "labClass": "class-a",
+        "published": true,
+        "roster": ["studentA"],
+        "grade": "7.00",
+        "confirmedDeductions": 1
+      },
+      "expect": {
+        "status": 200,
+        "bodyFields": ["labId", "publishedAt", "grade", "deductions"],
+        "forbiddenFields": [
+          "findings",
+          "unsure",
+          "rejected",
+          "sampleMembership",
+          "reviewHistory",
+          "modelUsage",
+          "otherStudents"
+        ]
+      }
+    },
+    {
+      "id": "PA4-CONTRACT-GRADE-03",
+      "name": "different-student-cannot-read-owner-grade",
+      "request": {
+        "method": "GET",
+        "path": "/v2/labs/{labA}/grades/me",
+        "session": "studentB"
+      },
+      "state": {
+        "labClass": "class-a",
+        "published": true,
+        "roster": ["studentA"]
+      },
+      "expect": {
+        "status": 404,
+        "problem": "grade-not-found",
+        "sensitiveFields": []
+      }
+    },
+    {
+      "id": "PA4-CONTRACT-GRADE-04",
+      "name": "cross-class-lab-is-concealed",
+      "request": {
+        "method": "GET",
+        "path": "/v2/labs/{labB}/grades/me",
+        "session": "studentA"
+      },
+      "state": { "labClass": "class-b", "published": true },
+      "expect": {
+        "status": 404,
+        "problem": "lab-not-found",
+        "sensitiveFields": []
+      }
+    },
+    {
+      "id": "PA4-CONTRACT-GRADE-05",
+      "name": "ta-role-cannot-read-student-owner-projection",
+      "request": {
+        "method": "GET",
+        "path": "/v2/labs/{labA}/grades/me",
+        "session": "taA"
+      },
+      "state": { "labClass": "class-a", "published": true },
+      "expect": {
+        "status": 403,
+        "problem": "student-role-required",
+        "sensitiveFields": []
+      }
+    }
+  ],
+  "evidenceVectors": [
+    {
+      "id": "PA4-CONTRACT-EVIDENCE-01",
+      "name": "entire-sanitized-line-maps-to-original",
+      "originalSource": "  std::sort(values.begin(), values.end());\r\n",
+      "sanitizedSource": "  std::sort(values.begin(), values.end());\n",
+      "citation": { "line": 1, "text": "  std::sort(values.begin(), values.end());" },
+      "expect": {
+        "accepted": true,
+        "storedText": "  std::sort(values.begin(), values.end());"
+      }
+    },
+    {
+      "id": "PA4-CONTRACT-EVIDENCE-02",
+      "name": "substring-is-rejected",
+      "originalSource": "std::sort(values.begin(), values.end());",
+      "sanitizedSource": "std::sort(values.begin(), values.end());",
+      "citation": { "line": 1, "text": "std::sort" },
+      "expect": { "accepted": false, "problem": "evidence-invalid", "writes": [] }
+    },
+    {
+      "id": "PA4-CONTRACT-EVIDENCE-03",
+      "name": "trimmed-whitespace-is-rejected",
+      "originalSource": "  std::sort(values.begin(), values.end());",
+      "sanitizedSource": "  std::sort(values.begin(), values.end());",
+      "citation": { "line": 1, "text": "std::sort(values.begin(), values.end());" },
+      "expect": { "accepted": false, "problem": "evidence-invalid", "writes": [] }
+    },
+    {
+      "id": "PA4-CONTRACT-EVIDENCE-04",
+      "name": "wrong-line-is-rejected",
+      "originalSource": "std::sort(values.begin(), values.end());\nreturn values.size();",
+      "sanitizedSource": "std::sort(values.begin(), values.end());\nreturn values.size();",
+      "citation": { "line": 2, "text": "std::sort(values.begin(), values.end());" },
+      "expect": { "accepted": false, "problem": "evidence-invalid", "writes": [] }
+    },
+    {
+      "id": "PA4-CONTRACT-EVIDENCE-05",
+      "name": "comment-only-text-is-rejected",
+      "originalSource": "// std::sort(values.begin(), values.end());",
+      "sanitizedSource": "\n",
+      "citation": { "line": 1, "text": "std::sort(values.begin(), values.end());" },
+      "expect": { "accepted": false, "problem": "evidence-invalid", "writes": [] }
+    }
+  ]
+}

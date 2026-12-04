@@ -1,68 +1,44 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { AppShell } from "../../../components/app-shell";
-import { LabDetailPanel } from "./lab-detail";
-import { SubmissionPanel } from "./submission-panel";
+import { Icon } from "../../../components/icon";
+import { assignedTAccessToLab } from "../../../lib/review-server";
+import { LabWorkspace } from "./lab-workspace";
 
+export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  title: "Lab | LeeTKOB",
-  description: "Safe lab detail with constraints, limits and sample tests.",
+  title: "Lab workspace | LeeTKOB",
+  description: "Read the problem, write your C++17 solution, and review test verdicts.",
 };
 
 export default async function LabPage({
   params,
 }: Readonly<{ params: Promise<{ labId: string }> }>) {
   const { labId } = await params;
-
+  const canReview = await assignedTAccessToLab(labId);
   return (
-    <AppShell
-      rail={
-        <section className="rail-block" aria-labelledby="lab-rules-heading">
-          <p className="rail-index" aria-hidden="true">
-            02
-          </p>
-          <h2 id="lab-rules-heading">Safe projection</h2>
-          <div className="check-list">
-            <div className="check-row">
-              <span className="status-mark" aria-hidden="true" />
-              <span>
-                <strong>Sample tests only</strong>
-                <small>Hidden inputs, expected outputs and checker findings never serialize.</small>
-              </span>
-            </div>
-            <div className="check-row">
-              <span className="status-mark" aria-hidden="true" />
-              <span>
-                <strong>TA-configured deductions</strong>
-                <small>The model never chooses a deduction.</small>
-              </span>
-            </div>
-            <div className="check-row">
-              <span className="status-mark" aria-hidden="true" />
-              <span>
-                <strong>Concealed not found</strong>
-                <small>Another class&apos;s lab answers like an unknown ID.</small>
-              </span>
-            </div>
-          </div>
-        </section>
-      }
-    >
-      <section className="intro" aria-labelledby="page-heading">
-        <div className="section-index" aria-hidden="true">
-          01
-        </div>
+    <AppShell wide>
+      <h1 className="sr-only">Lab workspace</h1>
+      <div className="lab-workspace-toolbar">
         <div>
-          <h1 id="page-heading">Lab detail</h1>
-          <p>
-            Statement, constraints and limits as students may read them, with only the tests marked
-            as samples.
-          </p>
+          <Link href="/">
+            <Icon name="labs" size={17} />
+            Your labs
+          </Link>
+          <Icon name="chevron" size={14} />
+          <span>Lab workspace</span>
         </div>
-      </section>
-
-      <LabDetailPanel labId={labId} />
-      <SubmissionPanel labId={labId} />
+        {canReview ? (
+          <Link className="secondary-action" href={`/labs/${encodeURIComponent(labId)}/reviews`}>
+            Open review queue
+            <Icon name="arrow" size={16} />
+          </Link>
+        ) : (
+          <span className="workspace-language">C++17</span>
+        )}
+      </div>
+      <LabWorkspace labId={labId} />
     </AppShell>
   );
 }

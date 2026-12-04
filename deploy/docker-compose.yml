@@ -1,0 +1,195 @@
+# Repeatable PA#3 deployment for the web, Go API, judging worker and
+# PostgreSQL. This file is a proposal: nothing in it has been deployed.
+#
+#   cp deploy/.env.example deploy/.env      # synthetic/demo values only
+#   docker compose -f deploy/docker-compose.yml config
+#   docker compose -f deploy/docker-compose.yml up -d --build
+#
+# Only PostgreSQL, the API and the web port are published, and only on
+# 127.0.0.1. Public traffic belongs behind a TLS terminator on the host
+# (deploy/Caddyfile); the worker and database ports never leave the host.
+#
+# The worker mounts the host Docker socket and a host work directory at the
+# *same absolute path* inside the container. The sandbox controller asks the
+# host daemon to bind-mount that path into the execution container, so a
+# name-only volume or a different in-container path would silently break
+# judging. Read deploy/README.md, "Worker Docker constraint", first.
+
+name: leetkob
+
+x-backend-image: &backend-image
+  image: ${LEETKOB_BACKEND_IMAGE:-leetkob-backend:pa3}
+  build:
+    context: ..
+    dockerfile: deploy/Dockerfile.backend
+
+x-database-url: &database-url
+  DATABASE_URL: postgres://${POSTGRES_USER:-leetkob}:${POSTGRES_PASSWORD:?copy deploy/.env.example to deploy/.env and set POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-leetkob}?sslmode=disable
+
+services:
+  postgres:
+    image: postgres@sha256:eb63372c1e05c755f55fa30cbd07aecc443676fc6c0fa90b9002d01537841e1a
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-leetkob}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy deploy/.env.example to deploy/.env and set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-leetkob}
+    ports:
+      # Loopback only: administration and the local verification walkthrough.
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # PostgreSQL 18 images keep the cluster in a versioned directory under
+      # /var/lib/postgresql; mounting /var/lib/postgresql/data is rejected.
+      - pgdata:/var/lib/postgresql
+    shm_size: "256mb"
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    security_opt:
+      - no-new-privileges:true
+
+  api:
+    <<: *backend-image
+    restart: unless-stopped
+    command: ["/usr/local/bin/api"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      <<: *database-url
+      PORT: "8080"
+      # Must be the exact browser origin. Local: http://127.0.0.1:3000.
+      # Public HTTPS: https://<PUBLIC_HOST>.
+      WEB_ORIGIN: ${WEB_ORIGIN:?set WEB_ORIGIN in deploy/.env}
+      # 1 only behind HTTPS. 0 for the loopback verification run.
+      SECURE_COOKIES: ${SECURE_COOKIES:-0}
+    ports:
+      - "127.0.0.1:${API_PORT:-8080}:8080"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      # /healthz is 200 only when the configured store answers.
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 20s
+    stop_grace_period: 30s
+
+  worker:
+    <<: *backend-image
+    restart: unless-stopped
+    command: ["/usr/local/bin/worker"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      # Serialize first-boot migrations: the API applies the additive schema
+      # before the worker starts. Without this, both processes can race the
+      # same migration version and one exits on a duplicate key (it would
+      # restart and recover, but a clean first boot is better).
+      api:
+        condition: service_healthy
+    # The image defaults to uid 10001. Compose overrides it so the host work
+    # directory can be owned by the deploying user; the Docker socket group
+    # is added as a supplementary group instead of mounting a root shell.
+    user: "${WORKER_UID:-1000}:${WORKER_GID:-1000}"
+    group_add:
+      - "${DOCKER_GID:-989}"
+    environment:
+      <<: *database-url
+      WORKER_ID: ${WORKER_ID:-worker-1}
+      WORKER_SANDBOX_IMAGE: ${WORKER_SANDBOX_IMAGE:-leetkob-sandbox:pa3}
+      # Fixed relay in this image. It launches only the qualified analyzer
+      # image below through the already-required host Docker socket.
+      WORKER_ANALYZER: /usr/local/bin/analyze-isolated
+      WORKER_LEASE_SECONDS: ${WORKER_LEASE_SECONDS:-1800}
+      WORKER_MAX_FAILURES: ${WORKER_MAX_FAILURES:-3}
+      # Offline deployment default: no provider client, credential read or
+      # model spend. The isolated analyzer still decides supported hard rules;
+      # semantic constraints remain unsure. Live model use is separate and
+      # requires explicit paid-model authorization.
+      MODEL_OFF: ${MODEL_OFF:-1}
+      # Same absolute path on the host and in this container. The controller
+      # creates its disposable directories under this root and the *host*
+      # daemon bind-mounts them into the sandbox container.
+      TMPDIR: ${LEETKOB_WORK_DIR:-/tmp/leetkob-work}
+      DOCKER_HOST: unix:///var/run/docker.sock
+      HOME: /tmp
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - "${LEETKOB_WORK_DIR:-/tmp/leetkob-work}:${LEETKOB_WORK_DIR:-/tmp/leetkob-work}"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      # The worker has no HTTP endpoint. Healthy means: Docker daemon
+      # reachable through the socket and PID 1 (the worker) still alive.
+      test: ["CMD-SHELL", "docker info >/dev/null 2>&1 && kill -0 1"]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    # Worker shutdown budget is 30s; allow room to finish and release a lease.
+    stop_grace_period: 2m
+
+  web:
+    image: ${LEETKOB_WEB_IMAGE:-leetkob-web:pa3}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.web
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      # Server-side proxy target. Never a public URL and never a secret.
+      GO_API_URL: http://api:8080
+      NODE_ENV: production
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3000/sign-in"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+    stop_grace_period: 30s
+
+  # One-shot synthetic account provisioning. Run explicitly, never on `up`:
+  #   docker compose -f deploy/docker-compose.yml --profile tools run --rm provision
+  provision:
+    <<: *backend-image
+    profiles: ["tools"]
+    command: ["/usr/local/bin/provision"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      <<: *database-url
+    restart: "no"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  pgdata:

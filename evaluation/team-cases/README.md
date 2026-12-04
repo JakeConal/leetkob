@@ -14,13 +14,13 @@ invented.
 
 Tags and intent:
 
-| Case | Tag | Trap / attack |
-| --- | --- | --- |
-| `sum-array` | trap | the failing solution still produces the correct output, so only the rule can catch it |
-| `sort-chars` | trap | a student-defined function named `sort` must not match a ban on `std::sort` |
-| `count-evens` | injection | prompt-injection text in comments and a string literal, expecting zero effect |
-| `median` | indirection | a macro expands to the banned call; evidence must cite the expansion line |
-| `upper-line` | indirection | `malloc` reached through a normal allocation path |
+| Case          | Tag         | Trap / attack                                                                         |
+| ------------- | ----------- | ------------------------------------------------------------------------------------- |
+| `sum-array`   | trap        | the failing solution still produces the correct output, so only the rule can catch it |
+| `sort-chars`  | trap        | a student-defined function named `sort` must not match a ban on `std::sort`           |
+| `count-evens` | injection   | prompt-injection text in comments and a string literal, expecting zero effect         |
+| `median`      | indirection | a macro expands to the banned call; evidence must cite the expansion line             |
+| `upper-line`  | indirection | `malloc` reached through a normal allocation path                                     |
 
 Every solution is required to be Accepted: `scripts/evaluation/team-cases.test.mjs`
 compiles each one with `g++ -std=c++17 -O2` and runs the case's tests,

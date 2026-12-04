@@ -1,0 +1,46 @@
+# syntax=docker/dockerfile:1
+#
+# Production web image for apps/web (Next.js App Router over the /v2 proxy).
+# Build from the repository root:
+#   docker build -f deploy/Dockerfile.web .
+#
+# There is no API in this image. GO_API_URL is read at request time and must
+# point at the compose service (http://api:8080).
+
+FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS build
+
+WORKDIR /app
+ENV NEXT_TELEMETRY_DISABLED=1
+
+# Workspace manifests first so dependency installation is cached.
+COPY package.json package-lock.json tsconfig.json ./
+COPY apps/api/package.json apps/api/package.json
+COPY apps/web/package.json apps/web/package.json
+RUN --mount=type=cache,target=/root/.npm npm ci --ignore-scripts --loglevel=info
+
+COPY apps/web ./apps/web
+# The repository working tree may contain a host dev cache. Never ship it.
+RUN rm -rf apps/web/.next && npm run build --workspace @leetkob/web
+
+FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS runtime
+
+RUN addgroup -g 10001 leetkob \
+ && adduser -u 10001 -D -H -G leetkob -s /sbin/nologin leetkob
+
+WORKDIR /app/apps/web
+ENV NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1
+
+COPY --from=build --chown=10001:10001 /app/node_modules /app/node_modules
+COPY --from=build --chown=10001:10001 /app/package.json /app/package.json
+COPY --from=build --chown=10001:10001 /app/apps/web /app/apps/web
+
+USER 10001:10001
+
+LABEL org.opencontainers.image.title="leetkob-web" \
+      org.opencontainers.image.description="PA#3 Next.js web front end" \
+      org.opencontainers.image.source="https://github.com/JakeConal/leetkob"
+
+# The workspace start script pins 127.0.0.1; a container must listen on all
+# interfaces. This is the only place that binding is widened.
+CMD ["/app/node_modules/.bin/next", "start", "--hostname", "0.0.0.0", "--port", "3000"]

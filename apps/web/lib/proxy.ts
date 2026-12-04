@@ -36,7 +36,7 @@ export function isAllowedV2Request(method: string, segments: readonly string[]):
   const upperMethod = method.toUpperCase();
   if (segments.length === 0 || segments.some((segment) => segment === "")) return false;
 
-  const [first, second, third, ...rest] = segments;
+  const [first, second, third, fourth, fifth, ...rest] = segments;
   if (rest.length > 0) return false;
 
   if (first === "auth" && second === "me" && third === undefined) {
@@ -52,13 +52,23 @@ export function isAllowedV2Request(method: string, segments: readonly string[]):
     return upperMethod === "GET";
   }
   if (first === "classes" && second !== undefined && third === "labs") {
-    return isUuid(second) && (upperMethod === "GET" || upperMethod === "POST");
+    return (
+      isUuid(second) && fourth === undefined && (upperMethod === "GET" || upperMethod === "POST")
+    );
   }
   if (first === "labs" && second !== undefined && third === undefined) {
     return isUuid(second) && upperMethod === "GET";
   }
   if (first === "labs" && second !== undefined && third === "submissions") {
-    return isUuid(second) && (upperMethod === "GET" || upperMethod === "POST");
+    return (
+      isUuid(second) && fourth === undefined && (upperMethod === "GET" || upperMethod === "POST")
+    );
+  }
+  if (first === "labs" && second !== undefined && third === "reviews") {
+    if (fourth === undefined) {
+      return isUuid(second) && upperMethod === "GET";
+    }
+    return isUuid(second) && isUuid(fourth) && fifth === "decision" && upperMethod === "POST";
   }
   if (first === "submissions" && second !== undefined && third === undefined) {
     return isUuid(second) && upperMethod === "GET";

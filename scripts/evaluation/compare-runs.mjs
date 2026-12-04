@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* global console, process, URL */
 import { readFileSync, writeFileSync } from "node:fs";
 
 const verdicts = new Set(["pass", "violation", "unsure"]);

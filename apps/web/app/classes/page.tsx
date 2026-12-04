@@ -5,7 +5,7 @@ import { ClassList } from "./class-list";
 
 export const metadata: Metadata = {
   title: "Classes | LeeTKOB",
-  description: "Current synthetic account and its server-owned class memberships.",
+  description: "Your classes and lab workspace.",
 };
 
 export default function ClassesPage() {
@@ -16,27 +16,27 @@ export default function ClassesPage() {
           <p className="rail-index" aria-hidden="true">
             02
           </p>
-          <h2 id="access-heading">Access rules</h2>
+          <h2 id="access-heading">Your class access</h2>
           <div className="check-list">
             <div className="check-row">
               <span className="status-mark" aria-hidden="true" />
               <span>
-                <strong>Server-owned roles</strong>
-                <small>Roles and memberships come from `/v2/auth/me`, never caller headers.</small>
+                <strong>Your assigned role</strong>
+                <small>Your account determines which classes and labs you can access.</small>
               </span>
             </div>
             <div className="check-row">
               <span className="status-mark" aria-hidden="true" />
               <span>
-                <strong>Assigned TAs author</strong>
-                <small>Only the TA assigned to a class can create its labs.</small>
+                <strong>Labs from your TA</strong>
+                <small>Your assigned teaching assistant creates and manages class labs.</small>
               </span>
             </div>
             <div className="check-row">
               <span className="status-mark" aria-hidden="true" />
               <span>
-                <strong>Protected data clears</strong>
-                <small>Sign-out and account changes discard cached class data.</small>
+                <strong>Private by default</strong>
+                <small>Sign out when you finish, especially on a shared computer.</small>
               </span>
             </div>
           </div>
@@ -49,10 +49,7 @@ export default function ClassesPage() {
         </div>
         <div>
           <h1 id="page-heading">Classes</h1>
-          <p>
-            Read the current account and the classes it can reach. Protected reads stay in memory
-            for this page only.
-          </p>
+          <p>Your classroom, connected. Find your enrolled classes and access their labs.</p>
         </div>
       </section>
 

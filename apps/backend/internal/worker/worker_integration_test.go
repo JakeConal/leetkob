@@ -274,11 +274,24 @@ func newSandboxJudge(t *testing.T, image string) *sandbox.Controller {
 
 func startDurableWorker(t *testing.T, queue Queue, inputs Inputs, judge Judge, id string, leaseFor time.Duration) (context.CancelFunc, <-chan error) {
 	t.Helper()
-	instance, err := New(Options{
+	options := Options{
 		Queue: queue, Inputs: inputs, Judge: judge, Logger: quietLogger(),
 		WorkerID: id, PollInterval: workerPollInterval, LeaseFor: leaseFor,
 		MaxFailures: 2, ShutdownTimeout: 5 * time.Second,
-	})
+	}
+	// A durable store also implements the check boundary. Tests that do not
+	// exercise semantic dispatch use the transport-free offline pipeline, so
+	// every check job still finishes with honest findings.
+	if checks, ok := queue.(Checks); ok {
+		options.Checks = checks
+		options.Checker = NewPipeline(CheckOptions{ModelOff: true, MaxOutputTokens: 128})
+	}
+	return startDurableWorkerWithOptions(t, options)
+}
+
+func startDurableWorkerWithOptions(t *testing.T, options Options) (context.CancelFunc, <-chan error) {
+	t.Helper()
+	instance, err := New(options)
 	if err != nil {
 		t.Fatalf("new worker: %v", err)
 	}
@@ -360,8 +373,8 @@ func TestStopSubmitRestartStoresExactlyOneVerdictSet(t *testing.T) {
 	if got := countRows(t, store, `SELECT count(*) FROM submission_test_results WHERE submission_id = $1`, submissionID); got != 2 {
 		t.Fatalf("stored test results = %d, want exactly 2", got)
 	}
-	if got := countRows(t, store, `SELECT count(*) FROM jobs WHERE submission_id = $1 AND state = 'done'`, submissionID); got != 1 {
-		t.Fatalf("done jobs = %d, want exactly 1", got)
+	if got := countRows(t, store, `SELECT count(*) FROM jobs WHERE submission_id = $1 AND kind = 'judge' AND state = 'done'`, submissionID); got != 1 {
+		t.Fatalf("done judge jobs = %d, want exactly 1", got)
 	}
 
 	// Duplicate delivery of the same attempt cannot store a second set.
@@ -387,8 +400,8 @@ func TestStopSubmitRestartStoresExactlyOneVerdictSet(t *testing.T) {
 	if got := countRows(t, store, `SELECT count(*) FROM submission_test_results WHERE submission_id = $1`, submissionID); got != 2 {
 		t.Fatalf("restart changed the stored test set: %d rows", got)
 	}
-	if got := countRows(t, store, `SELECT count(*) FROM jobs WHERE submission_id = $1`, submissionID); got != 1 {
-		t.Fatalf("restart created another job: %d", got)
+	if got := countRows(t, store, `SELECT count(*) FROM jobs WHERE submission_id = $1 AND kind = 'judge'`, submissionID); got != 1 {
+		t.Fatalf("restart created another judge job: %d", got)
 	}
 	var attemptAfter int
 	if err := store.Pool().QueryRow(context.Background(),
@@ -572,12 +585,12 @@ func TestTwoWorkersJudgeOneSubmissionExactlyOnce(t *testing.T) {
 	if got := countRows(t, store, `SELECT count(*) FROM submission_test_results WHERE submission_id = $1`, submissionID); got != 2 {
 		t.Fatalf("stored test results = %d, want exactly 2", got)
 	}
-	if got := countRows(t, store, `SELECT count(*) FROM jobs WHERE submission_id = $1`, submissionID); got != 1 {
-		t.Fatalf("jobs = %d, want exactly 1", got)
+	if got := countRows(t, store, `SELECT count(*) FROM jobs WHERE submission_id = $1 AND kind = 'judge'`, submissionID); got != 1 {
+		t.Fatalf("judge jobs = %d, want exactly 1", got)
 	}
 	var attempt int
-	if err := store.Pool().QueryRow(context.Background(),
-		`SELECT attempt FROM jobs WHERE submission_id = $1`, submissionID).Scan(&attempt); err != nil {
+	if err := store.Pool().QueryRow(context.Background(), `
+		SELECT attempt FROM jobs WHERE submission_id = $1 AND kind = 'judge'`, submissionID).Scan(&attempt); err != nil {
 		t.Fatalf("read attempt: %v", err)
 	}
 	if attempt != 1 {

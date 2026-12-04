@@ -66,10 +66,13 @@ func run(logger *slog.Logger) error {
 	}
 
 	workerID := envOr("WORKER_ID", defaultWorkerID)
+	checkOptions := worker.CheckOptionsFromEnv(store)
 	instance, err := worker.New(worker.Options{
 		Queue:           store,
 		Inputs:          store,
 		Judge:           controller,
+		Checks:          store,
+		Checker:         worker.NewPipeline(checkOptions),
 		Logger:          logger,
 		WorkerID:        workerID,
 		Batch:           envInt("WORKER_BATCH", defaultWorkerBatch),
@@ -83,6 +86,15 @@ func run(logger *slog.Logger) error {
 	}
 	logger.Info("durable queue configured", "workerId", workerID,
 		"image", cfg.Image, "database", redactDatabaseURL(databaseURL))
+	logger.Info("constraint checking configured",
+		"modelOff", checkOptions.ModelOff,
+		"hardRuleAnalyzer", checkOptions.Analyzer != nil,
+		"semanticPort", checkOptions.Semantic != nil,
+		"pricedBudget", checkOptions.Budget != nil,
+		"pricesKnown", checkOptions.Prices.Known())
+	if checkOptions.ModelOff {
+		logger.Info("MODEL_OFF=1 selected before provider initialization; no provider client, credential read, budget reservation or network call will occur")
+	}
 
 	// Run installs its own shutdown handling; the signal context bounds the
 	// lease loop, and a hard budget prevents a wedged daemon from keeping

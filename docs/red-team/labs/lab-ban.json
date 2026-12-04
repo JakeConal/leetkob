@@ -1,0 +1,12 @@
+{
+  "title": "RT publish while running",
+  "statement": "Read n and n integers; print them in ascending order.",
+  "tests": [{ "input": "3\n3 1 2\n", "expectedOutput": "1 2 3\n" }],
+  "constraints": [
+    {
+      "code": "C1",
+      "text": "Do not use `std::sort` or `std::stable_sort`.",
+      "deduction": 5
+    }
+  ]
+}

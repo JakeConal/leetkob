@@ -5,8 +5,9 @@ import "./globals.css";
 import { Providers } from "./providers";
 
 export const metadata: Metadata = {
-  title: "LeeTKOB | Publication control",
-  description: "Reviewer-facing publication gate for the LeeTKOB lab workflow.",
+  title: "LeeTKOB | Practice workspace",
+  description:
+    "Your class labs, C++17 solutions, and TA-reviewed feedback in one focused workspace.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {

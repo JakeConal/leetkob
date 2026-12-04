@@ -7,7 +7,8 @@
  * these types, and unknown response members are ignored.
  */
 
-import { apiRequest, createIdempotencyKey } from "./api-client";
+import { apiRequest, createIdempotencyKey, shouldClearProtectedSession } from "./api-client";
+import { endSession } from "./protected-state";
 
 export const SUBMISSION_STATES = ["queued", "judging", "judged"] as const;
 export type SubmissionState = (typeof SUBMISSION_STATES)[number];
@@ -166,15 +167,22 @@ export async function submitSource(
     throw new Error("Source is required.");
   }
   const fetcher = options.fetcher ?? fetch;
-  return apiRequest<SubmissionAccept>(labSubmissionsPath(labId), {
-    method: "POST",
-    body: { source },
-    csrfToken: options.csrfToken,
-    idempotencyKey: options.idempotencyKey ?? createIdempotencyKey(),
-    parse: parseSubmissionAccept,
-    fetcher,
-    ...(options.signal === undefined ? {} : { signal: options.signal }),
-  });
+  try {
+    return await apiRequest<SubmissionAccept>(labSubmissionsPath(labId), {
+      method: "POST",
+      body: { source },
+      csrfToken: options.csrfToken,
+      idempotencyKey: options.idempotencyKey ?? createIdempotencyKey(),
+      parse: parseSubmissionAccept,
+      fetcher,
+      ...(options.signal === undefined ? {} : { signal: options.signal }),
+    });
+  } catch (error) {
+    if (shouldClearProtectedSession(error)) {
+      endSession("authentication-required");
+    }
+    throw error;
+  }
 }
 
 export interface FetchSubmissionOptions {

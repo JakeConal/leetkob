@@ -12,34 +12,19 @@ export default function SignInPage() {
   return (
     <AppShell
       rail={
-        <section className="rail-block" aria-labelledby="session-heading">
-          <p className="rail-index" aria-hidden="true">
-            02
-          </p>
-          <h2 id="session-heading">Session boundary</h2>
-          <div className="check-list">
-            <div className="check-row">
-              <span className="status-mark" aria-hidden="true" />
-              <span>
-                <strong>HttpOnly cookie</strong>
-                <small>Set by the API through this same-origin proxy.</small>
-              </span>
-            </div>
-            <div className="check-row">
-              <span className="status-mark" aria-hidden="true" />
-              <span>
-                <strong>Memory-only proof</strong>
-                <small>CSRF token and protected reads never touch web storage.</small>
-              </span>
-            </div>
-            <div className="check-row">
-              <span className="status-mark" aria-hidden="true" />
-              <span>
-                <strong>Cleared on change</strong>
-                <small>Sign-out or another account wipes protected state.</small>
-              </span>
-            </div>
-          </div>
+        <section className="sign-in-aside">
+          <span className="accent-rule" />
+          <h2>
+            Good code starts
+            <br />
+            with a little practice.
+          </h2>
+          <p>Read carefully. Build thoughtfully. Learn from every submission.</p>
+          <ol className="sign-in-benefits">
+            <li>Class labs in one place</li>
+            <li>A focused C++17 workspace</li>
+            <li>Test verdicts and TA review</li>
+          </ol>
         </section>
       }
     >
@@ -50,8 +35,7 @@ export default function SignInPage() {
         <div>
           <h1 id="page-heading">Sign in</h1>
           <p>
-            Use one of the synthetic PA#3 assessment accounts. The server decides the role and class
-            access from its own records.
+            Welcome back. Sign in with your assessment account to continue to your classes and labs.
           </p>
         </div>
       </section>

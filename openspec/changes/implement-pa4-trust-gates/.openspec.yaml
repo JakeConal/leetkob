@@ -1,0 +1,5 @@
+schema: spec-driven
+created: 2026-11-29
+x-github-issue: 51
+# Separate tracker for the red-team criterion; #51 remains the PA4 umbrella.
+x-github-issue-red-team: 85

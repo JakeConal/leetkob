@@ -1,0 +1,49 @@
+# syntax=docker/dockerfile:1
+#
+# Shared PA#3 backend image: Go API, judging worker, provisioner and checker.
+# The compose file selects the process with `command`. One image keeps the
+# binaries at exactly the same revision, including the isolated-analyzer relay.
+#
+# Build from the repository root:
+#   docker build -f deploy/Dockerfile.backend --tag leetkob-backend:pa3 .
+#
+# The runtime is the upstream Docker CLI image because the worker drives the
+# host Docker daemon through /var/run/docker.sock. It contains no Docker
+# daemon: the worker never starts its own engine (see deploy/README.md,
+# "Worker Docker constraint").
+
+FROM golang:1.27.4-bookworm@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea AS build
+
+WORKDIR /src
+ENV CGO_ENABLED=0 GOTOOLCHAIN=local
+
+COPY apps/backend/go.mod apps/backend/go.sum ./
+RUN go mod download
+
+COPY apps/backend/ ./
+RUN go build -trimpath -ldflags='-s -w' -o /out/api ./cmd/api \
+ && go build -trimpath -ldflags='-s -w' -o /out/worker ./cmd/worker \
+ && go build -trimpath -ldflags='-s -w' -o /out/provision ./cmd/provision \
+ && go build -trimpath -ldflags='-s -w' -o /out/checker ./cmd/checker \
+ && go build -trimpath -ldflags='-s -w' -o /out/analyze-isolated ./cmd/analyze-isolated
+
+# docker:29-cli is Alpine based and ships the pinned Docker CLI (no daemon).
+# ca-certificates is needed only if DATABASE_URL points at a managed
+# PostgreSQL that requires TLS.
+FROM docker:29-cli@sha256:34507eb5069d8be82c95dd3b6987d4250fd5fee49b82e2509b7d7a7030740d6d AS runtime
+
+RUN apk add --no-cache ca-certificates \
+ && addgroup -g 10001 leetkob \
+ && adduser -u 10001 -D -H -G leetkob -s /sbin/nologin leetkob
+
+COPY --from=build /out/api /out/worker /out/provision /out/checker /out/analyze-isolated /usr/local/bin/
+
+WORKDIR /app
+USER 10001:10001
+
+LABEL org.opencontainers.image.title="leetkob-backend" \
+      org.opencontainers.image.description="PA#3 Go API, worker, provisioner and checker" \
+      org.opencontainers.image.source="https://github.com/JakeConal/leetkob"
+
+# Overridden per service. The API is the safe default.
+CMD ["/usr/local/bin/api"]

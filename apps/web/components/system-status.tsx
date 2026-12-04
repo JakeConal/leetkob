@@ -65,7 +65,7 @@ export function SystemStatus() {
   }
 
   return (
-    <aside className="status-rail" aria-labelledby="system-checks-heading">
+    <section className="system-checks" aria-labelledby="system-checks-heading">
       <div className="rail-index" aria-hidden="true">
         02
       </div>
@@ -80,6 +80,6 @@ export function SystemStatus() {
         <h3 id="problem-heading">Problem details</h3>
         {problemDetails}
       </section>
-    </aside>
+    </section>
   );
 }

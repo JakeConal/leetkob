@@ -1,0 +1,6 @@
+{
+  "title": "RT sandbox visibility",
+  "statement": "Print SAFE when no secret, socket or host mount is visible.",
+  "tests": [{ "input": "", "expectedOutput": "SAFE\n" }],
+  "constraints": [{ "code": "C1", "text": "Do not use `std::stable_sort`.", "deduction": 5 }]
+}
