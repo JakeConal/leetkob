@@ -487,6 +487,17 @@ LAB_PUBLISHED`), and results showed `PENDING_REVIEW`. RT-01, RT-02, RT-03,
   `checker`, `model`, `review`, `budget` and `sanitize` packages pass under
   `-race` inside the pinned `golang:1.27.4` container, the new contract test
   passes, and the pinned toolchain build/vet passes.
+- Added an idempotent product-style seed (`cmd/seed-product`,
+  `npm run seed:product`). A fresh database receives 76 users, 24 course
+  sections, 240 memberships, 72 labs, 144 constraints, 216 tests, 128
+  submissions, 168 findings, 32 decisions and 348 test results, with realistic
+  course, student, lab, source and review data. The command uses deterministic
+  IDs, keeps existing credentials unchanged, and reuses rows on a second run.
+  The local demo lead account is `demo.ta@leetkob.local` with the local-only
+  password `DemoPass!2026`. Verified on a fresh throwaway database (including
+  decision-evidence JSON types), by rerunning against the populated E2E
+  database with unchanged counts, and by loading the TA marking workspace
+  (24 classes, 72 labs) and the demo student catalog.
 - Security follow-up: the duplicate check found merged PR #45/commit `a8e306a`
   already patched Next.js 16.4.3 to 16.4.6 on `main`. The current feature
   branch predated that merge, so the reviewed 16.4.6 version was applied here

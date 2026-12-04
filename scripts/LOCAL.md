@@ -35,6 +35,31 @@ prompt-injection comment, WA, CE, an empty queue, an expired deadline and
 another class's lab. Repeated seeding reuses IDs and keeps existing passwords
 and review decisions. Keep the state file with the database volume.
 
+## Product-style demo data
+
+The small assessment seed above is intentionally narrow. For a populated
+product demo, run the additive product seed against the local database:
+
+```bash
+DATABASE_URL=postgres://leetkob_local:synthetic-local-only@127.0.0.1:5545/leetkob_local?sslmode=disable \
+  npm run seed:product
+```
+
+On a fresh database it generates 76 users, 24 course sections, 240
+memberships, 72 labs, 144 constraints, 216 tests, 128 submissions, 168
+findings, 32 decisions and 348 test results. Existing accounts are not
+changed. New accounts use the local-only password `DemoPass!2026`; the lead
+demo accounts are:
+
+| Email                        | Role    | Access               |
+| ---------------------------- | ------- | -------------------- |
+| `demo.ta@leetkob.local`      | TA      | All 24 demo sections |
+| `demo.student@leetkob.local` | Student | Demo submissions     |
+| `ta01@leetkob.local`         | TA      | Section 01           |
+
+The command is idempotent: rerunning it reuses the same deterministic IDs and
+never resets passwords or decisions.
+
 ```bash
 ./scripts/run-local.sh --smoke  # also verify the real judge/check/review flow
 ./scripts/run-local.sh --smoke --resubmit  # rerun fixtures after a worker/checker change
