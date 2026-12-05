@@ -6,6 +6,7 @@ import {
   ApiError,
   createIdempotencyKey,
   parseProblemBody,
+  shouldClearProtectedSession,
   summarizeError,
 } from "../lib/api-client.js";
 import {
@@ -61,6 +62,27 @@ test("problem details are parsed with documented extensions", async () => {
   assert.equal(error.problem?.detail, "The request is not valid for this operation.");
   assert.equal(error.problem?.extensions["conflictKind"], "idempotency-content-mismatch");
   assert.equal(error.isUnauthenticated, false);
+});
+
+test("a 403 role problem from a CSRF-bearing mutation is treated as a stale session", () => {
+  const roleProblem = {
+    ...problemBody,
+    type: "https://leetkob.example/problems/role-required",
+    title: "Role required",
+    status: 403,
+  };
+  assert.equal(shouldClearProtectedSession(new ApiError(401, null)), true);
+  assert.equal(shouldClearProtectedSession(new ApiError(403, parseProblemBody(roleProblem))), true);
+  assert.equal(
+    shouldClearProtectedSession(
+      new ApiError(
+        403,
+        parseProblemBody({ ...problemBody, status: 403, type: "https://leetkob.example/x" }),
+      ),
+    ),
+    false,
+  );
+  assert.equal(shouldClearProtectedSession(new Error("offline")), false);
 });
 
 test("malformed problem bodies never masquerade as contract problems", () => {

@@ -1,3 +1,4 @@
+/* global URL */
 // Validation helpers for the team-authored evaluation cases.
 // Compiles each solution with the fixed C++17 settings and runs the case
 // tests, comparing output tokens. No network access.
@@ -6,8 +7,9 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-export const teamCasesRoot = new URL("../../evaluation/team-cases", import.meta.url).pathname;
+export const teamCasesRoot = fileURLToPath(new URL("../../evaluation/team-cases", import.meta.url));
 
 export function listProblems(root = teamCasesRoot) {
   return readdirSync(join(root, "problems")).sort();

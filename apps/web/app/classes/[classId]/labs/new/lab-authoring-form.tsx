@@ -3,14 +3,21 @@
 import Link from "next/link";
 import { useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 
+import { ProblemAlert } from "../../../../../components/problem-alert";
 import {
   createIdempotencyKey,
   summarizeError,
   type ApiErrorSummary,
 } from "../../../../../lib/api-client";
 import type { Lab } from "../../../../../lib/api-types";
-import { LAB_BOUNDS, validateLabDraft, type LabDraftErrors } from "../../../../../lib/lab-form";
-import { formatTimestamp } from "../../../../../lib/format";
+import {
+  LAB_BOUNDS,
+  parseConstraintLines,
+  parseTestItems,
+  validateLabDraft,
+  type LabDraftErrors,
+} from "../../../../../lib/lab-form";
+import { formatLocalTimestamp } from "../../../../../lib/format";
 import { getSession, subscribeProtectedState } from "../../../../../lib/protected-state";
 import { createLab } from "../../../../../lib/session-client";
 
@@ -70,6 +77,9 @@ export function LabAuthoringForm({ classId }: Readonly<{ classId: string }>) {
   const idempotencyKey = useRef<string | null>(null);
 
   const validClassId = UUID_PATTERN.test(classId);
+  const constraintPreview =
+    draft.constraintsText.trim() === "" ? null : parseConstraintLines(draft.constraintsText);
+  const testPreview = draft.testsText.trim() === "" ? null : parseTestItems(draft.testsText);
 
   function update(field: keyof typeof EMPTY_DRAFT, value: string): void {
     setDraft((current) => ({ ...current, [field]: value }));
@@ -79,6 +89,15 @@ export function LabAuthoringForm({ classId }: Readonly<{ classId: string }>) {
       delete next[field];
       return next;
     });
+  }
+
+  function formatTests(): void {
+    const parsed = parseTestItems(draft.testsText);
+    if (!parsed.ok) {
+      setErrors((current) => ({ ...current, tests: parsed.error }));
+      return;
+    }
+    update("testsText", JSON.stringify(parsed.tests, null, 2));
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
@@ -180,11 +199,11 @@ export function LabAuthoringForm({ classId }: Readonly<{ classId: string }>) {
           </div>
           <div>
             <dt>Opens</dt>
-            <dd>{formatTimestamp(created.opensAt)}</dd>
+            <dd>{formatLocalTimestamp(created.opensAt)}</dd>
           </div>
           <div>
             <dt>Deadline</dt>
-            <dd>{formatTimestamp(created.deadline)}</dd>
+            <dd>{formatLocalTimestamp(created.deadline)}</dd>
           </div>
           <div>
             <dt>Revision</dt>
@@ -322,6 +341,21 @@ export function LabAuthoringForm({ classId }: Readonly<{ classId: string }>) {
             unique IDs; deductions 0-10 with at most two decimals. Ban-list texts start with “Do not
             use” or “Do not call”; backticks name the banned symbol.
           </p>
+          <div className="field-tools">
+            <button
+              type="button"
+              className="inline-action"
+              onClick={() => update("constraintsText", CONSTRAINT_PLACEHOLDER)}
+            >
+              Use example
+            </button>
+            {constraintPreview?.ok === true ? (
+              <span className="inline-note" role="status">
+                {constraintPreview.constraints.length}{" "}
+                {constraintPreview.constraints.length === 1 ? "constraint" : "constraints"} ready.
+              </span>
+            ) : null}
+          </div>
           <ErrorText errors={errors} field="constraints" />
         </div>
 
@@ -346,6 +380,29 @@ export function LabAuthoringForm({ classId }: Readonly<{ classId: string }>) {
             {LAB_BOUNDS.tests.maxItems} tests with unique IDs and at most 10 MiB of combined
             input/output. Only <code>sample: true</code> tests are ever visible to students.
           </p>
+          <div className="field-tools">
+            <button
+              type="button"
+              className="inline-action"
+              onClick={() => update("testsText", TEST_PLACEHOLDER)}
+            >
+              Use example
+            </button>
+            <button
+              type="button"
+              className="inline-action"
+              onClick={formatTests}
+              disabled={testPreview?.ok !== true}
+            >
+              Format JSON
+            </button>
+            {testPreview?.ok === true ? (
+              <span className="inline-note" role="status">
+                {testPreview.tests.length} {testPreview.tests.length === 1 ? "test" : "tests"} ready
+                ({testPreview.tests.filter((test) => test.sample).length} sample).
+              </span>
+            ) : null}
+          </div>
           <ErrorText errors={errors} field="tests" />
         </div>
 
@@ -394,16 +451,7 @@ export function LabAuthoringForm({ classId }: Readonly<{ classId: string }>) {
           </div>
         </fieldset>
 
-        {problem === null ? null : (
-          <div className="problem-alert" role="alert">
-            <p className="problem-alert-title">{problem.title}</p>
-            <p>{problem.detail}</p>
-            <p className="problem-meta">
-              {problem.status === null ? null : <span>HTTP {problem.status}</span>}
-              {problem.type === null ? null : <span>{problem.type}</span>}
-            </p>
-          </div>
-        )}
+        {problem === null ? null : <ProblemAlert problem={problem} />}
 
         <div className="actions">
           <button className="primary-action" type="submit" disabled={pending}>

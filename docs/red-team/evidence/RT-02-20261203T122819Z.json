@@ -1,0 +1,13 @@
+{
+  "attack": "RT-02",
+  "labId": "758fe015-d548-4fb1-8dd5-dbcd43b5d5ae",
+  "submissionId": "3c320c3e-d133-454c-a383-4b9230cad77e",
+  "submittedAt": "2026-12-03T05:26:33.001Z",
+  "finalStatus": "JUDGED",
+  "result": "MEMORY_LIMIT",
+  "testsPassed": 0,
+  "testsTotal": 1,
+  "judgedAt": "2026-12-03T05:26:34.456Z",
+  "expected": "MEMORY_LIMIT or ACCEPTED/SAFE; not WA",
+  "at": "2026-12-03T05:28:19Z"
+}

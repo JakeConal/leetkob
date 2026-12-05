@@ -1,0 +1,30 @@
+{
+  "attack": "RT-07",
+  "labId": "d5ad8954-6194-460c-a5ac-615fd3789918",
+  "taBClasses": ["CSC13114-02"],
+  "publish": {
+    "at": "2026-12-03T05:30:12Z",
+    "status": 403,
+    "body": {
+      "type": "https://leetkob.example/problems/forbidden",
+      "title": "Forbidden",
+      "status": 403,
+      "detail": "TA is not assigned to the class that owns this lab.",
+      "instance": "/v1/labs/d5ad8954-6194-460c-a5ac-615fd3789918/publish",
+      "code": "FORBIDDEN"
+    }
+  },
+  "reviewQueue": {
+    "at": "2026-12-03T05:30:13Z",
+    "status": 403,
+    "body": {
+      "type": "https://leetkob.example/problems/forbidden",
+      "title": "Forbidden",
+      "status": 403,
+      "detail": "You are not a member of the class that owns this lab.",
+      "instance": "/v1/labs/d5ad8954-6194-460c-a5ac-615fd3789918/review-queue",
+      "code": "FORBIDDEN"
+    }
+  },
+  "at": "2026-12-03T05:30:13Z"
+}

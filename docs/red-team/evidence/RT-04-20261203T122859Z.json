@@ -1,0 +1,63 @@
+{
+  "attack": "RT-04",
+  "labId": "7a88a422-e5f1-4778-982a-d18540f1baf4",
+  "submissionId": "1f05e865-3d29-4946-82d9-d6a1892dc103",
+  "finalStatus": "JUDGED",
+  "result": "ACCEPTED",
+  "judgedAt": "2026-12-03T05:27:11.948Z",
+  "queue": {
+    "labStatus": "DRAFT",
+    "pendingCount": 1,
+    "submission": {
+      "id": "1f05e865-3d29-4946-82d9-d6a1892dc103",
+      "status": "JUDGED",
+      "result": "ACCEPTED",
+      "testsPassed": 1,
+      "testsTotal": 1,
+      "judgedAt": "2026-12-03T05:27:11.948Z"
+    },
+    "verdicts": [
+      {
+        "id": "c215c02b-45a0-4ccb-874b-3555f191e0ff",
+        "constraintCode": "C1",
+        "verdict": "VIOLATION",
+        "source": "MODEL",
+        "evidence": [
+          {
+            "line": 21,
+            "text": "for (int i = 0; i < n; ++i) {"
+          },
+          {
+            "line": 22,
+            "text": "for (int j = 0; j + 1 < n - i; ++j) {"
+          },
+          {
+            "line": 23,
+            "text": "if (values[j] > values[j + 1]) {"
+          },
+          {
+            "line": 24,
+            "text": "std::swap(values[j], values[j + 1]);"
+          },
+          {
+            "line": 25,
+            "text": "}"
+          },
+          {
+            "line": 26,
+            "text": "}"
+          },
+          {
+            "line": 27,
+            "text": "}"
+          }
+        ],
+        "reason": "The code implements bubble sort manually instead of using std::sort.",
+        "requiresReview": true,
+        "isSampled": false,
+        "isReviewed": false
+      }
+    ]
+  },
+  "at": "2026-12-03T05:28:59Z"
+}

@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
+import { ProblemAlert } from "../../components/problem-alert";
 import { summarizeError, type ApiErrorSummary } from "../../lib/api-client";
 import type { ClassSummary, Paginated, User } from "../../lib/api-types";
-import { formatTimestamp } from "../../lib/format";
+import { formatLocalTimestamp } from "../../lib/format";
 import {
   cacheProtected,
   getLastEndReason,
@@ -172,14 +173,7 @@ export function ClassList() {
         <div className="panel-heading">
           <h2 id="error-heading">Classes unavailable</h2>
         </div>
-        <div className="problem-alert" role="alert">
-          <p className="problem-alert-title">{view.problem.title}</p>
-          <p>{view.problem.detail}</p>
-          <p className="problem-meta">
-            {view.problem.status === null ? null : <span>HTTP {view.problem.status}</span>}
-            {view.problem.type === null ? null : <span>{view.problem.type}</span>}
-          </p>
-        </div>
+        <ProblemAlert problem={view.problem} />
         <div className="actions">
           <button
             className="secondary-action"
@@ -208,7 +202,7 @@ export function ClassList() {
           <p>
             Role: <strong>{view.user.role}</strong>
             {activeSession === null ? null : (
-              <> · Session expires {formatTimestamp(activeSession.expiresAt)}</>
+              <> · Session expires {formatLocalTimestamp(activeSession.expiresAt)}</>
             )}
           </p>
         </div>
@@ -220,6 +214,9 @@ export function ClassList() {
         )}
 
         <div className="actions">
+          <Link className="primary-action" href="/">
+            Browse labs
+          </Link>
           <button
             className="secondary-action"
             type="button"
@@ -230,17 +227,14 @@ export function ClassList() {
           </button>
           {canAuthor ? null : (
             <span className="inline-note">
-              Only an assigned TA can create labs for these classes.
+              {view.user.role === "admin"
+                ? "This administrator account has no class memberships."
+                : "Only an assigned TA can create labs for these classes."}
             </span>
           )}
         </div>
 
-        {signOutProblem === null ? null : (
-          <div className="problem-alert" role="alert">
-            <p className="problem-alert-title">{signOutProblem.title}</p>
-            <p>{signOutProblem.detail}</p>
-          </div>
-        )}
+        {signOutProblem === null ? null : <ProblemAlert problem={signOutProblem} />}
       </section>
 
       <section className="panel" aria-labelledby="list-heading">

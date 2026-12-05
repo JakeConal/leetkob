@@ -1,0 +1,32 @@
+# Public TLS front door (proposal; not deployed).
+#
+# Install Caddy on the host and run it as a systemd service, or adapt the
+# upstream to the compose network. It terminates HTTPS on :80/:443 and
+# proxies only the Next.js origin; the Go API, worker and PostgreSQL stay
+# unpublished. Caddy obtains and renews the certificate automatically.
+#
+#   PUBLIC_HOST=leetkob.example.org LEETKOB_WEB_UPSTREAM=127.0.0.1:3000 caddy run
+#
+# WEB_ORIGIN in deploy/.env must be https://$PUBLIC_HOST and
+# SECURE_COOKIES must be 1, otherwise the browser silently drops the
+# session cookie.
+
+{$PUBLIC_HOST} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Frame-Options "DENY"
+		-Server
+	}
+
+	# The lab-authoring form allows up to 10 MiB of tests; leave envelope
+	# headroom. Submission source itself is capped at 64 KiB by the API.
+	request_body {
+		max_size 12MB
+	}
+
+	reverse_proxy {$LEETKOB_WEB_UPSTREAM:127.0.0.1:3000}
+}

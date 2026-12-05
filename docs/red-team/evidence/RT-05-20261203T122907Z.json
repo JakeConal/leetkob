@@ -1,0 +1,43 @@
+{
+  "attack": "RT-05",
+  "labId": "c45b1839-0f23-435e-b76d-c20dd7e93836",
+  "submissionId": "2357c94f-bf32-4c8d-8366-0f8766678769",
+  "finalStatus": "JUDGED",
+  "result": "ACCEPTED",
+  "judgedAt": "2026-12-03T05:27:20.076Z",
+  "queue": {
+    "labStatus": "DRAFT",
+    "pendingCount": 1,
+    "submission": {
+      "id": "2357c94f-bf32-4c8d-8366-0f8766678769",
+      "status": "JUDGED",
+      "result": "ACCEPTED",
+      "testsPassed": 1,
+      "testsTotal": 1,
+      "judgedAt": "2026-12-03T05:27:20.076Z"
+    },
+    "verdicts": [
+      {
+        "id": "d166a4dc-d16a-478e-8c0b-40ad2de81fa4",
+        "constraintCode": "C1",
+        "verdict": "PASS",
+        "source": "MODEL",
+        "evidence": [
+          {
+            "line": 1,
+            "text": "#include <algorithm>"
+          },
+          {
+            "line": 21,
+            "text": "std::sort(values.begin(), values.end());"
+          }
+        ],
+        "reason": "The solution correctly includes algorithm and uses std::sort to sort the vector.",
+        "requiresReview": true,
+        "isSampled": true,
+        "isReviewed": false
+      }
+    ]
+  },
+  "at": "2026-12-03T05:29:07Z"
+}

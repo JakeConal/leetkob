@@ -121,6 +121,28 @@ export const DECLARED_SCHEMAS = {
     },
   },
   Role: { enum: ["admin", "ta", "student"] },
+  UnsureCause: {
+    enum: [
+      "timeout",
+      "provider-failure",
+      "schema-invalid",
+      "evidence-invalid",
+      "sanitization-unsafe",
+      "sanitize-unsafe",
+      "model-off",
+      "model-off-selected",
+      "model-not-configured",
+      "budget-unavailable",
+      "budget-unknown-price",
+      "budget-cap-exceeded",
+      "budget-reservation-failed",
+      "semantic-check-failed",
+      "semantic-result-incomplete",
+      "hard-rule-unavailable",
+      "ban-list-without-names",
+      "hard-rule-evidence-invalid",
+    ],
+  },
   LoginRequest: {
     required: ["email", "password"],
     fields: {

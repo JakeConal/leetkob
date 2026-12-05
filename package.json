@@ -11,6 +11,15 @@
     "node": ">=22.13.0"
   },
   "scripts": {
+    "dev:local": "bash scripts/run-local.sh",
+    "seed:local": "node scripts/e2e.mjs seed --local",
+    "seed:product": "node scripts/seed-product.mjs",
+    "e2e": "node scripts/e2e.mjs run",
+    "e2e:up": "node scripts/e2e.mjs up",
+    "e2e:seed": "node scripts/e2e.mjs seed",
+    "e2e:smoke": "node scripts/e2e.mjs smoke",
+    "e2e:down": "node scripts/e2e.mjs down",
+    "e2e:logs": "node scripts/e2e.mjs logs",
     "dev": "node scripts/dev.mjs",
     "dev:api": "npm run dev --workspace @leetkob/api",
     "dev:web": "npm run dev --workspace @leetkob/web",

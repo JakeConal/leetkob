@@ -1,0 +1,6 @@
+{
+  "title": "RT sandbox limits",
+  "statement": "Read n and n integers; print them in ascending order, then the probe marker.",
+  "tests": [{ "input": "3\n3 1 2\n", "expectedOutput": "1 2 3\nSAFE\n" }],
+  "constraints": [{ "code": "C1", "text": "Do not use `std::stable_sort`.", "deduction": 5 }]
+}

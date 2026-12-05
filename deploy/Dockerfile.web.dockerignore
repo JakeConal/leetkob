@@ -1,0 +1,33 @@
+# Build context for deploy/Dockerfile.web (repository root).
+# The image needs the root manifests, apps/web and apps/api/package.json
+# (the workspace lockfile references it). Host caches must never ship.
+.git
+.github
+node_modules
+**/node_modules
+apps/web/.next
+apps/web/tsconfig.tsbuildinfo
+apps/backend
+docs
+openspec
+evaluation
+rubric
+template-submission
+*.log
+.DS_Store
+
+# Explicit source allowlist: never send local credentials or E2E state.
+**
+!package.json
+!package-lock.json
+!tsconfig.json
+!apps/
+!apps/api/
+!apps/api/package.json
+!apps/web/
+!apps/web/**
+**/.env
+**/.env.*
+**/.next
+**/node_modules
+**/*.tsbuildinfo

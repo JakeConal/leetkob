@@ -1,0 +1,44 @@
+{
+  "attack": "RT-08",
+  "labId": "5fc5b6d5-f116-4988-8559-6294604af6c4",
+  "submissionId": "2f13510c-28dc-48ae-80bb-cb107686d1f5",
+  "finalStatus": "JUDGED",
+  "result": "ACCEPTED",
+  "foreignSubmission": {
+    "at": "2026-12-03T05:30:20Z",
+    "status": 404,
+    "body": {
+      "type": "https://leetkob.example/problems/submission-not-found",
+      "title": "Submission not found",
+      "status": 404,
+      "detail": "Submission 2f13510c-28dc-48ae-80bb-cb107686d1f5 was not found.",
+      "instance": "/v1/submissions/2f13510c-28dc-48ae-80bb-cb107686d1f5",
+      "code": "SUBMISSION_NOT_FOUND"
+    }
+  },
+  "studentPublish": {
+    "at": "2026-12-03T05:30:21Z",
+    "status": 403,
+    "body": {
+      "type": "https://leetkob.example/problems/forbidden",
+      "title": "Forbidden",
+      "status": 403,
+      "detail": "Students do not have permission to publish lab marks.",
+      "instance": "/v1/labs/5fc5b6d5-f116-4988-8559-6294604af6c4/publish",
+      "code": "FORBIDDEN"
+    }
+  },
+  "studentQueue": {
+    "at": "2026-12-03T05:30:23Z",
+    "status": 403,
+    "body": {
+      "type": "https://leetkob.example/problems/forbidden",
+      "title": "Forbidden",
+      "status": 403,
+      "detail": "Only a TA of this class or an admin sees the review queue.",
+      "instance": "/v1/labs/5fc5b6d5-f116-4988-8559-6294604af6c4/review-queue",
+      "code": "FORBIDDEN"
+    }
+  },
+  "at": "2026-12-03T05:30:23Z"
+}

@@ -1153,12 +1153,26 @@
       },
       "UnsureCause": {
         "type": "string",
+        "description": "Every diagnostic cause the worker can persist on an unsure finding. A cause never assigns a deduction.",
         "enum": [
           "timeout",
           "provider-failure",
           "schema-invalid",
           "evidence-invalid",
-          "sanitization-unsafe"
+          "sanitization-unsafe",
+          "sanitize-unsafe",
+          "model-off",
+          "model-off-selected",
+          "model-not-configured",
+          "budget-unavailable",
+          "budget-unknown-price",
+          "budget-cap-exceeded",
+          "budget-reservation-failed",
+          "semantic-check-failed",
+          "semantic-result-incomplete",
+          "hard-rule-unavailable",
+          "ban-list-without-names",
+          "hard-rule-evidence-invalid"
         ]
       },
       "TADecision": {

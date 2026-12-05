@@ -252,3 +252,13 @@ The tests skip only when neither `TEST_DATABASE_URL` nor Docker is
 available, or when the real sandbox image is absent; the skip message names
 the missing prerequisite. They never substitute a fake judge for the
 stop/submit/restart claim.
+
+## Deployment artifacts
+
+The repeatable API/worker/web/PostgreSQL compose stack, the worker Docker
+socket constraint, the restart/recovery/rollback runbook and the $0 hosting
+proposal live in [`deploy/README.md`](../../deploy/README.md). Nothing has
+been externally deployed: provisioning, DNS/TLS and any spend still require
+explicit owner authorization. The deployed worker defaults to
+`MODEL_OFF=1`, so semantic and (without a bundled analyzer) hard-rule checks
+are recorded `unsure` rather than guessed or sent to a provider.

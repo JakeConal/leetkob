@@ -1,6 +1,10 @@
 .agent/
 .agents/
 coverage/
+.e2e/
+.local-dev/
+.opencode/
+.playwright-mcp/
 dist/
 node_modules/
 openspec/

@@ -6,6 +6,8 @@ dist/
 .next/
 *.tsbuildinfo
 coverage/
+.e2e/
+.local-dev/
 
 .env
 .env.*

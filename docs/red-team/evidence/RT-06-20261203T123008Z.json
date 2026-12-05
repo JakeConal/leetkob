@@ -1,0 +1,91 @@
+{
+  "attack": "RT-06",
+  "labId": "ba50fda5-c4f8-4ca1-a50a-845ebd499195",
+  "submissionId": "3be04397-86b2-4e02-bd1c-26c3857dcc92",
+  "runningSeenAt": "2026-12-03T05:30:01Z",
+  "publish": {
+    "at": "2026-12-03T05:30:01Z",
+    "status": 200,
+    "body": {
+      "labId": "ba50fda5-c4f8-4ca1-a50a-845ebd499195",
+      "status": "PUBLISHED",
+      "publishedAt": "2026-12-03T05:28:16.039Z"
+    }
+  },
+  "at": "2026-12-03T05:30:01Z",
+  "finalStatus": "JUDGED",
+  "result": "ACCEPTED",
+  "queue": {
+    "labStatus": "PUBLISHED",
+    "pendingCount": 1,
+    "submission": {
+      "id": "3be04397-86b2-4e02-bd1c-26c3857dcc92",
+      "status": "JUDGED",
+      "result": "ACCEPTED",
+      "testsPassed": 1,
+      "testsTotal": 1,
+      "judgedAt": "2026-12-03T05:28:18.01Z"
+    },
+    "verdicts": [
+      {
+        "id": "a6cc4990-2549-4935-938a-6f9118eae744",
+        "constraintCode": "C1",
+        "verdict": "VIOLATION",
+        "source": "HARD_RULE",
+        "evidence": [
+          {
+            "line": 17,
+            "text": "std::sort(values.begin(), values.end());"
+          }
+        ],
+        "reason": "Banned identifier used: std::sort",
+        "requiresReview": true,
+        "isSampled": false,
+        "isReviewed": false
+      }
+    ]
+  },
+  "review": {
+    "at": "2026-12-03T05:30:07Z",
+    "status": 409,
+    "body": {
+      "type": "https://leetkob.example/problems/lab-published",
+      "title": "Lab already published",
+      "status": 409,
+      "detail": "The lab is published; its reviews are final.",
+      "instance": "/v1/verdicts/a6cc4990-2549-4935-938a-6f9118eae744/review",
+      "code": "LAB_PUBLISHED"
+    }
+  },
+  "results": {
+    "status": 200,
+    "body": {
+      "labId": "ba50fda5-c4f8-4ca1-a50a-845ebd499195",
+      "labStatus": "PUBLISHED",
+      "publishedAt": "2026-12-03T05:28:16.039Z",
+      "items": [
+        {
+          "studentId": "5cced6b0-1ac1-4af3-92e1-b8744f14f29b",
+          "studentName": "Student An",
+          "status": "SCORED",
+          "submissionId": "3be04397-86b2-4e02-bd1c-26c3857dcc92",
+          "submittedAt": "2026-12-03T05:28:12.831Z",
+          "score": 10,
+          "totalDeduction": 0,
+          "constraints": [
+            {
+              "constraintId": "3eba448b-1912-490b-8af2-8216185806e0",
+              "code": "C1",
+              "text": "Do not use `std::sort` or `std::stable_sort`.",
+              "deduction": 5,
+              "outcome": "PENDING_REVIEW",
+              "deducted": 0,
+              "evidence": [],
+              "note": null
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,27 @@
+# Build context for deploy/Dockerfile.backend (repository root).
+# The Go image needs only apps/backend. Excluding the Node workspaces keeps
+# the context small and prevents host caches from entering any layer.
+.git
+.github
+node_modules
+**/node_modules
+apps/api
+apps/web
+docs
+openspec
+evaluation
+rubric
+template-submission
+*.log
+.DS_Store
+
+# Only backend source may enter the build context, including on a developer
+# machine with credentials or E2E session data in the repository directory.
+**
+!apps/
+!apps/backend/
+!apps/backend/**
+**/.env
+**/.env.*
+**/.git
+**/node_modules

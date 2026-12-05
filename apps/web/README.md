@@ -149,3 +149,92 @@ complete, a reviewer must verify in a real browser:
 
 Screenshots and a keyboard walkthrough at narrow width were not captured by the
 implementation session.
+
+## Assigned-TA review queue
+
+`/labs/{labId}/reviews` reads `GET /v2/labs/{labId}/reviews` and posts
+`POST /v2/labs/{labId}/reviews/{findingId}/decision` through the same-origin
+proxy. The lab page only renders its **Open review queue** link after a
+server-side `/v2/auth/me` check shows a `ta` role whose authorized classes
+include the lab's class; students, admins and other-class TAs never receive the
+link, and the client screen refuses to fetch for a non-TA session.
+
+The queue shows each finding's submission and constraint IDs, constraint
+revision, checker verdict, unsure cause, evidence lines, TA-configured
+deduction, required-review flag, current finding revision and original source.
+`processingPending` and `reviewPending` are rendered as separate counts, and
+the publish control stays disabled even when both are clear (PA3-UI-01: PA#3
+never enables production mark publication).
+
+Each decision form posts `expectedRevision`, an explicit `pass` or
+`violation`, a non-blank reason of at most 2000 characters, and (for a
+violation) original-line evidence. The request carries the in-memory
+`X-CSRF-Token` and one `Idempotency-Key`; a retry with an unchanged body reuses
+the key. A `409` with `conflictKind: "stale-revision"` shows the expected and
+current revisions and refetches the queue so the next decision starts from the
+current evidence. Unsure has no default decision.
+
+The `Finding` HTTP projection currently has no top-level `revision` member, so
+the screen uses the stored decision's `revision` when one exists and the
+initial revision (`1`) otherwise. The response to a decision always includes
+that decision, so the client never guesses twice; adding the current revision
+to the projection would remove this inference.
+
+### Review cache, privacy and publication checks
+
+- The queue response is cached only through `lib/protected-state.ts` (memory,
+  never `localStorage`/`sessionStorage`). Logout, a 401, or a different account
+  clears it; the renderer also refuses to paint a cached page whose recorded
+  owner differs from the current session.
+- A student session sees only an **Assigned-TA access required** panel and no
+  queue request. `apps/web/test/review.test.ts` asserts the student submission
+  and lab parsers drop source, evidence, deduction, mark, checker and review
+  members from responses that carry them; the only student-visible deduction
+  remains the documented TA-configured constraint deduction.
+- The screen has no production or legacy publish action; its publish control is
+  disabled by `publicationCheck`, which returns `publishEnabled: false` in every
+  state. Publication refusal itself is a server-side obligation (PA3-REVIEW-06)
+  and cannot be proven by this web suite.
+
+### Manual browser checklist for the review screen
+
+PA3-UI-03 is also a manual walkthrough: with the loopback database and Go API
+running, create a lab as `ta1`, submit the three marking solutions as the two
+students, wait for judging and checking to finish, then open
+`/labs/{labId}/reviews` and confirm real persisted findings, evidence and
+counts appear. This suite is network-free and cannot substitute for that run.
+
+Automated tests cannot assess rendering. Verify in a real browser at
+`http://127.0.0.1:3000/labs/{labId}/reviews`; do not record this as done
+without the browser pass.
+
+Keyboard-only:
+
+1. Tab from the masthead through the rail and into the queue. Every link,
+   **Retry**, **Load more findings**, **Dismiss conflict**, the two decision
+   radios, reason, both evidence fields, each **Use line N** button and
+   **Record decision** is reachable in DOM order with a visible focus outline.
+2. Select **Pass** and **Violation** with the keyboard (arrow keys or Space).
+   The reason and evidence labels are associated with their controls; the
+   `field-error` text is announced through the `aria-describedby` hint.
+3. Submit a violation with no evidence, then with a mismatched line: focus moves
+   to the first invalid control and the error is readable.
+4. Trigger a stale revision (decide the same finding in a second tab) and
+   confirm the conflict message names the expected and current revisions, the
+   queue refreshes, and the decision can be repeated.
+5. Sign out on `/classes`, sign in as the other TA, and return: no previous
+   queue row, source or evidence is shown before the new fetch completes.
+
+Narrow viewport (at or below 700px):
+
+1. The intro, processing/pending facts, each finding, evidence rows, the
+   recorded decision and the decision form stack in DOM reading order without
+   horizontal page scrolling.
+2. The original source scrolls inside its own focusable `pre` region; opening
+   the disclosure and scrolling it with the keyboard does not move the page.
+3. The two-column fact and evidence-field rows collapse to one column, the
+   decision radios remain separate labelled controls, and the action buttons
+   fill the width without colliding with the display heading.
+4. The disabled publish control and its explanatory hint remain visible and
+   are not the only cue that publication is blocked (the status sentence also
+   states it).

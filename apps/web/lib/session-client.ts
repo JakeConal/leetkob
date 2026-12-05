@@ -7,12 +7,18 @@
  * protected cache before the error reaches the screen.
  */
 
-import { apiRequest, ApiError, createIdempotencyKey } from "./api-client";
+import {
+  apiRequest,
+  ApiError,
+  createIdempotencyKey,
+  shouldClearProtectedSession,
+} from "./api-client";
 import type {
   CurrentUser,
   Lab,
   LabCreateRequest,
   LabDetail,
+  LabSummary,
   Paginated,
   ClassSummary,
   UserSession,
@@ -23,6 +29,7 @@ import {
   parseCurrentUser,
   parseLab,
   parseLabDetail,
+  parseLabSummaryList,
   parseUserSession,
 } from "./api-types";
 import {
@@ -55,13 +62,18 @@ async function authenticatedRequest<T>(
     readonly csrfToken?: string;
     readonly idempotencyKey?: string;
     readonly parse?: (value: unknown) => T;
+    /** A mutation that carries CSRF: a 403 means the proof is stale. */
+    readonly clearSessionOnForbidden?: boolean;
   },
   fetcher: typeof fetch,
 ): Promise<T> {
+  const { clearSessionOnForbidden = false, ...request } = options;
   try {
-    return await apiRequest<T>(path, { ...options, fetcher });
+    return await apiRequest<T>(path, { ...request, fetcher });
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {
+      endSession("authentication-required");
+    } else if (clearSessionOnForbidden && shouldClearProtectedSession(error)) {
       endSession("authentication-required");
     }
     throw error;
@@ -135,6 +147,20 @@ export async function fetchLab(labId: string, fetcher: typeof fetch = fetch): Pr
   return authenticatedRequest<LabDetail>(API_ROUTES.lab(labId), { parse: parseLabDetail }, fetcher);
 }
 
+/** Lists safe lab summaries from the existing, authorized class endpoint. */
+export async function fetchClassLabs(
+  classId: string,
+  options: FetchClassesOptions = {},
+): Promise<Paginated<LabSummary>> {
+  const query = new URLSearchParams({ limit: "100" });
+  if (options.cursor !== undefined) query.set("cursor", options.cursor);
+  return authenticatedRequest<Paginated<LabSummary>>(
+    `${API_ROUTES.classLabs(classId)}?${query.toString()}`,
+    { parse: parseLabSummaryList },
+    options.fetcher ?? fetch,
+  );
+}
+
 export interface CreateLabOptions {
   readonly idempotencyKey?: string;
   readonly fetcher?: typeof fetch;
@@ -155,6 +181,7 @@ export async function createLab(
       csrfToken: session.csrfToken,
       idempotencyKey: options.idempotencyKey ?? createIdempotencyKey(),
       parse: parseLab,
+      clearSessionOnForbidden: true,
     },
     options.fetcher ?? fetch,
   );

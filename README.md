@@ -1,5 +1,9 @@
 # LeeTKOB
 
+Run `./scripts/run-local.sh` for local development with synthetic test data.
+It starts the Go API, worker and Next.js on your machine, with PostgreSQL and
+isolated C++ execution in Docker. See the [local launcher](scripts/LOCAL.md).
+
 LeeTKOB is a teaching-assistant workflow for checking whether accepted C++ submissions follow lab constraints before marks are published. PA#2 establishes the repository harness, implements the contract of the irreversible publication step, and provides a reviewer-facing status dashboard.
 
 ## PA#2 scope

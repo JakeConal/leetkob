@@ -184,10 +184,8 @@ test("multiple invalid fields are reported together", () => {
   );
   assert.equal(result.ok, false);
   if (result.ok) return;
-  assert.deepEqual(Object.keys(result.errors).sort(), [
-    "constraints",
-    "cpuSeconds",
-    "tests",
-    "title",
-  ]);
+  assert.deepEqual(
+    Object.keys(result.errors).sort((left, right) => left.localeCompare(right)),
+    ["constraints", "cpuSeconds", "tests", "title"],
+  );
 });

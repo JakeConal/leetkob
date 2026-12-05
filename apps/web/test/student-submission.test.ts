@@ -10,6 +10,14 @@ import {
   SubmissionPollTimeoutError,
   submitSource,
 } from "../lib/student-submission.js";
+import {
+  cacheProtected,
+  getLastEndReason,
+  getSession,
+  readProtected,
+  resetProtectedStateForTests,
+  startSession,
+} from "../lib/protected-state.js";
 
 const judgedBody = {
   id: "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa",
@@ -181,6 +189,41 @@ test("polling is bounded and surfaces a timeout instead of hanging the screen", 
     SubmissionPollTimeoutError,
   );
   assert.equal(calls, 2);
+});
+
+test("a 403 on submission clears a stale in-memory CSRF proof", async () => {
+  resetProtectedStateForTests();
+  startSession({
+    user: { id: "student-a", displayName: "Student A", role: "student" },
+    csrfToken: "stale-proof",
+    expiresAt: "2027-01-01T00:00:00.000Z",
+  });
+  cacheProtected("classes", [{ id: "class-a", name: "Class A" }]);
+
+  const fetcher: typeof fetch = async () =>
+    new Response(
+      JSON.stringify({
+        type: "https://leetkob.example/problems/role-required",
+        title: "Role required",
+        status: 403,
+        detail: "Your account is not permitted to perform this operation.",
+        instance: `/v2/labs/${queuedBody.labId}/submissions`,
+      }),
+      { status: 403, headers: { "content-type": "application/problem+json" } },
+    );
+
+  await assert.rejects(
+    submitSource(queuedBody.labId, "int main(){}", {
+      csrfToken: "stale-proof",
+      idempotencyKey: "0123456789abcdef",
+      fetcher,
+    }),
+    (error: unknown) =>
+      error instanceof Error && "status" in error && (error as { status: number }).status === 403,
+  );
+  assert.equal(getSession(), null);
+  assert.equal(getLastEndReason(), "authentication-required");
+  assert.equal(readProtected("classes"), null);
 });
 
 test("fetchSubmission surfaces API problems without inventing judge data", async () => {

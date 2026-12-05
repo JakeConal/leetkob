@@ -1,0 +1,9 @@
+# Applied only to the isolated leetkob-e2e project, never the deployment stack.
+services:
+  web:
+    build:
+      network: ${E2E_BUILD_NETWORK:-default}
+  worker:
+    environment:
+      MODEL_OFF: "1"
+      WORKER_ANALYZER: /usr/local/bin/analyze-isolated

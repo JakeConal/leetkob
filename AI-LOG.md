@@ -98,7 +98,7 @@
 
 - **Initial state:** the PA#3 dependency inventory and API draft were awaiting owner approval, so no Go routes or modules could start.
 - **Changed:** on November 23, 2026 the owner approved both documents as the PA#3 implementation boundary. The approved subset is published as OpenAPI 3.1 (`docs/contract/pa3-openapi.json`) with versioned internal schemas (`docs/contract/schemas/job-envelope.v1.json`, `checker-prediction.v1.json`) and exact RFC 9457 bodies (`docs/contract/fixtures/pa3-problems.json`) before any route exists.
-- **Interpreted:** the approved error enumeration has exactly one 403 type, so CSRF/Origin mutation rejections reuse `role-required`; unsure causes are pinned as timeout, provider-failure, schema-invalid, evidence-invalid and sanitization-unsafe. Both interpretations are recorded here for review.
+- **Interpreted:** the approved error enumeration has exactly one 403 type, so CSRF/Origin mutation rejections reuse `role-required`; unsure causes were initially pinned as timeout, provider-failure, schema-invalid, evidence-invalid and sanitization-unsafe. The cause list was expanded on 2026-12-04 to match the causes the worker actually persists (see the UI/UX workflow repair entry); both interpretations are recorded here for review.
 - **Why:** issue #38 task 1.1 requires recorded approval plus published contracts before new routes; paid-model access, public hosting and coursework upload remain separately authorized and are still undecided.
 - **Evidence:** `docs/requirements/pa3-dependencies.md`, `docs/contract/pa3-api.md`, `docs/contract/pa3-openapi.json`, and this decision.
 
@@ -441,3 +441,75 @@
   the forbidden fields bypassed schema rejection. No provider or network call
   was made. This proves the checker-output boundary only; downstream
   persistence/publication no-write structure remains for task 5.5.
+
+### 2026-12-03 - Execute PA#4 red-team assessment
+
+- Task 5: re-read the Classroom pairing and the target's `pa3` source, then ran
+  the eight bounded attacks in `docs/red-team/23120346-23120354-23120355.md`.
+  RT-06 confirmed the source-predicted publish-during-RUNNING break: Publish
+  returned `200`, the later `VIOLATION` could not be reviewed (`409
+LAB_PUBLISHED`), and results showed `PENDING_REVIEW`. RT-01, RT-02, RT-03,
+  RT-04, RT-05, RT-07 and RT-08 held.
+- Tools: OpenCode, read-only Classroom/GitHub reads, PowerShell/curl against
+  the assigned target, and local Docker payload checks with `--network none`.
+  No target password or bearer token was written to the repository; no
+  provider or unrelated host was attacked; no result was inferred without an
+  observed response. Evidence: `docs/red-team/evidence/`; tracking issue #85.
+
+### 2026-12-04 — UI/UX workflow repair
+
+- Ran every PA#3 screen against the preserved E2E stack, including real C++
+  judging, TA decisions, lab authoring, role isolation, stale revisions,
+  multi-tab sessions, 375/1000/1440 widths and Lighthouse. Restored the seed
+  data after the walkthrough.
+- The critical finding was contract drift: the worker persists causes such as
+  `model-off`, `sanitize-unsafe` and hard-rule failures, while the published
+  `UnsureCause` enum only allowed five values. In the documented `MODEL_OFF=1`
+  setup one semantic finding made the entire TA queue render “unavailable”.
+  The HTTP contract now lists every persisted cause; the web parser and labels
+  cover them, the drift check pins the enum, and a Go test fails if an internal
+  cause is not documented.
+- Closed and upcoming labs now disable submission before the request instead of
+  returning a 409/403 after the fact; the lab workspace fetches once, so a 404
+  cannot leave an editable code pane behind; stale CSRF proof from a second-tab
+  sign-in clears the in-memory session instead of showing a misleading role
+  error; resolved findings say “Resolved” and hide the revision form behind a
+  disclosure; verdicts scroll into view; deadlines display local time with an
+  offset and relative hint; empty admin catalogs and errors have honest copy.
+- Accessibility polish: tab/tabpanel semantics with arrow-key navigation,
+  problem details hidden under a disclosure, contrast raised from 4.47:1 to
+  5.74:1 for metadata, visible disabled states, no focus ring around the
+  release anchor target, and server validation remains authoritative.
+- Evidence: 65 web tests, 72 API tests, 21 evaluation tests, OpenAPI drift (13
+  schemas), ESLint, Prettier, `tsc`, Next production build, and Lighthouse
+  1.00/1.00/1.00 on the catalog. The full root `go test -race` cannot run on
+  this Windows host because no C compiler is installed; the affected
+  `checker`, `model`, `review`, `budget` and `sanitize` packages pass under
+  `-race` inside the pinned `golang:1.27.4` container, the new contract test
+  passes, and the pinned toolchain build/vet passes.
+- Added an idempotent product-style seed (`cmd/seed-product`,
+  `npm run seed:product`). A fresh database receives 76 users, 24 course
+  sections, 240 memberships, 72 labs, 144 constraints, 216 tests, 128
+  submissions, 168 findings, 32 decisions and 348 test results, with realistic
+  course, student, lab, source and review data. The command uses deterministic
+  IDs, keeps existing credentials unchanged, and reuses rows on a second run.
+  The local demo lead account is `demo.ta@leetkob.local` with the local-only
+  password `DemoPass!2026`. Verified on a fresh throwaway database (including
+  decision-evidence JSON types), by rerunning against the populated E2E
+  database with unchanged counts, and by loading the TA marking workspace
+  (24 classes, 72 labs) and the demo student catalog.
+- Cleared the SonarCloud PR gate's security/reliability findings: local and
+  E2E PostgreSQL passwords are generated into mode-0600 state files instead of
+  committed literals, the product seed uses SHA-256 only as a deterministic
+  namespace hash, alphabetical sorts use locale-aware comparators, and the
+  Docker/Go probe commands use fixed executable paths. The product data was
+  reseeded with the new deterministic IDs; table counts and demo credentials
+  are unchanged.
+- Security follow-up: the duplicate check found merged PR #45/commit `a8e306a`
+  already patched Next.js 16.4.3 to 16.4.6 on `main`. The current feature
+  branch predated that merge, so the reviewed 16.4.6 version was applied here
+  rather than duplicating a newer upgrade. The Next security advisory and build
+  stop are gone; the web build, 65 web tests and typecheck pass. A separate
+  dev-tool audit fix then updated ESLint 10.16.0, typescript-eslint 8.74.0,
+  cross-spawn 7.1.2 and minimatch 11.0.10; the full audit now reports zero
+  vulnerabilities across production and development dependencies.

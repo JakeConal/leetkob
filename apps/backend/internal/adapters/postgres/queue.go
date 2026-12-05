@@ -146,6 +146,24 @@ func (s *Store) CommitJudgeResult(ctx context.Context, jobID string, attempt int
 				return err
 			}
 		}
+		// Eligibility and checker intent commit with the verdict: only the
+		// submission that is current counted Accepted work for this lab
+		// revision gets a check job. A later non-AC or superseded result can
+		// never create one, and the uniqueness key makes a duplicate commit
+		// intent-free.
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO jobs (id, kind, submission_id, lab_id, generation, test_revision,
+				constraint_revision, source_sha256, available_at)
+			SELECT gen_random_uuid(), 'check', s.id, s.lab_id, s.generation,
+				j.test_revision, j.constraint_revision, s.source_sha256, $3
+			FROM submissions s
+			JOIN jobs j ON j.id = $1
+			WHERE s.id = $2 AND s.counted AND s.verdict = 'AC'
+			ON CONFLICT (kind, submission_id, generation) DO NOTHING`,
+			jobID, submissionID, now,
+		); err != nil {
+			return err
+		}
 		return nil
 	})
 }

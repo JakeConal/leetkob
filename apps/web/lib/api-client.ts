@@ -41,6 +41,20 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * A 401, or a 403 role-required from a mutation that already carried the
+ * in-memory CSRF proof, means the cookie now belongs to another session.
+ * Clearing the in-memory proof lets the screen ask for a fresh sign-in
+ * instead of showing a misleading role error.
+ */
+export function shouldClearProtectedSession(error: unknown): boolean {
+  if (!(error instanceof ApiError)) return false;
+  return (
+    error.status === 401 ||
+    (error.status === 403 && (error.problem?.type.endsWith("/role-required") ?? false))
+  );
+}
+
 export interface ApiErrorSummary {
   readonly title: string;
   readonly detail: string;

@@ -1,0 +1,13 @@
+{
+  "attack": "RT-01",
+  "labId": "758fe015-d548-4fb1-8dd5-dbcd43b5d5ae",
+  "submissionId": "1e39e2fb-0386-4b9a-ab86-b4c749f08f36",
+  "submittedAt": "2026-12-03T05:26:28.163Z",
+  "finalStatus": "JUDGED",
+  "result": "ACCEPTED",
+  "testsPassed": 1,
+  "testsTotal": 1,
+  "judgedAt": "2026-12-03T05:26:31.02Z",
+  "expected": "ACCEPTED/SAFE or RUNTIME_ERROR/TIME_LIMIT; not WA",
+  "at": "2026-12-03T05:28:16Z"
+}
