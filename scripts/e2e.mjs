@@ -1,7 +1,7 @@
 /* global fetch, console, process, AbortSignal, setTimeout */
 import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { mkdir, readFile, writeFile, rename, stat } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,6 +15,9 @@ const statePath = join(stateDir, "state.json");
 const envPath = join(stateDir, "config.env");
 const dataset = JSON.parse(await readFile(join(root, "scripts/e2e/data.json"), "utf8"));
 const project = "leetkob-e2e";
+const dockerBinary = "/usr/bin/docker";
+const safePath = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin";
+const alphabetical = (left, right) => left.localeCompare(right);
 const classA = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const classB = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const delay = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -31,6 +34,23 @@ async function save() {
   const temporary = `${statePath}.${process.pid}.tmp`;
   await writeFile(temporary, JSON.stringify(state, null, 2) + "\n", { mode: 0o600 });
   await rename(temporary, statePath);
+}
+
+async function existingPostgresPassword() {
+  try {
+    const raw = await readFile(envPath, "utf8");
+    return raw.match(/^POSTGRES_PASSWORD='([^']+)'$/m)?.[1] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+async function localPostgresPassword() {
+  const value =
+    process.env.LOCAL_POSTGRES_PASSWORD ??
+    (await readFile(join(stateDir, "postgres-password"), "utf8").catch(() => "")).trim();
+  assert(value, "Start the local launcher or set LOCAL_POSTGRES_PASSWORD");
+  return value;
 }
 
 async function load(create = false) {
@@ -71,16 +91,21 @@ async function load(create = false) {
     state.apiPort = port(process.env.LOCAL_API_PORT, 8080);
     state.postgresPort = port(process.env.LOCAL_POSTGRES_PORT, 5545);
     await save();
+  } else if (typeof state.postgresPassword !== "string" || state.postgresPassword.length < 16) {
+    state.postgresPassword =
+      (await existingPostgresPassword()) ?? randomBytes(24).toString("base64url");
+    await save();
   }
   for (const key of ["webPort", "apiPort", "postgresPort"]) port(state[key]);
 }
 
 function docker(args, capture = false) {
   return new Promise((done, reject) => {
-    // Pin the local Unix daemon; do not inherit remote contexts or provider configuration.
-    const child = spawn("docker", ["--host", "unix:///var/run/docker.sock", ...args], {
+    // Pin the local Unix daemon and a fixed executable path; do not inherit
+    // remote contexts, provider configuration, or a caller-controlled PATH.
+    const child = spawn(dockerBinary, ["--host", "unix:///var/run/docker.sock", ...args], {
       cwd: root,
-      env: { PATH: process.env.PATH },
+      env: { PATH: safePath },
       stdio: capture ? ["ignore", "pipe", "pipe"] : "inherit",
     });
     let output = "";
@@ -209,7 +234,7 @@ async function up() {
   const config = {
     E2E_BUILD_NETWORK: buildNetwork,
     POSTGRES_USER: "leetkob_e2e",
-    POSTGRES_PASSWORD: "synthetic-e2e-local-only",
+    POSTGRES_PASSWORD: state.postgresPassword,
     POSTGRES_DB: "leetkob_e2e",
     POSTGRES_PORT: state.postgresPort,
     API_PORT: state.apiPort,
@@ -282,8 +307,8 @@ async function seed() {
         await promisify(execFile)(join(stateDir, "bin/provision"), [], {
           cwd: root,
           env: {
-            PATH: process.env.PATH,
-            DATABASE_URL: `postgres://leetkob_local:synthetic-local-only@127.0.0.1:${state.postgresPort}/leetkob_local?sslmode=disable`,
+            PATH: safePath,
+            DATABASE_URL: `postgres://leetkob_local:${encodeURIComponent(await localPostgresPassword())}@127.0.0.1:${state.postgresPort}/leetkob_local?sslmode=disable`,
           },
         })
       ).stdout
@@ -406,13 +431,13 @@ async function smoke() {
     });
     assert.equal(judged.judge.verdict, item.judge, `${item.key}: incorrect judge verdict`);
     assert.deepEqual(
-      Object.keys(judged).sort(),
+      Object.keys(judged).sort(alphabetical),
       ["id", "judge", "labId", "receivedAt", "state"],
       "Student result leaked private fields",
     );
     for (const test of judged.judge.tests) {
       assert.deepEqual(
-        Object.keys(test).sort(),
+        Object.keys(test).sort(alphabetical),
         ["id", "timeMs", "verdict"],
         "Per-test result leaked hidden test data",
       );

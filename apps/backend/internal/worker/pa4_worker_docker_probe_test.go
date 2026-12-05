@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -20,12 +21,23 @@ func TestPA4WorkerDockerProbe(t *testing.T) {
 	if err := analyzer.CheckDocker(ctx); err != nil {
 		t.Skipf("Docker unavailable: %v", err)
 	}
-	if err := exec.CommandContext(ctx, "docker", "image", "inspect", analyzer.DefaultImage).Run(); err != nil {
+	dockerBinary := "/usr/bin/docker"
+	if _, err := os.Stat(dockerBinary); err != nil {
+		dockerBinary = "/usr/local/bin/docker"
+	}
+	if _, err := os.Stat(dockerBinary); err != nil {
+		t.Skipf("docker CLI unavailable: %v", err)
+	}
+	if err := exec.CommandContext(ctx, dockerBinary, "image", "inspect", analyzer.DefaultImage).Run(); err != nil {
 		t.Fatalf("analyzer image %q not built: %v", analyzer.DefaultImage, err)
 	}
 
 	binary := filepath.Join(t.TempDir(), "analyze-isolated")
-	build := exec.CommandContext(ctx, "go", "build", "-o", binary, "../../cmd/analyze-isolated")
+	goBinary := filepath.Join(runtime.GOROOT(), "bin", "go")
+	if runtime.GOOS == "windows" {
+		goBinary += ".exe"
+	}
+	build := exec.CommandContext(ctx, goBinary, "build", "-o", binary, "../../cmd/analyze-isolated")
 	if output, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("build analyze-isolated: %v: %s", err, output)
 	}

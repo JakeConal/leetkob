@@ -13,7 +13,6 @@ package main
 
 import (
 	"context"
-	"crypto/sha1"
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
@@ -558,9 +557,10 @@ func contains(values []string, target string) bool {
 }
 
 // stableID derives a deterministic UUID-shaped identifier from a label. The
-// command can be re-run without creating duplicate rows.
+// command can be re-run without creating duplicate rows. SHA-256 is used only
+// as a stable namespace hash, not as a credential hash.
 func stableID(kind, key string) string {
-	sum := sha1.Sum([]byte("leetkob-product-seed:" + kind + ":" + key))
+	sum := sha256.Sum256([]byte("leetkob-product-seed:" + kind + ":" + key))
 	bytes := sum[:16]
 	bytes[6] = (bytes[6] & 0x0f) | 0x50
 	bytes[8] = (bytes[8] & 0x3f) | 0x80

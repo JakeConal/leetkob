@@ -498,6 +498,13 @@ LAB_PUBLISHED`), and results showed `PENDING_REVIEW`. RT-01, RT-02, RT-03,
   decision-evidence JSON types), by rerunning against the populated E2E
   database with unchanged counts, and by loading the TA marking workspace
   (24 classes, 72 labs) and the demo student catalog.
+- Cleared the SonarCloud PR gate's security/reliability findings: local and
+  E2E PostgreSQL passwords are generated into mode-0600 state files instead of
+  committed literals, the product seed uses SHA-256 only as a deterministic
+  namespace hash, alphabetical sorts use locale-aware comparators, and the
+  Docker/Go probe commands use fixed executable paths. The product data was
+  reseeded with the new deterministic IDs; table counts and demo credentials
+  are unchanged.
 - Security follow-up: the duplicate check found merged PR #45/commit `a8e306a`
   already patched Next.js 16.4.3 to 16.4.6 on `main`. The current feature
   branch predated that merge, so the reviewed 16.4.6 version was applied here

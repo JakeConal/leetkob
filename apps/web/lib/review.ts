@@ -617,5 +617,5 @@ export function collectMemberNames(value: unknown): string[] {
     }
   };
   visit(value);
-  return Array.from(names).sort();
+  return Array.from(names).sort((left, right) => left.localeCompare(right));
 }

@@ -41,7 +41,7 @@ The small assessment seed above is intentionally narrow. For a populated
 product demo, run the additive product seed against the local database:
 
 ```bash
-DATABASE_URL=postgres://leetkob_local:synthetic-local-only@127.0.0.1:5545/leetkob_local?sslmode=disable \
+DATABASE_URL="postgres://leetkob_local:$(<.local-dev/postgres-password)@127.0.0.1:5545/leetkob_local?sslmode=disable" \
   npm run seed:product
 ```
 
@@ -59,6 +59,11 @@ demo accounts are:
 
 The command is idempotent: rerunning it reuses the same deterministic IDs and
 never resets passwords or decisions.
+
+The launcher now generates the local PostgreSQL password once into
+`.local-dev/postgres-password` instead of embedding one in the repository. A
+`.local-dev` volume created by an older launcher must be removed once so the
+database can be recreated with the generated password.
 
 ```bash
 ./scripts/run-local.sh --smoke  # also verify the real judge/check/review flow

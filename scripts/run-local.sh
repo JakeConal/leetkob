@@ -56,8 +56,15 @@ mkdir -p "$LOCAL_STATE/bin" "$LOCAL_STATE/logs" "$LOCAL_STATE/work"
 exec 9>"$LOCAL_STATE/run.lock"
 flock -n 9 || { echo 'The local launcher is already running.' >&2; exit 1; }
 
+LOCAL_POSTGRES_PASSWORD_FILE="$LOCAL_STATE/postgres-password"
+if [[ ! -s "$LOCAL_POSTGRES_PASSWORD_FILE" ]]; then
+  node -e 'process.stdout.write(require("node:crypto").randomBytes(24).toString("hex"))' > "$LOCAL_POSTGRES_PASSWORD_FILE"
+fi
+LOCAL_POSTGRES_PASSWORD="$(<"$LOCAL_POSTGRES_PASSWORD_FILE")"
+export LOCAL_POSTGRES_PASSWORD
+
 compose() {
-  env -i PATH="$PATH" LOCAL_POSTGRES_PORT="$LOCAL_POSTGRES_PORT" \
+  env -i PATH="$PATH" LOCAL_POSTGRES_PORT="$LOCAL_POSTGRES_PORT" LOCAL_POSTGRES_PASSWORD="$LOCAL_POSTGRES_PASSWORD" \
     docker --host unix:///var/run/docker.sock compose --ansi never --progress plain --project-name leetkob-local \
     --env-file /dev/null -f "$PROJECT_DIR/scripts/local-compose.yml" "$@"
 }
@@ -109,7 +116,7 @@ echo 'Starting the local database...'
 DATABASE_STARTED=1
 compose up -d --wait --wait-timeout 90 postgres
 
-LOCAL_DATABASE="postgres://leetkob_local:synthetic-local-only@127.0.0.1:$LOCAL_POSTGRES_PORT/leetkob_local?sslmode=disable"
+LOCAL_DATABASE="postgres://leetkob_local:$LOCAL_POSTGRES_PASSWORD@127.0.0.1:$LOCAL_POSTGRES_PORT/leetkob_local?sslmode=disable"
 LOCAL_ORIGIN="http://127.0.0.1:$LOCAL_WEB_PORT"
 start_service() {
   local name=$1
