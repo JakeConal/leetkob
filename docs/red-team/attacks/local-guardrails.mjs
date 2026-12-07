@@ -1,3 +1,4 @@
+/* global console */
 // RT-G01..G05 local harness.
 // Run inside a clone of the target repository at a6e11b0:
 //   npm ci --ignore-scripts && npm run build:libs
