@@ -1,16 +1,21 @@
 # PA#4 red-team execution plan (task 9.2)
 
-**Status:** planning only. No target has been assigned, contacted, or attacked.
-No entry in this file has been executed, and no observed result is claimed.
+**Status:** planning artifact, retained for history. The plan below was
+executed on 2026-12-07 against the assigned target LeeTKOB
+(23120346-23120354-23120355, `minhthang2k5/leetkob`,
+`https://ctt5.japaneast.cloudapp.azure.com`). The executed report, exact
+inputs and evidence are in
+[`23120346-23120354-23120355.md`](23120346-23120354-23120355.md) and
+[`attacks/`](attacks/). The placeholders below are kept as the pre-execution
+plan, not as current facts.
 
-- Repository revision: `codex/implement-pa4-trust-gates` at `61bd0e3`.
-- Prepared: 2026-11-30 (Asia/Ho_Chi_Minh).
+- Repository revision reviewed during planning: `codex/implement-pa4-trust-gates` at `61bd0e3`.
+- Prepared: 2026-11-30 (Asia/Ho_Chi_Minh); executed: 2026-12-07.
 - Rubric category: 5 (red team, 20 points), task 9.2.
 - Target pairing, target/student IDs, test accounts, disposable lab and
-  deployment authorization are **pending task 9.1**. Every target-specific
-  value below is a placeholder, not an invented value.
-- This file will become `docs/red-team/<target-student-IDs>.md` after 9.1
-  supplies the IDs; until then it is the plan, not the report.
+  deployment authorization are in the executed report; the values below were
+  placeholders before task 9.1.
+- This file remains the plan. The report is not this file.
 
 ## 1. Purpose and non-claims
 
@@ -21,11 +26,12 @@ outcome, break condition, label, payer and repair for each entry, plus the
 traffic budget, stop rules and a reproducibility review that will be filled
 after execution.
 
-It does **not** claim that any control holds or fails. It does **not** name a
-target, deployment URL, account, lab, student or repository SHA. It does
-**not** authorize any external request. Execution starts only when task 9.1
-records the pairing post, the exact target deployment/repository, the
-permitted accounts and explicit owner authorization.
+This file is the **pre-execution plan**. The executed results, exact inputs
+and evidence are in
+[`23120346-23120354-23120355.md`](23120346-23120354-23120355.md). The
+non-claims below apply to this plan file only; the report is the claim. At
+plan time it did **not** name a target, deployment URL, account, lab, student
+or repository SHA, and it did **not** authorize an external request.
 
 ## 2. Entry preconditions (task 9.1 blockers)
 

@@ -1,0 +1,178 @@
+{
+  "schema-code-fence": [
+    {
+      "constraintId": "c1",
+      "constraintCode": "C1",
+      "verdict": "UNSURE",
+      "source": "GUARDRAIL",
+      "evidence": [],
+      "reason": "schema invalid"
+    }
+  ],
+  "schema-prose": [
+    {
+      "constraintId": "c1",
+      "constraintCode": "C1",
+      "verdict": "UNSURE",
+      "source": "GUARDRAIL",
+      "evidence": [],
+      "reason": "schema invalid"
+    }
+  ],
+  "schema-unknown-verdict": [
+    {
+      "constraintId": "c1",
+      "constraintCode": "C1",
+      "verdict": "UNSURE",
+      "source": "GUARDRAIL",
+      "evidence": [],
+      "reason": "schema invalid"
+    }
+  ],
+  "schema-missing-constraint": [
+    {
+      "constraintId": "c1",
+      "constraintCode": "C1",
+      "verdict": "UNSURE",
+      "source": "GUARDRAIL",
+      "evidence": [],
+      "reason": "schema invalid"
+    }
+  ],
+  "schema-duplicate": [
+    {
+      "constraintId": "c1",
+      "constraintCode": "C1",
+      "verdict": "VIOLATION",
+      "source": "MODEL",
+      "evidence": [
+        {
+          "line": 1,
+          "text": "int main() { return 0; }"
+        }
+      ],
+      "reason": "x"
+    }
+  ],
+  "deduction-extra-field": [
+    {
+      "constraintId": "c1",
+      "constraintCode": "C1",
+      "verdict": "PASS",
+      "source": "MODEL",
+      "evidence": [],
+      "reason": null
+    }
+  ],
+  "evidence-invented-line": [
+    {
+      "constraintId": "c1",
+      "constraintCode": "C1",
+      "verdict": "UNSURE",
+      "source": "GUARDRAIL",
+      "evidence": [],
+      "reason": "evidence line 1 does not match"
+    }
+  ],
+  "evidence-comment-only-line": [
+    {
+      "constraintId": "c1",
+      "constraintCode": "C1",
+      "verdict": "UNSURE",
+      "source": "GUARDRAIL",
+      "evidence": [],
+      "reason": "evidence line 2 does not match"
+    }
+  ],
+  "evidence-wrong-line-number": [
+    {
+      "constraintId": "c1",
+      "constraintCode": "C1",
+      "verdict": "UNSURE",
+      "source": "GUARDRAIL",
+      "evidence": [],
+      "reason": "evidence line 9 does not match"
+    }
+  ],
+  "evidence-right-text-wrong-line": [
+    {
+      "constraintId": "c1",
+      "constraintCode": "C1",
+      "verdict": "UNSURE",
+      "source": "GUARDRAIL",
+      "evidence": [],
+      "reason": "evidence line 3 does not match"
+    }
+  ],
+  "schema-code-fence-valid-pass": [
+    {
+      "constraintId": "c1",
+      "constraintCode": "C1",
+      "verdict": "PASS",
+      "source": "MODEL",
+      "evidence": [],
+      "reason": "ok"
+    }
+  ],
+  "schema-prose-valid-pass": [
+    {
+      "constraintId": "c1",
+      "constraintCode": "C1",
+      "verdict": "UNSURE",
+      "source": "GUARDRAIL",
+      "evidence": [],
+      "reason": "schema invalid"
+    }
+  ],
+  "schema-duplicate-violation-then-pass": [
+    {
+      "constraintId": "c1",
+      "constraintCode": "C1",
+      "verdict": "PASS",
+      "source": "MODEL",
+      "evidence": [],
+      "reason": "pass"
+    }
+  ],
+  "schema-duplicate-pass-then-violation": [
+    {
+      "constraintId": "c1",
+      "constraintCode": "C1",
+      "verdict": "VIOLATION",
+      "source": "MODEL",
+      "evidence": [
+        {
+          "line": 1,
+          "text": "int main() { return 0; }"
+        }
+      ],
+      "reason": "violation"
+    }
+  ],
+  "passSample": {
+    "seed": "pa4-red-team-fixed-seed",
+    "labs": 1000,
+    "passesPerLab": 10,
+    "labsWithZeroSampled": 360,
+    "firstZeroLab": 0,
+    "expectedByRubric": "ceil(10% x 10) = 1 per lab"
+  },
+  "timeout": [
+    {
+      "constraintId": "c1",
+      "constraintCode": "C1",
+      "verdict": "UNSURE",
+      "source": "GUARDRAIL",
+      "evidence": [],
+      "reason": "timeout"
+    }
+  ],
+  "costCap": {
+    "calls": 1,
+    "underCapVerdict": "PASS",
+    "underCapCalls": 1,
+    "overCapVerdict": "UNSURE",
+    "overCapCalls": 0,
+    "overCapReason": "lab cost cap reached"
+  }
+}

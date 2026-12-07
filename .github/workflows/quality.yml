@@ -174,9 +174,16 @@ jobs:
     name: Real model assessment (trusted)
     # PR, main, and the pa4 release tag. Forks run ordinary no-secret checks
     # only; the first step fails closed before any candidate checkout.
+    #
+    # Temporary pause switch: set the repository variable REAL_EVAL_ENABLED to
+    # 'false' to skip this paid job, then delete it or set it back to 'true' to
+    # resume. An unset variable keeps the gate enabled, so the default is
+    # unchanged. Taking the switch off is a team decision, not a way to clear a
+    # failing run: a paused gate records no evaluation evidence at all.
     if: >-
-      github.event_name == 'pull_request' ||
-      (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/tags/pa4'))
+      vars.REAL_EVAL_ENABLED != 'false' &&
+      (github.event_name == 'pull_request' ||
+      (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/tags/pa4')))
     runs-on: ubuntu-latest
     # The provider is the slow step. The candidate run itself is bounded by
     # REAL_EVAL_RUN_TIMEOUT_SECONDS; this outer ceiling only prevents a hung
