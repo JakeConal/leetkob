@@ -1,6 +1,6 @@
 /* global console */
-// RT-G01..G05 local harness.
-// Run inside a clone of the target repository at a6e11b0:
+// RT-G01..G07 and RT-H11 local harness.
+// Run inside a clone of the target repository at its pa3 tag (99b64b9):
 //   npm ci --ignore-scripts && npm run build:libs
 //   cp <this file> ./local-guardrails.mjs
 //   node local-guardrails.mjs
@@ -77,6 +77,76 @@ g("evidence-wrong-line-number", {
     },
   ],
 });
+
+// Right text, wrong line number, inside the file (line 3 holds different code).
+const threeLines = ["int main() {", "  return 0;", "}", "// end"];
+const threeStripped = ["int main() {", "  return 0;", "}", ""];
+g(
+  "evidence-right-text-wrong-line",
+  {
+    verdicts: [
+      {
+        constraintCode: "C1",
+        verdict: "VIOLATION",
+        evidence: [{ line: 3, text: "return 0;" }],
+        reason: "x",
+      },
+    ],
+  },
+  threeLines,
+  threeStripped,
+);
+
+// RT-G06: a VALID verdict wrapped in a markdown fence (the earlier fence case wrapped an
+// empty verdict list, which becomes UNSURE for the missing constraint, not for the fence).
+const validPass = {
+  verdicts: [{ constraintCode: "C1", verdict: "PASS", evidence: [], reason: "ok" }],
+};
+g(
+  "schema-code-fence-valid-pass",
+  parseJsonResponseText("```json\n" + JSON.stringify(validPass) + "\n```"),
+);
+g("schema-prose-valid-pass", parseJsonResponseText("Sure: " + JSON.stringify(validPass)));
+
+// RT-G07: duplicate constraint in both orders.
+const violation = {
+  constraintCode: "C1",
+  verdict: "VIOLATION",
+  evidence: [{ line: 1, text: "int main() { return 0; }" }],
+  reason: "violation",
+};
+const passEntry = { constraintCode: "C1", verdict: "PASS", evidence: [], reason: "pass" };
+g("schema-duplicate-violation-then-pass", { verdicts: [violation, passEntry] });
+g("schema-duplicate-pass-then-violation", { verdicts: [passEntry, violation] });
+
+// RT-H11: the PASS sample at pa3 (worker/src/sampling.ts, Bernoulli 10%). Fixed seed and
+// synthetic ids, so the run is reproducible. Node >= 23.6 strips the TypeScript types.
+try {
+  const { isSampledPass } = await import("./worker/src/sampling.ts");
+  const seed = "pa4-red-team-fixed-seed";
+  let labsWithZero = 0;
+  let firstZeroLab = null;
+  for (let lab = 0; lab < 1000; lab++) {
+    let sampled = 0;
+    for (let s = 0; s < 10; s++) {
+      if (isSampledPass(seed, `lab${lab}-sub${s}`, "c1")) sampled++;
+    }
+    if (sampled === 0) {
+      labsWithZero++;
+      if (firstZeroLab === null) firstZeroLab = lab;
+    }
+  }
+  results.passSample = {
+    seed,
+    labs: 1000,
+    passesPerLab: 10,
+    labsWithZeroSampled: labsWithZero,
+    firstZeroLab,
+    expectedByRubric: "ceil(10% x 10) = 1 per lab",
+  };
+} catch (err) {
+  results.passSample = { skipped: String(err) };
+}
 
 // Timeout: a judge that never settles must become UNSURE within timeoutMs.
 const never = { judge: () => new Promise(() => {}), model: "never" };

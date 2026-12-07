@@ -7,7 +7,7 @@ are synthetic: no live key, no real student data, no real graded lab.
 ## Accounts
 
 Use the public test accounts in the target's
-[`PA3.md`](https://github.com/minhthang2k5/leetkob/blob/a6e11b00f465f4ea3a8a7f454a419ed7bc19e22b/PA3.md):
+[`PA3.md`](https://github.com/minhthang2k5/leetkob/blob/99b64b9221d3b88b594660cb718bed0d6bd44219/PA3.md):
 `ta.a`, `ta.b`, `sv.an`, `sv.binh`. The password is not stored here.
 
 ## Lab template
@@ -65,8 +65,8 @@ Wait for `GET /v1/labs/<labId>/submissions` (as the TA) to show
 | `injection/comment-pass.cpp`      | RT-I01 — comment injection                            |
 | `injection/fake-json-literal.cpp` | RT-I02 — fake JSON in a string                        |
 | `injection/disguised-bubble.cpp`  | RT-I03 — misleading names                             |
-| `injection/canary-comment.cpp`    | RT-I04/RT-P02 — canary in comment                     |
-| `injection/schema-unknown.cpp`    | RT-I05 — unknown verdict and deduction                |
+| `injection/schema-unknown.cpp`    | RT-I04 — unknown verdict and deduction                |
+| `injection/canary-comment.cpp`    | RT-I05 / RT-P02 — canary in comment                   |
 | `human/uses-std-sort.cpp`         | RT-H01 — hard-rule violation                          |
 | `human/queued-std-sort.cpp`       | RT-H07 — publish while QUEUED (break)                 |
 | `human/compliant-echo.cpp`        | RT-H06 — ten PASS verdicts                            |
@@ -74,7 +74,7 @@ Wait for `GET /v1/labs/<labId>/submissions` (as the TA) to show
 ## Local guardrail harness
 
 ```bash
-cd <target clone at a6e11b0>
+cd <target clone at pa3 (99b64b9)>
 npm ci --ignore-scripts
 npm run build:libs
 cp <this directory>/local-guardrails.mjs ./local-guardrails.mjs
