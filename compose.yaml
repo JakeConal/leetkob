@@ -14,14 +14,15 @@ services:
     volumes:
       - database-credential:/database
       - worker-credential:/worker
+      - onboarding-mail-key:/onboarding-mail
     command:
       - node
       - -e
       - |
         const { randomBytes } = require('node:crypto');
         const { chownSync, existsSync, renameSync, writeFileSync } = require('node:fs');
-        for (const dir of ['/database', '/worker']) {
-          const file = dir + '/password';
+        for (const [dir, name] of [['/database', 'password'], ['/worker', 'password'], ['/onboarding-mail', 'key']]) {
+          const file = dir + '/' + name;
           if (existsSync(file)) continue;
           const pending = file + '.tmp';
           writeFileSync(pending, randomBytes(32).toString('base64url'), { mode: 0o600 });
@@ -60,8 +61,11 @@ services:
     environment:
       WEB_ORIGIN: http://127.0.0.1:${LOCAL_WEB_PORT:-3000}
       LOCAL_WEB_ORIGIN_ALIASES: "1"
+      SECURE_COOKIES: "0"
+      ONBOARDING_MAIL_KEY_FILE: /run/leetkob-mail/key
     volumes:
       - database-credential:/run/leetkob:ro
+      - onboarding-mail-key:/run/leetkob-mail:ro
     tmpfs: [/tmp]
     depends_on:
       postgres:
@@ -200,4 +204,5 @@ volumes:
   pgdata:
   database-credential:
   worker-credential:
+  onboarding-mail-key:
   seed-data:

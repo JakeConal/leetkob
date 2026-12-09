@@ -56,10 +56,10 @@ exec 9>"$LOCAL_STATE/run.lock"
 flock -n 9 || { echo 'The local launcher is already running.' >&2; exit 1; }
 
 # Generate only a synthetic local credential; never inherit an existing secret.
-node --input-type=module - "$LOCAL_STATE/database-password" <<'NODE'
+node --input-type=module - "$LOCAL_STATE/database-password" "$LOCAL_STATE/onboarding-mail-key" <<'NODE'
 import { randomBytes } from 'node:crypto';
 import { writeFileSync, existsSync } from 'node:fs';
-for (const path of [process.argv[2], process.argv[2] + '-worker']) {
+for (const path of [process.argv[2], process.argv[2] + '-worker', process.argv[3]]) {
   if (!existsSync(path)) writeFileSync(path, randomBytes(32).toString('base64url'), {mode: 0o600, flag: 'wx'});
 }
 NODE
@@ -168,6 +168,7 @@ wait_for() {
 
 start_service api env -i PATH="$PATH" DATABASE_URL="$LOCAL_DATABASE" \
   API_HOST=127.0.0.1 PORT="$LOCAL_API_PORT" WEB_ORIGIN="$LOCAL_ORIGIN" LOCAL_WEB_ORIGIN_ALIASES=1 SECURE_COOKIES=0 \
+  ONBOARDING_MAIL_KEY_FILE="$LOCAL_STATE/onboarding-mail-key" \
   "$LOCAL_STATE/bin/api"
 wait_for "http://127.0.0.1:$LOCAL_API_PORT/healthz"
 
