@@ -136,17 +136,6 @@ function LabBody({ lab }: { readonly lab: StudentLabView }) {
             <Icon name={isStaff ? "classes" : "labs"} size={18} />
             {isStaff ? "Classes" : "All labs"}
           </Link>
-          {isStaff ? (
-            <Link className="secondary-action" href={`/live/labs/${lab.id}/reviews`}>
-              Open review queue
-              <Icon name="arrow" size={16} />
-            </Link>
-          ) : isStudent ? (
-            <Link className="secondary-action" href={`/live/labs/${lab.id}/result`}>
-              Published grade
-              <Icon name="arrow" size={16} />
-            </Link>
-          ) : null}
         </div>
         <div className="lab-workspace-summary">
           <h1>{lab.title}</h1>
@@ -156,16 +145,25 @@ function LabBody({ lab }: { readonly lab: StudentLabView }) {
               <time dateTime={lab.deadline}>{formatDateTime(lab.deadline)}</time>
             </p>
             {isStudent ? (
-              <a className="secondary-action lab-jump-to-code" href="#submission-source">
-                <Icon name="code" size={16} />
-                Go to editor
-              </a>
+              <div className="lab-header-actions">
+                <Link className="secondary-action" href={`/live/labs/${lab.id}/result`}>
+                  Published grade
+                  <Icon name="arrow" size={16} />
+                </Link>
+                <a className="secondary-action lab-jump-to-code" href="#submission-source">
+                  <Icon name="code" size={16} />
+                  Go to editor
+                </a>
+              </div>
             ) : null}
           </div>
         </div>
       </header>
-      <div className="coding-workspace">
+      <div className="coding-workspace" data-staff={isStaff}>
         <div className="problem-pane">
+          <div className="lab-problem-heading">
+            <h2>Problem</h2>
+          </div>
           <div
             className="problem-tabs"
             ref={problemTabs}
@@ -197,7 +195,7 @@ function LabBody({ lab }: { readonly lab: StudentLabView }) {
             tabIndex={0}
           >
             <div className="panel-heading">
-              <h2>Statement</h2>
+              <h3>Statement</h3>
               <p className="statement">{lab.statement}</p>
             </div>
             <dl className="lab-facts">
@@ -235,11 +233,8 @@ function LabBody({ lab }: { readonly lab: StudentLabView }) {
             tabIndex={0}
           >
             <div className="panel-heading">
-              <h2>Constraints & deductions</h2>
-              <p>
-                Deductions are configured by your TA. Check these rules before writing your
-                solution.
-              </p>
+              <h3>Constraints & deductions</h3>
+              <p>Review each rule and its possible deduction.</p>
             </div>
             <ul className="live-constraints">
               {lab.constraints.map((constraint) => (
@@ -260,7 +255,7 @@ function LabBody({ lab }: { readonly lab: StudentLabView }) {
             tabIndex={0}
           >
             <div className="panel-heading">
-              <h2>Sample tests</h2>
+              <h3>Sample tests</h3>
               <p>Hidden inputs and expected outputs stay on the server.</p>
             </div>
             {lab.sampleTests.length === 0 ? (
@@ -269,18 +264,24 @@ function LabBody({ lab }: { readonly lab: StudentLabView }) {
               lab.sampleTests.map((test) => (
                 <article className="sample-test" key={test.id}>
                   <h3>Test {test.id}</h3>
-                  <p className="panel-label">Input</p>
-                  <pre className="code-block" tabIndex={0} aria-label={`${test.id} input`}>
-                    {test.input}
-                  </pre>
-                  <p className="panel-label">Expected output</p>
-                  <pre
-                    className="code-block"
-                    tabIndex={0}
-                    aria-label={`${test.id} expected output`}
-                  >
-                    {test.expectedOutput}
-                  </pre>
+                  <div className="sample-comparison">
+                    <div>
+                      <p className="panel-label">Input</p>
+                      <pre className="code-block" tabIndex={0} aria-label={`${test.id} input`}>
+                        {test.input}
+                      </pre>
+                    </div>
+                    <div>
+                      <p className="panel-label">Expected output</p>
+                      <pre
+                        className="code-block"
+                        tabIndex={0}
+                        aria-label={`${test.id} expected output`}
+                      >
+                        {test.expectedOutput}
+                      </pre>
+                    </div>
+                  </div>
                 </article>
               ))
             )}
@@ -295,8 +296,8 @@ function LabBody({ lab }: { readonly lab: StudentLabView }) {
               <h2 id="ta-lab-heading">Review this lab</h2>
               <p className="live-muted">
                 {role === "admin"
-                  ? "Inspect the statement, samples and private review evidence without changing them. Review decisions stay with the assigned teaching assistant."
-                  : "The statement and samples are read-only here. Resolve student findings in the private review queue; the submission editor is reserved for enrolled students."}
+                  ? "Inspect the problem as students see it. Review decisions stay with the assigned teaching assistant."
+                  : "Preview the student problem and resolve findings in the private review queue."}
               </p>
               <div className="live-release-actions">
                 <Link className="live-button" href={`/live/labs/${lab.id}/reviews`}>
@@ -353,7 +354,9 @@ function LabBody({ lab }: { readonly lab: StudentLabView }) {
                       id="submission-source-size"
                       data-over-limit={tooLarge}
                     >
-                      <span>{tooLarge ? "Source exceeds the submission limit" : "UTF-8"}</span>
+                      <span aria-live="polite">
+                        {tooLarge ? "Source exceeds the submission limit" : "UTF-8"}
+                      </span>
                       <span>
                         {sourceBytes.toLocaleString("en-GB")} /{" "}
                         {MAX_SOURCE_BYTES.toLocaleString("en-GB")} bytes

@@ -1,0 +1,258 @@
+.catalogRoute :global(.catalog-intro) {
+  padding-block: var(--dp-space-page);
+  border-bottom: 1px solid var(--workspace-rule);
+}
+
+.catalogRoute :global(.catalog-intro h1) {
+  max-width: 24ch;
+  font-size: clamp(32px, 4vw, 56px);
+  line-height: 1.08;
+  letter-spacing: var(--dp-typography-display-tracking);
+  text-wrap: balance;
+}
+
+.catalogRoute :global(.catalog-intro h1 span) {
+  display: block;
+  color: var(--dp-color-ink);
+}
+
+.catalogRoute :global(.catalog-intro p) {
+  margin-top: var(--dp-space-control);
+}
+
+.catalogRoute :global(.catalog) {
+  padding-block: var(--dp-space-section);
+}
+
+.catalogRoute :global(.catalog-heading) {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: var(--dp-space-small);
+  margin-bottom: var(--dp-space-section);
+}
+
+.catalogRoute :global(.catalog-heading h2) {
+  margin-inline-end: auto;
+}
+
+.catalogRoute :global(.catalog-filters) {
+  margin-block: 0 var(--dp-space-control);
+}
+
+.catalogRoute :global(.catalog-filter) {
+  display: grid;
+  min-width: 0;
+  gap: var(--dp-space-small);
+  font-size: var(--dp-typography-metadata);
+  font-weight: var(--workspace-tab-weight);
+}
+
+.catalogRoute :global(.catalog-filter :is(input, select)) {
+  font-weight: var(--dp-typography-regular);
+}
+
+.catalogRoute :global(.catalog-results) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dp-space-small);
+  min-height: 52px;
+  margin-block: var(--dp-space-small);
+  font-size: var(--dp-typography-metadata);
+}
+
+.catalogRoute :global(.catalog-results p) {
+  margin: 0;
+}
+
+.catalogRoute :global(.catalog-empty) {
+  min-height: 0;
+  align-items: flex-start;
+  padding: var(--dp-space-section);
+  border-top: var(--dp-border-rule) solid var(--dp-color-ink);
+  background: var(--dp-color-surface);
+  text-align: left;
+}
+
+.catalogRoute :global(.catalog-empty p:last-child) {
+  margin-bottom: 0;
+}
+
+.catalogRoute :global(.catalog-table td) {
+  overflow-wrap: anywhere;
+}
+
+.catalogRoute :global(.catalog-table thead th) {
+  font-size: var(--dp-typography-label);
+  font-weight: var(--workspace-tab-weight);
+}
+
+.catalogRoute :global(.catalog-table td:first-child a svg) {
+  flex-shrink: 0;
+}
+
+.labRoute :global(.lab-workspace-meta p) {
+  padding-inline: 0;
+  background: transparent;
+}
+
+.labRoute :global(.lab-header-actions) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--dp-space-small);
+}
+
+.labRoute :global(.lab-header-actions .secondary-action) {
+  border-color: var(--dp-color-ink);
+  background: var(--dp-color-ground);
+}
+
+.labRoute :global(.lab-header-actions .secondary-action:hover) {
+  background: var(--dp-color-surface);
+}
+
+.labRoute :global(.lab-problem-heading) {
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+  padding-inline: var(--lab-inset);
+  border-bottom: 1px solid var(--workspace-rule);
+  background: var(--dp-color-surface);
+}
+
+.labRoute :global(.lab-problem-heading h2) {
+  margin: 0;
+  font-size: var(--dp-typography-lead);
+  font-weight: var(--dp-typography-strong);
+  letter-spacing: normal;
+}
+
+.labRoute :global(.problem-pane .panel-heading h3) {
+  margin: 0 0 var(--dp-space-small);
+  font-size: var(--dp-typography-item-title);
+  letter-spacing: -0.03em;
+}
+
+.labRoute :global(.sample-test) {
+  border-top: 1px solid var(--workspace-rule);
+  padding-block: var(--dp-space-control);
+}
+
+.labRoute :global(.sample-comparison) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  gap: var(--dp-space-control);
+}
+
+.labRoute :global(.sample-comparison > div) {
+  min-width: 0;
+}
+
+.labRoute :global(.sample-comparison .code-block) {
+  margin-block: var(--dp-space-small) 0;
+  background: var(--dp-color-surface);
+}
+
+.labRoute :global(.solution-pane > .live-role-panel) {
+  margin: 0;
+  padding: var(--lab-inset);
+  border: 0;
+  background: var(--dp-color-ground);
+}
+
+.labRoute :global(.live-page-head),
+.labRoute :global(.embedded-status-head) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--dp-space-control);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.labRoute :global(.embedded-status-head) {
+  padding-block: var(--dp-space-small);
+}
+
+.labRoute :global(.live-steps li::before) {
+  border-radius: 0;
+}
+
+.labRoute :global(.live-steps[data-state="judged"] [aria-current="step"]) {
+  font-weight: var(--dp-typography-strong);
+}
+
+.labRoute :global(.judge-summary) {
+  padding: var(--dp-space-control) var(--dp-space-section);
+  border-top: var(--dp-border-rule) solid var(--dp-color-ink);
+  background: var(--dp-color-surface);
+}
+
+.labRoute :global(.judge-label) {
+  font-size: var(--dp-typography-metadata);
+  color: var(--workspace-muted);
+}
+
+.labRoute :global(.judge-summary p) {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--dp-space-small);
+  margin: 0;
+}
+
+.labRoute :global(.judge-summary strong) {
+  font-size: var(--dp-typography-item-title);
+  line-height: 1.2;
+}
+
+.labRoute :global(.test-verdict) {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--dp-space-small);
+}
+
+.labRoute :global(.live-result-summary) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 232px), 1fr));
+  align-items: center;
+  gap: var(--dp-space-section);
+  background: var(--dp-color-surface);
+}
+
+.labRoute :global(.live-result-summary .live-result-grade) {
+  margin-block: var(--dp-space-control) 0;
+}
+
+.labRoute :global(.live-result-summary .live-facts) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 112px), 1fr));
+  border: 0;
+  background: var(--dp-color-ground);
+}
+
+@media (min-width: 1051px) {
+  .labRoute :global(.coding-workspace[data-staff="true"]) {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+
+@media (max-width: 540px) {
+  .catalogRoute :global(.catalog-heading h2) {
+    flex-basis: 100%;
+  }
+
+  .labRoute :global(.judge-summary) {
+    padding-inline: var(--dp-space-control);
+  }
+
+  .labRoute :global(.live-table--stack td[data-label="Judge result"] .test-verdict) {
+    justify-content: flex-end;
+  }
+
+  .labRoute :global(.published-deductions .live-table--stack td[data-label="Reason"]) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--dp-space-small);
+    text-align: left;
+  }
+}

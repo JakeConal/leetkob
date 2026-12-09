@@ -65,17 +65,20 @@ export function SubmissionScreen({
   if (submission.data === undefined) return null;
   return (
     <div className={embedded ? "embedded-submission" : "live-submission-page"}>
-      {me.data.user.role === "admin" ? (
-        <p className="live-hint">Read-only administrator view.</p>
-      ) : null}
-      <StudentSubmissionStatus payload={submission.data} embedded={embedded} />
-      <button
-        className="live-button live-button-secondary"
-        type="button"
-        onClick={() => void submission.refetch()}
-      >
-        Refresh status
-      </button>
+      <StudentSubmissionStatus
+        payload={submission.data}
+        embedded={embedded}
+        administrator={me.data.user.role === "admin"}
+        refresh={
+          <button
+            className="live-button live-button-secondary"
+            type="button"
+            onClick={() => void submission.refetch()}
+          >
+            Refresh status
+          </button>
+        }
+      />
     </div>
   );
 }
