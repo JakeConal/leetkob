@@ -6,14 +6,40 @@ import { Icon } from "../icon";
 
 void React;
 
+const REASON_DETAILS: Record<string, string> = {
+  "not-found": "No matching account was found.",
+  unverified: "The account has not completed email verification yet.",
+  "student-history":
+    "Accounts with student enrollment or submission history cannot be promoted to TA.",
+  "not-a-student": "Only verified student accounts without student history can be promoted.",
+  "admin-target": "Administrator accounts cannot be assigned as class TAs.",
+};
+
 export function LiveError({ error }: { readonly error: unknown }) {
-  const message =
+  const problem = error instanceof ApiProblem ? error.problem : null;
+  let message =
     error instanceof ApiProblem ||
     error instanceof ApiConnectionError ||
     error instanceof ContractError ||
     error instanceof Error
       ? error.message
       : "The request could not be completed.";
+  if (problem?.reason && REASON_DETAILS[problem.reason]) {
+    message = `${message} ${REASON_DETAILS[problem.reason]}`;
+  }
+  if (problem?.retryAfter !== undefined) {
+    message = `${message} Try again in ${problem.retryAfter} seconds.`;
+  }
+  if (problem?.status === 401) {
+    return (
+      <div className="live-alert" role="alert">
+        <p>{message}</p>
+        <Link className="live-button live-button-secondary live-button-sm" href="/live">
+          Sign in
+        </Link>
+      </div>
+    );
+  }
   return (
     <p className="live-alert" role="alert">
       {message}

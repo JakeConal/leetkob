@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 
 import { ApiProblem, getCurrentUser, listClasses, listLabs } from "../../lib/live/api";
@@ -32,9 +32,12 @@ export function ClassList() {
     enabled: session.ready && !session.closing,
     ...queryOptions,
   });
-  const classes = useQuery({
-    queryKey: ["live", "classes"],
-    queryFn: listClasses,
+  const classes = useInfiniteQuery({
+    queryKey: ["live", "classes", session.cacheScope],
+    queryFn: ({ pageParam }) => listClasses(pageParam),
+    initialPageParam: null as string | null,
+    getNextPageParam: (page, _pages, _last, cursors) =>
+      cursors.includes(page.nextCursor) ? null : page.nextCursor,
     enabled: session.ready && !session.closing && me.isSuccess,
     ...queryOptions,
   });
@@ -51,6 +54,7 @@ export function ClassList() {
   if (classes.isPending) return <p className="live-loading">Loading classes…</p>;
   if (classes.isError) return <LiveError error={classes.error} />;
   if (!classes.data) return null;
+  const classItems = classes.data.pages.flatMap((page) => page.items);
 
   return (
     <section className={`live-page ${styles["classList"]}`} aria-labelledby="classes-heading">
@@ -66,14 +70,13 @@ export function ClassList() {
                 : "classes you are enrolled in"}
           </p>
         </div>
-        {classes.data.items.length > 0 ? (
+        {classItems.length > 0 ? (
           <p className={styles["total"]}>
-            <strong>{classes.data.items.length}</strong>{" "}
-            {classes.data.items.length === 1 ? "class" : "classes"}
+            <strong>{classItems.length}</strong> {classItems.length === 1 ? "class" : "classes"}
           </p>
         ) : null}
       </header>
-      {classes.data.items.length === 0 ? (
+      {classItems.length === 0 ? (
         <p className="live-empty">
           {role === "admin"
             ? "No classes exist yet."
@@ -82,24 +85,36 @@ export function ClassList() {
               : "You haven’t joined a class yet. Open the invitation in your email to join."}
         </p>
       ) : (
-        <ul className="live-panel live-rows">
-          {classes.data.items.map((item) => (
-            <li key={item.id}>
-              <Link className="live-row-link" href={`/live/classes/${item.id}`}>
-                <span className="live-class-identity">
-                  <span className="live-class-icon">
-                    <Icon name="classes" size={22} />
+        <>
+          <ul className="live-panel live-rows">
+            {classItems.map((item) => (
+              <li key={item.id}>
+                <Link className="live-row-link" href={`/live/classes/${item.id}`}>
+                  <span className="live-class-identity">
+                    <span className="live-class-icon">
+                      <Icon name="classes" size={22} />
+                    </span>
+                    <strong>{item.name}</strong>
                   </span>
-                  <strong>{item.name}</strong>
-                </span>
-                <span className="live-row-action">
-                  <span>View labs</span>
-                  <Icon name="arrow" size={18} />
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+                  <span className="live-row-action">
+                    <span>View labs</span>
+                    <Icon name="arrow" size={18} />
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {classes.hasNextPage ? (
+            <button
+              className="live-button live-button-secondary"
+              type="button"
+              disabled={classes.isFetchingNextPage}
+              onClick={() => void classes.fetchNextPage()}
+            >
+              {classes.isFetchingNextPage ? "Loading…" : "Load more classes"}
+            </button>
+          ) : null}
+        </>
       )}
     </section>
   );
@@ -113,9 +128,12 @@ export function ClassLabs({ classId }: { readonly classId: string }) {
     enabled: session.ready && !session.closing,
     ...queryOptions,
   });
-  const labs = useQuery({
-    queryKey: ["live", "labs", classId],
-    queryFn: () => listLabs(classId),
+  const labs = useInfiniteQuery({
+    queryKey: ["live", "labs", classId, session.cacheScope],
+    queryFn: ({ pageParam, signal }) => listLabs(classId, pageParam, signal),
+    initialPageParam: null as string | null,
+    getNextPageParam: (page, _pages, _last, cursors) =>
+      cursors.includes(page.nextCursor) ? null : page.nextCursor,
     enabled: session.ready && !session.closing && me.isSuccess,
     ...queryOptions,
   });
@@ -133,7 +151,9 @@ export function ClassLabs({ classId }: { readonly classId: string }) {
   if (labs.isPending) return <p className="live-loading">Loading labs…</p>;
   if (labs.isError) return <LiveError error={labs.error} />;
   if (!labs.data) return null;
+  const labItems = labs.data.pages.flatMap((page) => page.items);
   const isTa = role === "ta";
+  const isStaff = isTa || role === "admin";
   const now = Date.now();
   return (
     <section className={`live-page ${styles["classLabs"]}`} aria-labelledby="labs-heading">
@@ -156,89 +176,103 @@ export function ClassLabs({ classId }: { readonly classId: string }) {
                 : "Student view · open a lab to see its instructions and deadline."}
           </p>
         </div>
-        {isTa ? (
+        {isStaff ? (
           <div className="live-release-actions">
-            <Link className="live-button" href={`/live/classes/${classId}/labs/new`}>
-              Create lab
-            </Link>
+            {isTa ? (
+              <Link className="live-button" href={`/live/classes/${classId}/labs/new`}>
+                Create lab
+              </Link>
+            ) : null}
             <Link
               className="live-button live-button-secondary"
               href={`/live/classes/${classId}/invitations`}
             >
-              Invite students
+              {isTa ? "Invite students" : "View invitations"}
             </Link>
           </div>
         ) : null}
       </header>
-      {labs.data.items.length === 0 ? (
+      {labItems.length === 0 ? (
         <p className="live-empty">
           {isTa
             ? "No labs yet. Create a lab to add it to this class."
             : "No labs are available yet."}
         </p>
       ) : (
-        <div className={`live-panel live-table-wrap ${styles["records"]}`}>
-          <table className="live-table live-table--stack">
-            <thead>
-              <tr>
-                <th scope="col">Lab</th>
-                <th scope="col">Opens</th>
-                <th scope="col">Deadline</th>
-                <th scope="col">Status</th>
-                <th scope="col" className="live-num">
-                  Revision
-                </th>
-                {isTa ? (
-                  <th scope="col">
-                    <span className="live-visually-hidden">Actions</span>
+        <>
+          <div className={`live-panel live-table-wrap ${styles["records"]}`}>
+            <table className="live-table live-table--stack">
+              <thead>
+                <tr>
+                  <th scope="col">Lab</th>
+                  <th scope="col">Opens</th>
+                  <th scope="col">Deadline</th>
+                  <th scope="col">Status</th>
+                  <th scope="col" className="live-num">
+                    Revision
                   </th>
-                ) : null}
-              </tr>
-            </thead>
-            <tbody>
-              {labs.data.items.map((lab) => {
-                const closed = Date.parse(lab.deadline) <= now;
-                const upcoming = Date.parse(lab.opensAt) > now;
-                const status = closed ? "Closed" : upcoming ? "Not open yet" : "Open";
-                return (
-                  <tr key={lab.id}>
-                    <th scope="row" data-label="Lab">
-                      <Link className="live-strong-link" href={`/live/labs/${lab.id}`}>
-                        {lab.title}
-                      </Link>
+                  {isStaff ? (
+                    <th scope="col">
+                      <span className="live-visually-hidden">Actions</span>
                     </th>
-                    <td data-label="Opens">
-                      <time dateTime={lab.opensAt}>{formatDateTime(lab.opensAt)}</time>
-                    </td>
-                    <td data-label="Deadline">
-                      <time dateTime={lab.deadline}>{formatDateTime(lab.deadline)}</time>
-                    </td>
-                    <td data-label="Status">
-                      <span
-                        className={`live-status ${closed ? "" : upcoming ? "live-status--warn" : "live-status--ok"}`}
-                      >
-                        {status}
-                      </span>
-                    </td>
-                    <td data-label="Revision" className="live-num">
-                      {lab.revision}
-                    </td>
-                    {isTa ? (
-                      <td className="live-cell-action">
-                        <Link
-                          className="live-button live-button-secondary live-button-sm"
-                          href={`/live/labs/${lab.id}/reviews`}
-                        >
-                          Review
+                  ) : null}
+                </tr>
+              </thead>
+              <tbody>
+                {labItems.map((lab) => {
+                  const closed = Date.parse(lab.deadline) <= now;
+                  const upcoming = Date.parse(lab.opensAt) > now;
+                  const status = closed ? "Closed" : upcoming ? "Not open yet" : "Open";
+                  return (
+                    <tr key={lab.id}>
+                      <th scope="row" data-label="Lab">
+                        <Link className="live-strong-link" href={`/live/labs/${lab.id}`}>
+                          {lab.title}
                         </Link>
+                      </th>
+                      <td data-label="Opens">
+                        <time dateTime={lab.opensAt}>{formatDateTime(lab.opensAt)}</time>
                       </td>
-                    ) : null}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                      <td data-label="Deadline">
+                        <time dateTime={lab.deadline}>{formatDateTime(lab.deadline)}</time>
+                      </td>
+                      <td data-label="Status">
+                        <span
+                          className={`live-status ${closed ? "" : upcoming ? "live-status--warn" : "live-status--ok"}`}
+                        >
+                          {status}
+                        </span>
+                      </td>
+                      <td data-label="Revision" className="live-num">
+                        {lab.revision}
+                      </td>
+                      {isStaff ? (
+                        <td className="live-cell-action">
+                          <Link
+                            className="live-button live-button-secondary live-button-sm"
+                            href={`/live/labs/${lab.id}/reviews`}
+                          >
+                            Review
+                          </Link>
+                        </td>
+                      ) : null}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          {labs.hasNextPage ? (
+            <button
+              className="live-button live-button-secondary"
+              type="button"
+              disabled={labs.isFetchingNextPage}
+              onClick={() => void labs.fetchNextPage()}
+            >
+              {labs.isFetchingNextPage ? "Loading…" : "Load more labs"}
+            </button>
+          ) : null}
+        </>
       )}
     </section>
   );

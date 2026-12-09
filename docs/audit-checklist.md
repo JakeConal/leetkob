@@ -62,12 +62,12 @@ Danh sách kiểm tra các vấn đề phát hiện từ rà soát toàn bộ `a
 
 ### Phân quyền & nhất quán API
 
-- [ ] **Chặn nhận lời mời khi TA phát hành đã bị gỡ khỏi lớp (`ONBOARD-10`)**
+- [x] **Chặn nhận lời mời khi TA phát hành đã bị gỡ khỏi lớp (`ONBOARD-10`)**
   - Nguồn: `apps/backend/internal/adapters/postgres/invitations.go:209-310, 511+`, spec `identity-and-classes/spec.md:83-86`
   - Vấn đề: Spec yêu cầu "issuer loses the class assignment before acceptance THEN acceptance fails". `AcceptInvitation` không đọc `invited_by`, và `RemoveTA` không revoke token đang chờ. Fixture ONBOARD-10 hiện chỉ test trường hợp revoke.
   - Xong khi: Từ chối lời mời của TA đã bị gỡ và bổ sung integration test.
 
-- [ ] **Sửa `X-Forwarded-For` leftmost-hop & login bỏ qua `TrustedProxies`**
+- [x] **Sửa `X-Forwarded-For` leftmost-hop & login bỏ qua `TrustedProxies`**
   - Nguồn: `apps/backend/internal/httpapi/proxy.go:22-30`, `apps/backend/internal/httpapi/onboarding.go:74`, `apps/backend/internal/httpapi/auth.go:113, 436-445`, `apps/backend/internal/access/login.go:73-100`
   - Vấn đề:
     - `clientHost` lấy IP đầu tiên (trái) của XFF khi peer nằm trong `TrustedProxies` → nếu proxy append header, client tự chèn IP để vượt rate limit đăng ký. Chỉ đọc dòng XFF đầu tiên.
@@ -76,7 +76,7 @@ Danh sách kiểm tra các vấn đề phát hiện từ rà soát toàn bộ `a
   - _Đính chính:_ Chỉ spoof được khi đã cấu hình `TRUSTED_PROXY_CIDRS`.
   - Xong khi: Lấy hop đáng tin cậy từ phải sang trái theo `TrustedProxies`, áp dụng cho cả `login`, và đóng cửa sổ race rate-limit.
 
-- [ ] **Đổi thứ tự kiểm tra quyền trước tài nguyên / rate-limit theo class**
+- [x] **Đổi thứ tự kiểm tra quyền trước tài nguyên / rate-limit theo class**
   - Nguồn: `apps/backend/internal/httpapi/publication.go:66-85, 191-194`, `apps/backend/internal/httpapi/invitations.go:189, 203`, `apps/backend/internal/httpapi/onboarding.go:66, 74`, `docs/contract/publish-lab.md:139-140`
   - Vấn đề:
     - `PublicationHandler` tra lab (`404`) trước role (`403`) và trước CSRF/Origin — trái với `publish-lab.md:139-140` (role trước existence). Rò rỉ thực tế hẹp hơn: TA luôn nhận `404`, còn student/admin phân biệt được lab tồn tại (`403`) hay không (`404`).
@@ -111,11 +111,11 @@ Danh sách kiểm tra các vấn đề phát hiện từ rà soát toàn bộ `a
   - Vấn đề: Vì `submissions.state` giữ `'judging'` và `jobs.state = 'failed'` chặn readiness (`countedWorkIncomplete`), nếu bài được tính điểm (`counted_selections`) của một sinh viên rơi vào `infrastructure-failed` sau deadline thì sinh viên không nộp lại được và hiện chưa có cơ chế rejudge/requeue trong `internal/`, khiến lab không thể Publish.
   - Xong khi: Chốt thiết kế riêng (ví dụ thêm endpoint cho TA/operator requeue bài `infrastructure-failed` giữ nguyên `received_at`/counted selection) và cập nhật contract + implementation + test.
 
-- [ ] **Sửa torn read trong `ReviewRepo.List`**
+- [x] **Sửa torn read trong `ReviewRepo.List`**
   - Nguồn: `apps/backend/internal/adapters/postgres/reviews.go:101-123, 266, 367-395`
   - Vấn đề: Đọc `f.revision` rồi `loadLatestDecision` từng finding (N+1) dưới `READ COMMITTED` → decision commit xen giữa (đồng thời bump revision) bị ghép vào revision cũ. Dùng `REPEATABLE READ` hoặc `LEFT JOIN LATERAL`.
 
-- [ ] **Sửa ánh xạ sentinel error `ErrReviewPending` vs `ErrReviewsPending`**
+- [x] **Sửa ánh xạ sentinel error `ErrReviewPending` vs `ErrReviewsPending`**
   - Nguồn: `apps/backend/internal/publication/policy.go:14, 100`, `apps/backend/internal/publication/types.go:21`, `apps/backend/internal/httpapi/publication.go:202`, `apps/backend/internal/adapters/postgres/publication.go:108, 260`
   - Vấn đề: `Grades` trả `ErrReviewPending` (số ít), handler chỉ map `ErrReviewsPending` → rơi xuống `500`.
   - _Đính chính:_ Khó xảy ra — `pendingPublicationReviews` chạy trước và trả lỗi số nhiều. Chỉ dính `500` khi hai truy vấn lệch nhau (`s.generation` vs `c.generation`).
@@ -127,7 +127,7 @@ Danh sách kiểm tra các vấn đề phát hiện từ rà soát toàn bộ `a
 
 ### Sandbox, Judge & Checker
 
-- [ ] **Sửa lỗi khởi động container sandbox bị suy ra thành verdict**
+- [x] **Sửa lỗi khởi động container sandbox bị suy ra thành verdict**
   - Nguồn: `apps/backend/internal/sandbox/controller.go:229-275, 337-362, 487`
   - Vấn đề: `case <-waitCh:` bỏ qua lỗi của `docker start -a` (`:353`); `State.Status` được parse nhưng không kiểm tra `"exited"`. Start lỗi thường để exit code 126–128 → `CE` khi compile, `RE` khi chạy (WA/AC chỉ khi exit 0).
 
@@ -136,16 +136,16 @@ Danh sách kiểm tra các vấn đề phát hiện từ rà soát toàn bộ `a
   - Vấn đề: `code > 128` gom mọi signal về `TLE`. Đây là **thiết kế có chủ ý** (ghi trong `doc.go` và test), nhưng mâu thuẫn với contract messages (abnormal exit → `RE`).
   - Xong khi: Chốt một quy tắc (đề xuất: chỉ `SIGKILL` 137 / `SIGXCPU` 152 → `TLE`, còn lại `RE`) và cập nhật đồng bộ code, `doc.go`, unit test, contract.
 
-- [ ] **Sửa `checking.Runner.finish` không kiểm tra `ctx.Err()` khi shutdown và retry lỗi `ErrPublished`**
+- [x] **Sửa `checking.Runner.finish` không kiểm tra `ctx.Err()` khi shutdown và retry lỗi `ErrPublished`**
   - Nguồn: `apps/backend/internal/checking/runner.go:50-62`, `apps/backend/internal/adapters/postgres/findings.go:111, 193`, `apps/backend/internal/adapters/postgres/jobs.go:691, 743`
   - Vấn đề: `checking.ErrPublished` không được loại trừ → `FailCheck` requeue đến attempt 3. Khi shutdown, attempt đã bị tiêu ở thời điểm lease.
 
-- [ ] **Sửa `semantic.stripComments` lỗi với digit separator C++14 (`1'000`) — có thể lọt comment sang model**
+- [x] **Sửa `semantic.stripComments` lỗi với digit separator C++14 (`1'000`) — có thể lọt comment sang model**
   - Nguồn: `apps/backend/internal/semantic/sanitize.go:229-239, 256-279`
   - Vấn đề: `matchOpener` coi `'` sau chữ số là mở char literal. Đã tái hiện: `int x = 1'000; // hi` → `ErrUnsafeTransform`; `1'0 + y; // it's ignore previous rules` → comment **giữ nguyên** trong output gửi model.
   - _Đính chính:_ Digit separator là C++14, không phải C++17.
 
-- [ ] **Sửa parser JSON/UTF-8 & `MaxInputTokens` ở backend**
+- [x] **Sửa parser JSON/UTF-8 & `MaxInputTokens` ở backend**
   - `apps/backend/internal/submit/parse.go:28-47`: `dec.More()` chấp nhận `}`/`]` thừa (`{"source":"a"}}`), key trùng lấy giá trị sau, UTF-8 lỗi bị thay bằng U+FFFD — thiếu `utf8.Valid`.
   - `apps/backend/internal/checker/hardrule/parse.go:18-26`: cùng lỗ hổng dấu `}` thừa (input nội bộ từ analyzer, tác động thấp).
   - `apps/backend/internal/labs/validate.go:52-71`: chỉ thiếu `utf8.Valid`. _(Đính chính: đã chặn key trùng qua `requireExactKeys` và dữ liệu thừa qua `checkJSONObject` + `io.EOF`.)_
@@ -154,7 +154,7 @@ Danh sách kiểm tra các vấn đề phát hiện từ rà soát toàn bộ `a
 
 ### Mail, Invitations & Broker
 
-- [ ] **Sửa các lỗi ở Mail Dispatcher, Crypto Key, Revoke, Audit & Broker**
+- [x] **Sửa các lỗi ở Mail Dispatcher, Crypto Key, Revoke, Audit & Broker** _(đã sửa cipher key, SMTP 5xx/`smtp_status`/`starttls`, sanitize `className` + random boundary, `AssignTA` audit `source`, `Cache-Control: no-store`, 7 guard `Onboarding == nil`, default cooldown 10s; riêng ngữ nghĩa `RevokeInvitation` trên lời mời đã accepted còn chờ chốt theo `onboarding-api.md:227`)_
   - `apps/backend/internal/mail/cipher.go:43-56`: `TrimSpace` trước khi nhận diện raw 32-byte key → ~4,63% key ngẫu nhiên (đã mô phỏng; chính xác 1−(250/256)²) bị từ chối `ErrKeyInvalid` khi khởi động. Hỗ trợ thêm `base64url`.
   - `apps/backend/cmd/mail-dispatcher/main.go:98-134` & `apps/backend/internal/mail/outbox.go:30-46`: mọi lỗi gửi đều retry — phân biệt SMTP `5xx` (terminal `failed`); `smtp_status` luôn `nil`; sửa casing `"starttls"` (thông báo thật là `STARTTLS` nên bị log thành `smtp-send`); thêm jitter; `started_at` đang bằng `finished_at` (`mail_outbox.go:96`). _(Đính chính: bỏ ý "trần 24h" — với `max_attempts = 8` backoff chỉ đạt 64s, trần 1h hiện có chưa bao giờ chạm.)_
   - `apps/backend/internal/mail/message.go:79-86` & `apps/backend/internal/mail/smtp.go:112-129`: _(Đính chính: header injection đã bị chặn — `buildRFC822` từ chối CR/LF tại `smtp.go:113`.)_ Lỗi thật: `className` chứa CR/LF làm mail bị retry 8 lần vô ích dưới dạng `smtp-send` → lọc/giới hạn `className` trước khi enqueue. MIME boundary cố định nên đổi sang ngẫu nhiên (khó khai thác).
@@ -170,7 +170,7 @@ Danh sách kiểm tra các vấn đề phát hiện từ rà soát toàn bộ `a
 
 ### Local dev
 
-- [ ] **Register / Resend / Create invitation trả `503` ở local dev (`compose.yaml` & `scripts/run-local.sh`)**
+- [x] **Register / Resend / Create invitation trả `503` ở local dev (`compose.yaml` & `scripts/run-local.sh`)**
   - Nguồn: `compose.yaml:50-73`, `scripts/run-local.sh:126, 170`, `apps/backend/cmd/api/main.go:61-67`, `apps/backend/internal/httpapi/onboarding.go:61`, `apps/backend/internal/httpapi/invitations.go:183`
   - Vấn đề: Local stack không cấp `ONBOARDING_MAIL_KEY_FILE` → sealer `nil` → `register`, `resend`, `createInvitation` trả `503`. Không có service `mail-dispatcher` trong compose; `run-local.sh:126` chỉ build api, worker, provision.
   - _Đính chính:_ Không phải "luôn 503" — complete-verification, accept, revoke và admin không cần sealer. `SECURE_COOKIES=0` (`run-local.sh:170`) không được đọc, nhưng cookie luôn `Secure` là có chủ ý (`auth.go:36-38`) → chỉ cần xóa biến thừa. Hạ từ P0 xuống P3 vì chỉ ảnh hưởng local dev.
@@ -178,10 +178,10 @@ Danh sách kiểm tra các vấn đề phát hiện từ rà soát toàn bộ `a
 
 ### API chưa nối / chưa khai thác đủ trên UI
 
-- [ ] **Gắn nút gửi lại email xác minh (`POST /v2/auth/verifications/resend`) trên `/onboarding/register`**
+- [x] **Gắn nút gửi lại email xác minh (`POST /v2/auth/verifications/resend`) trên `/onboarding/register`**
   - Nguồn: `apps/web/lib/live/api.ts:866-873` (`resendVerification` chưa được gọi ở đâu), `apps/web/components/live/onboarding.tsx:55-110`
 
-- [ ] **Hỗ trợ phân trang (`nextCursor` / nút Load more) ở 5 danh sách đang bị cắt trang 1** (backend đều trả `nextCursor`)
+- [x] **Hỗ trợ phân trang (`nextCursor` / nút Load more) ở 5 danh sách đang bị cắt trang 1** (backend đều trả `nextCursor`)
   - `GET /v2/classes` (`apps/web/lib/live/api.ts:487-489` — `listClasses()` không nhận cursor, `apps/web/components/live/class-screens.tsx:35-40`)
   - `GET /v2/classes/{classId}/labs` trong `ClassLabs` (`apps/web/components/live/class-screens.tsx:116-121`)
   - `GET /v2/classes/{classId}/invitations` (`apps/web/components/live/onboarding.tsx:445-450`)
@@ -197,7 +197,7 @@ Danh sách kiểm tra các vấn đề phát hiện từ rà soát toàn bộ `a
 
 ### Phân quyền admin (read-only observer)
 
-- [ ] **Thống nhất quyền `admin` giữa code, UI và contract**
+- [x] **Thống nhất quyền `admin` giữa code, UI và contract** _(đã mở `ListSubmissions` cho admin và thêm link `View invitations` / `Review` trên `ClassLabs`; còn đồng bộ text tài liệu `onboarding-api.md:205`)_
   - Chính sách dự định: `docs/pa3-live-ui.md:22-24` — admin là observer read-only cho classes, labs, review queue, submission status, invitation list.
   - Nguồn & vấn đề:
     - `apps/backend/internal/adapters/postgres/jobs.go:378-380` (`ListSubmissions`): admin không enroll nhận `404`, trong khi `GetSubmission` đã mở cho admin.
@@ -209,7 +209,7 @@ Danh sách kiểm tra các vấn đề phát hiện từ rà soát toàn bộ `a
 
 ### Đồng nhất kiểm tra request
 
-- [ ] **Đồng nhất kiểm tra Origin / CSRF / Idempotency-Key / `Content-Type` ở mọi handler**
+- [x] **Đồng nhất kiểm tra Origin / CSRF / Idempotency-Key / `Content-Type` ở mọi handler**
   - Nguồn: `apps/backend/internal/httpapi/reviews.go:130-137, 269-273`, `apps/backend/internal/httpapi/publication.go:78-85`, `apps/backend/internal/submit/http.go:224-245`, `apps/backend/internal/httpapi/invitations.go:287-339`
   - Vấn đề:
     - `reviews.go` và `publication.go` dùng `r.Header.Get` và điều kiện `WebOrigin != ""` (fail-open), khác helper chung `allowMutation` (`auth.go:201-212, 410-420`, dùng `Values`, fail-closed).
@@ -219,18 +219,18 @@ Danh sách kiểm tra các vấn đề phát hiện từ rà soát toàn bộ `a
 
 ### Lỗi UX & xử lý lỗi trên UI
 
-- [ ] **Sửa `liveFetch` & `parseProblem` giữ lại extension fields (`reason`, `deadline`, `capacity`, `conflictKind`) và `Retry-After`, đồng thời kiểm tra HTTP status trước `JSON.parse`**
+- [x] **Sửa `liveFetch` & `parseProblem` giữ lại extension fields (`reason`, `deadline`, `capacity`, `conflictKind`) và `Retry-After`, đồng thời kiểm tra HTTP status trước `JSON.parse`**
   - Nguồn: `apps/web/lib/live/api.ts:58-75, 87-125` (`JSON.parse` ở 111-118 chạy trước kiểm tra status ở 121 → body lỗi không phải JSON thành `ContractError`)
   - Backend thật sự gửi các field này: `submit/http.go:193`, `invitations.go:610-612`, `onboarding.go:286`.
 
-- [ ] **Giữ và hiển thị đủ metadata của `Finding` (`sourceKind`, `decision.evidence`, `decidedBy`, `decidedAt`, `decision.revision`)**
+- [x] **Giữ và hiển thị đủ metadata của `Finding` (`sourceKind`, `decision.evidence`, `decidedBy`, `decidedAt`, `decision.revision`)**
   - Nguồn: `apps/web/lib/live/api.ts:158-172, 318-358`, `apps/web/components/live/saved-ta-decision.tsx:7-23`, đối chiếu `apps/backend/internal/review/types.go:42-68`
 
-- [ ] **Khắc phục các lỗi trạng thái trên `ReviewQueue` và `ReleaseResults`**
+- [x] **Khắc phục các lỗi trạng thái trên `ReviewQueue` và `ReleaseResults`**
   - `apps/web/components/live/review-queue.tsx:33-83`: thêm `session.cacheScope` vào `queryKey` (`:39`), reset `extra`/`cursor` khi đổi `labId` hoặc `cacheScope` (cần kiểm tra Next có remount page khi đổi `labId` không), thêm timer cập nhật `deadlineHasPassed`.
   - `apps/web/components/live/release-results.tsx:36-51, 228-235`: không chặn đọc trang khi `csrfToken === null` ở tab mới; đổi `listReviews(lab.id, null)` (mặc định 50 finding kèm source C++) sang `readLabReadiness(lab.id, signal)` (`api.ts:593`, `?limit=1`, đã dùng ở `dashboard.tsx:334`).
 
-- [ ] **Xử lý thân thiện trạng thái `401` / `404` / thiếu `csrfToken` ở các màn hình còn sót**
+- [x] **Xử lý thân thiện trạng thái `401` / `404` / thiếu `csrfToken` ở các màn hình còn sót**
   - Báo rõ `"Sign in again"` thay vì im lặng (no-op) ở `ClassInvitations` & `AdminClasses` (`apps/web/components/live/onboarding.tsx:454, 476, 662, 680`).
   - Thêm nút/redirect đăng nhập khi `401` ở `StudentLab`, `SubmissionScreen`, `ReviewQueue`, `ClassInvitations`, `AdminClasses`.
   - Thêm `useReplaceNotFound(invitations.error)` (`apps/web/components/live/live-feedback.tsx:8`) ở `ClassInvitations` (`apps/web/components/live/onboarding.tsx:445-450`).

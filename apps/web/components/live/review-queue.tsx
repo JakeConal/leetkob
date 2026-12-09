@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 
 import { highlightCpp } from "../../lib/cpp-highlight";
@@ -31,19 +31,19 @@ const queryOptions = { retry: false, gcTime: 0, staleTime: 0 } as const;
 export function ReviewQueue({ labId }: { readonly labId: string }) {
   const session = useLiveSession();
   const me = useQuery({
-    queryKey: ["live", "me"],
+    queryKey: ["live", "me", session.cacheScope],
     queryFn: getCurrentUser,
     enabled: session.ready && !session.closing,
     ...queryOptions,
   });
   const reviews = useQuery({
-    queryKey: ["live", "reviews", labId],
+    queryKey: ["live", "reviews", labId, session.cacheScope],
     queryFn: () => listReviews(labId, null),
     enabled: me.data?.user.role === "ta" || me.data?.user.role === "admin",
     ...queryOptions,
   });
   const lab = useQuery({
-    queryKey: ["live", "lab", labId],
+    queryKey: ["live", "lab", labId, session.cacheScope],
     queryFn: async () => projectStudentLab(await readLab(labId)),
     enabled: (me.data?.user.role === "ta" || me.data?.user.role === "admin") && reviews.isSuccess,
     ...queryOptions,
@@ -53,6 +53,19 @@ export function ReviewQueue({ labId }: { readonly labId: string }) {
   const [cursor, setCursor] = useState<string | null | undefined>(undefined);
   const [paging, setPaging] = useState(false);
   const [pageError, setPageError] = useState<unknown>(null);
+  const [now, setNow] = useState(0);
+
+  useEffect(() => {
+    setExtra([]);
+    setCursor(undefined);
+    setPageError(null);
+  }, [labId, session.cacheScope]);
+
+  useEffect(() => {
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   if (!session.ready || session.closing) return <p className="live-loading">Loading…</p>;
   if (me.isPending) return <p className="live-loading">Checking your role…</p>;
@@ -81,7 +94,7 @@ export function ReviewQueue({ labId }: { readonly labId: string }) {
 
   const items = [...reviews.data.items, ...extra];
   const nextCursor = cursor === undefined ? reviews.data.nextCursor : cursor;
-  const deadlinePassed = lab.data ? deadlineHasPassed(lab.data.deadline, Date.now()) : null;
+  const deadlinePassed = lab.data && now > 0 ? deadlineHasPassed(lab.data.deadline, now) : null;
 
   async function loadMore() {
     if (nextCursor === null) return;

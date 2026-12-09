@@ -8,6 +8,13 @@ export interface Problem {
   readonly status: number;
   readonly detail: string;
   readonly instance: string;
+  readonly reason?: string;
+  readonly deadline?: string;
+  readonly capacity?: number;
+  readonly conflictKind?: string;
+  readonly expectedRevision?: number;
+  readonly currentRevision?: number;
+  readonly retryAfter?: number;
 }
 
 export class ApiProblem extends Error {
@@ -55,14 +62,38 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-export function parseProblem(value: unknown, status: number): Problem {
+export function parseProblem(value: unknown, status: number, retryAfter?: number): Problem {
   if (isRecord(value) && typeof value["detail"] === "string" && value["detail"].length > 0) {
+    const reason =
+      typeof value["reason"] === "string" && value["reason"].length > 0
+        ? value["reason"]
+        : undefined;
+    const deadline =
+      typeof value["deadline"] === "string" && value["deadline"].length > 0
+        ? value["deadline"]
+        : undefined;
+    const capacity = typeof value["capacity"] === "number" ? value["capacity"] : undefined;
+    const conflictKind =
+      typeof value["conflictKind"] === "string" && value["conflictKind"].length > 0
+        ? value["conflictKind"]
+        : undefined;
+    const expectedRevision =
+      typeof value["expectedRevision"] === "number" ? value["expectedRevision"] : undefined;
+    const currentRevision =
+      typeof value["currentRevision"] === "number" ? value["currentRevision"] : undefined;
     return {
       type: typeof value["type"] === "string" ? value["type"] : "about:blank",
       title: typeof value["title"] === "string" ? value["title"] : "Request failed",
       status: typeof value["status"] === "number" ? value["status"] : status,
       detail: value["detail"],
       instance: typeof value["instance"] === "string" ? value["instance"] : "",
+      ...(reason !== undefined ? { reason } : {}),
+      ...(deadline !== undefined ? { deadline } : {}),
+      ...(capacity !== undefined ? { capacity } : {}),
+      ...(conflictKind !== undefined ? { conflictKind } : {}),
+      ...(expectedRevision !== undefined ? { expectedRevision } : {}),
+      ...(currentRevision !== undefined ? { currentRevision } : {}),
+      ...(retryAfter !== undefined ? { retryAfter } : {}),
     };
   }
   return {
@@ -71,6 +102,7 @@ export function parseProblem(value: unknown, status: number): Problem {
     status,
     detail: `The request failed with status ${status}.`,
     instance: "",
+    ...(retryAfter !== undefined ? { retryAfter } : {}),
   };
 }
 
@@ -109,19 +141,29 @@ export async function liveFetch(request: LiveRequest): Promise<unknown> {
   if (response.status === 204 && request.expect === 204) return null;
 
   const text = await response.text();
+  const accepted = Array.isArray(request.expect) ? request.expect : [request.expect];
   let parsed: unknown = null;
   if (text.length > 0) {
     try {
       parsed = JSON.parse(text) as unknown;
     } catch {
+      if (!accepted.includes(response.status)) {
+        throw new ApiProblem(parseProblem(null, response.status, parseRetryAfter(response)));
+      }
       throw new ContractError();
     }
   }
-  const accepted = Array.isArray(request.expect) ? request.expect : [request.expect];
   if (!accepted.includes(response.status)) {
-    throw new ApiProblem(parseProblem(parsed, response.status));
+    throw new ApiProblem(parseProblem(parsed, response.status, parseRetryAfter(response)));
   }
   return parsed;
+}
+
+function parseRetryAfter(response: Response): number | undefined {
+  const raw = response.headers.get("retry-after");
+  if (raw === null) return undefined;
+  const seconds = Number(raw);
+  return Number.isInteger(seconds) && seconds > 0 ? seconds : undefined;
 }
 
 export interface User {
@@ -162,13 +204,21 @@ export interface Finding {
   readonly constraintId: string;
   readonly constraintRevision: number;
   readonly revision?: number;
+  readonly sourceKind?: string;
   readonly source: string;
   readonly checkerVerdict: "pass" | "violation" | "unsure";
   readonly unsureCause?: string;
   readonly evidence: readonly Evidence[];
   readonly deduction: number;
   readonly requiredReview: boolean;
-  readonly decision?: { readonly verdict: "pass" | "violation"; readonly reason: string };
+  readonly decision?: {
+    readonly verdict: "pass" | "violation";
+    readonly reason: string;
+    readonly evidence?: Evidence;
+    readonly revision?: number;
+    readonly decidedBy?: string;
+    readonly decidedAt?: string;
+  };
 }
 
 export interface ReviewQueue {
@@ -329,6 +379,7 @@ function parseFinding(value: unknown): Finding {
     throw new ContractError();
   if (typeof record["requiredReview"] !== "boolean") throw new ContractError();
   const revision = record["revision"];
+  const sourceKind = record["sourceKind"];
   const unsureCause = record["unsureCause"];
   const decision = record["decision"];
   let parsedDecision: Finding["decision"];
@@ -336,7 +387,32 @@ function parseFinding(value: unknown): Finding {
     const row = expectRecord(decision);
     const verdict = row["verdict"];
     if (verdict !== "pass" && verdict !== "violation") throw new ContractError();
-    parsedDecision = { verdict, reason: expectString(row, "reason") };
+    const decisionEvidence =
+      row["evidence"] !== undefined && row["evidence"] !== null
+        ? parseEvidence(row["evidence"])
+        : undefined;
+    const decisionRevision =
+      typeof row["revision"] === "number" &&
+      Number.isInteger(row["revision"]) &&
+      row["revision"] >= 1
+        ? row["revision"]
+        : undefined;
+    const decidedBy =
+      typeof row["decidedBy"] === "string" && row["decidedBy"].length > 0
+        ? row["decidedBy"]
+        : undefined;
+    const decidedAt =
+      typeof row["decidedAt"] === "string" && row["decidedAt"].length > 0
+        ? row["decidedAt"]
+        : undefined;
+    parsedDecision = {
+      verdict,
+      reason: expectString(row, "reason"),
+      ...(decisionEvidence !== undefined ? { evidence: decisionEvidence } : {}),
+      ...(decisionRevision !== undefined ? { revision: decisionRevision } : {}),
+      ...(decidedBy !== undefined ? { decidedBy } : {}),
+      ...(decidedAt !== undefined ? { decidedAt } : {}),
+    };
   }
   return {
     id: expectString(record, "id"),
@@ -347,6 +423,7 @@ function parseFinding(value: unknown): Finding {
     ...(typeof revision === "number" && Number.isInteger(revision) && revision >= 1
       ? { revision }
       : {}),
+    ...(typeof sourceKind === "string" && sourceKind.length > 0 ? { sourceKind } : {}),
     source: record["source"],
     checkerVerdict: checkerVerdict as Finding["checkerVerdict"],
     ...(typeof unsureCause === "string" && unsureCause.length > 0 ? { unsureCause } : {}),
@@ -497,8 +574,12 @@ export async function getCurrentUser(): Promise<{ user: User; classes: ClassSumm
   };
 }
 
-export async function listClasses(): Promise<{ items: ClassSummary[]; nextCursor: string | null }> {
-  return parseClassList(await liveFetch({ method: "GET", path: liveApi.classes, expect: 200 }));
+export async function listClasses(
+  cursor: string | null = null,
+): Promise<{ items: ClassSummary[]; nextCursor: string | null }> {
+  return parseClassList(
+    await liveFetch({ method: "GET", path: withCursor(liveApi.classes, cursor), expect: 200 }),
+  );
 }
 
 export async function listLabs(
