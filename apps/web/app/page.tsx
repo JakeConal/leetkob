@@ -59,7 +59,7 @@ export default function HomePage() {
       </header>
       <main id="main-content" className={styles["container"]} tabIndex={-1}>
         <section className={styles["hero"]} aria-labelledby="hero-heading">
-          <div>
+          <div className={styles["heroCopy"]}>
             <p className={styles["eyebrow"]}>C++17 programming labs</p>
             <h1 id="hero-heading">
               Write code. <span>Learn by doing.</span>
