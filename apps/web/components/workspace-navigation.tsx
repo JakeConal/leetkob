@@ -132,7 +132,7 @@ export function AccountNavigation() {
           {user.displayName.slice(0, 1).toUpperCase()}
         </span>
         <span>
-          {user.displayName}
+          <span className="account-name">{user.displayName}</span>
           <small>{roleLabel(user.role)}</small>
         </span>
       </Link>

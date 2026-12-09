@@ -25,7 +25,7 @@ export function AppShell({
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>
-      <header className="masthead">
+      <header className="masthead sticky-masthead">
         <Link className="wordmark" href="/" aria-label="LeeTKOB home">
           <span className="brand-mark">
             <Icon name="code" size={22} />

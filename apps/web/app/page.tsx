@@ -44,7 +44,7 @@ export default function HomePage() {
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>
-      <header className={styles["header"]}>
+      <header className={`sticky-masthead ${styles["header"]}`}>
         <div className={styles["headerInner"]}>
           <Link className={`wordmark ${styles["brand"]}`} href="/" aria-label="LeeTKOB home">
             <span className="brand-mark">

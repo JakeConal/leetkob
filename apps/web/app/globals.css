@@ -30,6 +30,8 @@
   --dp-space-control: 12px;
   --dp-space-section: 24px;
   --dp-space-page: clamp(20px, 3vw, 40px);
+  --dp-masthead-height: 72px;
+  --dp-layer-masthead: 40;
 }
 
 /* The existing Swiss tokens stay authoritative. The workspace uses a compact
@@ -110,6 +112,18 @@ svg {
 .skip-link:focus {
   top: 12px;
 }
+html:has(.sticky-masthead) {
+  scroll-padding-block-start: calc(
+    var(--dp-masthead-height) + var(--dp-border-rule) + var(--dp-space-small)
+  );
+}
+.sticky-masthead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--dp-layer-masthead);
+  background: var(--dp-color-ground);
+}
+
 .page-shell {
   min-height: 100vh;
   container-type: inline-size;
@@ -118,7 +132,7 @@ svg {
   display: flex;
   align-items: center;
   gap: 30px;
-  min-height: 72px;
+  min-height: var(--dp-masthead-height);
   padding: 0 32px;
   border-bottom: 2px solid #000;
 }
@@ -2411,6 +2425,12 @@ pre {
   max-width: 200px;
   overflow-wrap: anywhere;
 }
+.account-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .workspace {
   min-width: 0;
 }
@@ -2561,6 +2581,10 @@ pre {
   }
 }
 @media (max-width: 540px) {
+  html:has(.masthead .account-controls) {
+    /* The signed-in masthead wraps onto two rows at this width. */
+    scroll-padding-block-start: 120px;
+  }
   .masthead {
     flex-wrap: wrap;
     gap: 4px 16px;

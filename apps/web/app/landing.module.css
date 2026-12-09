@@ -20,7 +20,7 @@
 }
 
 .headerInner {
-  min-height: 72px;
+  min-height: var(--dp-masthead-height);
   display: flex;
   align-items: center;
   justify-content: space-between;

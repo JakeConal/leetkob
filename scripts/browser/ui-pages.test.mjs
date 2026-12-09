@@ -228,6 +228,34 @@ async function fixture(t, role) {
   return { page: await context.newPage(), writes };
 }
 
+test("the landing and workspace mastheads remain visible while scrolling", async (t) => {
+  const { page } = await fixture(t, "ta");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const width of [320, 1440]) {
+    await page.setViewportSize({ width, height: 600 });
+
+    await page.goto("/");
+    const masthead = page.getByRole("banner");
+    await page.getByRole("link", { name: "How it works" }).click();
+    const heading = page.getByRole("heading", { name: "How it works" });
+    await expect(heading).toBeInViewport();
+    const landingBar = await masthead.boundingBox();
+    assert.equal(landingBar.y, 0);
+    assert.ok((await heading.boundingBox()).y >= landingBar.height);
+    assert.ok(await page.evaluate(() => window.scrollY > 0));
+
+    await page.goto(`/live/classes/${classId}/labs/new`);
+    await page.getByRole("heading", { name: "Create lab", exact: true }).waitFor();
+    await masthead.getByRole("button", { name: "Sign out" }).waitFor();
+    await page.locator('.live-form-index a[href="#lab-tests"]').click();
+    const tests = await page.locator("#lab-tests").boundingBox();
+    const workspaceBar = await masthead.boundingBox();
+    assert.equal(workspaceBar.y, 0);
+    assert.ok(tests.y >= workspaceBar.height);
+    assert.ok(await page.evaluate(() => window.scrollY > 0));
+  }
+});
+
 for (const entry of cases) {
   test(`${entry.name}: readable, touch-friendly layout at phone, tablet and desktop widths`, async (t) => {
     const { page, writes } = await fixture(t, entry.role);
