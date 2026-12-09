@@ -107,7 +107,7 @@ Release-page test design and local real-API verification:
 - Each page states whose view it is. Teaching assistants see “Teaching view” context on classes and labs, a read-only lab preview with a link to the private review queue, and TA-only invitation/create-lab screens. Students see the submission editor and their own published result. Administrators see “Administrator view” context and read-only controls.
 - `RoleGate` and `RolePanel` live in `components/live/role-gate.tsx`; destinations and labels live in `lib/live/roles.ts`. The guard is a UX boundary only. The API remains the authority for authentication and authorization, and hidden controls are never treated as access control.
 - Wrong-role access to action-only screens such as invitation acceptance and create-lab renders an explanatory panel with a role-appropriate next action rather than a generic not-found page.
-- The lab catalog hero, practice strip and sidebar workflow copy follow the signed-in role.
+- The lab catalog introduction follows the signed-in role. The workspace rail shows the available destinations and highlights the current section.
 
 ## Lab file imports in Create lab
 
