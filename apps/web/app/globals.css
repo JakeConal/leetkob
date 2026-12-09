@@ -1469,6 +1469,18 @@ pre {
   background: var(--dp-status-danger-surface);
   color: var(--dp-status-danger);
 }
+.draft-feedback {
+  margin: 0;
+  padding: 6px var(--lab-inset) 0;
+  color: var(--dp-status-info);
+  font-size: var(--dp-typography-label);
+}
+.draft-feedback:empty {
+  padding: 0;
+}
+.draft-feedback:is([data-status="unavailable"], [data-status="failed"], [data-status="conflict"]) {
+  color: var(--dp-status-warning);
+}
 .editor-submit-bar {
   display: flex;
   flex-wrap: wrap;

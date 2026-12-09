@@ -6,9 +6,10 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
 
 import { getCurrentUser, readLab, submitSource } from "../../lib/live/api";
+import type { User } from "../../lib/live/api";
+import { readDraft, writeDraft } from "../../lib/live/drafts";
 import { projectStudentLab } from "../../lib/live/view-rules";
 import type { StudentLabView } from "../../lib/live/view-rules";
-import { roleDestinations } from "../../lib/live/roles";
 import { useReplaceNotFound } from "./live-feedback";
 import { LiveError, LiveNotFound } from "./live-status";
 import { formatDateTime } from "../../lib/live/format";
@@ -25,16 +26,26 @@ const problemSections = [
 ] as const;
 const sourceEncoder = new TextEncoder();
 
+const draftStatus = {
+  loading: "Checking for a draft…",
+  empty: "",
+  restored: "Draft restored on this browser",
+  saved: "Draft saved on this browser",
+  unavailable: "Draft storage unavailable",
+  failed: "Draft could not be saved on this browser",
+  conflict: "The saved draft changed in another tab. Choose which version to keep.",
+} as const;
+
 export function StudentLab({ labId }: { readonly labId: string }) {
   const session = useLiveSession();
   const me = useQuery({
-    queryKey: ["live", "me"],
+    queryKey: ["live", "me", session.cacheScope],
     queryFn: getCurrentUser,
     enabled: session.ready && !session.closing,
     ...queryOptions,
   });
   const lab = useQuery({
-    queryKey: ["live", "lab", labId],
+    queryKey: ["live", "lab", labId, session.cacheScope, me.data?.user.id],
     queryFn: async () => projectStudentLab(await readLab(labId)),
     enabled: session.ready && !session.closing && me.isSuccess,
     ...queryOptions,
@@ -47,40 +58,88 @@ export function StudentLab({ labId }: { readonly labId: string }) {
   if (lab.isPending) return <p className="live-loading">Loading lab…</p>;
   if (lab.isError) return <LiveError error={lab.error} />;
   if (!lab.data) return null;
-  return <LabBody key={lab.data.id} lab={lab.data} />;
+  return (
+    <LabBody
+      key={`${session.cacheScope}:${me.data.user.id}:${lab.data.id}`}
+      lab={lab.data}
+      user={me.data.user}
+    />
+  );
 }
 
-function LabBody({ lab }: { readonly lab: StudentLabView }) {
+function LabBody({ lab, user }: { readonly lab: StudentLabView; readonly user: User }) {
   const session = useLiveSession();
-  const me = useQuery({
-    queryKey: ["live", "me"],
-    queryFn: getCurrentUser,
-    enabled: session.ready && !session.closing,
-    ...queryOptions,
+  const { id: labId } = lab;
+  const { id: userId, role } = user;
+  const isStudent = role === "student";
+  const isStaff = role === "ta" || role === "admin";
+  const [{ source, status }, setDraft] = useState<{
+    source: string;
+    status: keyof typeof draftStatus;
+  }>({
+    source: "",
+    status: "loading",
   });
-  const [source, setSource] = useState("");
   const [clearedSource, setClearedSource] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState(0);
   const [submissionId, setSubmissionId] = useState<string | null>(null);
   const sourceRef = useRef<HTMLTextAreaElement>(null);
+  const savedDraft = useRef<ReturnType<typeof readDraft>>(null);
   const resultHeading = useRef<HTMLHeadingElement>(null);
   const problemTabs = useRef<HTMLDivElement>(null);
   const [formError, setFormError] = useState<unknown>(null);
   const [pending, setPending] = useState(false);
   useEffect(() => {
-    setSource("");
-    setClearedSource(null);
-    setSubmissionId(null);
-  }, [me.data?.user.id]);
+    if (!isStudent) return;
+    try {
+      const draft = readDraft(window.localStorage, userId, labId);
+      savedDraft.current = draft;
+      setDraft(
+        draft ? { source: draft.source, status: "restored" } : { source: "", status: "empty" },
+      );
+    } catch {
+      setDraft({ source: "", status: "unavailable" });
+    }
+  }, [isStudent, labId, userId]);
   useEffect(() => {
     if (submissionId !== null) resultHeading.current?.focus();
   }, [submissionId]);
 
   const sourceBytes = sourceEncoder.encode(source).length;
   const tooLarge = sourceBytes > MAX_SOURCE_BYTES;
-  const role = me.data?.user.role;
-  const isStudent = role === "student";
-  const isStaff = role === "ta" || role === "admin";
+  const draftLoading = status === "loading";
+
+  function updateSource(value: string, replaceSaved = false) {
+    try {
+      const storage = window.localStorage;
+      const current = readDraft(storage, userId, labId);
+      const previous = savedDraft.current;
+      if (
+        !replaceSaved &&
+        (current?.source !== previous?.source || current?.savedAt !== previous?.savedAt)
+      ) {
+        setDraft({ source: value, status: "conflict" });
+        return;
+      }
+      savedDraft.current = writeDraft(storage, userId, labId, value);
+      setDraft({ source: value, status: value === "" ? "empty" : "saved" });
+    } catch {
+      setDraft({ source: value, status: "failed" });
+    }
+  }
+
+  function openSavedDraft() {
+    try {
+      const draft = readDraft(window.localStorage, userId, labId);
+      savedDraft.current = draft;
+      setDraft(
+        draft ? { source: draft.source, status: "restored" } : { source: "", status: "empty" },
+      );
+      setClearedSource(null);
+    } catch {
+      setDraft({ source, status: "failed" });
+    }
+  }
 
   function moveTab(event: KeyboardEvent<HTMLButtonElement>) {
     let next: number;
@@ -116,7 +175,7 @@ function LabBody({ lab }: { readonly lab: StudentLabView }) {
       setFormError(new Error("Enter the C++ source to submit."));
       return;
     }
-    if (pending || !isStudent || tooLarge) return;
+    if (pending || draftLoading || !isStudent || tooLarge) return;
     setPending(true);
     try {
       const accepted = await submitSource(lab.id, source, session.csrfToken, crypto.randomUUID());
@@ -132,7 +191,7 @@ function LabBody({ lab }: { readonly lab: StudentLabView }) {
     <div className="practice-lab">
       <header className="lab-workspace-header">
         <div className="lab-workspace-toolbar">
-          <Link href={isStaff ? "/live/classes" : roleDestinations.student.href}>
+          <Link href={isStaff ? "/live/classes" : "/labs"}>
             <Icon name={isStaff ? "classes" : "labs"} size={18} />
             {isStaff ? "Classes" : "All labs"}
           </Link>
@@ -324,11 +383,13 @@ function LabBody({ lab }: { readonly lab: StudentLabView }) {
                       type="button"
                       onClick={() => {
                         setFormError(null);
-                        setSource(clearedSource ?? "");
+                        updateSource(clearedSource ?? "");
                         setClearedSource(clearedSource === null ? source : null);
                         sourceRef.current?.focus();
                       }}
-                      disabled={pending || (source === "" && clearedSource === null)}
+                      disabled={
+                        pending || draftLoading || (source === "" && clearedSource === null)
+                      }
                     >
                       {clearedSource === null ? "Clear code" : "Undo clear"}
                     </button>
@@ -343,11 +404,11 @@ function LabBody({ lab }: { readonly lab: StudentLabView }) {
                       source={source}
                       sourceRef={sourceRef}
                       onChange={(value) => {
-                        setSource(value);
+                        updateSource(value);
                         setClearedSource(null);
                       }}
                       tooLarge={tooLarge}
-                      readOnly={pending}
+                      readOnly={pending || draftLoading}
                     />
                     <div
                       className="editor-status"
@@ -362,6 +423,29 @@ function LabBody({ lab }: { readonly lab: StudentLabView }) {
                         {MAX_SOURCE_BYTES.toLocaleString("en-GB")} bytes
                       </span>
                     </div>
+                    <p className="draft-feedback" role="status" data-status={status}>
+                      {draftStatus[status]}
+                    </p>
+                    {status === "conflict" ? (
+                      <div className="editor-submit-bar">
+                        <button
+                          type="button"
+                          className="live-button live-button-secondary"
+                          disabled={pending}
+                          onClick={openSavedDraft}
+                        >
+                          Open saved draft
+                        </button>
+                        <button
+                          type="button"
+                          className="live-button live-button-secondary"
+                          disabled={pending}
+                          onClick={() => updateSource(source, true)}
+                        >
+                          Save my version
+                        </button>
+                      </div>
+                    ) : null}
                     {formError ? <LiveError error={formError} /> : null}
                     <div className="editor-submit-bar">
                       <p className="field-hint" id="submission-source-hint">
@@ -371,7 +455,11 @@ function LabBody({ lab }: { readonly lab: StudentLabView }) {
                         className="primary-action"
                         type="submit"
                         disabled={
-                          pending || session.csrfToken === null || source.trim() === "" || tooLarge
+                          pending ||
+                          draftLoading ||
+                          session.csrfToken === null ||
+                          source.trim() === "" ||
+                          tooLarge
                         }
                       >
                         {pending ? "Submitting…" : "Submit for judging"}
@@ -380,11 +468,7 @@ function LabBody({ lab }: { readonly lab: StudentLabView }) {
                     </div>
                   </form>
                 ) : (
-                  <p className="editor-notice">
-                    {me.isPending
-                      ? "Loading submission access…"
-                      : "Only enrolled students can submit."}
-                  </p>
+                  <p className="editor-notice">Only enrolled students can submit.</p>
                 )}
               </section>
               {isStudent ? (

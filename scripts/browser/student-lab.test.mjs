@@ -49,13 +49,14 @@ async function openLab(t, viewport, role = "student") {
   t.after(() => context.close());
   await context.addInitScript(() => sessionStorage.setItem("leetkob.live.csrf", "fixture-csrf"));
   const submissions = [];
+  const account = { id: role };
   await context.route("**/v2/**", async (route) => {
     const request = route.request();
     switch (new URL(request.url()).pathname) {
       case "/v2/auth/me":
         return route.fulfill({
           json: {
-            user: { id: role, displayName: `Synthetic ${role}`, role },
+            user: { id: account.id, displayName: `Synthetic ${account.id}`, role },
             classes: [],
           },
         });
@@ -97,7 +98,7 @@ async function openLab(t, viewport, role = "student") {
   } else {
     await expect(page.getByRole("heading", { name: "Review this lab" })).toBeVisible();
   }
-  return { page, submissions };
+  return { page, submissions, account };
 }
 
 test("lab navigation and editor stay readable from desktop to narrow phones", async (t) => {
@@ -267,6 +268,42 @@ test("student can navigate tabs, edit highlighted C++, undo clear and submit", a
     `/live/submissions/${verdict.id}`,
   );
   assert.deepEqual(submissions, [{ source }, { source }]);
+});
+
+test("drafts survive a reload, stay scoped to the account, and respect edits in another tab", async (t) => {
+  const { page, account, submissions } = await openLab(t, { width: 375, height: 812 });
+  const editor = page.getByLabel("C++17 source");
+  await editor.fill(source);
+  await expect(page.getByText("Draft saved on this browser")).toBeVisible();
+  await page.reload();
+  await expect(editor).toHaveValue(source);
+  await expect(page.getByText("Draft restored on this browser")).toBeVisible();
+
+  const otherTab = await page.context().newPage();
+  await otherTab.goto(`/live/labs/${lab.id}`);
+  const otherEditor = otherTab.getByLabel("C++17 source");
+  await expect(otherEditor).toHaveValue(source);
+  const newer = source.replace("hello", "newer");
+  await otherEditor.fill(newer);
+  await page.getByRole("button", { name: "Clear code" }).click();
+  await expect(
+    page.getByText("The saved draft changed in another tab.", { exact: false }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Open saved draft" }).click();
+  await expect(editor).toHaveValue(newer);
+
+  account.id = "different-student";
+  await page.reload();
+  await expect(editor).toBeEditable();
+  await expect(editor).toHaveValue("");
+  account.id = "student";
+  await page.reload();
+  await expect(editor).toHaveValue(newer);
+  await page.getByRole("button", { name: "Clear code" }).click();
+  await page.reload();
+  await expect(editor).toBeEditable();
+  await expect(editor).toHaveValue("");
+  assert.deepEqual(submissions, []);
 });
 
 for (const role of ["ta", "admin"]) {
