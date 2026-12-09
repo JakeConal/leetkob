@@ -137,6 +137,10 @@ func (h *api) listInvitations(w http.ResponseWriter, r *http.Request) {
 		writeInvalid(w, r)
 		return
 	}
+	if h.deps.Onboarding == nil {
+		writeOnboardingUnavailable(w, r)
+		return
+	}
 	page, err := h.deps.Onboarding.ListInvitations(r.Context(), onboarding.ListInvitationsInput{
 		ClassID: classID, ActorID: authn.Principal.User.ID, ActorRole: authn.Principal.User.Role,
 		Limit: limit, Offset: offset, Now: h.now(),
@@ -187,13 +191,6 @@ func (h *api) createInvitation(w http.ResponseWriter, r *http.Request) {
 	}
 	now := h.now()
 	hour := access.WindowStart(now, time.Hour)
-	if attempts, err := h.deps.Onboarding.TakeRateLimit(r.Context(), bucketInviteClass, classID, hour); err != nil {
-		writeInternal(w, r)
-		return
-	} else if attempts > inviteClassLimit {
-		writeRateLimited(w, r, access.RetryAfterSeconds(now, hour, time.Hour))
-		return
-	}
 	if attempts, err := h.deps.Onboarding.TakeRateLimit(r.Context(), bucketInviteActor, authn.Principal.User.ID, hour); err != nil {
 		writeInternal(w, r)
 		return
@@ -204,6 +201,13 @@ func (h *api) createInvitation(w http.ResponseWriter, r *http.Request) {
 	className, err := h.deps.Onboarding.ClassForTA(r.Context(), classID, authn.Principal.User.ID)
 	if err != nil {
 		writeOnboardingError(w, r, err, true)
+		return
+	}
+	if attempts, err := h.deps.Onboarding.TakeRateLimit(r.Context(), bucketInviteClass, classID, hour); err != nil {
+		writeInternal(w, r)
+		return
+	} else if attempts > inviteClassLimit {
+		writeRateLimited(w, r, access.RetryAfterSeconds(now, hour, time.Hour))
 		return
 	}
 	h.replayable(w, r, authn.Principal.User.ID, "onboarding.invite", classID, key,
@@ -268,6 +272,10 @@ func (h *api) revokeInvitation(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	if h.deps.Onboarding == nil {
+		writeOnboardingUnavailable(w, r)
+		return
+	}
 	if _, err := h.deps.Onboarding.ClassForTA(r.Context(), classID, authn.Principal.User.ID); err != nil {
 		writeOnboardingError(w, r, err, true)
 		return
@@ -301,6 +309,10 @@ func (h *api) acceptInvitation(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	if !jsonMedia(r.Header.Get("Content-Type")) {
+		writeProblem(w, http.StatusUnsupportedMediaType, "unsupported-media-type", "Unsupported media type", "The request body must be JSON.", r.URL.Path)
+		return
+	}
 	body, tooBig, err := readBounded(w, r, maxLoginBody)
 	if tooBig {
 		writeTooLarge(w, r)
@@ -313,6 +325,10 @@ func (h *api) acceptInvitation(w http.ResponseWriter, r *http.Request) {
 	var request invitationAcceptRequest
 	if !decodeClosed(body, &request) || !onboarding.ValidToken(request.Token) {
 		writeInvalid(w, r)
+		return
+	}
+	if h.deps.Onboarding == nil {
+		writeOnboardingUnavailable(w, r)
 		return
 	}
 	tokenHash := onboarding.HashToken(request.Token)
@@ -363,6 +379,10 @@ func (h *api) adminListClasses(w http.ResponseWriter, r *http.Request) {
 		writeInvalid(w, r)
 		return
 	}
+	if h.deps.Onboarding == nil {
+		writeOnboardingUnavailable(w, r)
+		return
+	}
 	page, err := h.deps.Onboarding.ListAdminClasses(r.Context(), limit, offset)
 	if err != nil {
 		writeInternal(w, r)
@@ -399,6 +419,10 @@ func (h *api) adminListTAs(w http.ResponseWriter, r *http.Request) {
 	offset, err := decodeOffset(cursor)
 	if err != nil {
 		writeInvalid(w, r)
+		return
+	}
+	if h.deps.Onboarding == nil {
+		writeOnboardingUnavailable(w, r)
 		return
 	}
 	page, err := h.deps.Onboarding.ListTAs(r.Context(), classID, limit, offset)
@@ -443,6 +467,10 @@ func (h *api) adminAssignTA(w http.ResponseWriter, r *http.Request) {
 	}
 	body, ok := readInvitationEmail(w, r)
 	if !ok {
+		return
+	}
+	if h.deps.Onboarding == nil {
+		writeOnboardingUnavailable(w, r)
 		return
 	}
 	now := h.now()
@@ -497,6 +525,10 @@ func (h *api) adminRemoveTA(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	if h.deps.Onboarding == nil {
+		writeOnboardingUnavailable(w, r)
+		return
+	}
 	now := h.now()
 	hour := access.WindowStart(now, time.Hour)
 	if attempts, err := h.deps.Onboarding.TakeRateLimit(r.Context(), bucketAdminChange, authn.Principal.User.ID, hour); err != nil {
@@ -519,6 +551,10 @@ func (h *api) adminRemoveTA(w http.ResponseWriter, r *http.Request) {
 				RemovedAt: labs.FormatInstant(result.RemovedAt),
 			}, nil
 		})
+}
+
+func writeOnboardingUnavailable(w http.ResponseWriter, r *http.Request) {
+	writeProblem(w, http.StatusServiceUnavailable, "unavailable", "Service unavailable", "Onboarding is temporarily unavailable.", r.URL.Path)
 }
 
 func (h *api) requireAdmin(w http.ResponseWriter, r *http.Request) bool {

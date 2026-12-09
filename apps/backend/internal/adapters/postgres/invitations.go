@@ -241,14 +241,15 @@ func (s *Store) AcceptInvitation(ctx context.Context, in onboarding.AcceptInvita
 			return onboarding.ErrInvitationUnavailable
 		}
 		var id string
+		var invitedBy *string
 		var expiresAt time.Time
 		var consumedAt *time.Time
 		var revokedAt *time.Time
 		var consumedBy *string
 		if err := tx.QueryRow(ctx, `
-			SELECT id::text, expires_at, consumed_at, consumed_by::text, revoked_at
+			SELECT id::text, invited_by::text, expires_at, consumed_at, consumed_by::text, revoked_at
 			FROM onboarding_tokens WHERE token_hash = $1 AND purpose = $2 FOR UPDATE`,
-			in.TokenHash, onboarding.PurposeInvitation).Scan(&id, &expiresAt, &consumedAt, &consumedBy, &revokedAt); err != nil {
+			in.TokenHash, onboarding.PurposeInvitation).Scan(&id, &invitedBy, &expiresAt, &consumedAt, &consumedBy, &revokedAt); err != nil {
 			return err
 		}
 		if onboarding.Expired(in.Now, expiresAt) || revokedAt != nil {
@@ -270,6 +271,27 @@ func (s *Store) AcceptInvitation(ctx context.Context, in onboarding.AcceptInvita
 				ClassID: classID, ClassName: className, EnrolledAt: createdAt, AlreadyEnrolled: true,
 			}
 			return nil
+		}
+		// ONBOARD-10: an invitation issued by a TA who has since lost the class
+		// assignment must no longer be redeemable.
+		if invitedBy == nil || *invitedBy == "" {
+			return onboarding.ErrInvitationUnavailable
+		}
+		var issuerActive bool
+		if err := tx.QueryRow(ctx, `
+			SELECT EXISTS (
+				SELECT 1
+				FROM memberships m
+				JOIN users u ON u.id = m.user_id
+				WHERE m.class_id = $1::uuid
+				  AND m.user_id = $2::uuid
+				  AND m.removed_at IS NULL
+				  AND u.role = 'ta'
+			)`, classID, *invitedBy).Scan(&issuerActive); err != nil {
+			return err
+		}
+		if !issuerActive {
+			return onboarding.ErrInvitationUnavailable
 		}
 		var enrolledAt time.Time
 		err = tx.QueryRow(ctx, `
@@ -452,7 +474,11 @@ func (s *Store) AssignTA(ctx context.Context, in onboarding.AssignTAInput) (onbo
 				RETURNING created_at`, targetID, in.ClassID).Scan(&assignedAt); err != nil {
 				return err
 			}
-			if err := auditAssignment(ctx, tx, in.ClassID, targetID, in.ActorID, "assign", "operator"); err != nil {
+			source := "operator"
+			if verifiedAt != nil {
+				source = "verified"
+			}
+			if err := auditAssignment(ctx, tx, in.ClassID, targetID, in.ActorID, "assign", source); err != nil {
 				return err
 			}
 			result = onboarding.TAAssignment{UserID: targetID, ClassID: in.ClassID, AssignedAt: assignedAt, Created: true}

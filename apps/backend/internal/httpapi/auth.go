@@ -111,7 +111,7 @@ func (h *api) login(w http.ResponseWriter, r *http.Request) {
 	result, err := access.Login(r.Context(), h.deps.Accounts, access.LoginInput{
 		Email:      email,
 		Password:   password,
-		RemoteHost: remoteHost(r),
+		RemoteHost: clientHost(r.RemoteAddr, strings.Join(r.Header.Values("X-Forwarded-For"), ","), h.deps.TrustedProxies),
 		Origin:     r.Header.Get("Origin"),
 		WebOrigin:  h.deps.WebOrigin,
 		Now:        h.now(),

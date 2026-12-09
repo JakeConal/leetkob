@@ -83,11 +83,12 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 	}
 	labID := strings.ToLower(r.PathValue("labId"))
 	userID := strings.ToLower(principal.UserID)
-	key := r.Header.Get("Idempotency-Key")
-	if !ValidUUID(labID) || !ValidUUID(userID) || !ValidIdempotencyKey(key) {
+	keys := r.Header.Values("Idempotency-Key")
+	if len(keys) != 1 || !ValidUUID(labID) || !ValidUUID(userID) || !ValidIdempotencyKey(keys[0]) {
 		writeInvalid(w, r)
 		return
 	}
+	key := keys[0]
 	media, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
 	if err != nil || media != "application/json" {
 		writeInvalid(w, r)
@@ -225,18 +226,22 @@ func parseLimit(raw string) (int, error) {
 }
 
 func originOK(r *http.Request, allowed string) bool {
-	origin := r.Header.Get("Origin")
-	if origin == "" {
+	values := r.Header.Values("Origin")
+	if len(values) > 1 {
+		return false
+	}
+	if len(values) == 0 || values[0] == "" {
 		return true
 	}
-	return allowed != "" && origin == allowed
+	return allowed != "" && values[0] == allowed
 }
 
 func csrfOK(r *http.Request, principal Principal) bool {
-	got := r.Header.Get("X-CSRF-Token")
-	if got == "" {
+	values := r.Header.Values("X-CSRF-Token")
+	if len(values) != 1 || values[0] == "" {
 		return false
 	}
+	got := values[0]
 	if len(principal.CSRFHash) == sha256.Size {
 		sum := sha256.Sum256([]byte(got))
 		return subtle.ConstantTimeCompare(sum[:], principal.CSRFHash) == 1

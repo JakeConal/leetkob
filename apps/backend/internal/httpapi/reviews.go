@@ -125,22 +125,19 @@ func (h *ReviewsHandler) decide(w http.ResponseWriter, r *http.Request, labID, f
 	if !ok {
 		return
 	}
+	if !singleCSRFProofOK(r, identity) || !singleOrigin(r, h.WebOrigin) {
+		reviewWriteRole(w, r.URL.Path)
+		return
+	}
 	if !h.allow(w, r, labID, identity.UserID) {
 		return
 	}
-	if !csrfProofOK(r.Header.Get("X-CSRF-Token"), identity) {
-		reviewWriteRole(w, r.URL.Path)
-		return
-	}
-	if origin := r.Header.Get("Origin"); origin != "" && h.WebOrigin != "" && origin != h.WebOrigin {
-		reviewWriteRole(w, r.URL.Path)
-		return
-	}
-	key := r.Header.Get("Idempotency-Key")
-	if !idempotencyPattern.MatchString(key) {
+	keys := r.Header.Values("Idempotency-Key")
+	if len(keys) != 1 || !idempotencyPattern.MatchString(keys[0]) {
 		reviewWriteInvalid(w, r.URL.Path)
 		return
 	}
+	key := keys[0]
 	body, ok := readBody(w, r)
 	if !ok {
 		return
@@ -267,9 +264,16 @@ func listQuery(w http.ResponseWriter, r *http.Request) (int, string, bool) {
 	return limit, query.Get("cursor"), true
 }
 
+func singleCSRFProofOK(r *http.Request, identity Identity) bool {
+	values := r.Header.Values("X-CSRF-Token")
+	if len(values) != 1 {
+		return false
+	}
+	return csrfProofOK(values[0], identity)
+}
+
 func readBody(w http.ResponseWriter, r *http.Request) ([]byte, bool) {
-	media := r.Header.Get("Content-Type")
-	if media != "application/json" && !strings.HasPrefix(media, "application/json;") {
+	if !jsonMedia(r.Header.Get("Content-Type")) {
 		reviewWriteInvalid(w, r.URL.Path)
 		return nil, false
 	}
