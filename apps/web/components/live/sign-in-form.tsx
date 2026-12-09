@@ -21,10 +21,11 @@ export function SignInForm() {
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [formError, setFormError] = useState<unknown>(null);
   const [pending, setPending] = useState(false);
+  const hasCsrf = session.csrfToken !== null;
   const me = useQuery({
     queryKey: ["live", "me"],
     queryFn: getCurrentUser,
-    enabled: session.ready && !session.closing,
+    enabled: session.ready && !session.closing && hasCsrf,
     retry: false,
     gcTime: 0,
     staleTime: 0,
@@ -47,8 +48,8 @@ export function SignInForm() {
   }
 
   const signedOut = me.error instanceof ApiProblem && me.error.status === 401;
-  const checking = !session.ready || session.closing || me.isPending;
-  const user = checking ? undefined : me.data?.user;
+  const checking = !session.ready || session.closing || (hasCsrf && me.isPending);
+  const user = checking || !hasCsrf ? undefined : me.data?.user;
   const invalidCredentials = formError instanceof ApiProblem && formError.status === 401;
 
   return (
@@ -66,7 +67,7 @@ export function SignInForm() {
       ) : (
         <>
           {session.banner ? <LiveError error={session.banner} /> : null}
-          {me.isError && !signedOut ? (
+          {hasCsrf && me.isError && !signedOut ? (
             <div className={styles["sessionRecovery"]}>
               <LiveError error={me.error} />
               <button

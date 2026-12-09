@@ -183,3 +183,26 @@ test("an account change clears the previous grade while the next owner's respons
   await expect(resultTab.getByText("No confirmed deductions.", { exact: true })).toBeVisible();
   await expect(resultTab.getByText(ownerReason)).toHaveCount(0);
 });
+
+test("switching accounts works both with a CSRF token and in a new tab without one", async (t) => {
+  const { context } = await openFixture(t);
+  const firstTab = await context.newPage();
+  await signIn(firstTab, "owner");
+
+  // Same tab has a CSRF token: /live shows the signed-in card and Switch account logs out.
+  await firstTab.goto("/live");
+  await expect(firstTab.getByRole("heading", { name: "Signed in", exact: true })).toBeVisible();
+  await firstTab.getByRole("button", { name: "Switch account" }).click();
+  await expect(firstTab.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
+
+  // Sign in again, then open a fresh tab that shares the cookie but has no sessionStorage CSRF token.
+  await signIn(firstTab, "owner");
+  const newTab = await context.newPage();
+  await newTab.goto("/live");
+  await expect(newTab.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
+  await newTab.getByRole("textbox", { name: "Email" }).fill("classmate@example.test");
+  await newTab.getByLabel("Password", { exact: true }).fill("synthetic-browser-fixture");
+  await newTab.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(newTab).toHaveURL(new URL("/live/dashboard", origin).href);
+  await expect(newTab.getByText("Classmate Student")).toBeVisible();
+});
