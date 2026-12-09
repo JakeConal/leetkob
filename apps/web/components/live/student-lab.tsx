@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
 
@@ -17,6 +17,7 @@ import { useLiveSession } from "./live-shell";
 import { Icon } from "../icon";
 import { CodeEditor, MAX_SOURCE_BYTES } from "./code-editor";
 import { SubmissionScreen } from "./submission-screen";
+import { SubmissionHistory, submissionHistoryKey } from "./submission-history";
 
 const queryOptions = { retry: false, gcTime: 0, staleTime: 0 } as const;
 const problemSections = [
@@ -24,6 +25,7 @@ const problemSections = [
   { id: "constraints", label: "Constraints" },
   { id: "samples", label: "Sample tests" },
 ] as const;
+const historySection = { id: "submissions", label: "Submissions" } as const;
 const sourceEncoder = new TextEncoder();
 
 const draftStatus = {
@@ -69,10 +71,12 @@ export function StudentLab({ labId }: { readonly labId: string }) {
 
 function LabBody({ lab, user }: { readonly lab: StudentLabView; readonly user: User }) {
   const session = useLiveSession();
+  const queryClient = useQueryClient();
   const { id: labId } = lab;
   const { id: userId, role } = user;
   const isStudent = role === "student";
   const isStaff = role === "ta" || role === "admin";
+  const sections = isStudent ? [...problemSections, historySection] : problemSections;
   const [{ source, status }, setDraft] = useState<{
     source: string;
     status: keyof typeof draftStatus;
@@ -145,16 +149,16 @@ function LabBody({ lab, user }: { readonly lab: StudentLabView; readonly user: U
     let next: number;
     switch (event.key) {
       case "ArrowLeft":
-        next = (activeTab + problemSections.length - 1) % problemSections.length;
+        next = (activeTab + sections.length - 1) % sections.length;
         break;
       case "ArrowRight":
-        next = (activeTab + 1) % problemSections.length;
+        next = (activeTab + 1) % sections.length;
         break;
       case "Home":
         next = 0;
         break;
       case "End":
-        next = problemSections.length - 1;
+        next = sections.length - 1;
         break;
       default:
         return;
@@ -180,6 +184,9 @@ function LabBody({ lab, user }: { readonly lab: StudentLabView; readonly user: U
     try {
       const accepted = await submitSource(lab.id, source, session.csrfToken, crypto.randomUUID());
       setSubmissionId(accepted.id);
+      void queryClient.invalidateQueries({
+        queryKey: submissionHistoryKey(labId, userId, session.cacheScope),
+      });
     } catch (error) {
       setFormError(error);
     } finally {
@@ -225,11 +232,12 @@ function LabBody({ lab, user }: { readonly lab: StudentLabView; readonly user: U
           </div>
           <div
             className="problem-tabs"
+            data-history={isStudent}
             ref={problemTabs}
             role="tablist"
             aria-label="Problem sections"
           >
-            {problemSections.map(({ id, label }, index) => (
+            {sections.map(({ id, label }, index) => (
               <button
                 type="button"
                 key={id}
@@ -345,6 +353,20 @@ function LabBody({ lab, user }: { readonly lab: StudentLabView; readonly user: U
               ))
             )}
           </section>
+          {isStudent ? (
+            <section
+              className="panel"
+              role="tabpanel"
+              id="problem-panel-submissions"
+              aria-labelledby="problem-tab-submissions"
+              hidden={activeTab !== 3}
+              tabIndex={0}
+            >
+              {activeTab === 3 ? (
+                <SubmissionHistory labId={labId} userId={userId} scope={session.cacheScope} />
+              ) : null}
+            </section>
+          ) : null}
         </div>
         <div className="solution-pane">
           {isStaff ? (

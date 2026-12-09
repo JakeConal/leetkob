@@ -1,4 +1,6 @@
 import { liveApi, liveOnboardingApi, withCursor } from "./paths";
+import { projectStudentStatus } from "./view-rules";
+import type { JudgeVerdict, SubmissionState } from "./view-rules";
 
 export interface Problem {
   readonly type: string;
@@ -538,6 +540,39 @@ export async function submitSource(
 
 export async function readSubmission(submissionId: string): Promise<unknown> {
   return liveFetch({ method: "GET", path: liveApi.submission(submissionId), expect: 200 });
+}
+
+export interface SubmissionSummary {
+  readonly id: string;
+  readonly receivedAt: string;
+  readonly state: SubmissionState;
+  readonly verdict?: JudgeVerdict;
+}
+
+export async function listSubmissions(labId: string, cursor: string | null, signal?: AbortSignal) {
+  const params = new URLSearchParams({ limit: "20" });
+  if (cursor !== null) params.set("cursor", cursor);
+  const page = expectRecord(
+    await liveFetch({
+      method: "GET",
+      path: `${liveApi.submissions(labId)}?${params.toString()}`,
+      ...(signal === undefined ? {} : { signal }),
+      expect: 200,
+    }),
+  );
+  if (!Array.isArray(page["items"])) throw new ContractError();
+  const items = page["items"].map((item): SubmissionSummary => {
+    try {
+      const { id, labId: actualLabId, receivedAt, state, judge } = projectStudentStatus(item);
+      if (actualLabId !== labId || (state === "judged") !== (judge !== undefined)) {
+        throw new ContractError();
+      }
+      return { id, receivedAt, state, ...(judge && { verdict: judge.verdict }) };
+    } catch {
+      throw new ContractError();
+    }
+  });
+  return { items, nextCursor: parseCursor(page["nextCursor"]) };
 }
 
 export async function listReviews(labId: string, cursor: string | null): Promise<ReviewQueue> {

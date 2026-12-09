@@ -1273,6 +1273,32 @@ pre {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   border-bottom: 1px solid var(--lab-accent-rule);
 }
+.problem-tabs[data-history="true"] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@media (max-width: 480px) {
+  .problem-tabs[data-history="true"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.lab-history-list {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--workspace-rule);
+  list-style: none;
+}
+.lab-history-list li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding-block: 12px;
+  border-bottom: 1px solid var(--workspace-rule);
+}
+.lab-history-list a {
+  text-underline-offset: 3px;
+}
 .problem-pane .panel {
   margin: 0 var(--lab-inset);
   padding-block: var(--lab-inset);

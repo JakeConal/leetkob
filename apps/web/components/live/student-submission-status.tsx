@@ -2,23 +2,14 @@ import React from "react";
 import type { ReactNode } from "react";
 
 import { formatDateTime } from "../../lib/live/format";
-import { projectStudentStatus } from "../../lib/live/view-rules";
-import type { JudgeVerdict, SubmissionState } from "../../lib/live/view-rules";
+import { projectStudentStatus, verdictLabels } from "../../lib/live/view-rules";
+import type { SubmissionState } from "../../lib/live/view-rules";
 
 const STEPS: readonly SubmissionState[] = ["queued", "judging", "judged"];
 const STEP_LABELS: Record<SubmissionState, string> = {
   queued: "Queued",
   judging: "Judging",
   judged: "Judged",
-};
-
-const VERDICT_LABELS: Record<JudgeVerdict, string> = {
-  AC: "Accepted",
-  WA: "Wrong answer",
-  TLE: "Time limit exceeded",
-  CE: "Compilation error",
-  RE: "Runtime error",
-  MLE: "Memory limit exceeded",
 };
 
 void React;
@@ -82,7 +73,7 @@ export function StudentSubmissionStatus({
             <>
               <span className="judge-label">Overall verdict</span>
               <p>
-                <strong>{VERDICT_LABELS[verdict]}</strong>
+                <strong>{verdictLabels[verdict]}</strong>
                 <span
                   className={`live-status ${verdict === "AC" ? "live-status--ok" : "live-status--bad"}`}
                 >
@@ -129,7 +120,7 @@ export function StudentSubmissionStatus({
                         >
                           {test.verdict}
                         </span>
-                        <span>{VERDICT_LABELS[test.verdict]}</span>
+                        <span>{verdictLabels[test.verdict]}</span>
                       </span>
                     </td>
                     <td className="live-num" data-label="Time (ms)">

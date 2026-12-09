@@ -49,6 +49,7 @@ async function openLab(t, viewport, role = "student") {
   t.after(() => context.close());
   await context.addInitScript(() => sessionStorage.setItem("leetkob.live.csrf", "fixture-csrf"));
   const submissions = [];
+  const historyRequests = [];
   const account = { id: role };
   await context.route("**/v2/**", async (route) => {
     const request = route.request();
@@ -65,6 +66,33 @@ async function openLab(t, viewport, role = "student") {
       case `/v2/labs/${lab.id}`:
         return route.fulfill({ json: lab });
       case `/v2/labs/${lab.id}/submissions`:
+        if (request.method() === "GET") {
+          const cursor = new URL(request.url()).searchParams.get("cursor");
+          historyRequests.push(cursor);
+          if (account.id !== "student") {
+            return route.fulfill({ json: { items: [], nextCursor: null } });
+          }
+          return route.fulfill({
+            json:
+              cursor === null
+                ? {
+                    items: [{ ...verdict, state: "judged", judge: { verdict: "AC", tests: [] } }],
+                    nextCursor: "older+/=opaque",
+                  }
+                : {
+                    items: [
+                      {
+                        ...verdict,
+                        id: "57000000-0000-4000-8000-000000000002",
+                        receivedAt: "2026-12-02T03:20:30Z",
+                        state: "judged",
+                        judge: { verdict: "WA", tests: [] },
+                      },
+                    ],
+                    nextCursor: null,
+                  },
+          });
+        }
         submissions.push(request.postDataJSON());
         assert.equal(request.headers()["x-csrf-token"], "fixture-csrf");
         if (submissions.length === 1) {
@@ -98,7 +126,7 @@ async function openLab(t, viewport, role = "student") {
   } else {
     await expect(page.getByRole("heading", { name: "Review this lab" })).toBeVisible();
   }
-  return { page, submissions, account };
+  return { page, submissions, historyRequests, account };
 }
 
 test("lab navigation and editor stay readable from desktop to narrow phones", async (t) => {
@@ -206,6 +234,8 @@ test("student can navigate tabs, edit highlighted C++, undo clear and submit", a
   await expect(page.getByRole("tab", { name: "Constraints" })).toBeFocused();
   await expect(page.getByRole("tabpanel")).toContainText("Do not call std::sort.");
   await page.keyboard.press("End");
+  await expect(page.getByRole("tab", { name: "Submissions" })).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
   await expect(page.getByRole("tabpanel")).toContainText("Expected output");
 
   const editor = page.getByLabel("C++17 source");
@@ -306,6 +336,30 @@ test("drafts survive a reload, stay scoped to the account, and respect edits in 
   assert.deepEqual(submissions, []);
 });
 
+test("submission history loads on demand, paginates, and links to the verdict detail", async (t) => {
+  const { page, account, historyRequests } = await openLab(t, { width: 320, height: 680 });
+  assert.deepEqual(historyRequests, []);
+  const tab = page.getByRole("tab", { name: "Submissions" });
+  await tab.click();
+  const panel = page.getByRole("tabpanel", { name: "Submissions" });
+  await expect(panel.getByText("Accepted", { exact: true })).toHaveCSS("color", "rgb(22, 101, 52)");
+  await panel.getByRole("button", { name: "Load older submissions" }).click();
+  await expect(panel.getByText("Wrong answer", { exact: true })).toHaveCSS(
+    "color",
+    "rgb(163, 41, 54)",
+  );
+  assert.deepEqual(historyRequests, [null, "older+/=opaque"]);
+  await panel.getByRole("link").first().click();
+  await expect(page.getByRole("heading", { name: "Submission status" })).toBeVisible();
+  account.id = "different-student";
+  await page.goto(`/live/labs/${lab.id}`);
+  await tab.click();
+  await expect(
+    panel.getByText("You have not submitted a solution for this lab yet."),
+  ).toBeVisible();
+  await expect(panel.getByRole("link")).toHaveCount(0);
+});
+
 for (const role of ["ta", "admin"]) {
   test(`${role} keeps a read-only lab with responsive role navigation`, async (t) => {
     const { page, submissions } = await openLab(t, { width: 1440, height: 900 }, role);
@@ -326,6 +380,7 @@ for (const role of ["ta", "admin"]) {
     await expect(page.getByLabel("C++17 source")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Submit for judging" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: /Clear code|Undo clear/ })).toHaveCount(0);
+    await expect(page.getByRole("tab", { name: "Submissions" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Published grade" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Go to editor" })).toHaveCount(0);
     await expect(page.getByRole("region", { name: "Submission result" })).toHaveCount(0);
