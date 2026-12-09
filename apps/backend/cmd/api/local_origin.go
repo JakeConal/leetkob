@@ -24,3 +24,17 @@ func withLocalWebOriginAlias(next http.Handler, webOrigin string) http.Handler {
 		next.ServeHTTP(w, r)
 	})
 }
+
+func isLocalHTTPOrigin(origin string) bool {
+	for _, prefix := range []string{"http://127.0.0.1:", "http://localhost:"} {
+		port, ok := strings.CutPrefix(origin, prefix)
+		if !ok {
+			continue
+		}
+		number, err := strconv.ParseUint(port, 10, 16)
+		if err == nil && number > 0 {
+			return true
+		}
+	}
+	return false
+}

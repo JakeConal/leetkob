@@ -10,6 +10,7 @@ import (
 	"mime"
 	"net/http"
 	"strconv"
+	"strings"
 )
 
 const (
@@ -58,12 +59,12 @@ func (h *Handler) ServeSubmission(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	submissionID := r.PathValue("submissionId")
+	submissionID := strings.ToLower(r.PathValue("submissionId"))
 	if !ValidUUID(submissionID) || !ValidUUID(principal.UserID) {
 		writeInvalid(w, r)
 		return
 	}
-	view, err := h.Service.Repo.GetSubmission(r.Context(), principal.UserID, submissionID, h.Service.now())
+	view, err := h.Service.Repo.GetSubmission(r.Context(), strings.ToLower(principal.UserID), submissionID, h.Service.now())
 	if err != nil {
 		h.writeRepoErr(w, r, err)
 		return
@@ -80,9 +81,10 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 		writeForbidden(w, r)
 		return
 	}
-	labID := r.PathValue("labId")
+	labID := strings.ToLower(r.PathValue("labId"))
+	userID := strings.ToLower(principal.UserID)
 	key := r.Header.Get("Idempotency-Key")
-	if !ValidUUID(labID) || !ValidUUID(principal.UserID) || !ValidIdempotencyKey(key) {
+	if !ValidUUID(labID) || !ValidUUID(userID) || !ValidIdempotencyKey(key) {
 		writeInvalid(w, r)
 		return
 	}
@@ -91,7 +93,7 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 		writeInvalid(w, r)
 		return
 	}
-	lease, err := h.Service.Begin(r.Context(), principal.UserID, labID)
+	lease, err := h.Service.Begin(r.Context(), userID, labID)
 	if err != nil {
 		h.writeRepoErr(w, r, err)
 		return
@@ -111,7 +113,7 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 	// Receipt is the arrival of the complete bounded body, before parsing.
 	received := h.Service.now()
 	out, err := h.Service.Complete(r.Context(), AcceptIn{
-		UserID:         principal.UserID,
+		UserID:         userID,
 		LabID:          labID,
 		LeaseID:        lease.ID,
 		ReceivedAt:     received,
@@ -132,8 +134,9 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	labID := r.PathValue("labId")
-	if !ValidUUID(labID) || !ValidUUID(principal.UserID) {
+	labID := strings.ToLower(r.PathValue("labId"))
+	userID := strings.ToLower(principal.UserID)
+	if !ValidUUID(labID) || !ValidUUID(userID) {
 		writeInvalid(w, r)
 		return
 	}
@@ -143,7 +146,7 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	page, err := h.Service.Repo.ListSubmissions(r.Context(), ListQuery{
-		UserID: principal.UserID,
+		UserID: userID,
 		LabID:  labID,
 		Limit:  limit,
 		Cursor: r.URL.Query().Get("cursor"),

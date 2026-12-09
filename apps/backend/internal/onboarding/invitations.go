@@ -169,6 +169,16 @@ type InvitationStore interface {
 	SaveOnboardingReplay(ctx context.Context, record ReplayRecord) error
 }
 
+// AtomicReplayStore executes a keyed onboarding mutation and its replay
+// lookup/insert inside a single serialized database transaction.
+type AtomicReplayStore interface {
+	WithOnboardingReplay(
+		ctx context.Context,
+		actorID, operation, resource, key, fingerprint string,
+		mutate func(ctx context.Context) (int, []byte, error),
+	) (ReplayRecord, error)
+}
+
 // ReplayRecord is one durable keyed onboarding response.
 type ReplayRecord struct {
 	ActorID     string

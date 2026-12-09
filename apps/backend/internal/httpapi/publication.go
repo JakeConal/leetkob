@@ -40,6 +40,7 @@ func (h *PublicationHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		reviewWriteNotFound(w, r.URL.Path)
 		return
 	}
+	labID = strings.ToLower(labID)
 	switch kind {
 	case "publish":
 		if r.Method != http.MethodPost {

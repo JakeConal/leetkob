@@ -76,6 +76,8 @@ func (h *ReviewsHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		reviewWriteInvalid(w, r.URL.Path)
 		return
 	}
+	labID = strings.ToLower(labID)
+	findingID = strings.ToLower(findingID)
 	if decision {
 		if r.Method != http.MethodPost {
 			writeMethodNotAllowed(w, r.URL.Path)

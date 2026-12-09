@@ -200,7 +200,7 @@ func (h *api) completeVerification(w http.ResponseWriter, r *http.Request) {
 		writeInternal(w, r)
 		return
 	}
-	setSessionCookie(w, material.Token, result.ExpiresAt)
+	h.setSessionCookie(w, material.Token, result.ExpiresAt)
 	writeJSON(w, http.StatusCreated, userSessionBody{
 		User: userBody{
 			ID:          result.User.ID,

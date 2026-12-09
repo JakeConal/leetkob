@@ -41,3 +41,21 @@ func TestLocalWebOriginAlias(t *testing.T) {
 		})
 	}
 }
+
+func TestIsLocalHTTPOrigin(t *testing.T) {
+	for _, tc := range []struct {
+		origin string
+		want   bool
+	}{
+		{"http://127.0.0.1:3000", true},
+		{"http://localhost:3300", true},
+		{"https://127.0.0.1:3000", false},
+		{"http://127.0.0.1:0", false},
+		{"http://localhost.example:3000", false},
+		{"https://leetkob.example", false},
+	} {
+		if got := isLocalHTTPOrigin(tc.origin); got != tc.want {
+			t.Errorf("isLocalHTTPOrigin(%q) = %v, want %v", tc.origin, got, tc.want)
+		}
+	}
+}

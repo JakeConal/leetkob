@@ -133,13 +133,15 @@ func mountProductionRoutes(mux *http.ServeMux, store *postgres.Store, origin str
 	if origin == "" {
 		origin = "http://127.0.0.1:3000"
 	}
+	insecureCookies := os.Getenv("SECURE_COOKIES") == "0" && isLocalHTTPOrigin(origin)
 	httpapi.Register(mux, httpapi.Dependencies{
-		Accounts:       store,
-		Labs:           store,
-		Onboarding:     store,
-		Sealer:         onboardingSealer,
-		WebOrigin:      origin,
-		TrustedProxies: trusted,
+		Accounts:        store,
+		Labs:            store,
+		Onboarding:      store,
+		Sealer:          onboardingSealer,
+		WebOrigin:       origin,
+		TrustedProxies:  trusted,
+		InsecureCookies: insecureCookies,
 	})
 	authn := sessionAuth{accounts: store}
 	(&submit.Handler{

@@ -32,6 +32,46 @@ func TestSessionCookieIsHttpOnlyAndHostOnly(t *testing.T) {
 	}
 }
 
+func TestParseLoginAcceptsUnicodePasswordsAndTrimsEmail(t *testing.T) {
+	// 80 Vietnamese accented characters = 80 runes, > 128 UTF-8 bytes, <= 512 bytes.
+	unicodePass := strings.Repeat("ệ", 80)
+	raw, err := json.Marshal(map[string]string{
+		"email":    "  student@example.test  ",
+		"password": unicodePass,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	email, pass, ok := parseLogin(raw)
+	if !ok || email != "student@example.test" || pass != unicodePass {
+		t.Fatalf("parseLogin = (%q, len=%d, %v)", email, len(pass), ok)
+	}
+	tooManyRunes, _ := json.Marshal(map[string]string{
+		"email":    "student@example.test",
+		"password": strings.Repeat("a", 129),
+	})
+	if _, _, ok := parseLogin(tooManyRunes); ok {
+		t.Fatal("129-rune password must be rejected")
+	}
+	tooManyBytes, _ := json.Marshal(map[string]string{
+		"email":    "student@example.test",
+		"password": strings.Repeat("😀", 129),
+	})
+	if _, _, ok := parseLogin(tooManyBytes); ok {
+		t.Fatal("password over 512 bytes must be rejected")
+	}
+}
+
+func TestInsecureCookiesOptionForLocalHTTP(t *testing.T) {
+	h := &api{deps: Dependencies{InsecureCookies: true}}
+	rec := httptest.NewRecorder()
+	h.setSessionCookie(rec, "local-token", time.Date(2026, 11, 24, 12, 0, 0, 0, time.UTC))
+	cookies := rec.Result().Cookies()
+	if len(cookies) != 1 || cookies[0].Secure || !cookies[0].HttpOnly {
+		t.Fatalf("cookies = %#v", cookies)
+	}
+}
+
 func TestConcealedNotFoundMatchesThePublishedProblem(t *testing.T) {
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/v2/labs/2c1b7b37-1a0f-4e4e-b3f2-6d8f8f0f2f12", nil)

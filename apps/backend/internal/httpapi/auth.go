@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/JakeConal/leetkob/backend/internal/access"
 	"github.com/JakeConal/leetkob/backend/internal/labs"
@@ -33,17 +34,17 @@ const (
 
 // Dependencies is the set Register wires into the /v2 session and lab routes.
 // Now is the server clock. WebOrigin is the only Origin accepted on a
-// mutation; an empty Origin is allowed. Session cookies are always Secure.
-// Current browsers still store a Secure cookie on http://localhost and
-// http://127.0.0.1.
+// mutation; an empty Origin is allowed. Session cookies are Secure unless
+// InsecureCookies is explicitly enabled for local HTTP loopback.
 type Dependencies struct {
-	Accounts       access.Repository
-	Labs           labs.Repository
-	Onboarding     onboarding.InvitationStore
-	Sealer         onboarding.Sealer
-	Now            func() time.Time
-	WebOrigin      string
-	TrustedProxies []netip.Prefix
+	Accounts        access.Repository
+	Labs            labs.Repository
+	Onboarding      onboarding.InvitationStore
+	Sealer          onboarding.Sealer
+	Now             func() time.Time
+	WebOrigin       string
+	TrustedProxies  []netip.Prefix
+	InsecureCookies bool
 }
 
 type api struct {
@@ -119,7 +120,7 @@ func (h *api) login(w http.ResponseWriter, r *http.Request) {
 		writeAccessError(w, r, err)
 		return
 	}
-	setSessionCookie(w, result.CookieToken, result.ExpiresAt)
+	h.setSessionCookie(w, result.CookieToken, result.ExpiresAt)
 	writeJSON(w, http.StatusOK, userSessionBody{
 		User: userBody{
 			ID:          result.User.ID,
@@ -159,7 +160,7 @@ func (h *api) logout(w http.ResponseWriter, r *http.Request) {
 		writeAccessError(w, r, err)
 		return
 	}
-	clearSessionCookie(w)
+	h.clearSessionCookie(w)
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(http.StatusNoContent)
 }
@@ -281,10 +282,12 @@ func parseLogin(raw []byte) (string, string, bool) {
 	if _, ok := present["password"]; !ok {
 		return "", "", false
 	}
-	if !validEmail(body.Email) || len(body.Password) < 1 || len(body.Password) > 128 {
+	email := strings.TrimSpace(body.Email)
+	runes := utf8.RuneCountInString(body.Password)
+	if !validEmail(email) || !utf8.ValidString(body.Password) || runes < 1 || runes > 128 || len(body.Password) > 512 {
 		return "", "", false
 	}
-	return body.Email, body.Password, true
+	return email, body.Password, true
 }
 
 func validEmail(value string) bool {
@@ -457,7 +460,23 @@ func readBounded(w http.ResponseWriter, r *http.Request, limit int64) ([]byte, b
 	return nil, false, err
 }
 
+func (h *api) setSessionCookie(w http.ResponseWriter, token string, expires time.Time) {
+	writeSessionCookie(w, token, expires, !h.deps.InsecureCookies)
+}
+
+func (h *api) clearSessionCookie(w http.ResponseWriter) {
+	writeClearedSessionCookie(w, !h.deps.InsecureCookies)
+}
+
 func setSessionCookie(w http.ResponseWriter, token string, expires time.Time) {
+	writeSessionCookie(w, token, expires, true)
+}
+
+func clearSessionCookie(w http.ResponseWriter) {
+	writeClearedSessionCookie(w, true)
+}
+
+func writeSessionCookie(w http.ResponseWriter, token string, expires time.Time, secure bool) {
 	http.SetCookie(w, &http.Cookie{
 		Name:     access.SessionCookieName,
 		Value:    token,
@@ -465,11 +484,11 @@ func setSessionCookie(w http.ResponseWriter, token string, expires time.Time) {
 		Expires:  expires.UTC(),
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
-		Secure:   true,
+		Secure:   secure,
 	})
 }
 
-func clearSessionCookie(w http.ResponseWriter) {
+func writeClearedSessionCookie(w http.ResponseWriter, secure bool) {
 	http.SetCookie(w, &http.Cookie{
 		Name:     access.SessionCookieName,
 		Value:    "",
@@ -477,7 +496,7 @@ func clearSessionCookie(w http.ResponseWriter) {
 		MaxAge:   -1,
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
-		Secure:   true,
+		Secure:   secure,
 	})
 }
 

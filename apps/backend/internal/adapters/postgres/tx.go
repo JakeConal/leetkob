@@ -79,9 +79,24 @@ func (t *Tx) Query(ctx context.Context, sql string, args ...any) (pgx.Rows, erro
 	return t.pg.Query(ctx, sql, args...)
 }
 
-// Within runs fn in a transaction. An error from fn, or a failure before
-// Commit, rolls the writes back. Commit runs only when fn returns nil.
+type txContextKey struct{}
+
+func withTx(ctx context.Context, tx *Tx) context.Context {
+	return context.WithValue(ctx, txContextKey{}, tx)
+}
+
+func txFromContext(ctx context.Context) (*Tx, bool) {
+	tx, ok := ctx.Value(txContextKey{}).(*Tx)
+	return tx, ok && tx != nil && !tx.done
+}
+
+// Within runs fn in a transaction. When ctx already carries an active
+// transaction from an outer atomic operation, fn participates in it;
+// otherwise a new transaction is opened and committed only when fn returns nil.
 func (s *Store) Within(ctx context.Context, fn func(context.Context, *Tx) error) (err error) {
+	if existing, ok := txFromContext(ctx); ok {
+		return fn(ctx, existing)
+	}
 	tx, err := s.begin(ctx)
 	if err != nil {
 		return err
