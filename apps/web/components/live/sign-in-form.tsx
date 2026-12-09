@@ -7,7 +7,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 
 import { ApiProblem, getCurrentUser, login } from "../../lib/live/api";
-import { roleDestinations, roleLabel } from "../../lib/live/roles";
+import { dashboardPath, roleLabel } from "../../lib/live/roles";
 import { Icon } from "../icon";
 import styles from "./auth.module.css";
 import { LiveError } from "./live-status";
@@ -38,7 +38,7 @@ export function SignInForm() {
     try {
       const signedIn = await login(email, password);
       session.acceptSession(signedIn);
-      router.push(roleDestinations[signedIn.user.role].href);
+      router.push(dashboardPath);
     } catch (error) {
       setFormError(error);
     } finally {
@@ -86,11 +86,8 @@ export function SignInForm() {
                 <strong>{user.displayName}</strong>
               </div>
               <div className={styles["sessionActions"]}>
-                <Link
-                  className="live-button live-button-block"
-                  href={roleDestinations[user.role].href}
-                >
-                  {roleDestinations[user.role].action} <Icon name="arrow" size={18} />
+                <Link className="live-button live-button-block" href={dashboardPath}>
+                  Open dashboard <Icon name="arrow" size={18} />
                 </Link>
                 <button
                   className="live-button live-button-block live-button-secondary"

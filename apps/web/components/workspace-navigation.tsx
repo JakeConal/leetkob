@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 
 import { getCurrentUser } from "../lib/live/api";
-import { roleDestinations, roleLabel } from "../lib/live/roles";
+import { dashboardPath, roleLabel } from "../lib/live/roles";
 import type { Role } from "../lib/live/roles";
 import { useLiveSession } from "./live/live-shell";
 import { Icon } from "./icon";
@@ -13,25 +13,28 @@ import { Icon } from "./icon";
 interface NavItem {
   readonly href: string;
   readonly label: string;
-  readonly icon: "labs" | "classes" | "review" | "lock";
+  readonly icon: "overview" | "labs" | "classes" | "review" | "lock";
 }
 
+const dashboardNavigation = { href: dashboardPath, label: "Overview", icon: "overview" } as const;
 const guestNavigation: readonly NavItem[] = [
-  { href: roleDestinations.student.href, label: "Labs", icon: "labs" },
+  { href: "/labs", label: "Labs", icon: "labs" },
   { href: "/live/classes", label: "Classes", icon: "classes" },
 ];
 
 const navigationByRole: Record<Role, readonly NavItem[]> = {
   admin: [
+    dashboardNavigation,
     ...guestNavigation,
     { href: "/publication", label: "Release results", icon: "review" },
     { href: "/admin/classes", label: "TA administration", icon: "lock" },
   ],
   ta: [
+    dashboardNavigation,
     { href: "/live/classes", label: "Classes", icon: "classes" },
     { href: "/publication", label: "Release results", icon: "review" },
   ],
-  student: guestNavigation,
+  student: [dashboardNavigation, ...guestNavigation],
 };
 
 export function WorkspaceNavigation() {
@@ -52,7 +55,7 @@ export function WorkspaceNavigation() {
       <p className="nav-label">Workspace</p>
       {destinations.map((item) => {
         const active =
-          item.href === roleDestinations.student.href
+          item.href === "/labs"
             ? pathname === item.href ||
               pathname.startsWith("/live/labs/") ||
               pathname.startsWith("/live/submissions/")
@@ -94,7 +97,7 @@ export function AccountNavigation() {
     </Link>
   ) : (
     <div className="account-controls">
-      <Link className="account-navigation" href={roleDestinations[user.role].href}>
+      <Link className="account-navigation" href={dashboardPath}>
         <span className="account-avatar" aria-hidden="true">
           {user.displayName.slice(0, 1).toUpperCase()}
         </span>

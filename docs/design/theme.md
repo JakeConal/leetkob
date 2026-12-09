@@ -54,7 +54,7 @@ Pair each `--dp-status-*` text color with its light `-surface` token. Use green 
 - Accepted submissions focus the inline result heading. Embedded results reuse the existing safe student projection without duplicating the page heading. The dedicated submission view retains administrator observation and TA role guidance.
 - The editor restores drafts saved on the current browser for the signed-in student and lab. Clear code clears the saved draft, and Undo clear restores it. If another tab has changed the saved version, the editor asks the student which version to keep.
 - The student-only Submissions tab loads the lab's owner-scoped history in receipt order with a cursor, a text and color verdict, and a link to each submission.
-- The compact lab navigation adapts to the current role's item count, including all four administrator links. Staff retain the read-only lab panel and links to review evidence/class labs, never a student editor or another student's grade link.
+- The compact lab navigation adapts to the current role's item count. Staff retain the read-only lab panel and links to review evidence/class labs, never a student editor or another student's grade link.
 - `/publication` loads the signed-in user's actual classes and paginated labs. Assigned TAs see live processing/review blockers, a review-queue link, refresh and the shared deliberate Publish confirmation. Students get an owner-only result link without private queue reads. Administrators can observe readiness and review evidence, but receive no Publish controls or student result links. Completing reviews never releases grades automatically.
 
 ## Functional boundaries
@@ -104,8 +104,8 @@ Release-page test design and local real-API verification:
 ## Role-based workspace
 
 - The public introduction at `/` presents an example C++17 lab and links to sign-in at `/live`.
-- After sign-in, administrators go to `/admin/classes`, teaching assistants to `/live/classes`, and students to the lab catalog at `/labs`. The signed-in card and account menu use the same destinations.
-- Workspace navigation follows the role. Administrators see Labs, Classes, Release results and TA administration; teaching assistants see Classes and Release results; students and signed-out visitors see Labs and Classes.
+- Sign-in, the signed-in card, and the account menu lead to the role-specific overview at `/live/dashboard`. The class selector scopes the overview. Students see their latest local draft and open labs ordered by deadline. Teaching assistants and administrators see whole-lab review counts and release checks, with links to existing review and release screens.
+- Signed-in navigation includes Overview alongside the existing role destinations. Administrators see Labs, Classes, Release results and TA administration; teaching assistants see Classes and Release results; students and signed-out visitors see Labs and Classes.
 - Administrators are read-only observers across the workspace: they can open every class, lab, review queue, submission, invitation list, result-page notice and live publication-readiness page, but mutations stay with the owning role. Lab creation, invitations, decisions, publish and student submission controls are hidden for administrators. The API enforces the same boundary: admin reads are allowed on those routes, while TA/student mutation handlers keep their role checks.
 - Student grades remain owner-only even for administrators. `/live/labs/[labId]/result` shows the administrator a read-only explanation and a link to the review evidence instead of another student's grade.
 - Each page states whose view it is. Teaching assistants see “Teaching view” context on classes and labs, a read-only lab preview with a link to the private review queue, and TA-only invitation/create-lab screens. Students see the submission editor and their own published result. Administrators see “Administrator view” context and read-only controls.

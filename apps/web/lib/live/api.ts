@@ -357,19 +357,22 @@ function parseFinding(value: unknown): Finding {
   };
 }
 
-export function parseReviewQueue(value: unknown): ReviewQueue {
-  const record = expectRecord(value);
-  if (!Array.isArray(record["items"])) throw new ContractError();
+function parseReviewReadiness(record: Record<string, unknown>) {
   const reviewPending = record["reviewPending"];
   if (typeof reviewPending !== "number" || !Number.isInteger(reviewPending) || reviewPending < 0) {
     throw new ContractError();
   }
   if (typeof record["processingPending"] !== "boolean") throw new ContractError();
+  return { reviewPending, processingPending: record["processingPending"] };
+}
+
+export function parseReviewQueue(value: unknown): ReviewQueue {
+  const record = expectRecord(value);
+  if (!Array.isArray(record["items"])) throw new ContractError();
   return {
     items: record["items"].map((item) => parseFinding(item)),
     nextCursor: parseCursor(record["nextCursor"]),
-    processingPending: record["processingPending"],
-    reviewPending,
+    ...parseReviewReadiness(record),
   };
 }
 
@@ -488,11 +491,13 @@ export async function listClasses(): Promise<{ items: ClassSummary[]; nextCursor
 export async function listLabs(
   classId: string,
   cursor: string | null = null,
+  signal?: AbortSignal,
 ): Promise<{ items: LabSummary[]; nextCursor: string | null }> {
   return parseLabList(
     await liveFetch({
       method: "GET",
       path: withCursor(liveApi.classLabs(classId), cursor),
+      ...(signal === undefined ? {} : { signal }),
       expect: 200,
     }),
   );
@@ -582,6 +587,19 @@ export async function listReviews(labId: string, cursor: string | null): Promise
       path: withCursor(liveApi.reviews(labId), cursor),
       expect: 200,
     }),
+  );
+}
+
+export async function readLabReadiness(labId: string, signal: AbortSignal) {
+  return parseReviewReadiness(
+    expectRecord(
+      await liveFetch({
+        method: "GET",
+        path: `${liveApi.reviews(labId)}?limit=1`,
+        signal,
+        expect: 200,
+      }),
+    ),
   );
 }
 

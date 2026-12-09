@@ -1,5 +1,7 @@
 export type Role = "admin" | "ta" | "student";
 
+export const dashboardPath = "/live/dashboard";
+
 export interface RoleDestination {
   readonly href: string;
   readonly action: string;
@@ -7,8 +9,7 @@ export interface RoleDestination {
 }
 
 /**
- * One landing destination per role. Keep this in a plain module so both the
- * client UI and route wrappers agree on where each account belongs.
+ * The main workspace action for each role.
  */
 export const roleDestinations: Record<Role, RoleDestination> = {
   admin: {

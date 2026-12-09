@@ -387,7 +387,15 @@ for (const role of ["ta", "admin"]) {
     await page.getByRole("tab", { name: "Sample tests" }).click();
     await expect(page.getByRole("tabpanel")).toContainText("1 4 9");
     const nav = page.getByRole("navigation", { name: "Workspace" });
-    await expect(nav.getByRole("link")).toHaveCount(role === "admin" ? 4 : 2);
+    await expect(nav.getByRole("link")).toHaveText(
+      role === "admin"
+        ? ["Overview", "Labs", "Classes", "Release results", "TA administration"]
+        : ["Overview", "Classes", "Release results"],
+    );
+    await expect(nav.getByRole("link", { name: "Overview" })).toHaveAttribute(
+      "href",
+      "/live/dashboard",
+    );
     for (const width of [1440, 768, 375, 320]) {
       await page.setViewportSize({ width, height: 900 });
       await expect(nav).toBeVisible();

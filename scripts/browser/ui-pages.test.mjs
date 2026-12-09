@@ -42,6 +42,18 @@ const cases = [
   },
   { name: "sign-in", path: "/live", role: "guest", heading: "Sign in" },
   { name: "signed-in", path: "/live", role: "ta", heading: "Signed in" },
+  {
+    name: "student-dashboard",
+    path: "/live/dashboard",
+    role: "student",
+    heading: "Workspace overview",
+  },
+  {
+    name: "teaching-dashboard",
+    path: "/live/dashboard",
+    role: "ta",
+    heading: "Workspace overview",
+  },
   { name: "register", path: "/onboarding/register", role: "guest", heading: "Create account" },
   {
     name: "verify-recovery",
@@ -109,7 +121,7 @@ after(async () => {
   await browser?.close();
 });
 
-async function fixture(t, role, { catalogLabs = [lab], verdict = "AC" } = {}) {
+async function fixture(t, role, { catalogLabs = [lab], verdict = "AC", laterLabs = [] } = {}) {
   const context = await browser.newContext({ baseURL: origin.origin });
   t.after(() => context.close());
   if (role !== "guest") {
@@ -120,7 +132,8 @@ async function fixture(t, role, { catalogLabs = [lab], verdict = "AC" } = {}) {
   const writes = [];
   await context.route("**/v2/**", async (route) => {
     const request = route.request();
-    const path = new URL(request.url()).pathname;
+    const url = new URL(request.url());
+    const path = url.pathname;
     if (request.method() !== "GET") {
       writes.push(path);
       return route.abort();
@@ -144,7 +157,13 @@ async function fixture(t, role, { catalogLabs = [lab], verdict = "AC" } = {}) {
     }
     if (path === "/v2/classes") return json({ items: classes, nextCursor: null });
     if (path === `/v2/classes/${classId}/labs`)
-      return json({ items: catalogLabs, nextCursor: null });
+      return json(
+        url.searchParams.has("cursor")
+          ? { items: laterLabs, nextCursor: null }
+          : { items: catalogLabs, nextCursor: laterLabs.length ? "next-labs" : null },
+      );
+    if (path === `/v2/labs/${submissionId}/reviews`)
+      return json({ items: [], nextCursor: null, processingPending: false, reviewPending: 0 });
     if (path === `/v2/labs/${labId}`) return json(lab);
     if (path === `/v2/labs/${labId}/reviews`)
       return json({
@@ -412,6 +431,47 @@ test("status colors follow the outcome across the catalog, reviews, invitations 
       color,
     );
   }
+});
+
+test("student dashboard resumes a draft and orders deadlines across catalog pages", async (t) => {
+  const later = { ...lab, deadline: "2100-06-01T00:00:00Z" };
+  const sooner = {
+    ...lab,
+    id: submissionId,
+    title: "Deadline on the second page",
+    deadline: "2100-01-01T00:00:00Z",
+  };
+  const { page } = await fixture(t, "student", { catalogLabs: [later], laterLabs: [sooner] });
+  await page.goto(`/live/labs/${labId}`);
+  const source = "int main() { return 42; }";
+  await page.getByLabel("C++17 source").fill(source);
+  await page.getByRole("link", { name: "Overview" }).click();
+
+  await expect(page.getByRole("link", { name: "Resume draft" })).toHaveAttribute(
+    "href",
+    `/live/labs/${labId}`,
+  );
+  const deadlines = page.getByRole("region", { name: "Upcoming deadlines" });
+  await expect(deadlines.getByRole("link")).toHaveText([sooner.title, later.title]);
+  await expect(page.getByRole("heading", { name: "Review and release" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Resume draft" }).click();
+  await expect(page.getByLabel("C++17 source")).toHaveValue(source);
+});
+
+test("teaching dashboard displays readiness without exposing evidence or publishing", async (t) => {
+  const readyLab = { ...lab, id: submissionId, title: "Lab with complete checks" };
+  const { page, writes } = await fixture(t, "ta", { catalogLabs: [lab, readyLab] });
+  await page.goto("/live/dashboard");
+  const roster = page.getByRole("region", { name: "Review and release" });
+  await expect(roster.getByText("1 review pending")).toBeVisible();
+  await expect(roster.getByText("Checks complete")).toBeVisible();
+  await expect(roster.getByRole("link", { name: readyLab.title })).toHaveAttribute(
+    "href",
+    `/live/labs/${readyLab.id}/reviews`,
+  );
+  await expect(page.getByRole("button", { name: /publish/i })).toHaveCount(0);
+  await expect(page.getByText("Do not call std::sort.")).toHaveCount(0);
+  assert.deepEqual(writes, []);
 });
 
 test("the example responds to hovering and keyboard focus while respecting reduced motion", async (t) => {
