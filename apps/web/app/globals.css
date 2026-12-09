@@ -11,6 +11,16 @@
   --dp-color-ink: #000000;
   --dp-color-surface: #f0f0f0;
   --dp-color-accent: #c90000;
+  --dp-status-success: #166534;
+  --dp-status-success-surface: #e8f5ec;
+  --dp-status-warning: #8a4a05;
+  --dp-status-warning-surface: #fff3dc;
+  --dp-status-info: #1e4f8a;
+  --dp-status-info-surface: #eaf3ff;
+  --dp-status-danger: #a32936;
+  --dp-status-danger-surface: #fcecef;
+  --dp-status-neutral: #4b5563;
+  --dp-status-neutral-surface: #eff2f5;
   --dp-typography-face: "SwissMinimalistHost", Arial, sans-serif;
   --dp-typography-body: 16px;
   --dp-typography-label: 12px;
@@ -667,24 +677,30 @@ html:has(.sticky-masthead) {
   display: inline-flex;
   align-items: center;
   gap: 7px;
+  padding: 3px 8px;
+  background: var(--dp-status-neutral-surface);
+  color: var(--dp-status-neutral);
   white-space: nowrap;
-  font-size: 11px;
+  font-size: var(--dp-typography-label);
+  font-weight: 600;
 }
 .availability i {
   display: block;
   width: 6px;
   height: 6px;
-  background: #000;
+  background: currentColor;
+}
+.availability--open {
+  background: var(--dp-status-success-surface);
+  color: var(--dp-status-success);
+}
+.availability--upcoming {
+  background: var(--dp-status-warning-surface);
+  color: var(--dp-status-warning);
 }
 .availability--upcoming i {
-  border: 1px solid #000;
+  border: 1px solid currentColor;
   background: transparent;
-}
-.availability--closed {
-  color: #777;
-}
-.availability--closed i {
-  background: #aaa;
 }
 /* Reusable forms and data surfaces */
 .intro {
@@ -1450,7 +1466,8 @@ pre {
   color: var(--editor-muted);
 }
 .editor-status[data-over-limit="true"] {
-  color: var(--syntax-directive);
+  background: var(--dp-status-danger-surface);
+  color: var(--dp-status-danger);
 }
 .editor-submit-bar {
   display: flex;

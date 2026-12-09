@@ -406,12 +406,24 @@ export function InvitationAccept() {
   );
 }
 
+const invitationStatusClass = {
+  pending: "live-status--warn",
+  accepted: "live-status--ok",
+  revoked: "",
+  expired: "",
+} satisfies Record<Invitation["status"], string>;
+
+const deliveryStatusClass = {
+  queued: "live-status--info",
+  sending: "live-status--info",
+  accepted: "live-status--ok",
+  failed: "live-status--bad",
+} satisfies Record<Invitation["delivery"]["state"], string>;
+
 function Delivery({ invitation }: Readonly<{ invitation: Invitation }>) {
   const state = invitation.delivery.state;
   return (
-    <span
-      className={`live-status ${state === "failed" ? "live-status--bad" : "live-status--info"}`}
-    >
+    <span className={`live-status ${deliveryStatusClass[state]}`}>
       {state === "accepted" ? "Accepted by mail server" : state}
     </span>
   );
@@ -579,7 +591,9 @@ export function ClassInvitations({ classId }: Readonly<{ classId: string }>) {
                         {invitation.email}
                       </th>
                       <td data-label="Status">
-                        <span className="enrollment-state">{invitation.status}</span>
+                        <span className={`live-status ${invitationStatusClass[invitation.status]}`}>
+                          {invitation.status}
+                        </span>
                       </td>
                       <td data-label="Delivery">
                         <Delivery invitation={invitation} />

@@ -309,7 +309,11 @@ function FindingReview({
             Checker {finding.checkerVerdict}
           </span>
           {finding.decision ? (
-            <span className="live-status live-status--info">TA {finding.decision.verdict}</span>
+            <span
+              className={`live-status ${finding.decision.verdict === "pass" ? "live-status--ok" : "live-status--bad"}`}
+            >
+              TA {finding.decision.verdict}
+            </span>
           ) : null}
         </div>
         <span className="live-finding-meta">

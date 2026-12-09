@@ -115,6 +115,12 @@
   padding: 0;
   border: 0;
   background: transparent;
+  color: var(--ok);
+}
+
+.authoring :global(.live-import-summary) {
+  border-color: var(--info);
+  background: var(--info-soft);
 }
 
 .review :global(dl.live-review-summary) {
@@ -134,8 +140,22 @@
   position: absolute;
   inset: 0 auto 0 0;
   width: var(--dp-border-rule);
-  background: var(--dp-color-accent);
+  background: var(--warn);
   content: "";
+}
+
+.review :global(.live-review-summary > div[data-pending="true"]) {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.review :global(.live-review-summary > div[data-pending="false"] dd) {
+  color: var(--ok);
+}
+
+.review :global(.live-finding .live-callout[role="status"]) {
+  background: var(--ok-soft);
+  color: var(--ok);
 }
 
 .review :global(.live-loaded-findings) {
@@ -276,11 +296,19 @@
   align-items: start;
   padding: var(--workflow-inset);
   border: 1px solid var(--border);
-  border-top: var(--dp-border-rule) solid var(--text);
+  border-top: var(--dp-border-rule) solid var(--info);
 }
 
 :is(.review, .publication) :global(.live-gate[data-state="error"]) {
-  border-top-color: var(--dp-color-accent);
+  border-top-color: var(--bad);
+}
+
+:is(.review, .publication) :global(.live-gate[data-state="blocked"]) {
+  border-top-color: var(--warn);
+}
+
+:is(.review, .publication) :global(.live-gate:is([data-state="ready"], [data-state="published"])) {
+  border-top-color: var(--ok);
 }
 
 :is(.review, .publication) :global(.live-publish h2) {
@@ -292,7 +320,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--muted);
+  color: var(--info);
 }
 
 :is(.review, .publication) :global(.live-publish .live-gate-facts) {
@@ -307,6 +335,7 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-content: start;
+  align-items: baseline;
   gap: 2px var(--dp-space-small);
   padding: var(--dp-space-control);
   background: var(--sunken);
@@ -314,20 +343,22 @@
 
 :is(.review, .publication) :global(.live-gate-facts li)::before {
   border-radius: 0;
-  background: var(--muted);
+  align-self: center;
+  background: currentColor;
 }
 
-:is(.review, .publication) :global(.live-gate-facts li[data-ok="true"])::before {
-  background: var(--text);
+:is(.review, .publication) :global(.live-gate-facts li[data-ok="true"]) {
+  color: var(--ok);
+  background: var(--ok-soft);
 }
 
-:is(.review, .publication) :global(.live-gate-facts li[data-ok="false"])::before {
-  background: var(--dp-color-accent);
+:is(.review, .publication) :global(.live-gate-facts li[data-ok="false"]) {
+  color: var(--warn);
+  background: var(--warn-soft);
 }
 
 :is(.review, .publication) :global(.live-gate-facts li > span) {
   grid-column: 2;
-  color: var(--muted);
 }
 
 :is(.review, .publication) :global(.live-publish-confirm) {

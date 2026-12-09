@@ -90,7 +90,9 @@
   margin: 0;
   padding: var(--dp-space-control);
   border: 0;
-  border-inline-start: var(--dp-border-rule) solid var(--dp-color-ink);
+  border-inline-start: var(--dp-border-rule) solid var(--dp-status-info);
+  background: var(--dp-status-info-surface);
+  color: var(--dp-status-info);
 }
 
 .card :global(.live-alert) {

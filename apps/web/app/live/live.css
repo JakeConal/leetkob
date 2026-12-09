@@ -19,14 +19,14 @@
   --accent-soft: oklch(0.95 0.03 50);
   --accent-text: oklch(0.5 0.16 40);
   --on-accent: oklch(0.99 0.004 60);
-  --ok: oklch(0.47 0.11 150);
-  --ok-soft: oklch(0.95 0.035 150);
-  --bad: oklch(0.5 0.17 27);
-  --bad-soft: oklch(0.955 0.025 27);
-  --warn: oklch(0.5 0.1 75);
-  --warn-soft: oklch(0.955 0.045 85);
-  --info: oklch(0.47 0.12 255);
-  --info-soft: oklch(0.955 0.02 255);
+  --ok: var(--dp-status-success);
+  --ok-soft: var(--dp-status-success-surface);
+  --bad: var(--dp-status-danger);
+  --bad-soft: var(--dp-status-danger-surface);
+  --warn: var(--dp-status-warning);
+  --warn-soft: var(--dp-status-warning-surface);
+  --info: var(--dp-status-info);
+  --info-soft: var(--dp-status-info-surface);
   --rail: oklch(0.2 0.01 60);
   --rail-raised: oklch(0.27 0.012 60);
   --rail-line: oklch(0.31 0.01 60);
@@ -348,7 +348,7 @@
   display: flex;
   align-items: center;
   gap: var(--s-2);
-  color: var(--muted);
+  color: var(--info);
 }
 
 .live-loading::before {
@@ -356,7 +356,7 @@
   width: 14px;
   height: 14px;
   border: 2px solid var(--border-strong);
-  border-top-color: var(--accent);
+  border-top-color: var(--info);
   border-radius: 50%;
   animation: live-spin 0.8s linear infinite;
 }
@@ -521,8 +521,8 @@
   align-items: center;
   gap: 6px;
   border-radius: var(--radius-sm);
-  background: var(--sunken);
-  color: var(--muted);
+  background: var(--dp-status-neutral-surface);
+  color: var(--dp-status-neutral);
   padding: 2px var(--s-2);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
@@ -559,18 +559,10 @@
 
 .live-alert {
   margin: 0;
-  border: 1px solid var(--bad);
+  border: 1px solid var(--dp-status-danger);
   border-radius: var(--radius);
-  background: var(--bad-soft);
-  color: var(--bad);
-  padding: var(--s-3) var(--s-4);
-}
-
-.live-workspace [role="status"] {
-  border: 1px solid var(--ok);
-  border-radius: var(--radius);
-  background: var(--ok-soft);
-  color: var(--ok);
+  background: var(--dp-status-danger-surface);
+  color: var(--dp-status-danger);
   padding: var(--s-3) var(--s-4);
 }
 
@@ -860,17 +852,13 @@
   background: var(--border);
 }
 
-.live-steps li[data-step="done"],
 .live-steps li[data-step="current"] {
-  color: var(--text);
+  color: var(--info);
 }
 
-.live-steps li[data-step="done"]::before {
-  background: var(--ok);
-}
-
+.live-steps li[data-step="done"]::before,
 .live-steps li[data-step="current"]::before {
-  background: var(--accent);
+  background: var(--info);
 }
 
 /* ---------- Review ---------- */

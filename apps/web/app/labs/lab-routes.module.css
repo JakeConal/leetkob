@@ -183,14 +183,31 @@
 }
 
 .labRoute :global(.judge-summary) {
+  --judge-color: var(--info);
+  --judge-surface: var(--info-soft);
   padding: var(--dp-space-control) var(--dp-space-section);
-  border-top: var(--dp-border-rule) solid var(--dp-color-ink);
-  background: var(--dp-color-surface);
+  border-top: var(--dp-border-rule) solid var(--judge-color);
+  background: var(--judge-surface);
+  color: var(--judge-color);
+}
+
+.labRoute :global(.judge-summary[data-state="queued"]) {
+  --judge-color: var(--warn);
+  --judge-surface: var(--warn-soft);
+}
+
+.labRoute :global(.judge-summary[data-verdict="AC"]) {
+  --judge-color: var(--ok);
+  --judge-surface: var(--ok-soft);
+}
+
+.labRoute :global(.judge-summary[data-verdict]:not([data-verdict="AC"])) {
+  --judge-color: var(--bad);
+  --judge-surface: var(--bad-soft);
 }
 
 .labRoute :global(.judge-label) {
   font-size: var(--dp-typography-metadata);
-  color: var(--workspace-muted);
 }
 
 .labRoute :global(.judge-summary p) {
@@ -218,7 +235,8 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 232px), 1fr));
   align-items: center;
   gap: var(--dp-space-section);
-  background: var(--dp-color-surface);
+  border-block-start-color: var(--info);
+  background: var(--info-soft);
 }
 
 .labRoute :global(.live-result-summary .live-result-grade) {

@@ -37,6 +37,7 @@ export function StudentSubmissionStatus({
   try {
     const status = projectStudentStatus(payload);
     const current = STEPS.indexOf(status.state);
+    const verdict = status.judge?.verdict;
     return (
       <article
         className={embedded ? "embedded-submission-status" : "live-page"}
@@ -71,16 +72,21 @@ export function StudentSubmissionStatus({
             </li>
           ))}
         </ol>
-        <div className="judge-summary" aria-live={embedded ? undefined : "polite"}>
-          {status.judge ? (
+        <div
+          className="judge-summary"
+          data-verdict={verdict}
+          data-state={status.state}
+          aria-live={embedded ? undefined : "polite"}
+        >
+          {verdict ? (
             <>
               <span className="judge-label">Overall verdict</span>
               <p>
-                <strong>{VERDICT_LABELS[status.judge.verdict]}</strong>
+                <strong>{VERDICT_LABELS[verdict]}</strong>
                 <span
-                  className={`live-status ${status.judge.verdict === "AC" ? "live-status--ok" : "live-status--bad"}`}
+                  className={`live-status ${verdict === "AC" ? "live-status--ok" : "live-status--bad"}`}
                 >
-                  {status.judge.verdict}
+                  {verdict}
                 </span>
               </p>
             </>

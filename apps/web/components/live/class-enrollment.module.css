@@ -136,10 +136,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.management :global(.enrollment-state) {
-  text-transform: capitalize;
-}
-
 .management :global(.live-table) :global(.live-status) {
   text-transform: capitalize;
 }
@@ -152,7 +148,7 @@
 
 .management :global(.enrollment-form) [role="status"] {
   border: 0;
-  border-inline-start: var(--dp-border-rule) solid var(--text);
+  border-inline-start: var(--dp-border-rule) solid var(--ok);
   padding: var(--s-3);
   font-size: var(--dp-typography-body);
 }

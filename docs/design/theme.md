@@ -31,6 +31,8 @@ Host Grotesk is bundled locally in `apps/web/public/fonts/` with its SIL Open Fo
 
 Avoid floating cards, shadows, gradients, translucent layers, ornamental backgrounds and decorative fonts. Status must carry readable text as well as a marker or color.
 
+Pair each `--dp-status-*` text color with its light `-surface` token. Use green for success, amber for waiting or action required, blue for progress or information, red for errors or failed checks, and slate for inactive states. Keep numeric grades in the primary ink color.
+
 ## Layout and behavior
 
 - Every route uses the same Swiss UI contract: Host Grotesk, black/red/white tokens, semantic page headings, readable 14px+ controls, 44px primary control height, generous grouping and visible keyboard focus. Workspace routes retain role-specific navigation. Existing API/authorization states remain the source of truth.

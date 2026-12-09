@@ -53,14 +53,6 @@
   --accent-soft: #f0f0f0;
   --accent-text: #000;
   --on-accent: #fff;
-  --ok: #000;
-  --ok-soft: #f0f0f0;
-  --bad: #c90000;
-  --bad-soft: #f0f0f0;
-  --warn: #666;
-  --warn-soft: #f0f0f0;
-  --info: #000;
-  --info-soft: #f0f0f0;
   --code-bg: #f0f0f0;
   --code-text: #000;
   --code-gutter: #777;
@@ -636,7 +628,7 @@
   border: 0;
   border-left: 3px solid var(--bad);
   padding: 16px 20px;
-  background: var(--sunken);
+  background: var(--bad-soft);
   line-height: 1.6;
   overflow-wrap: anywhere;
 }

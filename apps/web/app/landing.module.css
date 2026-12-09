@@ -185,6 +185,12 @@
   gap: var(--dp-space-small);
 }
 
+.sample > span {
+  padding: 4px var(--dp-space-small);
+  background: var(--dp-status-success-surface);
+  color: var(--dp-status-success);
+}
+
 .fileName,
 .source,
 .sample dd {

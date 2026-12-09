@@ -109,7 +109,7 @@ after(async () => {
   await browser?.close();
 });
 
-async function fixture(t, role) {
+async function fixture(t, role, { catalogLabs = [lab], verdict = "AC" } = {}) {
   const context = await browser.newContext({ baseURL: origin.origin });
   t.after(() => context.close());
   if (role !== "guest") {
@@ -143,7 +143,8 @@ async function fixture(t, role) {
       });
     }
     if (path === "/v2/classes") return json({ items: classes, nextCursor: null });
-    if (path === `/v2/classes/${classId}/labs`) return json({ items: [lab], nextCursor: null });
+    if (path === `/v2/classes/${classId}/labs`)
+      return json({ items: catalogLabs, nextCursor: null });
     if (path === `/v2/labs/${labId}`) return json(lab);
     if (path === `/v2/labs/${labId}/reviews`)
       return json({
@@ -173,7 +174,7 @@ async function fixture(t, role) {
         labId,
         receivedAt: "2026-01-01T00:00:00Z",
         state: "judged",
-        judge: { verdict: "AC", tests: [{ id: "sample", verdict: "AC", timeMs: 12 }] },
+        judge: { verdict, tests: [{ id: "sample", verdict, timeMs: 12 }] },
       });
     if (path === `/v2/labs/${labId}/grades/me`)
       return json({
@@ -350,6 +351,66 @@ test("syntax colors distinguish C++ and JSON tokens without changing the source 
       assert.equal(example.tests[0].input, "4\n9 1 4 2\n");
       assert.equal(example.tests[0].expectedOutput, "1 2 4 9\n");
     }
+  }
+});
+
+test("status colors follow the outcome across the catalog, reviews, invitations and judge", async (t) => {
+  const green = "rgb(22, 101, 52)";
+  const amber = "rgb(138, 74, 5)";
+  const blue = "rgb(30, 79, 138)";
+  const red = "rgb(163, 41, 54)";
+  const slate = "rgb(75, 85, 99)";
+  const { page } = await fixture(t, "ta", {
+    catalogLabs: [
+      lab,
+      { ...lab, id: classId, title: "Open lab", deadline: "2100-01-01T00:00:00Z" },
+      {
+        ...lab,
+        id: submissionId,
+        title: "Upcoming lab",
+        opensAt: "2100-01-01T00:00:00Z",
+        deadline: "2100-01-02T00:00:00Z",
+      },
+    ],
+  });
+
+  await page.goto("/");
+  await expect(page.getByText("Sample passed", { exact: true })).toHaveCSS("color", green);
+
+  await page.goto("/labs");
+  for (const [label, color] of [
+    ["Open", green],
+    ["Upcoming", amber],
+    ["Closed", slate],
+  ]) {
+    await expect(page.getByRole("cell").getByText(label, { exact: true })).toHaveCSS(
+      "color",
+      color,
+    );
+  }
+
+  await page.goto(`/live/classes/${classId}/invitations`);
+  await expect(page.getByText("pending", { exact: true })).toHaveCSS("color", amber);
+  await expect(page.getByText("queued", { exact: true })).toHaveCSS("color", blue);
+
+  await page.goto(`/live/labs/${labId}/reviews`);
+  await expect(page.getByText("Checker unsure", { exact: true })).toHaveCSS("color", amber);
+  await expect(page.getByText("Pending reviews: 1", { exact: true })).toHaveCSS("color", amber);
+  await expect(page.getByText("Processing complete.", { exact: true })).toHaveCSS("color", green);
+
+  for (const [verdict, label, color, surface] of [
+    ["AC", "Accepted", green, "rgb(232, 245, 236)"],
+    ["WA", "Wrong answer", red, "rgb(252, 236, 239)"],
+  ]) {
+    const { page: submission } = await fixture(t, "student", { verdict });
+    await submission.goto(`/live/submissions/${submissionId}`);
+    const summary = submission.locator(".judge-summary");
+    await expect(summary.getByText(label, { exact: true })).toHaveCSS("color", color);
+    await expect(summary).toHaveCSS("background-color", surface);
+    await expect(submission.getByRole("cell").getByText(verdict, { exact: true })).toHaveCSS(
+      "color",
+      color,
+    );
   }
 });
 
