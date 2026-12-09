@@ -86,12 +86,12 @@
 .practice-tools h1 {
   font-size: clamp(32px, 4vw, 58px);
   font-weight: 750;
-  letter-spacing: -0.055em;
+  letter-spacing: var(--dp-typography-display-tracking);
   line-height: 1.05;
 }
 .practice-tools h2 {
   font-size: 24px;
-  letter-spacing: -0.035em;
+  letter-spacing: var(--dp-typography-heading-tracking);
 }
 .practice-tools .live-panel {
   box-shadow: none;
@@ -803,7 +803,7 @@
   margin-block: 20px;
   font-size: clamp(28px, 3vw, 40px);
   line-height: 1.15;
-  letter-spacing: -0.045em;
+  letter-spacing: var(--dp-typography-display-tracking);
 }
 .practice-tools .account-guide > p {
   max-width: 48ch;

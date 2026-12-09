@@ -49,9 +49,7 @@ export function AppShell({
         </main>
       </div>
       <footer className="footer">
-        <p>
-          LeeTKOB <span>/</span> Learn through practice.
-        </p>
+        <p className="footer-brand">LeeTKOB</p>
         <p>
           C++17 <span>·</span> Model-assisted. TA-reviewed.
         </p>

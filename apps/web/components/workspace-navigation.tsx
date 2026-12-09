@@ -13,25 +13,23 @@ import { Icon } from "./icon";
 interface NavItem {
   readonly href: string;
   readonly label: string;
-  readonly icon: "labs" | "classes" | "review";
-  readonly number: string;
+  readonly icon: "labs" | "classes" | "review" | "lock";
 }
 
 const guestNavigation: readonly NavItem[] = [
-  { href: roleDestinations.student.href, label: "Labs", icon: "labs", number: "01" },
-  { href: "/live/classes", label: "Classes", icon: "classes", number: "02" },
+  { href: roleDestinations.student.href, label: "Labs", icon: "labs" },
+  { href: "/live/classes", label: "Classes", icon: "classes" },
 ];
 
 const navigationByRole: Record<Role, readonly NavItem[]> = {
   admin: [
-    { href: roleDestinations.student.href, label: "Labs", icon: "labs", number: "01" },
-    { href: "/live/classes", label: "Classes", icon: "classes", number: "02" },
-    { href: "/publication", label: "Release results", icon: "review", number: "03" },
-    { href: "/admin/classes", label: "TA administration", icon: "review", number: "04" },
+    ...guestNavigation,
+    { href: "/publication", label: "Release results", icon: "review" },
+    { href: "/admin/classes", label: "TA administration", icon: "lock" },
   ],
   ta: [
-    { href: "/live/classes", label: "Classes", icon: "classes", number: "01" },
-    { href: "/publication", label: "Release results", icon: "review", number: "02" },
+    { href: "/live/classes", label: "Classes", icon: "classes" },
+    { href: "/publication", label: "Release results", icon: "review" },
   ],
   student: guestNavigation,
 };
@@ -58,7 +56,8 @@ export function WorkspaceNavigation() {
             ? pathname === item.href ||
               pathname.startsWith("/live/labs/") ||
               pathname.startsWith("/live/submissions/")
-            : pathname.startsWith(item.href) ||
+            : pathname === item.href ||
+              pathname.startsWith(`${item.href}/`) ||
               (role === "ta" &&
                 item.href === "/live/classes" &&
                 (pathname.startsWith("/live/labs/") || pathname.startsWith("/live/submissions/")));
@@ -71,41 +70,9 @@ export function WorkspaceNavigation() {
           >
             <Icon name={item.icon} />
             <span>{item.label}</span>
-            <small aria-hidden="true">{item.number}</small>
           </Link>
         );
       })}
-      <div className="nav-note">
-        <span className="accent-rule" />
-        <p>
-          {role === "admin" ? (
-            <>
-              Observe every class.
-              <br />
-              <strong>Protect teaching access.</strong>
-            </>
-          ) : role === "ta" ? (
-            <>
-              Review the evidence.
-              <br />
-              <strong>Confirm every deduction.</strong>
-            </>
-          ) : (
-            <>
-              Think it through.
-              <br />
-              <strong>Build your solution.</strong>
-            </>
-          )}
-        </p>
-        <small>
-          {role === "admin"
-            ? "Read-only observer"
-            : role === "ta"
-              ? "Verified teaching access"
-              : "C++17 assessment workspace"}
-        </small>
-      </div>
     </nav>
   );
 }
