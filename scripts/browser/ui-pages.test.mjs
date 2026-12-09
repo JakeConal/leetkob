@@ -321,6 +321,38 @@ test("the example, sign-in and registration cards use a shared transition", asyn
   }
 });
 
+test("syntax colors distinguish C++ and JSON tokens without changing the source text", async (t) => {
+  const { page } = await fixture(t, "ta");
+  await page.goto("/");
+  const example = page.getByLabel("Example C++17 solution");
+  await expect(example.locator(".code-token--directive")).toContainText("#include <iostream>");
+  await expect(example.locator(".code-token--string")).toHaveCSS("color", "rgb(22, 101, 52)");
+
+  await page.goto(`/live/labs/${labId}/reviews`);
+  const source = page.getByLabel("Submitted source");
+  await expect(source.locator(".live-source-hit .code-token--keyword")).toHaveText("return");
+  await expect(source.locator(".code-token--number")).toHaveCSS("color", "rgb(34, 90, 148)");
+  await expect(
+    page.getByRole("region", { name: "Evidence lines" }).locator(".code-token--keyword"),
+  ).toHaveText("return");
+
+  await page.goto(`/live/classes/${classId}/labs/new`);
+  for (const label of ["Constraint file format", "Test file format"]) {
+    await page.getByText(label, { exact: true }).click();
+    const code = page.getByLabel(`${label} example`);
+    await expect(code.locator(".code-token--property").first()).toHaveCSS(
+      "color",
+      "rgb(91, 62, 146)",
+    );
+    const json = await code.textContent();
+    const example = JSON.parse(json);
+    if (label === "Test file format") {
+      assert.equal(example.tests[0].input, "4\n9 1 4 2\n");
+      assert.equal(example.tests[0].expectedOutput, "1 2 4 9\n");
+    }
+  }
+});
+
 for (const entry of cases) {
   test(`${entry.name}: readable, touch-friendly layout at phone, tablet and desktop widths`, async (t) => {
     const { page, writes } = await fixture(t, entry.role);

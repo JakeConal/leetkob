@@ -1094,6 +1094,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+.live-evidence code {
+  white-space: pre-wrap;
+}
+
 .live-source {
   max-width: 100%;
   max-height: 380px;
@@ -1106,6 +1110,8 @@
   font-family: var(--font-mono);
   font-size: var(--text-sm);
   line-height: 1.65;
+  tab-size: 4;
+  font-variant-ligatures: none;
 }
 
 .live-source > span {

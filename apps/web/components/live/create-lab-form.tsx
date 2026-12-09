@@ -19,6 +19,8 @@ import {
   parseTestFile,
   type LabTestImport,
 } from "../../lib/live/test-file";
+import { highlightJson } from "../../lib/syntax-tokens";
+import { SyntaxSpans } from "../syntax-spans";
 import { LiveError } from "./live-status";
 import { RolePanel } from "./role-gate";
 import { useLiveSession } from "./live-shell";
@@ -434,7 +436,7 @@ function ConstraintFileImport({
       <details className="live-format-help">
         <summary>Constraint file format</summary>
         <pre className="code-block" tabIndex={0} aria-label="Constraint file format example">
-          {CONSTRAINT_FILE_FORMAT}
+          <SyntaxSpans tokens={highlightJson(CONSTRAINT_FILE_FORMAT)} />
         </pre>
         <p className="live-hint">
           A bare array of constraint objects also works. IDs must start with a letter, use only
@@ -549,7 +551,7 @@ function TestFileImport({
       <details className="live-format-help">
         <summary>Test file format</summary>
         <pre className="code-block" tabIndex={0} aria-label="Test file format example">
-          {TEST_FILE_FORMAT}
+          <SyntaxSpans tokens={highlightJson(TEST_FILE_FORMAT)} />
         </pre>
         <p className="live-hint">
           A bare array of test objects also works. IDs must be unique and at most 64 characters;

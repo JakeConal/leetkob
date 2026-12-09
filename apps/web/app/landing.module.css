@@ -242,10 +242,6 @@
   user-select: none;
 }
 
-.syntax {
-  color: var(--dp-color-accent);
-}
-
 .sample dl {
   display: flex;
   flex-wrap: wrap;

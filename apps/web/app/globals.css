@@ -34,6 +34,12 @@
   --dp-space-page: clamp(20px, 3vw, 40px);
   --dp-masthead-height: 72px;
   --dp-layer-masthead: 40;
+  --syntax-comment: var(--workspace-muted);
+  --syntax-directive: #9a3412;
+  --syntax-keyword: #9e0000;
+  --syntax-number: #225a94;
+  --syntax-string: #166534;
+  --syntax-property: #5b3e92;
 }
 
 /* The existing Swiss tokens stay authoritative. The workspace uses a compact
@@ -1163,11 +1169,6 @@ pre {
   --editor-muted: var(--workspace-muted);
   --editor-focus: var(--dp-color-accent);
   --editor-selection: rgb(201 0 0 / 15%);
-  --syntax-comment: var(--workspace-muted);
-  --syntax-directive: #9a3412;
-  --syntax-keyword: #9e0000;
-  --syntax-number: #225a94;
-  --syntax-string: #166534;
 }
 .lab-workspace-header {
   padding-bottom: 20px;
@@ -1417,6 +1418,9 @@ pre {
 }
 .code-token--string {
   color: var(--syntax-string);
+}
+.code-token--property {
+  color: var(--syntax-property);
 }
 @media (forced-colors: none) {
   .practice-lab .code-editor-input[data-highlighted="true"] textarea {

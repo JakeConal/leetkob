@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ViewTransition } from "react";
 
 import { Icon } from "../components/icon";
+import { SyntaxSpans } from "../components/syntax-spans";
 import { highlightCpp } from "../lib/cpp-highlight";
 import styles from "./landing.module.css";
 
@@ -113,15 +114,7 @@ export default function HomePage() {
                   </span>
                   <pre tabIndex={0} aria-label="Example C++17 solution">
                     <code>
-                      {highlightCpp(exampleSource).map(({ offset, text, kind }) =>
-                        kind === undefined ? (
-                          text
-                        ) : (
-                          <span className={styles["syntax"]} key={offset}>
-                            {text}
-                          </span>
-                        ),
-                      )}
+                      <SyntaxSpans tokens={highlightCpp(exampleSource)} />
                     </code>
                   </pre>
                 </div>

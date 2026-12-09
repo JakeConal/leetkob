@@ -1,9 +1,10 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
 
+import { highlightCpp } from "../../lib/cpp-highlight";
 import {
   deadlineHasPassed,
   decideFinding,
@@ -14,6 +15,8 @@ import {
 } from "../../lib/live/api";
 import type { Evidence, Finding } from "../../lib/live/api";
 import { projectStudentLab } from "../../lib/live/view-rules";
+import { splitSyntaxLines } from "../../lib/syntax-tokens";
+import { SyntaxSpans } from "../syntax-spans";
 import { useReplaceNotFound } from "./live-feedback";
 import { LiveError, LiveNotFound } from "./live-status";
 import { RolePanel } from "./role-gate";
@@ -222,6 +225,10 @@ function FindingReview({
   const [message, setMessage] = useState<unknown>(null);
   const [pending, setPending] = useState(false);
   const [saved, setSaved] = useState(false);
+  const sourceLines = useMemo(
+    () => splitSyntaxLines(highlightCpp(finding.source)),
+    [finding.source],
+  );
 
   const configured = finding.deduction;
   const chosen =
@@ -293,7 +300,6 @@ function FindingReview({
         ? "bad"
         : "warn";
   const evidenceLines = new Set(finding.evidence.map((item) => item.line));
-  const sourceLines = finding.source.split("\n");
   return (
     <article className="live-panel live-finding">
       <header>
@@ -324,7 +330,10 @@ function FindingReview({
               <ol className="live-evidence">
                 {finding.evidence.map((item) => (
                   <li key={`${item.line}:${item.text}`}>
-                    <span>Line {item.line}:</span> <code>{item.text}</code>
+                    <span>Line {item.line}:</span>{" "}
+                    <code>
+                      <SyntaxSpans tokens={highlightCpp(item.text)} />
+                    </code>
                   </li>
                 ))}
               </ol>
@@ -340,7 +349,7 @@ function FindingReview({
                 <span className="live-source-num" aria-hidden="true">
                   {index + 1}
                 </span>
-                {line}
+                <SyntaxSpans tokens={line} />
                 {"\n"}
               </span>
             ))}
