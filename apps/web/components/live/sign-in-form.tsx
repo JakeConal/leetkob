@@ -49,40 +49,58 @@ export function SignInForm() {
   const signedOut = me.error instanceof ApiProblem && me.error.status === 401;
   const checking = !session.ready || session.closing || me.isPending;
   const user = checking ? undefined : me.data?.user;
-  const destination = user ? roleDestinations[user.role] : null;
   const invalidCredentials = formError instanceof ApiProblem && formError.status === 401;
 
   return (
     <>
       <div className="auth-heading">
         <h1 id="sign-in-heading">{user ? "Signed in" : "Sign in"}</h1>
-        <p className="live-muted">
-          {user
-            ? `${user.displayName} · ${roleLabel(user.role)}`
-            : "Use your verified email and password."}
-        </p>
+        {!user && !session.closing ? (
+          <p className="live-muted">Use your verified email address.</p>
+        ) : null}
       </div>
       {session.closing ? (
-        <p className="live-loading" role="status">
+        <p className={styles["sessionNotice"]} role="status">
           Signing out…
         </p>
       ) : (
         <>
           {session.banner ? <LiveError error={session.banner} /> : null}
-          {me.isError && !signedOut ? <LiveError error={me.error} /> : null}
-          {destination ? (
-            <div className={styles["sessionActions"]}>
-              <Link className="live-button live-button-block" href={destination.href}>
-                {destination.action} <Icon name="arrow" size={18} />
-              </Link>
+          {me.isError && !signedOut ? (
+            <div className={styles["sessionRecovery"]}>
+              <LiveError error={me.error} />
               <button
                 className="live-button live-button-block live-button-secondary"
                 type="button"
-                onClick={() => void session.logout()}
+                disabled={me.isFetching || pending}
+                onClick={() => void me.refetch()}
               >
-                Switch account
+                {me.isFetching ? "Checking session…" : "Retry session check"}
               </button>
             </div>
+          ) : null}
+          {user ? (
+            <>
+              <div className={styles["sessionIdentity"]}>
+                <span>{roleLabel(user.role)}</span>
+                <strong>{user.displayName}</strong>
+              </div>
+              <div className={styles["sessionActions"]}>
+                <Link
+                  className="live-button live-button-block"
+                  href={roleDestinations[user.role].href}
+                >
+                  {roleDestinations[user.role].action} <Icon name="arrow" size={18} />
+                </Link>
+                <button
+                  className="live-button live-button-block live-button-secondary"
+                  type="button"
+                  onClick={() => void session.logout()}
+                >
+                  Switch account
+                </button>
+              </div>
+            </>
           ) : (
             <>
               <form
@@ -93,7 +111,13 @@ export function SignInForm() {
               >
                 {formError ? (
                   <div id="sign-in-error">
-                    <LiveError error={formError} />
+                    {invalidCredentials ? (
+                      <p className="live-alert" role="alert">
+                        The email or password is incorrect. Check both and try again.
+                      </p>
+                    ) : (
+                      <LiveError error={formError} />
+                    )}
                   </div>
                 ) : null}
                 <label className="live-field" htmlFor="email">
@@ -142,6 +166,8 @@ export function SignInForm() {
                 >
                   {pending ? (
                     "Signing in…"
+                  ) : checking ? (
+                    "Checking session…"
                   ) : (
                     <>
                       Sign in <Icon name="arrow" size={18} />
@@ -149,6 +175,9 @@ export function SignInForm() {
                   )}
                 </button>
               </form>
+              <span className="sr-only" role="status">
+                {pending ? "Signing in…" : checking ? "Checking session…" : ""}
+              </span>
               <p className="auth-switch">
                 New student?{" "}
                 <Link href="/onboarding/register" prefetch transitionTypes={["create-account"]}>

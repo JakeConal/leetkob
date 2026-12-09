@@ -1,10 +1,10 @@
 .page {
   --landing-width: 1280px;
-  --landing-gutter: clamp(20px, 5vw, 80px);
-  --landing-hero-space: clamp(48px, 7vw, 104px);
+  --landing-gutter: clamp(var(--dp-space-control), 5vw, 80px);
+  --landing-hero-space: clamp(36px, 6vw, 88px);
   --landing-grid-gap: clamp(32px, 5vw, 72px);
   --landing-control-height: 48px;
-  --landing-display: clamp(2.625rem, 6vw, 5.375rem);
+  --landing-display: clamp(2.625rem, 5.8vw, 5.25rem);
   --landing-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
   min-height: 100svh;
 }
@@ -73,8 +73,8 @@
   display: flex;
   align-items: center;
   gap: var(--dp-space-control);
-  margin: 0 0 var(--dp-space-section);
-  font-size: var(--dp-typography-metadata);
+  margin: 0 0 var(--dp-space-control);
+  font-size: var(--dp-typography-label);
   font-weight: var(--dp-typography-strong);
   letter-spacing: var(--dp-typography-label-tracking);
   text-transform: uppercase;
@@ -92,12 +92,11 @@
   font-size: var(--landing-display);
   font-weight: var(--dp-typography-display);
   line-height: 0.98;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.05em;
 }
 
 .hero h1 span {
   display: block;
-  color: var(--dp-color-accent);
 }
 
 .lead {
@@ -111,7 +110,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--dp-space-small) var(--dp-space-section);
-  margin-top: var(--dp-space-section);
+  margin-top: calc(var(--dp-space-section) + var(--dp-space-small));
 }
 
 .primaryAction {
@@ -141,7 +140,8 @@
 .preview {
   min-width: 0;
   margin: 0;
-  border: var(--dp-border-rule) solid var(--dp-color-ink);
+  border: 1px solid var(--workspace-rule);
+  border-block-start: var(--dp-border-rule) solid var(--dp-color-ink);
 }
 
 .previewHeader,
@@ -164,18 +164,16 @@
 }
 
 .previewHeader {
-  background: var(--dp-color-ink);
-  color: var(--dp-color-ground);
+  border-block-end: 1px solid var(--workspace-rule);
 }
 
-.previewHeader > span:first-child,
+.previewHeader > span,
 .sample > span {
   display: flex;
   align-items: center;
   gap: var(--dp-space-small);
 }
 
-.previewHeader > span:last-child,
 .fileName,
 .source,
 .sample dd {
@@ -183,7 +181,7 @@
 }
 
 .exampleProblem {
-  padding-block: var(--dp-space-control);
+  padding-block: var(--dp-space-control) var(--dp-space-section);
 }
 
 .exampleProblem h2,
@@ -225,6 +223,10 @@
   padding-inline: var(--dp-space-control);
   overflow-x: auto;
   font: inherit;
+}
+
+.source pre:focus-visible {
+  outline-offset: -3px;
 }
 
 .source code {
@@ -283,14 +285,14 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  border-block: 1px solid var(--workspace-rule);
+  border-block-end: 1px solid var(--workspace-rule);
 }
 
 .steps li {
   display: flex;
   align-items: start;
   gap: var(--dp-space-control);
-  padding: var(--dp-space-section);
+  padding: var(--dp-space-small) var(--dp-space-section) var(--dp-space-section);
 }
 
 .steps li:first-child {
@@ -313,22 +315,22 @@
   .hero {
     grid-template-columns: minmax(0, 1fr);
   }
+}
 
+@media (max-width: 640px) {
   .steps {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .steps li {
     padding-inline: 0;
+    padding-block: var(--dp-space-control);
   }
 
   .steps li + li {
     border-inline-start: 0;
     border-top: 1px solid var(--workspace-rule);
   }
-}
-
-@media (max-width: 640px) {
   .previewHeader,
   .sample,
   .exampleProblem,
@@ -345,7 +347,7 @@
   }
 
   .source {
-    font-size: clamp(0.75rem, 3.5vw, 0.875rem);
+    font-size: clamp(0.75rem, 3.3vw, 0.875rem);
   }
 
   .source pre,
@@ -367,23 +369,15 @@
   }
 }
 
-@keyframes revealCheck {
-  from {
-    opacity: 0;
-    scale: 0.72;
-  }
-}
-
 @media (prefers-reduced-motion: no-preference) {
   :global(html):has(.page) {
     scroll-behavior: smooth;
   }
 
   .page {
-    --landing-enter-offset: var(--dp-space-control);
-    --landing-enter-duration: 580ms;
-    --landing-stagger: 60ms;
-    --landing-feedback-duration: 200ms;
+    --landing-enter-offset: var(--dp-space-small);
+    --landing-enter-duration: 280ms;
+    --landing-feedback-duration: 160ms;
     --landing-ease: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
@@ -392,29 +386,14 @@
     animation: drawRule var(--landing-enter-duration) var(--landing-ease) backwards;
   }
 
-  .heroCopy h1,
-  .lead,
-  .actions,
+  .heroCopy,
   .preview {
     animation: enter var(--landing-enter-duration) var(--landing-ease) backwards;
   }
 
-  .lead,
-  .preview {
-    animation-delay: var(--landing-stagger);
-  }
-
-  .actions {
-    animation-delay: calc(2 * var(--landing-stagger));
-  }
-
-  .actions:focus-within {
+  .heroCopy:focus-within,
+  .preview:focus-within {
     animation: none;
-  }
-
-  .sample > span svg {
-    animation: revealCheck var(--landing-feedback-duration) var(--landing-ease)
-      calc(var(--landing-enter-duration) / 2) backwards;
   }
 
   .headerSignIn,

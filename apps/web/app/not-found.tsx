@@ -1,12 +1,6 @@
-import { LiveNotFound } from "../components/live/live-status";
-
-import "./live/live.css";
-import "./live/practice.css";
+import { NotFoundRecovery } from "../components/live/live-status";
+import styles from "../components/live/not-found-recovery.module.css";
 
 export default function NotFoundPage() {
-  return (
-    <div className="live-workspace practice-tools">
-      <LiveNotFound />
-    </div>
-  );
+  return <NotFoundRecovery scope="site" styles={styles} />;
 }

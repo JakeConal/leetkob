@@ -5,7 +5,7 @@ import { SignInForm } from "../../components/live/sign-in-form";
 
 export const metadata: Metadata = {
   title: "Sign in | LeeTKOB",
-  description: "Sign in to your LeeTKOB account.",
+  description: "Access your LeeTKOB labs, classes, and reviewed results.",
 };
 
 export default function LiveSignInPage() {

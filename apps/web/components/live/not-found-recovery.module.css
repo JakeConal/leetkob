@@ -1,0 +1,93 @@
+.recovery {
+  --recovery-inset: clamp(var(--dp-space-control), 4vw, 36px);
+  max-inline-size: 640px;
+  margin-block: clamp(var(--dp-space-section), 5vw, 64px);
+  padding-block-start: var(--dp-space-control);
+  border-block-start: var(--dp-border-rule) solid var(--dp-color-ink);
+}
+
+.statusCode {
+  display: flex;
+  align-items: center;
+  gap: var(--dp-space-small);
+  margin: 0;
+  font-size: var(--dp-typography-label);
+  font-weight: var(--dp-typography-strong);
+  letter-spacing: var(--dp-typography-label-tracking);
+  text-transform: uppercase;
+}
+
+.statusCode::before {
+  inline-size: var(--dp-space-control);
+  block-size: var(--dp-border-rule);
+  background: var(--dp-color-accent);
+  content: "";
+}
+
+.recovery .heading {
+  margin: var(--dp-space-small) 0 var(--dp-space-section);
+  font-size: clamp(2.25rem, 6vw, 4rem);
+  font-weight: var(--dp-typography-display);
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+
+.details {
+  display: grid;
+  gap: var(--dp-space-control);
+  padding: var(--recovery-inset);
+  border-block: 1px solid var(--workspace-rule);
+  background: var(--dp-color-surface);
+}
+
+.details p {
+  max-inline-size: 48ch;
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--dp-space-small) var(--dp-space-section);
+}
+
+.primary,
+.secondary {
+  display: inline-flex;
+  min-block-size: 44px;
+  align-items: center;
+  gap: var(--dp-space-control);
+  font-weight: var(--dp-typography-strong);
+}
+
+.recovery .primary {
+  justify-content: space-between;
+  padding: var(--dp-space-small) var(--dp-space-control);
+  background: var(--dp-color-ink);
+  color: var(--dp-color-ground);
+  text-decoration: none;
+}
+
+.primary:hover {
+  background: var(--dp-color-accent);
+}
+
+.secondary {
+  text-underline-offset: 0.2em;
+}
+
+.secondary:hover {
+  color: var(--dp-color-accent);
+}
+
+@media (max-width: 420px) {
+  .actions {
+    display: grid;
+    justify-items: start;
+  }
+
+  .primary {
+    justify-self: stretch;
+  }
+}

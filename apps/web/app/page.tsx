@@ -24,18 +24,17 @@ const workflow = [
   {
     icon: "labs",
     title: "Open your lab",
-    description: "Read the problem, constraints, and sample cases for your assignment.",
+    description: "Read the problem, constraints, and sample cases.",
   },
   {
     icon: "code",
     title: "Submit your solution",
-    description: "Write your C++17 solution in the browser and check the judge’s verdict.",
+    description: "Write C++17 in the browser and check the judge’s verdict.",
   },
   {
     icon: "review",
     title: "Read reviewed feedback",
-    description:
-      "See your grade and any deductions confirmed by your TA after results are published.",
+    description: "See your grade and TA-confirmed deductions after publication.",
   },
 ] as const;
 
@@ -98,7 +97,6 @@ export default function HomePage() {
                 <span>
                   <Icon name="code" size={18} /> Example lab
                 </span>
-                <span>C++17</span>
               </figcaption>
               <div className={styles["exampleProblem"]}>
                 <h2>Add two integers</h2>
@@ -113,7 +111,7 @@ export default function HomePage() {
                       .map((_, index) => index + 1)
                       .join("\n")}
                   </span>
-                  <pre>
+                  <pre tabIndex={0} aria-label="Example C++17 solution">
                     <code>
                       {highlightCpp(exampleSource).map(({ offset, text, kind }) =>
                         kind === undefined ? (
