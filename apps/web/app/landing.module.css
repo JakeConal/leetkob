@@ -137,11 +137,18 @@
   transform: rotate(90deg);
 }
 
-.preview {
+.previewSlot {
   min-width: 0;
+}
+
+.previewSlot:focus-within {
+  --landing-preview-accent: var(--dp-color-accent);
+}
+
+.preview {
   margin: 0;
   border: 1px solid var(--workspace-rule);
-  border-block-start: var(--dp-border-rule) solid var(--dp-color-ink);
+  border-block-start: var(--dp-border-rule) solid var(--landing-preview-accent, var(--dp-color-ink));
 }
 
 .previewHeader,
@@ -165,6 +172,10 @@
 
 .previewHeader {
   border-block-end: 1px solid var(--workspace-rule);
+}
+
+.previewHeader svg {
+  color: var(--landing-preview-accent, currentColor);
 }
 
 .previewHeader > span,
@@ -223,6 +234,7 @@
   padding-inline: var(--dp-space-control);
   overflow-x: auto;
   font: inherit;
+  cursor: text;
 }
 
 .source pre:focus-visible {
@@ -231,6 +243,23 @@
 
 .source code {
   font: inherit;
+}
+
+.sourceLine {
+  display: inline-block;
+  min-inline-size: 100%;
+  min-block-size: 1lh;
+  vertical-align: top;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .previewSlot:hover {
+    --landing-preview-accent: var(--dp-color-accent);
+  }
+
+  .sourceLine:hover {
+    background: var(--dp-color-ground);
+  }
 }
 
 .lineNumbers {
@@ -390,6 +419,22 @@
   .heroCopy:focus-within,
   .preview:focus-within {
     animation: none;
+  }
+
+  .preview {
+    transition:
+      transform var(--landing-feedback-duration) var(--landing-ease),
+      border-block-start-color var(--landing-feedback-duration) var(--landing-ease);
+  }
+
+  .previewHeader svg {
+    transition: color var(--landing-feedback-duration) var(--landing-ease);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .previewSlot:hover .preview {
+      transform: translateY(calc(-1.5 * var(--dp-border-rule)));
+    }
   }
 
   .headerSignIn,

@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ViewTransition } from "react";
+import { Fragment, ViewTransition } from "react";
 
 import { Icon } from "../components/icon";
 import { SyntaxSpans } from "../components/syntax-spans";
 import { highlightCpp } from "../lib/cpp-highlight";
+import { splitSyntaxLines } from "../lib/syntax-tokens";
 import styles from "./landing.module.css";
 
 export const metadata: Metadata = {
@@ -20,6 +21,7 @@ int main() {
     std::cout << a + b << '\\n';
     return 0;
 }`;
+const exampleLines = splitSyntaxLines(highlightCpp(exampleSource));
 
 const workflow = [
   {
@@ -88,54 +90,60 @@ export default function HomePage() {
               </a>
             </div>
           </div>
-          <ViewTransition
-            name="account-card"
-            share={{ "sign-in": "account-card", default: "none" }}
-            default="none"
-          >
-            <figure className={styles["preview"]}>
-              <figcaption className={styles["previewHeader"]}>
-                <span>
-                  <Icon name="code" size={18} /> Example lab
-                </span>
-              </figcaption>
-              <div className={styles["exampleProblem"]}>
-                <h2>Add two integers</h2>
-                <p>Read two integers and print their sum.</p>
-              </div>
-              <div className={styles["editor"]}>
-                <div className={styles["fileName"]}>solution.cpp</div>
-                <div className={styles["source"]}>
-                  <span className={styles["lineNumbers"]} aria-hidden="true">
-                    {exampleSource
-                      .split("\n")
-                      .map((_, index) => index + 1)
-                      .join("\n")}
+          <div className={styles["previewSlot"]}>
+            <ViewTransition
+              name="account-card"
+              share={{ "sign-in": "account-card", default: "none" }}
+              default="none"
+            >
+              <figure className={styles["preview"]}>
+                <figcaption className={styles["previewHeader"]}>
+                  <span>
+                    <Icon name="code" size={18} /> Example lab
                   </span>
-                  <pre tabIndex={0} aria-label="Example C++17 solution">
-                    <code>
-                      <SyntaxSpans tokens={highlightCpp(exampleSource)} />
-                    </code>
-                  </pre>
+                </figcaption>
+                <div className={styles["exampleProblem"]}>
+                  <h2>Add two integers</h2>
+                  <p>Read two integers and print their sum.</p>
                 </div>
-              </div>
-              <div className={styles["sample"]}>
-                <span>
-                  <Icon name="check" size={19} /> Sample passed
-                </span>
-                <dl>
-                  <div>
-                    <dt>Input</dt>
-                    <dd>2 3</dd>
+                <div className={styles["editor"]}>
+                  <div className={styles["fileName"]}>solution.cpp</div>
+                  <div className={styles["source"]}>
+                    <span className={styles["lineNumbers"]} aria-hidden="true">
+                      {exampleLines.map((_, index) => index + 1).join("\n")}
+                    </span>
+                    <pre tabIndex={0} aria-label="Example C++17 solution">
+                      <code>
+                        {exampleLines.map((tokens, index) => (
+                          <Fragment key={index}>
+                            {index === 0 ? null : "\n"}
+                            <span className={styles["sourceLine"]}>
+                              <SyntaxSpans tokens={tokens} />
+                            </span>
+                          </Fragment>
+                        ))}
+                      </code>
+                    </pre>
                   </div>
-                  <div>
-                    <dt>Output</dt>
-                    <dd>5</dd>
-                  </div>
-                </dl>
-              </div>
-            </figure>
-          </ViewTransition>
+                </div>
+                <div className={styles["sample"]}>
+                  <span>
+                    <Icon name="check" size={19} /> Sample passed
+                  </span>
+                  <dl>
+                    <div>
+                      <dt>Input</dt>
+                      <dd>2 3</dd>
+                    </div>
+                    <div>
+                      <dt>Output</dt>
+                      <dd>5</dd>
+                    </div>
+                  </dl>
+                </div>
+              </figure>
+            </ViewTransition>
+          </div>
         </section>
         <section
           id="how-it-works"

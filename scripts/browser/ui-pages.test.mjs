@@ -353,6 +353,38 @@ test("syntax colors distinguish C++ and JSON tokens without changing the source 
   }
 });
 
+test("the example responds to hovering and keyboard focus while respecting reduced motion", async (t) => {
+  const { page } = await fixture(t, "guest");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+
+  const preview = page.getByRole("figure");
+  const source = page.getByLabel("Example C++17 solution");
+  const code = source.locator("code");
+  const row = code.locator(":scope > span").filter({ hasText: "std::cin" });
+  const text = await code.textContent();
+  assert.equal(text.split("\n").length, 8);
+  assert.match(text, /\n {4}std::cin >> a >> b;\n/);
+
+  await row.hover();
+  await expect(preview).toHaveCSS("border-top-color", "rgb(201, 0, 0)");
+  await expect(preview).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, -3)");
+  await expect(row).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(source).toHaveCSS("cursor", "text");
+
+  await page.mouse.move(1, 1);
+  await expect(preview).toHaveCSS("border-top-color", "rgb(0, 0, 0)");
+  await source.focus();
+  await expect(preview).toHaveCSS("border-top-color", "rgb(201, 0, 0)");
+  await expect(preview).toHaveCSS("transform", "none");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await row.hover();
+  await expect(preview).toHaveCSS("transform", "none");
+  await expect(preview).toHaveCSS("border-top-color", "rgb(201, 0, 0)");
+});
+
 for (const entry of cases) {
   test(`${entry.name}: readable, touch-friendly layout at phone, tablet and desktop widths`, async (t) => {
     const { page, writes } = await fixture(t, entry.role);
