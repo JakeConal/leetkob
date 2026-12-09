@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { AuthCard } from "../../../components/live/auth-card";
 import { RegisterForm } from "../../../components/live/onboarding";
 
 export const metadata: Metadata = {
@@ -8,5 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default function RegisterPage() {
-  return <RegisterForm />;
+  return (
+    <AuthCard>
+      <RegisterForm />
+    </AuthCard>
+  );
 }

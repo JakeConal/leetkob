@@ -89,8 +89,8 @@ export default function HomePage() {
             </div>
           </div>
           <ViewTransition
-            name="sign-in-card"
-            share={{ "sign-in": "sign-in-card", default: "none" }}
+            name="account-card"
+            share={{ "sign-in": "account-card", default: "none" }}
             default="none"
           >
             <figure className={styles["preview"]}>

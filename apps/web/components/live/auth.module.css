@@ -23,27 +23,27 @@
   letter-spacing: -0.02em;
 }
 
-.screen .heading h1 {
+.card :global(.auth-heading) h1 {
   margin-block-end: var(--dp-space-small);
   font-size: clamp(2.25rem, 6vw, 3rem);
   letter-spacing: -0.025em;
 }
 
-.heading p {
+.card :global(.auth-heading) p {
   overflow-wrap: anywhere;
 }
 
-.form,
+.card :global(.auth-form),
 .sessionActions {
   display: grid;
   gap: var(--dp-space-control);
 }
 
-.form {
+.card :global(.auth-form) {
   gap: calc(2 * var(--dp-space-small));
 }
 
-.form > button[type="submit"] {
+.card :global(.auth-form) > button[type="submit"] {
   min-block-size: 48px;
   font-size: var(--dp-typography-body);
   font-weight: var(--dp-typography-strong);
@@ -74,7 +74,7 @@
   z-index: 1;
 }
 
-.register {
+.card :global(.auth-switch) {
   padding-block-start: var(--dp-space-small);
   border-block-start: 1px solid var(--workspace-rule);
   color: var(--workspace-muted);
@@ -82,30 +82,30 @@
   text-align: center;
 }
 
-.register a {
+.card :global(.auth-switch) a {
   display: inline-flex;
   min-block-size: 44px;
   align-items: center;
   font-weight: var(--dp-typography-strong);
 }
 
-.register a:hover {
+.card :global(.auth-switch) a:hover {
   color: var(--dp-color-accent);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .form > button[type="submit"] {
+  .card :global(.auth-form) > button[type="submit"] {
     transition:
       background-color 180ms ease-out,
       border-color 180ms ease-out,
       color 180ms ease-out;
   }
 
-  .form > button[type="submit"] svg {
+  .card :global(.auth-form) > button[type="submit"] svg {
     transition: translate 180ms ease-out;
   }
 
-  .form > button[type="submit"]:is(:hover, :focus-visible) svg {
+  .card :global(.auth-form) > button[type="submit"]:is(:hover, :focus-visible) svg {
     translate: 4px 0;
   }
 }

@@ -34,7 +34,7 @@ Avoid floating cards, shadows, gradients, translucent layers, ornamental backgro
 ## Layout and behavior
 
 - Every route uses the same Swiss UI contract: Host Grotesk, black/red/white tokens, semantic page headings, readable 14px+ controls, 44px primary control height, generous grouping and visible keyboard focus. Workspace routes retain role-specific navigation. Existing API/authorization states remain the source of truth.
-- Sign-in at `/live` uses a standalone, single-column form. Registration, verification, invitation recovery and invitation acceptance share the account frame with guidance alongside on wide screens and below on mobile.
+- Sign-in and registration use a standalone, single-column card. Switching between them animates the card when motion is enabled. Verification, invitation recovery and invitation acceptance use the account frame with guidance alongside on wide screens and below on mobile.
 - Classes are presented as readable class links; compact class rows pair a clear identity with the next action. Catalog lab rows become labelled stacked records on narrow screens. Admin TA and invitation tables retain labels, wrap long email addresses and keep actions visible rather than clipping columns.
 - Create lab has a four-step section index and clear problem, schedule, constraints and tests groups. Its submit action follows the form in document flow; it never floats over fields while the user is editing.
 - Review queue summaries distinguish whole-lab pending reviews, processing state and the currently loaded page count. Evidence/source and decision areas keep their hierarchy; administrator observers see no decision actions.

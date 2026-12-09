@@ -6,10 +6,10 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import type { FormEvent } from "react";
 
-import styles from "../../app/live/sign-in.module.css";
 import { ApiProblem, getCurrentUser, login } from "../../lib/live/api";
 import { roleDestinations, roleLabel } from "../../lib/live/roles";
 import { Icon } from "../icon";
+import styles from "./auth.module.css";
 import { LiveError } from "./live-status";
 import { useLiveSession } from "./live-shell";
 
@@ -54,7 +54,7 @@ export function SignInForm() {
 
   return (
     <>
-      <div className={styles["heading"]}>
+      <div className="auth-heading">
         <h1 id="sign-in-heading">{user ? "Signed in" : "Sign in"}</h1>
         <p className="live-muted">
           {user
@@ -86,7 +86,7 @@ export function SignInForm() {
           ) : (
             <>
               <form
-                className={styles["form"]}
+                className="auth-form"
                 aria-labelledby="sign-in-heading"
                 method="post"
                 onSubmit={(event) => void onSubmit(event)}
@@ -149,8 +149,11 @@ export function SignInForm() {
                   )}
                 </button>
               </form>
-              <p className={styles["register"]}>
-                New student? <Link href="/onboarding/register">Create an account</Link>
+              <p className="auth-switch">
+                New student?{" "}
+                <Link href="/onboarding/register" prefetch transitionTypes={["create-account"]}>
+                  Create an account
+                </Link>
               </p>
             </>
           )}

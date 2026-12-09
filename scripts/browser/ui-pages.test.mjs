@@ -256,21 +256,24 @@ test("the landing and workspace mastheads remain visible while scrolling", async
   }
 });
 
-test("landing sign-in links animate the example into the form when motion is enabled", async (t) => {
+test("the example, sign-in and registration cards use a shared transition", async (t) => {
   const { page } = await fixture(t, "guest");
   await page.addInitScript(() => {
-    window.signInTransitions = [];
+    window.accountTransitions = [];
     const start = document.startViewTransition.bind(document);
     document.startViewTransition = (options) => {
       const transition = start(options);
       void transition.ready.then(
         () => {
-          if (transition.types.has("sign-in")) {
+          const type = [...transition.types].find(
+            (name) => name === "sign-in" || name === "create-account",
+          );
+          if (type) {
             const group = getComputedStyle(
               document.documentElement,
-              "::view-transition-group(sign-in-card)",
+              "::view-transition-group(account-card)",
             );
-            window.signInTransitions.push(group.animationName !== "none");
+            window.accountTransitions.push({ type, animated: group.animationName !== "none" });
           }
         },
         () => {},
@@ -288,11 +291,26 @@ test("landing sign-in links animate the example into the form when motion is ena
     await page.emulateMedia({ reducedMotion });
     await page.goto("/");
     await expect(page.getByText("Example lab", { exact: true })).toBeVisible();
-    assert.deepEqual(await page.evaluate(() => window.signInTransitions), []);
+    assert.deepEqual(await page.evaluate(() => window.accountTransitions), []);
     await page.getByRole(landmark).getByRole("link", { name: "Sign in", exact: true }).click();
     await expect(page).toHaveURL(new URL("/live", origin).href);
     await expect(page.getByRole("textbox", { name: "Email", exact: true })).toBeVisible();
-    await expect.poll(() => page.evaluate(() => window.signInTransitions)).toEqual([animated]);
+    const signIn = { type: "sign-in", animated };
+    const createAccount = { type: "create-account", animated };
+    await expect.poll(() => page.evaluate(() => window.accountTransitions)).toEqual([signIn]);
+
+    await page.getByRole("link", { name: "Create an account" }).click();
+    await expect(page).toHaveURL(new URL("/onboarding/register", origin).href);
+    await expect(page.getByRole("heading", { name: "Create account" })).toBeVisible();
+    await expect
+      .poll(() => page.evaluate(() => window.accountTransitions))
+      .toEqual([signIn, createAccount]);
+
+    await page.getByRole("link", { name: "Sign in", exact: true }).click();
+    await expect(page).toHaveURL(new URL("/live", origin).href);
+    await expect
+      .poll(() => page.evaluate(() => window.accountTransitions))
+      .toEqual([signIn, createAccount, signIn]);
   }
 });
 
@@ -308,7 +326,7 @@ for (const entry of cases) {
         page.getByRole("heading", { name: entry.heading, exact: true }).first(),
       ).toBeVisible();
       await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toHaveCount(1);
-      if (entry.path === "/live") {
+      if (entry.path === "/live" || entry.name === "register") {
         await expect(page.getByRole("navigation")).toHaveCount(0);
         await expect(page.getByRole("banner")).toHaveCount(0);
         await expect(page.getByRole("complementary")).toHaveCount(0);

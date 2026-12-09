@@ -137,7 +137,7 @@ export function LiveShell({ children }: { readonly children: ReactNode }) {
 
   return (
     <LiveSessionContext.Provider value={value}>
-      {pathname === "/" || pathname === "/live" ? (
+      {pathname === "/" || pathname === "/live" || pathname === "/onboarding/register" ? (
         children
       ) : (
         <AppShell wide={/^\/live\/labs\/[^/]+$/.test(pathname)}>{children}</AppShell>

@@ -48,9 +48,15 @@ export function RegisterForm() {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [pending, setPending] = useState(false);
+  const sentHeading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (sent) sentHeading.current?.focus();
+  }, [sent]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (pending) return;
     setPending(true);
     setError(null);
     try {
@@ -63,49 +69,58 @@ export function RegisterForm() {
     }
   }
 
-  if (sent) {
-    return (
-      <section className="live-panel live-auth-panel" aria-labelledby="sent-heading">
-        <h1 id="sent-heading">Check your inbox</h1>
-        <p className="live-muted">
-          If this address can be used, a single-use verification link has been sent. It expires in
-          24 hours.
-        </p>
-        <button className="live-button live-button-secondary" onClick={() => setSent(false)}>
-          Use another email
-        </button>
-      </section>
-    );
-  }
-
   return (
-    <form className="live-panel live-auth-panel live-form" onSubmit={(event) => void submit(event)}>
-      <div className="live-heading-group">
-        <p className="live-role-badge">Get started</p>
-        <h1>Create account</h1>
+    <>
+      <div className="auth-heading">
+        <h1 id="register-heading" ref={sentHeading} tabIndex={sent ? -1 : undefined}>
+          {sent ? "Check your inbox" : "Create account"}
+        </h1>
         <p className="live-muted">
-          Student registration is verified by email. TA access is assigned by an administrator.
+          {sent
+            ? "If this address can be used, a single-use verification link has been sent. It expires in 24 hours."
+            : "Student registration is verified by email. TA access is assigned by an administrator."}
         </p>
       </div>
-      {error ? <LiveError error={error} /> : null}
-      <label className="live-field" htmlFor="register-email">
-        Email
-        <input
-          id="register-email"
-          type="email"
-          autoComplete="email"
-          required
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-        />
-      </label>
-      <button className="live-button live-button-block" type="submit" disabled={pending}>
-        {pending ? "Sending…" : "Send verification link"}
-      </button>
-      <p className="live-muted">
-        Already registered? <Link href="/live">Sign in</Link>
+      {sent ? (
+        <button
+          className="live-button live-button-block live-button-secondary"
+          type="button"
+          onClick={() => setSent(false)}
+        >
+          Use another email
+        </button>
+      ) : (
+        <form
+          className="auth-form"
+          aria-labelledby="register-heading"
+          method="post"
+          onSubmit={(event) => void submit(event)}
+        >
+          {error ? <LiveError error={error} /> : null}
+          <label className="live-field" htmlFor="register-email">
+            Email
+            <input
+              id="register-email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              required
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+            />
+          </label>
+          <button className="live-button live-button-block" type="submit" disabled={pending}>
+            {pending ? "Sending…" : "Send verification link"}
+          </button>
+        </form>
+      )}
+      <p className="auth-switch">
+        Already registered?{" "}
+        <Link href="/live" prefetch transitionTypes={["sign-in"]}>
+          Sign in
+        </Link>
       </p>
-    </form>
+    </>
   );
 }
 

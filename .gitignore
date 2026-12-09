@@ -21,6 +21,7 @@ apps/backend/provision
 
 .claude
 .agentkit
+.codex
 
 .local-dev/
 __pycache__/
