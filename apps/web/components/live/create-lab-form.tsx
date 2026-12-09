@@ -237,6 +237,8 @@ export function CreateLabForm({ classId }: { readonly classId: string }) {
     );
   }
 
+  const className = me.data.classes.find((item) => item.id === classId)?.name;
+
   return (
     <form className="live-page live-form" onSubmit={(event) => void onSubmit(event)}>
       <nav className="live-crumbs" aria-label="Breadcrumb">
@@ -251,16 +253,14 @@ export function CreateLabForm({ classId }: { readonly classId: string }) {
           <p className="live-role-badge">Teaching assistant view</p>
           <h1>Create lab</h1>
           <p className="live-muted">
-            The lab is created only when the API accepts it. An error leaves this form in place.
+            {className ? <strong>{className} · </strong> : null}
+            Set the problem and schedule, then import the constraints and tests.
           </p>
         </div>
+        <Link className="live-button live-button-secondary" href={`/live/classes/${classId}`}>
+          Back to class labs
+        </Link>
       </header>
-      {formError ? <LiveError error={formError} /> : null}
-      {created ? (
-        <p role="status">
-          Created {created.title}. <Link href={`/live/labs/${created.id}`}>Open lab</Link>
-        </p>
-      ) : null}
       <nav className="live-form-index" aria-label="Lab setup sections">
         <a href="#lab-problem">
           <span aria-hidden="true">01</span> Problem
@@ -299,6 +299,7 @@ export function CreateLabForm({ classId }: { readonly classId: string }) {
       </fieldset>
       <fieldset className="live-choice" id="lab-schedule">
         <legend>Schedule and limits</legend>
+        <p className="live-hint">Opening time and deadline use your device’s local time.</p>
         <div className="live-panels">
           <label className="live-field" htmlFor="lab-opens">
             Opens
@@ -356,8 +357,17 @@ export function CreateLabForm({ classId }: { readonly classId: string }) {
         onImport={(file) => void importTests(file)}
         onClear={clearTests}
       />
+      {formError ? <LiveError error={formError} /> : null}
+      {created ? (
+        <div className="live-authoring-result">
+          <p role="status">Created {created.title}.</p>
+          <Link className="live-button live-button-secondary" href={`/live/labs/${created.id}`}>
+            Open lab
+          </Link>
+        </div>
+      ) : null}
       <div className="live-submit-bar">
-        <span className="live-hint">Hidden tests are never shown to students.</span>
+        <span className="live-hint">Students can see sample tests. Hidden tests stay private.</span>
         <button
           className="live-button"
           type="submit"

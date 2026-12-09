@@ -114,31 +114,33 @@ export function ReviewQueue({ labId }: { readonly labId: string }) {
       <header className="live-page-head">
         <div className="live-heading-group">
           <p className="live-role-badge">
-            {readOnly ? "Read-only oversight" : "Teaching workspace"}
+            {readOnly ? "Administrator view · read-only" : "Teaching assistant view"}
           </p>
           <h1>Review queue</h1>
           <p className="live-muted">
-            {readOnly ? "Administrator view · read-only. " : ""}
-            {groups.size} {groups.size === 1 ? "submission" : "submissions"} · {items.length}{" "}
-            {items.length === 1 ? "finding" : "findings"} loaded
+            {readOnly
+              ? "Inspect checker evidence and saved decisions for this lab."
+              : "Compare checker findings with the submitted source before recording a decision."}
           </p>
         </div>
+        {items.length > 0 ? (
+          <a className="live-button live-button-secondary" href="#loaded-findings">
+            Jump to findings
+          </a>
+        ) : null}
       </header>
-      <dl className="live-review-summary" aria-label="Whole-lab review readiness">
-        <div>
-          <dt>Required reviews pending</dt>
-          <dd>{reviews.data.reviewPending}</dd>
-        </div>
-        <div>
-          <dt>Counted work processing</dt>
-          <dd>{reviews.data.processingPending ? "In progress" : "Complete"}</dd>
-        </div>
-        <div>
-          <dt>Findings loaded</dt>
-          <dd>{items.length}</dd>
-        </div>
-      </dl>
-      {readOnly ? null : (
+      {readOnly ? (
+        <dl className="live-review-summary" aria-label="Whole-lab review readiness">
+          <div data-pending={reviews.data.reviewPending > 0}>
+            <dt>Required reviews pending</dt>
+            <dd>{reviews.data.reviewPending}</dd>
+          </div>
+          <div data-pending={reviews.data.processingPending}>
+            <dt>Counted work processing</dt>
+            <dd>{reviews.data.processingPending ? "In progress" : "Complete"}</dd>
+          </div>
+        </dl>
+      ) : (
         <PublishControl
           labId={labId}
           reviewPending={reviews.data.reviewPending}
@@ -146,24 +148,48 @@ export function ReviewQueue({ labId }: { readonly labId: string }) {
           deadlinePassed={deadlinePassed}
         />
       )}
-      {items.length === 0 ? <p className="live-empty">No findings are in this queue.</p> : null}
-      {[...groups.entries()].map(([submissionId, findings]) => (
-        <section
-          key={submissionId}
-          className="live-submission-group"
-          aria-label={`Submission ${submissionId}`}
-        >
-          <h2 className="live-group-title">
-            Submission <code>{submissionId}</code>
-            <span className="live-muted">
-              {findings.length} {findings.length === 1 ? "constraint" : "constraints"}
-            </span>
-          </h2>
-          {findings.map((finding) => (
-            <FindingReview key={finding.id} labId={labId} finding={finding} readOnly={readOnly} />
+      {items.length === 0 ? (
+        <p className="live-empty">
+          No findings are in this queue. Check the lab’s processing and required review status
+          above.
+        </p>
+      ) : (
+        <section className="live-loaded-findings" aria-labelledby="loaded-findings">
+          <header>
+            <h2 id="loaded-findings" tabIndex={-1}>
+              Submission findings
+            </h2>
+            <p className="live-muted">
+              {items.length} {items.length === 1 ? "finding" : "findings"} loaded · {groups.size}{" "}
+              {groups.size === 1 ? "submission" : "submissions"}
+            </p>
+          </header>
+          {[...groups.entries()].map(([submissionId, findings]) => (
+            <section
+              key={submissionId}
+              className="live-submission-group"
+              aria-label={`Submission ${submissionId}`}
+            >
+              <h3 className="live-group-title">
+                <span>
+                  Submission <code>{submissionId}</code>
+                </span>
+                <span className="live-muted">
+                  {findings.length} {findings.length === 1 ? "constraint" : "constraints"}
+                </span>
+              </h3>
+              {findings.map((finding) => (
+                <FindingReview
+                  key={finding.id}
+                  labId={labId}
+                  finding={finding}
+                  readOnly={readOnly}
+                />
+              ))}
+            </section>
           ))}
         </section>
-      ))}
+      )}
       {pageError ? <LiveError error={pageError} /> : null}
       {nextCursor !== null ? (
         <button
@@ -195,6 +221,7 @@ function FindingReview({
   const [evidenceKey, setEvidenceKey] = useState<string | null>(null);
   const [message, setMessage] = useState<unknown>(null);
   const [pending, setPending] = useState(false);
+  const [saved, setSaved] = useState(false);
 
   const configured = finding.deduction;
   const chosen =
@@ -211,6 +238,7 @@ function FindingReview({
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setMessage(null);
+    setSaved(false);
     if (choice === null) {
       setMessage(new Error("Choose pass, violation, or unsure."));
       return;
@@ -250,7 +278,7 @@ function FindingReview({
     try {
       await decideFinding(labId, finding.id, body, session.csrfToken, crypto.randomUUID());
       await queryClient.invalidateQueries({ queryKey: ["live", "reviews", labId] });
-      setMessage(new Error("Decision saved. No marks were published."));
+      setSaved(true);
     } catch (error) {
       setMessage(error);
     } finally {
@@ -269,15 +297,15 @@ function FindingReview({
   return (
     <article className="live-panel live-finding">
       <header>
-        <h3>
-          {finding.constraintId} · {finding.checkerVerdict}
-        </h3>
-        <span className={`live-status live-status--${verdictTone}`}>
-          Checker {finding.checkerVerdict}
-        </span>
-        {finding.decision ? (
-          <span className="live-status live-status--info">TA {finding.decision.verdict}</span>
-        ) : null}
+        <h4>Constraint {finding.constraintId}</h4>
+        <div className="live-finding-statuses">
+          <span className={`live-status live-status--${verdictTone}`}>
+            Checker {finding.checkerVerdict}
+          </span>
+          {finding.decision ? (
+            <span className="live-status live-status--info">TA {finding.decision.verdict}</span>
+          ) : null}
+        </div>
         <span className="live-finding-meta">
           {finding.requiredReview ? "Review required." : "Review not required."} Configured
           deduction: <strong className="live-num">{configured}</strong>
@@ -289,7 +317,7 @@ function FindingReview({
             <p className="live-callout">Unsure cause: {finding.unsureCause}</p>
           ) : null}
           <section aria-label="Evidence lines">
-            <h4 className="live-label">Evidence</h4>
+            <h5>Evidence</h5>
             {finding.evidence.length === 0 ? (
               <p className="live-muted">No evidence lines were returned.</p>
             ) : (
@@ -302,6 +330,7 @@ function FindingReview({
               </ol>
             )}
           </section>
+          <h5>Submitted source</h5>
           <pre className="live-source" tabIndex={0} aria-label="Submitted source">
             {sourceLines.map((line, index) => (
               <span
@@ -320,9 +349,9 @@ function FindingReview({
         {readOnly ? (
           <div>
             <SavedTaDecision decision={finding.decision} deduction={configured} />
-            <p className="live-hint">
-              Read-only administrator view. Decisions stay with the assigned teaching assistant.
-            </p>
+            {finding.decision === undefined ? (
+              <p className="live-hint">No TA decision has been saved for this finding.</p>
+            ) : null}
           </div>
         ) : (
           <form onSubmit={(event) => void onSubmit(event)}>
@@ -378,6 +407,11 @@ function FindingReview({
               />
             </label>
             {message ? <LiveError error={message} /> : null}
+            {saved ? (
+              <p className="live-callout" role="status">
+                Decision saved.
+              </p>
+            ) : null}
             <button className="live-button" type="submit" disabled={pending}>
               {pending ? "Saving…" : "Save decision"}
             </button>

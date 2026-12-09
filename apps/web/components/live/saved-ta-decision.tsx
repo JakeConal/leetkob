@@ -13,8 +13,10 @@ export function SavedTaDecision({
 }) {
   if (decision === undefined) return null;
   return (
-    <section className="live-callout" aria-label="Saved TA decision">
-      <p>{`Saved TA decision: ${decision.verdict}. Confirmed deduction: ${decision.verdict === "violation" ? deduction : 0}.`}</p>
+    <section className="live-callout live-saved-decision" aria-label="Saved TA decision">
+      <p>
+        <strong>{`Saved TA decision: ${decision.verdict}. Confirmed deduction: ${decision.verdict === "violation" ? deduction : 0}.`}</strong>
+      </p>
       <p>Reason: {decision.reason}</p>
     </section>
   );
