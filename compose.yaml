@@ -59,6 +59,7 @@ services:
         exec /usr/local/bin/api
     environment:
       WEB_ORIGIN: http://127.0.0.1:${LOCAL_WEB_PORT:-3000}
+      LOCAL_WEB_ORIGIN_ALIASES: "1"
     volumes:
       - database-credential:/run/leetkob:ro
     tmpfs: [/tmp]
