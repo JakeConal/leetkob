@@ -457,6 +457,19 @@ export function expectedFindingRevision(
   return finding.revision ?? finding.constraintRevision;
 }
 
+/** Extracts selectable non-empty original source lines matching the backend evidence rule. */
+export function extractSourceEvidenceOptions(source: string): Evidence[] {
+  const rawLines = source.replaceAll("\r\n", "\n").split("\n");
+  const options: Evidence[] = [];
+  for (let index = 0; index < rawLines.length; index++) {
+    const text = (rawLines[index] ?? "").replace(/\r+$/, "");
+    if (text.length > 0 && text.length <= 4096) {
+      options.push({ line: index + 1, text });
+    }
+  }
+  return options;
+}
+
 export async function login(email: string, password: string): Promise<UserSession> {
   const body = await liveFetch({
     method: "POST",

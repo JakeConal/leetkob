@@ -10,6 +10,7 @@ import {
   deadlineHasPassed,
   decideFinding,
   expectedFindingRevision,
+  extractSourceEvidenceOptions,
   getCurrentUser,
   listReviews,
   readLab,
@@ -243,6 +244,10 @@ function FindingReview({
     () => splitSyntaxLines(highlightCpp(finding.source)),
     [finding.source],
   );
+  const sourceEvidenceOptions = useMemo(
+    () => extractSourceEvidenceOptions(finding.source),
+    [finding.source],
+  );
 
   const configured = finding.deduction;
   const chosen =
@@ -279,7 +284,9 @@ function FindingReview({
       return;
     }
     const evidence =
-      finding.evidence.find((item) => evidenceKey === `${item.line}:${item.text}`) ?? null;
+      [...finding.evidence, ...sourceEvidenceOptions].find(
+        (item) => evidenceKey === `${item.line}:${item.text}`,
+      ) ?? null;
     if (choice === "violation" && evidence === null) {
       setMessage(new Error("Choose the evidence line that supports the violation."));
       return;
@@ -416,23 +423,49 @@ function FindingReview({
             {choice === "violation" ? (
               <fieldset className="live-fieldset">
                 <legend>Violation evidence</legend>
-                <div className="live-evidence-pick">
-                  {finding.evidence.map((item) => {
-                    const key = `${item.line}:${item.text}`;
-                    return (
-                      <label key={key} htmlFor={`${finding.id}-evidence-${key}`}>
-                        <input
-                          id={`${finding.id}-evidence-${key}`}
-                          type="radio"
-                          name={`evidence-${finding.id}`}
-                          checked={evidenceKey === key}
-                          onChange={() => setEvidenceKey(key)}
-                        />
-                        Line {item.line}
-                      </label>
-                    );
-                  })}
-                </div>
+                {finding.evidence.length > 0 ? (
+                  <div className="live-evidence-pick">
+                    {finding.evidence.map((item) => {
+                      const key = `${item.line}:${item.text}`;
+                      return (
+                        <label key={key} htmlFor={`${finding.id}-evidence-${key}`}>
+                          <input
+                            id={`${finding.id}-evidence-${key}`}
+                            type="radio"
+                            name={`evidence-${finding.id}`}
+                            checked={evidenceKey === key}
+                            onChange={() => setEvidenceKey(key)}
+                          />
+                          Line {item.line}
+                        </label>
+                      );
+                    })}
+                  </div>
+                ) : null}
+                <label className="live-field" htmlFor={`${finding.id}-evidence-line`}>
+                  {finding.evidence.length > 0
+                    ? "Or cite any submitted source line"
+                    : "Submitted source line"}
+                  <select
+                    id={`${finding.id}-evidence-line`}
+                    value={evidenceKey ?? ""}
+                    onChange={(event) =>
+                      setEvidenceKey(event.target.value === "" ? null : event.target.value)
+                    }
+                  >
+                    <option value="">Choose a source line…</option>
+                    {sourceEvidenceOptions.map((item) => {
+                      const key = `${item.line}:${item.text}`;
+                      const preview = item.text.trim();
+                      const label = preview.length > 64 ? `${preview.slice(0, 61)}…` : preview;
+                      return (
+                        <option key={key} value={key}>
+                          Line {item.line}: {label}
+                        </option>
+                      );
+                    })}
+                  </select>
+                </label>
               </fieldset>
             ) : null}
             <label className="live-field" htmlFor={`${finding.id}-reason`}>

@@ -4,7 +4,7 @@ import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { ApiConnectionError, ApiProblem } from "../lib/live/api.js";
+import { ApiConnectionError, ApiProblem, extractSourceEvidenceOptions } from "../lib/live/api.js";
 import { liveApiPathTemplates } from "../lib/live/paths.js";
 import { CSRF_STORAGE_KEY, clearProtectedSession } from "../lib/live/session.js";
 import {
@@ -343,4 +343,14 @@ test("live client paths are published OpenAPI paths", () => {
   for (const template of Object.values(liveApiPathTemplates)) {
     assert.equal(Object.hasOwn(spec.paths, template), true, template);
   }
+});
+
+test("extractSourceEvidenceOptions preserves original indentation and skips empty lines", () => {
+  const source = "#include <algorithm>\r\n\r\nint main() {\r\n  std::sort(a, a + n);\r\n}\r\n";
+  assert.deepEqual(extractSourceEvidenceOptions(source), [
+    { line: 1, text: "#include <algorithm>" },
+    { line: 3, text: "int main() {" },
+    { line: 4, text: "  std::sort(a, a + n);" },
+    { line: 5, text: "}" },
+  ]);
 });
