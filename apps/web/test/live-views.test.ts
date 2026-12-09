@@ -354,3 +354,42 @@ test("extractSourceEvidenceOptions preserves original indentation and skips empt
     { line: 5, text: "}" },
   ]);
 });
+
+test("infrastructure-failed is documented in OpenAPI and rendered as a system error, never a student verdict", () => {
+  const spec = JSON.parse(
+    readFileSync(new URL("../../../docs/contract/pa3-openapi.json", import.meta.url), "utf8"),
+  ) as { components: { schemas: { SubmissionState: { enum: string[] } } } };
+  assert.ok(spec.components.schemas.SubmissionState.enum.includes("infrastructure-failed"));
+
+  const projected = projectStudentStatus({
+    id: submissionId,
+    labId,
+    state: "infrastructure-failed",
+    receivedAt: "2026-11-24T01:00:00.000Z",
+  });
+  assert.deepEqual(projected, {
+    id: submissionId,
+    labId,
+    state: "infrastructure-failed",
+    receivedAt: "2026-11-24T01:00:00.000Z",
+  });
+
+  assert.throws(() =>
+    projectStudentStatus({
+      id: submissionId,
+      labId,
+      state: "infrastructure-failed",
+      receivedAt: "2026-11-24T01:00:00.000Z",
+      judge: { verdict: "RE", tests: [] },
+    }),
+  );
+
+  const html = renderToStaticMarkup(
+    createElement(StudentSubmissionStatus, {
+      payload: projected,
+    }),
+  );
+  assert.match(html, /not an error in your code/i);
+  assert.match(html, /resubmit|teaching assistant/i);
+  assert.doesNotMatch(html, /Overall verdict|>AC<|>WA<|>TLE<|>CE<|>RE<|>MLE</);
+});

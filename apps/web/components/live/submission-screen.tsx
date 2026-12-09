@@ -40,7 +40,7 @@ export function SubmissionScreen({
       if (query.state.error) return false;
       try {
         const status = projectStudentStatus(query.state.data);
-        return status.state === "judged" ? false : 2000;
+        return status.state === "judged" || status.state === "infrastructure-failed" ? false : 2000;
       } catch {
         return false;
       }

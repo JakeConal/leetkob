@@ -23,7 +23,7 @@ Danh sách kiểm tra các vấn đề phát hiện từ rà soát toàn bộ `a
   - _Đính chính:_ Không phải bài non-AC bị gắn cờ (nó không có finding). Cũng không phải deadlock tuyệt đối: queue hiện mọi finding và `Decide` chấp nhận mọi finding, nên TA có thể gỡ bằng cách chấm hết mọi finding `pass` — nhưng UI không cho biết finding nào cần chấm.
   - Xong khi: Re-sample được commit khi bài AC bị thay (ví dụ chạy `finalizeSample` trong `acceptInTx` khi selection thay đổi, hoặc commit re-sample trước khi trả `ErrReviewsPending`), và có integration test xác nhận.
 
-- [ ] **Bài nộp lỗi hạ tầng (`infrastructure_error`) kẹt `"judging"` mãi trên API & UI**
+- [x] **Bài nộp lỗi hạ tầng (`infrastructure_error`) kẹt `"judging"` mãi trên API & UI**
   - Nguồn: `apps/backend/internal/adapters/postgres/jobs.go:631-648, 848-861`, `apps/web/components/live/submission-screen.tsx:39-47`
   - Vấn đề: `FailJudge` chỉ set `infrastructure_error` và giữ `submissions.state = 'judging'`; `visibleState` trả `"judging"` cho mọi state khác `queued`/`judged` → `SubmissionScreen` poll 2s/lần vô hạn.
   - Lưu ý contract: các tài liệu đang mâu thuẫn — `docs/contract/pa3-api.md:124` yêu cầu "visible failure", `docs/contract/v2/openapi.yaml:3042` có `infrastructure-failed`, còn `docs/contract/pa3-openapi.json:1071` (code đang theo) chỉ cho `[queued, judging, judged]`. **Sửa cần đổi contract → hỏi trước theo AGENTS.md.**
@@ -105,6 +105,11 @@ Danh sách kiểm tra các vấn đề phát hiện từ rà soát toàn bộ `a
   - Xong khi: Chuẩn hóa `strings.ToLower` ngay tại boundary parser cho mọi path UUID ở `submit`, `reviews`, `publication`.
 
 ### Review & Publication
+
+- [ ] **Bài được tính điểm bị `infrastructure-failed` sau deadline chặn Publish vĩnh viễn (chưa có cơ chế rejudge/requeue)**
+  - Nguồn: `apps/backend/internal/adapters/postgres/publication_readiness.go:19-39`, `apps/backend/internal/adapters/postgres/jobs.go:640-650`
+  - Vấn đề: Vì `submissions.state` giữ `'judging'` và `jobs.state = 'failed'` chặn readiness (`countedWorkIncomplete`), nếu bài được tính điểm (`counted_selections`) của một sinh viên rơi vào `infrastructure-failed` sau deadline thì sinh viên không nộp lại được và hiện chưa có cơ chế rejudge/requeue trong `internal/`, khiến lab không thể Publish.
+  - Xong khi: Chốt thiết kế riêng (ví dụ thêm endpoint cho TA/operator requeue bài `infrastructure-failed` giữ nguyên `received_at`/counted selection) và cập nhật contract + implementation + test.
 
 - [ ] **Sửa torn read trong `ReviewRepo.List`**
   - Nguồn: `apps/backend/internal/adapters/postgres/reviews.go:101-123, 266, 367-395`

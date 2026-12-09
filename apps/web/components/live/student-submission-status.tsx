@@ -5,11 +5,12 @@ import { formatDateTime } from "../../lib/live/format";
 import { projectStudentStatus, verdictLabels } from "../../lib/live/view-rules";
 import type { SubmissionState } from "../../lib/live/view-rules";
 
-const STEPS: readonly SubmissionState[] = ["queued", "judging", "judged"];
+const STEPS: readonly ("queued" | "judging" | "judged")[] = ["queued", "judging", "judged"];
 const STEP_LABELS: Record<SubmissionState, string> = {
   queued: "Queued",
   judging: "Judging",
   judged: "Judged",
+  "infrastructure-failed": "System error",
 };
 
 void React;
@@ -27,7 +28,8 @@ export function StudentSubmissionStatus({
 }) {
   try {
     const status = projectStudentStatus(payload);
-    const current = STEPS.indexOf(status.state);
+    const infraFailed = status.state === "infrastructure-failed";
+    const current = infraFailed ? 1 : STEPS.indexOf(status.state);
     const verdict = status.judge?.verdict;
     return (
       <article
@@ -59,36 +61,50 @@ export function StudentSubmissionStatus({
                     : "todo"
               }
             >
-              {STEP_LABELS[step]}
+              {infraFailed && step === "judging" ? STEP_LABELS[status.state] : STEP_LABELS[step]}
             </li>
           ))}
         </ol>
-        <div
-          className="judge-summary"
-          data-verdict={verdict}
-          data-state={status.state}
-          aria-live={embedded ? undefined : "polite"}
-        >
-          {verdict ? (
-            <>
-              <span className="judge-label">Overall verdict</span>
-              <p>
-                <strong>{verdictLabels[verdict]}</strong>
-                <span
-                  className={`live-status ${verdict === "AC" ? "live-status--ok" : "live-status--bad"}`}
-                >
-                  {verdict}
-                </span>
-              </p>
-            </>
-          ) : (
+        {infraFailed ? (
+          <div className="live-callout" role="alert" data-state={status.state}>
             <p>
-              {status.state === "queued"
-                ? "Waiting for a judge."
-                : "The judge is checking your submission."}
+              <strong>Judging service unavailable</strong>{" "}
+              <span className="live-status live-status--warn">{STEP_LABELS[status.state]}</span>
             </p>
-          )}
-        </div>
+            <p className="live-muted">
+              The judging system could not evaluate this submission after automatic retries. This is
+              a system error, not an error in your code. Submit your solution again while the lab is
+              open, or contact your teaching assistant if it persists.
+            </p>
+          </div>
+        ) : (
+          <div
+            className="judge-summary"
+            data-verdict={verdict}
+            data-state={status.state}
+            aria-live={embedded ? undefined : "polite"}
+          >
+            {verdict ? (
+              <>
+                <span className="judge-label">Overall verdict</span>
+                <p>
+                  <strong>{verdictLabels[verdict]}</strong>
+                  <span
+                    className={`live-status ${verdict === "AC" ? "live-status--ok" : "live-status--bad"}`}
+                  >
+                    {verdict}
+                  </span>
+                </p>
+              </>
+            ) : (
+              <p>
+                {status.state === "queued"
+                  ? "Waiting for a judge."
+                  : "The judge is checking your submission."}
+              </p>
+            )}
+          </div>
+        )}
         {status.judge ? (
           <div className="live-panel live-table-wrap">
             <table className="live-table live-table--stack">

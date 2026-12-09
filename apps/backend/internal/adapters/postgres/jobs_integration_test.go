@@ -287,7 +287,7 @@ func TestInfrastructureFailureIsNotAStudentVerdict(t *testing.T) {
 	if got := countRows(t, ctx, store, `SELECT count(*) FROM judge_verdicts WHERE submission_id = $1`, accepted.ID); got != 0 {
 		t.Fatalf("infrastructure wrote %d verdicts", got)
 	}
-	if got := countRows(t, ctx, store, `SELECT count(*) FROM submissions WHERE id = $1 AND judge_verdict IS NULL AND infrastructure_error <> ''`, accepted.ID); got != 1 {
+	if got := countRows(t, ctx, store, `SELECT count(*) FROM submissions WHERE id = $1 AND state = 'judging' AND judge_verdict IS NULL AND infrastructure_error <> ''`, accepted.ID); got != 1 {
 		t.Fatalf("visible infrastructure rows = %d", got)
 	}
 	view := getSubmission(t, handler, "student", accepted.ID)
@@ -298,8 +298,8 @@ func TestInfrastructureFailureIsNotAStudentVerdict(t *testing.T) {
 	if _, ok := body["judge"]; ok {
 		t.Fatalf("infrastructure failure was shown as a judge result: %s", view.Body.String())
 	}
-	if body["state"] == "judged" {
-		t.Fatalf("state = %v", body["state"])
+	if body["state"] != "infrastructure-failed" {
+		t.Fatalf("state = %v, want infrastructure-failed", body["state"])
 	}
 }
 

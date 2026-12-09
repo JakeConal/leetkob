@@ -934,7 +934,10 @@ func membership(ctx context.Context, q rowQuery, userID, classID string) (string
 }
 
 func visibleState(state string, verdict, infra *string) (string, bool) {
-	hasVerdict := verdict != nil && *verdict != "" && (infra == nil || *infra == "")
+	if infra != nil && *infra != "" {
+		return "infrastructure-failed", false
+	}
+	hasVerdict := verdict != nil && *verdict != ""
 	switch state {
 	case "queued":
 		return "queued", false
