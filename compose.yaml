@@ -1,0 +1,202 @@
+name: leetkob-local-compose
+
+x-node-image: &node-image node@sha256:fa54405993eaa6bab6b6e460f5f3e945a2e2f07942ba31c0e297a7d9c2041f62
+x-postgres-image: &postgres-image postgres@sha256:eb63372c1e05c755f55fa30cbd07aecc443676fc6c0fa90b9002d01537841e1a
+x-local-process: &local-process
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+
+services:
+  credentials:
+    image: *node-image
+    network_mode: none
+    volumes:
+      - database-credential:/database
+      - worker-credential:/worker
+    command:
+      - node
+      - -e
+      - |
+        const { randomBytes } = require('node:crypto');
+        const { chownSync, existsSync, renameSync, writeFileSync } = require('node:fs');
+        for (const dir of ['/database', '/worker']) {
+          const file = dir + '/password';
+          if (existsSync(file)) continue;
+          const pending = file + '.tmp';
+          writeFileSync(pending, randomBytes(32).toString('base64url'), { mode: 0o600 });
+          chownSync(pending, 65534, 65534);
+          renameSync(pending, file);
+        }
+
+  postgres:
+    image: *postgres-image
+    environment:
+      POSTGRES_USER: leetkob_local
+      POSTGRES_DB: leetkob_local
+      POSTGRES_PASSWORD_FILE: /run/leetkob/password
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - database-credential:/run/leetkob:ro
+    depends_on:
+      credentials:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, leetkob_local, -d, leetkob_local]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    <<: *local-process
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.backend
+    entrypoint: [/bin/sh, -ec]
+    command:
+      - |
+        export DATABASE_URL="postgres://leetkob_local:$$(cat /run/leetkob/password)@postgres/leetkob_local?sslmode=disable"
+        exec /usr/local/bin/api
+    environment:
+      WEB_ORIGIN: http://127.0.0.1:${LOCAL_WEB_PORT:-3000}
+    volumes:
+      - database-credential:/run/leetkob:ro
+    tmpfs: [/tmp]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, curl, -fsS, "http://127.0.0.1:8080/healthz"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  worker-db:
+    <<: *local-process
+    image: *postgres-image
+    user: "65534:65534"
+    entrypoint: [/bin/sh, -ec]
+    command:
+      - |
+        export PGPASSWORD="$$(cat /run/database/password)"
+        export LOCAL_WORKER_PASSWORD="$$(cat /run/worker/password)"
+        psql -v ON_ERROR_STOP=1 -f /worker-permissions.sql >/dev/null
+        psql -v ON_ERROR_STOP=1 <<'SQL'
+        \getenv worker_password LOCAL_WORKER_PASSWORD
+        ALTER ROLE leetkob_worker LOGIN PASSWORD :'worker_password';
+        SQL
+    environment:
+      PGHOST: postgres
+      PGUSER: leetkob_local
+      PGDATABASE: leetkob_local
+    volumes:
+      - database-credential:/run/database:ro
+      - worker-credential:/run/worker:ro
+      - ./apps/backend/db/002_worker_permissions.sql:/worker-permissions.sql:ro
+    depends_on:
+      api:
+        condition: service_healthy
+
+  web:
+    <<: *local-process
+    # Next.js writes its runtime cache into the application directory.
+    read_only: false
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.web
+    environment:
+      PA3_API_ORIGIN: http://api:8080
+      NEXT_TELEMETRY_DISABLED: "1"
+    ports:
+      - "127.0.0.1:${LOCAL_WEB_PORT:-3000}:3000"
+    tmpfs: [/tmp]
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/live').then(r=>process.exit(r.ok?0:1))"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  seed:
+    <<: *local-process
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.backend
+      target: local-seed
+    entrypoint: [/bin/sh, -ec]
+    command:
+      - |
+        if [ -f /seed/.ready ]; then exit 0; fi
+        export LOCAL_SEED_DATABASE_URL="postgres://leetkob_local:$$(cat /run/leetkob/password)@postgres/leetkob_local?sslmode=disable"
+        node scripts/e2e.mjs seed
+        touch /seed/.ready
+    environment:
+      LOCAL_WEB_PORT: ${LOCAL_WEB_PORT:-3000}
+      LOCAL_WEB_URL: http://web:3000
+      LOCAL_STATE_DIR: /seed
+      LOCAL_PROVISION_BIN: /usr/local/bin/provision
+    volumes:
+      - database-credential:/run/leetkob:ro
+      - seed-data:/seed
+    depends_on:
+      web:
+        condition: service_healthy
+
+  compiler:
+    <<: *local-process
+    image: leetkob-cpp17:pa3
+    build: ./apps/backend/sandbox/cpp17
+    command: [g++, --version]
+    network_mode: none
+
+  analyzer:
+    <<: *local-process
+    image: leetkob-local-analyzer:pa3
+    build:
+      context: ./apps/backend
+      dockerfile: checker/Dockerfile
+      target: local-analyzer
+    command: [/usr/local/bin/parser-launcher, --check]
+    network_mode: none
+
+  worker:
+    <<: *local-process
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.worker
+    entrypoint: [/bin/sh, -ec]
+    command:
+      - |
+        export DATABASE_URL="postgres://leetkob_worker:$$(cat /run/leetkob/password)@postgres/leetkob_local?sslmode=disable"
+        exec /usr/local/bin/worker
+    environment:
+      MODEL_OFF: "1"
+      WORKER_ISOLATED_ANALYZER: "1"
+    group_add: ["${DOCKER_GID:-0}"]
+    volumes:
+      - worker-credential:/run/leetkob:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    tmpfs: [/tmp]
+    depends_on:
+      worker-db:
+        condition: service_completed_successfully
+      seed:
+        condition: service_completed_successfully
+      compiler:
+        condition: service_completed_successfully
+      analyzer:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD-SHELL, "docker info >/dev/null 2>&1 && kill -0 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    stop_grace_period: 2m
+
+volumes:
+  pgdata:
+  database-credential:
+  worker-credential:
+  seed-data:

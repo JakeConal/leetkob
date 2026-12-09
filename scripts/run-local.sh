@@ -114,6 +114,7 @@ fi
 ANALYZER_INPUTS="$(sha256sum apps/backend/checker/Dockerfile scripts/local-analyzer.Dockerfile \
   apps/backend/cmd/analyze-isolated/*.go apps/backend/internal/checker/hardrule/*.go \
   apps/backend/internal/checker/schema/*.go apps/backend/native/cpp-analyzer/analyzer.c \
+  apps/backend/native/parser-launcher/launcher.c \
   apps/backend/go.mod apps/backend/go.sum | sha256sum)"
 ANALYZER_INPUTS="${ANALYZER_INPUTS%% *}"
 if [[ "$(local_docker image inspect --format '{{index .Config.Labels "org.leetkob.local-analyzer.inputs"}}' leetkob-local-analyzer:pa3 2>/dev/null || true)" != "$ANALYZER_INPUTS" ]]; then

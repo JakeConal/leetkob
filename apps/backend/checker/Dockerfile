@@ -24,7 +24,7 @@ COPY internal ./internal
 RUN go build -o /checker ./cmd/checker \
     && go build -o /analyze-isolated ./cmd/analyze-isolated
 
-FROM debian@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2
+FROM debian@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2 AS runtime
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
@@ -58,3 +58,9 @@ ENV CHECKER_ANALYZER=/usr/local/bin/parser-launcher \
 
 USER 65534:65534
 ENTRYPOINT ["/checker"]
+
+FROM runtime AS local-analyzer
+WORKDIR /work
+ENTRYPOINT []
+
+FROM runtime AS checker

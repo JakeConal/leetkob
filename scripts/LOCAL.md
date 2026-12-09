@@ -1,5 +1,19 @@
 # Run locally
 
+## Docker Compose
+
+See the [Docker Compose quick start](../README.md#run-locally-with-docker-compose)
+for the startup command and demo sign-ins. This stack uses a separate database
+volume from the hot-reload launcher below.
+
+Set `LOCAL_WEB_PORT` if port 3000 is occupied. The worker defaults to Docker socket group 0.
+If your Linux engine assigns a different group, set `DOCKER_GID` to the numeric group
+from `stat -c '%g' /var/run/docker.sock` when running Compose.
+
+Use `docker compose logs -f` to follow the stack logs.
+
+## Run with Next.js hot reload
+
 ```bash
 ./scripts/run-local.sh
 # equivalent: npm run dev:local

@@ -8,8 +8,8 @@ import { fileURLToPath, URL } from "node:url";
 import { promisify } from "node:util";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const stateLabel = ".local-dev/v2";
-const stateDir = join(root, stateLabel);
+const stateLabel = process.env.LOCAL_STATE_DIR ?? ".local-dev/v2";
+const stateDir = resolve(root, stateLabel);
 const statePath = join(stateDir, "state.json");
 const dataset = JSON.parse(await readFile(join(root, "scripts/e2e/data.json"), "utf8"));
 const classA = "6f0c1a10-7b21-4a11-8c11-aaaaaaaaaaaa";
@@ -77,7 +77,7 @@ async function request(
     headers["X-CSRF-Token"] = session.csrf;
   }
   if (key) headers["Idempotency-Key"] = key;
-  const response = await fetch(origin() + path, {
+  const response = await fetch(new URL(path, process.env.LOCAL_WEB_URL ?? origin()), {
     method,
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -139,6 +139,19 @@ async function login(name) {
   return session;
 }
 
+async function seedDatabaseUrl() {
+  if (process.env.LOCAL_SEED_DATABASE_URL) return process.env.LOCAL_SEED_DATABASE_URL;
+  const database = new URL("postgres://127.0.0.1/leetkob_local?sslmode=disable");
+  database.username = "leetkob_local";
+  database.password = (await readFile(join(stateDir, "database-password"), "utf8")).trim();
+  assert(
+    /^[A-Za-z0-9_-]{32,}$/.test(database.password),
+    "Invalid generated local database password",
+  );
+  database.port = String(state.postgresPort);
+  return database.href;
+}
+
 async function seed() {
   state.datasetVersion ??= dataset.version;
   if (state.datasetVersion !== dataset.version) {
@@ -165,28 +178,25 @@ async function seed() {
     student1: ["student-a1@assessment.leetkob.test", "StudentA1", "student"],
     student2: ["student-a2@assessment.leetkob.test", "StudentA2", "student"],
   };
-  const database = new URL("postgres://127.0.0.1/leetkob_local?sslmode=disable");
-  database.username = "leetkob_local";
-  database.password = (await readFile(join(stateDir, "database-password"), "utf8")).trim();
-  assert(
-    /^[A-Za-z0-9_-]{32,}$/.test(database.password),
-    "Invalid generated local database password",
-  );
-  database.port = String(state.postgresPort);
+  const databaseUrl = await seedDatabaseUrl();
   const passwords = {};
   for (const [name, [email, field, role]] of Object.entries(accounts)) {
     state.accounts[name] ??= { email, role, password: randomBytes(24).toString("base64url") };
     passwords[field] = state.accounts[name].password;
   }
   await save();
-  await promisify(execFile)(join(stateDir, "bin/provision"), [], {
-    cwd: root,
-    env: {
-      PATH: process.env.PATH,
-      DATABASE_URL: database.href,
-      ASSESSMENT_PASSWORDS: JSON.stringify(passwords),
+  await promisify(execFile)(
+    process.env.LOCAL_PROVISION_BIN ?? join(stateDir, "bin/provision"),
+    [],
+    {
+      cwd: root,
+      env: {
+        PATH: process.env.PATH,
+        DATABASE_URL: databaseUrl,
+        ASSESSMENT_PASSWORDS: JSON.stringify(passwords),
+      },
     },
-  });
+  );
   const ta = await login("ta1");
   const taOther = await login("ta2");
   const anchor = Date.parse(state.createdAt);

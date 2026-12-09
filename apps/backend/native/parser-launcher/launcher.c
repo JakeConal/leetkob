@@ -238,19 +238,23 @@ static void apply_seccomp(void) {
       SYS_read, SYS_write, SYS_close, SYS_lseek, SYS_pread64, SYS_pwrite64,
       SYS_readv, SYS_writev, SYS_mmap, SYS_mprotect, SYS_munmap, SYS_brk,
       SYS_rt_sigaction, SYS_rt_sigprocmask, SYS_rt_sigreturn, SYS_ioctl,
-      SYS_access, SYS_faccessat, SYS_faccessat2, SYS_openat, SYS_openat2,
-      SYS_readlink, SYS_readlinkat, SYS_newfstatat, SYS_fstat, SYS_statx,
-      SYS_getdents64, SYS_getcwd, SYS_chdir, SYS_fchdir, SYS_dup, SYS_dup2,
-      SYS_dup3, SYS_fcntl, SYS_poll, SYS_ppoll, SYS_select, SYS_pselect6,
-      SYS_epoll_create1, SYS_epoll_ctl, SYS_epoll_wait, SYS_epoll_pwait,
+      SYS_faccessat, SYS_faccessat2, SYS_openat, SYS_openat2,
+      SYS_readlinkat, SYS_newfstatat, SYS_fstat, SYS_statx,
+      SYS_getdents64, SYS_getcwd, SYS_chdir, SYS_fchdir, SYS_dup,
+      SYS_dup3, SYS_fcntl, SYS_ppoll, SYS_pselect6,
+      SYS_epoll_create1, SYS_epoll_ctl, SYS_epoll_pwait,
       SYS_futex, SYS_sched_yield, SYS_sched_getaffinity, SYS_getpid,
       SYS_gettid, SYS_getppid, SYS_getuid, SYS_geteuid, SYS_getgid,
       SYS_getegid, SYS_tgkill, SYS_set_robust_list, SYS_rseq, SYS_getrandom,
       SYS_clock_gettime, SYS_clock_nanosleep, SYS_nanosleep,
       SYS_restart_syscall, SYS_madvise, SYS_mincore, SYS_mremap, SYS_prlimit64,
-      SYS_getrlimit, SYS_uname, SYS_sysinfo, SYS_arch_prctl,
+      SYS_getrlimit, SYS_uname, SYS_sysinfo,
       SYS_set_tid_address, SYS_clone, SYS_clone3, SYS_execve, SYS_execveat,
       SYS_exit, SYS_exit_group,
+#if defined(__x86_64__)
+      SYS_access, SYS_readlink, SYS_dup2, SYS_poll, SYS_select, SYS_epoll_wait,
+      SYS_arch_prctl,
+#endif
   };
   for (size_t i = 0; i < sizeof(allowed) / sizeof(allowed[0]); i++) {
     allow_syscall(allowed[i]);

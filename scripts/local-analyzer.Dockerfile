@@ -2,4 +2,5 @@
 # differs. The sandbox controller supplies its full isolation profile.
 FROM leetkob-local-checker:pa3
 USER 65534:65534
+WORKDIR /work
 ENTRYPOINT []

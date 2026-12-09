@@ -1,5 +1,27 @@
 # LeeTKOB
 
+## Run locally with Docker Compose
+
+From the repository root, with Docker running and a Linux Docker engine that supports Landlock:
+
+```sh
+docker compose up -d --build --wait
+```
+
+Open [LeeTKOB](http://127.0.0.1:3000/live). Compose starts the web app, Go API,
+PostgreSQL and C++ judging worker, and creates synthetic demo accounts and labs.
+The worker runs with the AI model disabled.
+
+To save the generated sign-ins and lab links to a local, Git-ignored file:
+
+```sh
+mkdir -p .local-dev
+docker compose cp seed:/seed/state.json .local-dev/compose-accounts.json
+```
+
+Use `docker compose down` to stop the stack and keep its data. See the
+[local setup guide](scripts/LOCAL.md) for port settings, Docker socket permissions and hot reload.
+
 ## PA#3 prototype
 
 The current production prototype is the Go API/worker in `apps/backend` and the
@@ -78,8 +100,6 @@ result are pending. Red team is awaiting target assignment.
 [Current evidence and gaps](PA4.md#red-team-and-release-evidence-still-pending) ·
 [Rubric self-assessment](SELF_ASSESSMENT_REPORT.md)
 
-Run `./scripts/run-local.sh` to start the local API, worker, Next.js and synthetic seed data. See [local setup](scripts/LOCAL.md).
-
 LeeTKOB is a teaching-assistant workflow for checking whether accepted C++ submissions follow lab constraints before marks are published. PA#2 establishes the repository harness, implements the contract of the irreversible publication step, and provides a reviewer-facing status dashboard.
 
 ## PA#2 scope
@@ -104,14 +124,14 @@ The repository is an npm-workspace modular monolith:
 - `apps/backend` contains the PA#3 Go module (`github.com/JakeConal/leetkob/backend`): the `cmd/api`, `cmd/worker` and `cmd/checker` commands share domain ports under `internal/`. See [`apps/backend/README.md`](apps/backend/README.md).
 - `docs/design/theme.md` documents the Swiss Minimalist practice workspace. Shared tokens live in `apps/web/app/globals.css`; assessment components use `apps/web/app/live/live.css` with `apps/web/app/live/practice.css`.
 
-## Requirements
+## PA#2 compatibility requirements
 
 - Node.js 22.13 or newer
 - npm 10 or newer
 - Go 1.27.4 (snap: `snap install go`; the checks fail on any other version)
 - Git
 
-## Fresh-clone setup
+## Run the PA#2 compatibility app
 
 ```sh
 git clone https://github.com/JakeConal/leetkob.git
