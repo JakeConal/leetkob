@@ -240,6 +240,12 @@ for (const entry of cases) {
         page.getByRole("heading", { name: entry.heading, exact: true }).first(),
       ).toBeVisible();
       await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toHaveCount(1);
+      if (entry.path === "/live") {
+        await expect(page.getByRole("navigation")).toHaveCount(0);
+        await expect(page.getByRole("banner")).toHaveCount(0);
+        await expect(page.getByRole("complementary")).toHaveCount(0);
+        await expect(page.getByRole("contentinfo")).toHaveCount(0);
+      }
       const settledContent = {
         catalog: ".catalog-table tbody tr",
         admin: ".live-admin-tas tbody tr",
@@ -249,6 +255,14 @@ for (const entry of cases) {
       }[entry.name];
       if (settledContent) await expect(page.locator(settledContent).first()).toBeVisible();
       await expect(page.locator(".live-loading")).toHaveCount(0);
+      if (entry.name === "sign-in" && width === 320) {
+        const password = page.getByLabel("Password", { exact: true });
+        await expect(password).toHaveAttribute("type", "password");
+        await page.getByRole("button", { name: "Show password" }).click();
+        await expect(password).toHaveAttribute("type", "text");
+        await page.getByRole("button", { name: "Hide password" }).click();
+        await expect(password).toHaveAttribute("type", "password");
+      }
       await page.evaluate(() => document.fonts.ready);
       const layout = await page.evaluate(() => ({
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,

@@ -1,0 +1,111 @@
+.screen {
+  --border-strong: color-mix(in srgb, var(--workspace-muted) 75%, var(--dp-color-ground));
+  display: grid;
+  min-block-size: 100svh;
+  place-items: center;
+  padding: var(--dp-space-page);
+  background: var(--dp-color-surface);
+}
+
+.card {
+  display: grid;
+  gap: var(--dp-space-section);
+  width: min(100%, 448px);
+  min-width: 0;
+  padding: clamp(var(--dp-space-section), 4vw, 40px);
+  border: 1px solid var(--workspace-rule);
+  border-block-start: var(--dp-border-rule) solid var(--dp-color-ink);
+  background: var(--dp-color-ground);
+}
+
+.screen .brand {
+  justify-self: start;
+  letter-spacing: -0.02em;
+}
+
+.screen .heading h1 {
+  margin-block-end: var(--dp-space-small);
+  font-size: clamp(2.25rem, 6vw, 3rem);
+  letter-spacing: -0.025em;
+}
+
+.heading p {
+  overflow-wrap: anywhere;
+}
+
+.form,
+.sessionActions {
+  display: grid;
+  gap: var(--dp-space-control);
+}
+
+.form {
+  gap: calc(2 * var(--dp-space-small));
+}
+
+.form > button[type="submit"] {
+  min-block-size: 48px;
+  font-size: var(--dp-typography-body);
+  font-weight: var(--dp-typography-strong);
+}
+
+.passwordControl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.screen .passwordToggle {
+  align-self: stretch;
+  margin-inline-start: -1px;
+  padding-inline: var(--dp-space-control);
+  border-color: var(--border-strong);
+  background: var(--dp-color-ground);
+  color: var(--workspace-muted);
+  font-weight: var(--dp-typography-strong);
+}
+
+.screen .passwordToggle:hover:not(:disabled) {
+  background: var(--dp-color-surface);
+  color: var(--dp-color-ink);
+}
+
+.passwordControl :focus-visible {
+  position: relative;
+  z-index: 1;
+}
+
+.register {
+  padding-block-start: var(--dp-space-small);
+  border-block-start: 1px solid var(--workspace-rule);
+  color: var(--workspace-muted);
+  font-size: var(--dp-typography-metadata);
+  text-align: center;
+}
+
+.register a {
+  display: inline-flex;
+  min-block-size: 44px;
+  align-items: center;
+  font-weight: var(--dp-typography-strong);
+}
+
+.register a:hover {
+  color: var(--dp-color-accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .form > button[type="submit"] {
+    transition:
+      background-color 180ms ease-out,
+      border-color 180ms ease-out,
+      color 180ms ease-out;
+  }
+
+  .form > button[type="submit"] svg {
+    transition: translate 180ms ease-out;
+  }
+
+  .form > button[type="submit"]:is(:hover, :focus-visible) svg {
+    translate: 4px 0;
+  }
+}
