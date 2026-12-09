@@ -36,7 +36,9 @@ export function AppShell({
         <AccountNavigation />
       </header>
       <div className="app-frame">
-        <WorkspaceNavigation />
+        <div className="workspace-rail">
+          <WorkspaceNavigation />
+        </div>
         <main
           className={`workspace${rail === undefined ? " workspace--full" : ""}`}
           id="main-content"

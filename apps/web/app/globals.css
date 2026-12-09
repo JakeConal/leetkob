@@ -257,8 +257,19 @@ html:has(.sticky-masthead) {
   min-height: calc(100vh - 137px);
 }
 .workspace-nav {
-  border-right: 1px solid var(--workspace-rule);
   padding: 36px 16px;
+}
+@media (width > 700px) {
+  .workspace-rail {
+    border-inline-end: 1px solid var(--workspace-rule);
+  }
+  .workspace-nav {
+    position: sticky;
+    inset-block-start: var(--dp-masthead-height);
+    max-block-size: calc(100dvh - var(--dp-masthead-height));
+    overflow-y: auto;
+    scroll-padding-block: var(--dp-space-small);
+  }
 }
 .nav-label {
   margin: 0 12px 19px;
@@ -1585,12 +1596,17 @@ pre {
   .page-shell--wide .app-frame {
     display: block;
   }
+  .page-shell--wide .workspace-rail {
+    border-inline-end: 0;
+  }
   .page-shell--wide .workspace-nav {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
     gap: 4px;
+    position: static;
+    max-block-size: none;
+    overflow: visible;
     padding: 0 16px;
-    border-right: 0;
     border-bottom: 1px solid var(--workspace-rule);
   }
   .page-shell--wide .workspace-nav :is(.nav-label, .nav-note) {
@@ -1652,7 +1668,6 @@ pre {
     align-items: stretch;
     gap: 4px;
     padding: 0 16px;
-    border-right: 0;
     border-bottom: 1px solid var(--workspace-rule);
   }
   .nav-label,

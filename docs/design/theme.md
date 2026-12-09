@@ -41,7 +41,7 @@ Avoid floating cards, shadows, gradients, translucent layers, ornamental backgro
 - Publication and grade views keep their existing confirmed-publication and owner-only boundaries. Their status summaries, empty states and tables use the same content width and type hierarchy as other workspace routes.
 - Global and `/live/not-found` states explain the recovery path. The app-level fallback is now themed and includes a single page heading.
 - `scripts/browser/ui-pages.test.mjs` verifies representative public, signed-out and role-specific routes at 320px, 768px and 1440px with synthetic API responses. It asserts no horizontal overflow, no undersized visible controls, exactly one main heading, no browser exceptions and no mutations during inspection.
-- The landing and workspace mastheads stay at the top when scrolling. In-page links leave space for the masthead above their targets. Keep the masthead and workspace index rail aligned with the content.
+- The landing and workspace mastheads stay at the top when scrolling, and the vertical workspace navigation stays below the masthead. In-page links leave space for the masthead above their targets.
 - Browse labs in a searchable table, filtered by class and scheduled availability. Availability is informational; the API determines submission eligibility.
 - On wider screens, show the description, constraints and samples beside a line-numbered C++17 editor. Reuse the existing submission projection and polling for inline results and the dedicated submission route.
 - At narrower widths, stack the problem and editor, turn the index into navigation above the content, and keep verdicts and timings readable without page overflow.

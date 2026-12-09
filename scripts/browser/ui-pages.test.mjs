@@ -228,10 +228,10 @@ async function fixture(t, role) {
   return { page: await context.newPage(), writes };
 }
 
-test("the landing and workspace mastheads remain visible while scrolling", async (t) => {
+test("mastheads and the workspace side rail remain visible while scrolling", async (t) => {
   const { page } = await fixture(t, "ta");
   await page.emulateMedia({ reducedMotion: "reduce" });
-  for (const width of [320, 1440]) {
+  for (const width of [320, 768, 1440]) {
     await page.setViewportSize({ width, height: 600 });
 
     await page.goto("/");
@@ -253,6 +253,13 @@ test("the landing and workspace mastheads remain visible while scrolling", async
     assert.equal(workspaceBar.y, 0);
     assert.ok(tests.y >= workspaceBar.height);
     assert.ok(await page.evaluate(() => window.scrollY > 0));
+    if (width > 700) {
+      const workspaceNavigation = page.getByRole("navigation", { name: "Workspace", exact: true });
+      assert.equal((await workspaceNavigation.boundingBox()).y, workspaceBar.height);
+      await expect(
+        workspaceNavigation.getByRole("link", { name: "Release results" }),
+      ).toBeInViewport();
+    }
   }
 });
 
