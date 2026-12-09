@@ -8,7 +8,7 @@ From the repository root, with Docker running and a Linux Docker engine that sup
 docker compose up -d --build --wait
 ```
 
-Open [LeeTKOB](http://127.0.0.1:3000/live). Compose starts the web app, Go API,
+Open [LeeTKOB](http://127.0.0.1:3000/) and select **Sign in**. Compose starts the web app, Go API,
 PostgreSQL and C++ judging worker, and creates synthetic demo accounts and labs.
 The worker runs with the AI model disabled.
 
