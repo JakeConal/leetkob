@@ -11,6 +11,7 @@ import { LiveError, LiveNotFound } from "./live-status";
 import { formatDateTime } from "../../lib/live/format";
 import { useLiveSession } from "./live-shell";
 import { Icon } from "../icon";
+import styles from "./class-enrollment.module.css";
 
 const queryOptions = { retry: false, gcTime: 0, staleTime: 0 } as const;
 
@@ -52,12 +53,12 @@ export function ClassList() {
   if (!classes.data) return null;
 
   return (
-    <section className="live-page" aria-labelledby="classes-heading">
+    <section className={`live-page ${styles["classList"]}`} aria-labelledby="classes-heading">
       <header className="live-page-head">
         <div className="live-heading-group">
+          <p className={styles["context"]}>{me.data.user.displayName}</p>
           <h1 id="classes-heading">Classes</h1>
           <p className="live-muted">
-            {me.data.user.displayName} ·{" "}
             {role === "admin"
               ? "all classes · read-only"
               : role === "ta"
@@ -65,9 +66,12 @@ export function ClassList() {
                 : "classes you are enrolled in"}
           </p>
         </div>
-        <span className="live-count">
-          {classes.data.items.length} {classes.data.items.length === 1 ? "class" : "classes"} loaded
-        </span>
+        {classes.data.items.length > 0 ? (
+          <p className={styles["total"]}>
+            <strong>{classes.data.items.length}</strong>{" "}
+            {classes.data.items.length === 1 ? "class" : "classes"}
+          </p>
+        ) : null}
       </header>
       {classes.data.items.length === 0 ? (
         <p className="live-empty">
@@ -75,7 +79,7 @@ export function ClassList() {
             ? "No classes exist yet."
             : role === "ta"
               ? "No classes are assigned to this account yet. An administrator assigns TA access."
-              : "No classes are assigned to this account. Accept your invitation email to join one."}
+              : "You haven’t joined a class yet. Open the invitation in your email to join."}
         </p>
       ) : (
         <ul className="live-panel live-rows">
@@ -89,7 +93,7 @@ export function ClassList() {
                   <strong>{item.name}</strong>
                 </span>
                 <span className="live-row-action">
-                  {role === "student" ? "View labs" : "Open labs"}
+                  <span>View labs</span>
                   <Icon name="arrow" size={18} />
                 </span>
               </Link>
@@ -132,7 +136,7 @@ export function ClassLabs({ classId }: { readonly classId: string }) {
   const isTa = role === "ta";
   const now = Date.now();
   return (
-    <section className="live-page" aria-labelledby="labs-heading">
+    <section className={`live-page ${styles["classLabs"]}`} aria-labelledby="labs-heading">
       <nav className="live-crumbs" aria-label="Breadcrumb">
         <Link href="/live/classes">Classes</Link>
         <span aria-hidden="true">/</span>
@@ -140,7 +144,7 @@ export function ClassLabs({ classId }: { readonly classId: string }) {
       </nav>
       <header className="live-page-head">
         <div className="live-heading-group">
-          <p className="live-role-badge">
+          <p className={styles["context"]}>
             {me.data.classes.find((item) => item.id === classId)?.name ?? "Class workspace"}
           </p>
           <h1 id="labs-heading">Labs</h1>
@@ -148,28 +152,32 @@ export function ClassLabs({ classId }: { readonly classId: string }) {
             {role === "admin"
               ? "Administrator view · inspect labs and review evidence without changing them."
               : isTa
-                ? "Teaching view · create labs, invite students, and review findings."
-                : "Student view · open a lab and submit before its deadline."}
+                ? "Teaching view · manage labs and review submissions."
+                : "Student view · open a lab to see its instructions and deadline."}
           </p>
         </div>
         {isTa ? (
           <div className="live-release-actions">
+            <Link className="live-button" href={`/live/classes/${classId}/labs/new`}>
+              Create lab
+            </Link>
             <Link
               className="live-button live-button-secondary"
               href={`/live/classes/${classId}/invitations`}
             >
               Invite students
             </Link>
-            <Link className="live-button" href={`/live/classes/${classId}/labs/new`}>
-              Create lab
-            </Link>
           </div>
         ) : null}
       </header>
       {labs.data.items.length === 0 ? (
-        <p className="live-empty">No labs are visible in this class.</p>
+        <p className="live-empty">
+          {isTa
+            ? "No labs yet. Create a lab to add it to this class."
+            : "No labs are available yet."}
+        </p>
       ) : (
-        <div className="live-panel live-table-wrap">
+        <div className={`live-panel live-table-wrap ${styles["records"]}`}>
           <table className="live-table live-table--stack">
             <thead>
               <tr>

@@ -1,0 +1,295 @@
+.classList,
+.classLabs,
+.management,
+.account {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.context,
+.management :global(.enrollment-context),
+.account :global(.enrollment-context) {
+  color: var(--text);
+  font-size: var(--dp-typography-body);
+  font-weight: var(--dp-typography-strong);
+}
+
+.total {
+  color: var(--muted);
+  font-size: var(--dp-typography-body);
+}
+
+.total strong {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.classList :global(.live-row-link) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-block-size: 72px;
+  padding: var(--s-3) var(--s-4);
+}
+
+.classList :global(.live-row-action) {
+  margin-inline-start: 0;
+  white-space: nowrap;
+}
+
+.classList :global(.live-row-link:hover) :global(.live-row-action),
+.classList :global(.live-row-link:focus-visible) :global(.live-row-action) {
+  color: var(--dp-color-accent);
+}
+
+.classLabs :global(.live-page-head) :global(.live-release-actions) {
+  margin: 0;
+}
+
+.classLabs :global(.live-crumbs) a,
+.management :global(.live-crumbs) a,
+.classLabs .records :global(.live-strong-link),
+.account :global(.enrollment-recovery) a {
+  display: inline-flex;
+  align-items: center;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+}
+
+.classLabs :global(.live-button),
+.management :global(.live-button),
+.account :global(.live-button) {
+  min-block-size: 44px;
+  font-size: var(--dp-typography-body);
+}
+
+.classLabs :global(.live-crumbs),
+.management :global(.live-crumbs) {
+  margin-block-end: calc(-1 * var(--s-4));
+}
+
+.classLabs .records,
+.management :global(.live-table-wrap),
+.management :global(.enrollment-form) {
+  container-type: inline-size;
+}
+
+.classLabs .records :global(.live-table) th[scope="row"],
+.management :global(.live-table) th[scope="row"] {
+  background: transparent;
+  font-weight: var(--dp-typography-strong);
+}
+
+.management :global(.live-table) :is(td, th[scope="row"]) {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.management :global(.live-table) td:last-child:global(.live-cell-action),
+.classLabs .records :global(.live-cell-action) {
+  text-align: end;
+}
+
+.management :global(.live-admin-tas) th:last-child,
+.management :global(.live-invitations-table) th:nth-child(5) {
+  width: 104px;
+}
+
+.management :global(.live-table) time,
+.classLabs .records time {
+  font-variant-numeric: tabular-nums;
+}
+
+.management :global(.enrollment-form) :global(.enrollment-fields) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--s-4);
+}
+
+.management :global(.enrollment-form) :global(.enrollment-fields--admin) {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+}
+
+.management :global(.enrollment-fields) > :global(.live-button) {
+  align-self: end;
+}
+
+.management :global(.enrollment-counts) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3) var(--s-5);
+  margin: 0;
+  border-block-start: 1px solid var(--border);
+  padding-block-start: var(--s-3);
+  font-size: var(--dp-typography-body);
+}
+
+.management :global(.enrollment-counts) div {
+  display: flex;
+  gap: var(--s-2);
+}
+
+.management :global(.enrollment-counts) dd {
+  margin: 0;
+  font-weight: var(--dp-typography-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.management :global(.enrollment-state) {
+  text-transform: capitalize;
+}
+
+.management :global(.live-table) :global(.live-status) {
+  text-transform: capitalize;
+}
+
+.management :global(.live-group-title) {
+  gap: var(--s-2) var(--s-3);
+  margin-block-end: var(--s-2);
+  font-size: var(--dp-typography-lead);
+}
+
+.management :global(.enrollment-form) [role="status"] {
+  border: 0;
+  border-inline-start: var(--dp-border-rule) solid var(--text);
+  padding: var(--s-3);
+  font-size: var(--dp-typography-body);
+}
+
+.management :global(.enrollment-form) [role="status"]::before {
+  content: none;
+}
+
+.account {
+  inline-size: min(100%, 560px);
+  margin-inline: auto;
+  padding-block: clamp(var(--s-5), 5vw, var(--s-8));
+}
+
+.account :global(.live-panel):global(.live-auth-panel) {
+  gap: var(--s-5);
+  margin: 0;
+  border: 1px solid var(--border);
+  border-block-start: var(--dp-border-rule) solid var(--text);
+  padding: clamp(var(--s-4), 4vw, var(--s-6));
+}
+
+.account :global(.live-auth-panel) h1 {
+  font-size: clamp(2rem, 5vw, 3rem);
+}
+
+.account :global(.live-field) span {
+  font-size: var(--dp-typography-metadata);
+  font-weight: var(--weight-regular);
+}
+
+.account :global(.enrollment-recovery) {
+  border-block-start: 1px solid var(--border);
+  padding-block-start: var(--s-3);
+}
+
+@container (max-width: 42rem) {
+  .management :global(.enrollment-form) :global(.enrollment-fields--admin) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .management :global(.enrollment-fields--admin) > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .management :global(.enrollment-fields--admin) > :global(.live-button) {
+    justify-self: start;
+  }
+
+  .classLabs .records thead,
+  .management :global(.live-table) thead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .classLabs .records tbody tr,
+  .management :global(.live-table) tbody tr {
+    display: grid;
+    gap: var(--s-2);
+    border-block-end: 1px solid var(--border);
+    padding: var(--s-4);
+  }
+
+  .classLabs .records tbody tr:last-child,
+  .management :global(.live-table) tbody tr:last-child {
+    border-block-end: 0;
+  }
+
+  .classLabs .records tbody :is(th, td),
+  .management :global(.live-table) tbody :is(th, td) {
+    display: block;
+    border: 0;
+    padding: 0;
+    text-align: start;
+  }
+
+  .classLabs .records tbody td[data-label],
+  .management :global(.live-table) tbody td[data-label] {
+    display: grid;
+    grid-template-columns: minmax(84px, 30%) minmax(0, 1fr);
+    align-items: baseline;
+    gap: var(--s-3);
+  }
+
+  .management :global(.live-table) tbody th[scope="row"] {
+    width: auto;
+    font-size: var(--dp-typography-body);
+  }
+
+  .classLabs .records tbody td[data-label]::before,
+  .management :global(.live-table) tbody td[data-label]::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-size: var(--dp-typography-metadata);
+    text-align: start;
+  }
+
+  .classLabs .records :global(.live-cell-action),
+  .management :global(.live-table) td:global(.live-cell-action) {
+    padding-block-start: var(--s-1);
+  }
+
+  .classLabs .records :global(.live-status),
+  .management :global(.live-status) {
+    justify-self: start;
+  }
+}
+
+@media (max-width: 640px) {
+  .classLabs :global(.live-page-head) :global(.live-release-actions),
+  .account :global(.live-button) {
+    inline-size: 100%;
+  }
+
+  .classList :global(.live-row-action) span {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .management :global(.enrollment-counts) {
+    gap: var(--s-2) var(--s-3);
+    font-size: var(--dp-typography-metadata);
+  }
+}
+
+@container (max-width: 25rem) {
+  .management :global(.enrollment-form) :global(.enrollment-fields) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .management :global(.enrollment-fields) > :global(.live-button) {
+    justify-self: stretch;
+  }
+}

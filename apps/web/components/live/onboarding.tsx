@@ -31,16 +31,25 @@ void React;
 
 const queryOptions = { retry: false, gcTime: 0, staleTime: 0 } as const;
 
-function tokenFromFragment(): string {
-  if (typeof window === "undefined") return "";
-  const hash = window.location.hash;
-  if (!hash.startsWith("#token=")) return "";
-  return decodeURIComponent(hash.slice("#token=".length));
-}
-
-function stripFragment(): void {
-  if (typeof window === "undefined") return;
-  window.history.replaceState(null, "", window.location.pathname + window.location.search);
+function useFragmentToken() {
+  const [token, setToken] = useState<string | null>(null);
+  const read = useRef(false);
+  useEffect(() => {
+    if (read.current) return;
+    read.current = true;
+    const { hash, pathname, search } = window.location;
+    if (!hash.startsWith("#token=")) {
+      setToken("");
+      return;
+    }
+    window.history.replaceState(null, "", pathname + search);
+    try {
+      setToken(decodeURIComponent(hash.slice("#token=".length)));
+    } catch {
+      setToken("");
+    }
+  }, []);
+  return token;
 }
 
 export function RegisterForm() {
@@ -49,9 +58,15 @@ export function RegisterForm() {
   const [error, setError] = useState<unknown>(null);
   const [pending, setPending] = useState(false);
   const sentHeading = useRef<HTMLHeadingElement>(null);
+  const emailInput = useRef<HTMLInputElement>(null);
+  const restoreEmailFocus = useRef(false);
 
   useEffect(() => {
     if (sent) sentHeading.current?.focus();
+    if (!sent && restoreEmailFocus.current) {
+      emailInput.current?.focus();
+      restoreEmailFocus.current = false;
+    }
   }, [sent]);
 
   async function submit(event: FormEvent) {
@@ -77,7 +92,7 @@ export function RegisterForm() {
         </h1>
         <p className="live-muted">
           {sent
-            ? "If this address can be used, a single-use verification link has been sent. It expires in 24 hours."
+            ? "If this address is eligible, look for a verification email. Open the link within 24 hours to finish creating your account."
             : "Student registration is verified by email. TA access is assigned by an administrator."}
         </p>
       </div>
@@ -85,7 +100,10 @@ export function RegisterForm() {
         <button
           className="live-button live-button-block live-button-secondary"
           type="button"
-          onClick={() => setSent(false)}
+          onClick={() => {
+            restoreEmailFocus.current = true;
+            setSent(false);
+          }}
         >
           Use another email
         </button>
@@ -101,6 +119,7 @@ export function RegisterForm() {
             Email
             <input
               id="register-email"
+              ref={emailInput}
               name="email"
               type="email"
               autoComplete="email"
@@ -127,21 +146,15 @@ export function RegisterForm() {
 export function VerifyForm() {
   const session = useLiveSession();
   const router = useRouter();
-  const [token, setToken] = useState("");
+  const token = useFragmentToken();
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [error, setError] = useState<unknown>(null);
   const [pending, setPending] = useState(false);
-  useEffect(() => {
-    const fragmentToken = tokenFromFragment();
-    if (fragmentToken !== "") {
-      setToken(fragmentToken);
-      stripFragment();
-    }
-  }, []);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (!token || pending) return;
     setPending(true);
     setError(null);
     try {
@@ -155,13 +168,14 @@ export function VerifyForm() {
     }
   }
 
+  if (token === null) return <p className="live-loading">Opening verification link…</p>;
   if (token === "") {
     return (
       <section className="live-panel live-auth-panel" aria-labelledby="verify-missing-heading">
         <h1 id="verify-missing-heading">Verification link</h1>
         <p className="live-muted">
-          This verification link is incomplete. Open the newest link from your email, or start again
-          with your address.
+          Open the full verification link from your email. If you need a new one, start registration
+          again.
         </p>
         <Link className="live-button" href="/onboarding/register">
           Start registration
@@ -170,12 +184,26 @@ export function VerifyForm() {
     );
   }
   return (
-    <form className="live-panel live-auth-panel live-form" onSubmit={(event) => void submit(event)}>
+    <form
+      className="live-panel live-auth-panel live-form"
+      aria-labelledby="verify-heading"
+      onSubmit={(event) => void submit(event)}
+    >
       <div className="live-heading-group">
-        <h1>Finish your account</h1>
-        <p className="live-muted">Choose a password of 12–128 characters.</p>
+        <h1 id="verify-heading">Finish your account</h1>
+        <p className="live-muted">Set the name and password you’ll use in the workspace.</p>
       </div>
-      {error ? <LiveError error={error} /> : null}
+      {error ? (
+        <div>
+          <LiveError error={error} />
+          {error instanceof ApiProblem &&
+          error.problem.type.endsWith("/verification-unavailable") ? (
+            <p className="enrollment-recovery">
+              <Link href="/onboarding/register">Request a new verification link</Link>
+            </p>
+          ) : null}
+        </div>
+      ) : null}
       <label className="live-field" htmlFor="verify-name">
         Display name
         <input
@@ -193,12 +221,16 @@ export function VerifyForm() {
           id="verify-password"
           type="password"
           autoComplete="new-password"
+          aria-describedby="verify-password-hint"
           required
           minLength={12}
           maxLength={128}
           value={password}
           onChange={(event) => setPassword(event.target.value)}
         />
+        <span id="verify-password-hint" className="live-muted">
+          Use 12–128 characters.
+        </span>
       </label>
       <button className="live-button live-button-block" type="submit" disabled={pending}>
         {pending ? "Creating account…" : "Create account"}
@@ -209,20 +241,17 @@ export function VerifyForm() {
 
 export function InvitationAccept() {
   const session = useLiveSession();
-  const [token, setToken] = useState("");
+  const token = useFragmentToken();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<unknown>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const key = useRef<string | null>(null);
+  const acceptedHeading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    const fragmentToken = tokenFromFragment();
-    if (fragmentToken !== "") {
-      setToken(fragmentToken);
-      stripFragment();
-    }
-  }, []);
+    if (message !== null) acceptedHeading.current?.focus();
+  }, [message]);
   const me = useQuery({
     queryKey: ["live", "me", session.cacheScope],
     queryFn: getCurrentUser,
@@ -244,7 +273,7 @@ export function InvitationAccept() {
   }
 
   async function accept() {
-    if (session.csrfToken === null) return;
+    if (!token || pending || session.csrfToken === null) return;
     setPending(true);
     setError(null);
     try {
@@ -267,12 +296,13 @@ export function InvitationAccept() {
     }
   }
 
+  if (token === null) return <p className="live-loading">Opening invitation link…</p>;
   if (token === "") {
     return (
       <section className="live-panel live-auth-panel" aria-labelledby="invite-missing-heading">
         <h1 id="invite-missing-heading">Invitation link</h1>
         <p className="live-muted">
-          This invitation link is incomplete. Open the full link from your email, or sign in to see
+          Open the full invitation from your email to join. If you’ve already joined, sign in to see
           your classes.
         </p>
         <Link className="live-button" href="/live">
@@ -283,9 +313,11 @@ export function InvitationAccept() {
   }
   if (message !== null) {
     return (
-      <section className="live-panel live-auth-panel" role="status">
-        <h1>Invitation accepted</h1>
-        <p>{message}</p>
+      <section className="live-panel live-auth-panel" aria-labelledby="invite-accepted-heading">
+        <h1 id="invite-accepted-heading" ref={acceptedHeading} tabIndex={-1}>
+          Invitation accepted
+        </h1>
+        <p className="live-muted">{message}</p>
         <Link className="live-button" href="/live/classes">
           Go to classes
         </Link>
@@ -296,15 +328,12 @@ export function InvitationAccept() {
     return (
       <form
         className="live-panel live-auth-panel live-form"
+        aria-labelledby="invite-sign-in-heading"
         onSubmit={(event) => void signIn(event)}
       >
         <div className="live-heading-group">
-          <h1>Sign in to accept</h1>
-          <p className="live-muted">
-            Use the email address this invitation was sent to. New here?{" "}
-            <Link href="/onboarding/register">Create an account</Link>, verify it, then reopen this
-            link.
-          </p>
+          <h1 id="invite-sign-in-heading">Sign in to accept</h1>
+          <p className="live-muted">Use the email address that received the invitation.</p>
         </div>
         {error ? <LiveError error={error} /> : null}
         <label className="live-field" htmlFor="invite-email">
@@ -332,6 +361,10 @@ export function InvitationAccept() {
         <button className="live-button live-button-block" type="submit" disabled={pending}>
           {pending ? "Signing in…" : "Sign in"}
         </button>
+        <p className="enrollment-recovery live-muted">
+          New here? <Link href="/onboarding/register">Create an account</Link>, verify your email,
+          then reopen the invitation.
+        </p>
       </form>
     );
   }
@@ -347,14 +380,26 @@ export function InvitationAccept() {
     );
   }
   return (
-    <section className="live-panel live-auth-panel">
-      <h1>Accept invitation</h1>
+    <section className="live-panel live-auth-panel" aria-labelledby="invite-accept-heading">
+      <div className="live-heading-group">
+        <p className="enrollment-context">Signed in as {me.data.user.displayName}</p>
+        <h1 id="invite-accept-heading">Accept invitation</h1>
+      </div>
       <p className="live-muted">
-        Signed in as {me.data.user.displayName}. The invitation is bound to this account&apos;s
-        verified email.
+        Join with the account whose verified email received the invitation.
       </p>
       {error ? <LiveError error={error} /> : null}
-      <button className="live-button" onClick={() => void accept()} disabled={pending}>
+      {error instanceof ApiProblem && error.problem.type.endsWith("/invitation-unavailable") ? (
+        <p className="live-muted">
+          Check that you’re using the invited account, or ask your TA for a new link.
+        </p>
+      ) : null}
+      <button
+        className="live-button"
+        type="button"
+        onClick={() => void accept()}
+        disabled={pending}
+      >
         {pending ? "Joining…" : "Join class"}
       </button>
     </section>
@@ -362,11 +407,12 @@ export function InvitationAccept() {
 }
 
 function Delivery({ invitation }: Readonly<{ invitation: Invitation }>) {
+  const state = invitation.delivery.state;
   return (
     <span
-      className={`live-status ${invitation.delivery.state === "failed" ? "live-status--bad" : "live-status--info"}`}
+      className={`live-status ${state === "failed" ? "live-status--bad" : "live-status--info"}`}
     >
-      {invitation.delivery.state}
+      {state === "accepted" ? "Accepted by mail server" : state}
     </span>
   );
 }
@@ -417,8 +463,10 @@ export function ClassInvitations({ classId }: Readonly<{ classId: string }>) {
   async function revoke(invitation: Invitation) {
     if (session.csrfToken === null) return;
     setError(null);
+    setNotice(null);
     try {
       await revokeInvitation(classId, invitation.id, session.csrfToken, crypto.randomUUID());
+      setNotice(`Revoked the invitation for ${invitation.email}.`);
       await queryClient.invalidateQueries({ queryKey: ["live", "invitations", classId] });
     } catch (failure) {
       setError(failure);
@@ -437,44 +485,58 @@ export function ClassInvitations({ classId }: Readonly<{ classId: string }>) {
     );
   }
   const readOnly = me.data.user.role === "admin";
+  const className = me.data.classes.find((item) => item.id === classId)?.name;
   return (
     <section className="live-page" aria-labelledby="invitations-heading">
+      <nav className="live-crumbs" aria-label="Breadcrumb">
+        <Link href="/live/classes">Classes</Link>
+        <span aria-hidden="true">/</span>
+        <Link href={`/live/classes/${classId}`}>{className ?? "Class labs"}</Link>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">Invitations</span>
+      </nav>
       <header className="live-page-head">
         <div className="live-heading-group">
-          <p className="live-role-badge">
+          <p className="enrollment-context">
             {readOnly ? "Administrator view" : "Teaching assistant view"}
           </p>
           <h1 id="invitations-heading">Student invitations</h1>
           <p className="live-muted">
-            Single-use links bound to one email address. They expire in seven days.
+            {readOnly
+              ? "Read-only access to invitation and mail status."
+              : "Each single-use link is tied to one student email and expires in seven days."}
           </p>
         </div>
       </header>
-      {readOnly ? (
-        <p className="live-hint">
-          Read-only administrator view. Issuing and revoking stay with the assigned TA.
-        </p>
-      ) : (
-        <form className="live-panel live-form" onSubmit={(event) => void issue(event)}>
+      {readOnly ? null : (
+        <form
+          className="live-panel live-form enrollment-form"
+          aria-labelledby="issue-invitation-heading"
+          onSubmit={(event) => void issue(event)}
+        >
+          <h2 id="issue-invitation-heading">Invite a student</h2>
           {error ? <LiveError error={error} /> : null}
           {notice ? (
             <p className="live-status live-status--ok" role="status">
               {notice}
             </p>
           ) : null}
-          <label className="live-field" htmlFor="invite-student-email">
-            Student email
-            <input
-              id="invite-student-email"
-              type="email"
-              required
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-            />
-          </label>
-          <button className="live-button" type="submit" disabled={pending}>
-            {pending ? "Issuing…" : "Issue invitation"}
-          </button>
+          <div className="enrollment-fields">
+            <label className="live-field" htmlFor="invite-student-email">
+              Student email
+              <input
+                id="invite-student-email"
+                type="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+              />
+            </label>
+            <button className="live-button" type="submit" disabled={pending}>
+              {pending ? "Issuing…" : "Issue invitation"}
+            </button>
+          </div>
         </form>
       )}
       {invitations.isPending ? <p className="live-loading">Loading invitations…</p> : null}
@@ -492,7 +554,7 @@ export function ClassInvitations({ classId }: Readonly<{ classId: string }>) {
             <p className="live-empty">
               {readOnly
                 ? "No invitations have been issued for this class."
-                : "No invitations yet. Issue one above; the student receives a single-use link bound to their email."}
+                : "No invitations yet. Enter a student’s email above to issue one."}
             </p>
           ) : (
             <div className="live-panel live-table-wrap">
@@ -513,19 +575,27 @@ export function ClassInvitations({ classId }: Readonly<{ classId: string }>) {
                 <tbody>
                   {invitations.data.items.map((invitation) => (
                     <tr key={invitation.id}>
-                      <td data-label="Email" title={invitation.email}>
+                      <th scope="row" data-label="Email">
                         {invitation.email}
+                      </th>
+                      <td data-label="Status">
+                        <span className="enrollment-state">{invitation.status}</span>
                       </td>
-                      <td data-label="Status">{invitation.status}</td>
                       <td data-label="Delivery">
                         <Delivery invitation={invitation} />
                       </td>
-                      <td data-label="Expires">{formatDateTime(invitation.expiresAt)}</td>
+                      <td data-label="Expires">
+                        <time dateTime={invitation.expiresAt}>
+                          {formatDateTime(invitation.expiresAt)}
+                        </time>
+                      </td>
                       {readOnly ? null : (
                         <td className="live-cell-action">
                           {invitation.status === "pending" ? (
                             <button
                               className="live-button live-button-secondary live-button-sm"
+                              type="button"
+                              aria-label={`Revoke invitation for ${invitation.email}`}
                               onClick={() => void revoke(invitation)}
                             >
                               Revoke
@@ -580,8 +650,8 @@ export function AdminClasses() {
     setError(null);
     setNotice(null);
     try {
-      const result = await assignTA(classId, email, session.csrfToken, crypto.randomUUID());
-      setNotice(`Assigned ${result.userId} as TA.`);
+      await assignTA(classId, email, session.csrfToken, crypto.randomUUID());
+      setNotice(`Assigned ${email.trim()} as TA.`);
       setEmail("");
       await queryClient.invalidateQueries({ queryKey: ["live", "admin-tas", classId] });
       await queryClient.invalidateQueries({ queryKey: ["live", "admin-classes"] });
@@ -592,11 +662,13 @@ export function AdminClasses() {
     }
   }
 
-  async function remove(userId: string) {
+  async function remove(userId: string, displayName: string) {
     if (session.csrfToken === null) return;
     setError(null);
+    setNotice(null);
     try {
       await removeTA(classId, userId, session.csrfToken, crypto.randomUUID());
+      setNotice(`Removed ${displayName} from this class.`);
       await queryClient.invalidateQueries({ queryKey: ["live", "admin-tas", classId] });
       await queryClient.invalidateQueries({ queryKey: ["live", "admin-classes"] });
     } catch (failure) {
@@ -621,19 +693,25 @@ export function AdminClasses() {
     <section className="live-page" aria-labelledby="admin-heading">
       <header className="live-page-head">
         <div className="live-heading-group">
-          <p className="live-role-badge">Administrator workspace</p>
+          <p className="enrollment-context">Administrator workspace</p>
           <h1 id="admin-heading">TA administration</h1>
-          <p className="live-muted">
-            Assign a verified, unused account to one class. It cannot be a student elsewhere.
-          </p>
+          <p className="live-muted">New TAs need a verified email and no student history.</p>
         </div>
       </header>
       {classes.isPending ? <p className="live-loading">Loading classes…</p> : null}
       {classes.isError ? <LiveError error={classes.error} /> : null}
-      {classes.data ? (
+      {classes.data?.items.length === 0 ? (
+        <p className="live-empty">No classes are available for TA assignment.</p>
+      ) : null}
+      {classes.data && classId !== "" ? (
         <>
-          <form className="live-panel live-form" onSubmit={(event) => void assign(event)}>
-            <div className="live-admin-grid">
+          <form
+            className="live-panel live-form enrollment-form"
+            aria-labelledby="assign-ta-heading"
+            onSubmit={(event) => void assign(event)}
+          >
+            <h2 id="assign-ta-heading">Assign a TA</h2>
+            <div className="enrollment-fields enrollment-fields--admin">
               <div className="live-field">
                 <label htmlFor="admin-class">Class</label>
                 <select
@@ -659,12 +737,21 @@ export function AdminClasses() {
                   onChange={(event) => setEmail(event.target.value)}
                 />
               </div>
+              <button className="live-button" type="submit" disabled={pending}>
+                {pending ? "Assigning…" : "Assign TA"}
+              </button>
             </div>
             {currentClass ? (
-              <p className="live-muted">
-                {currentClass.activeStudentCount} active students · {currentClass.taCount}{" "}
-                {currentClass.taCount === 1 ? "TA" : "TAs"} assigned
-              </p>
+              <dl className="enrollment-counts">
+                <div>
+                  <dt>Active students</dt>
+                  <dd>{currentClass.activeStudentCount}</dd>
+                </div>
+                <div>
+                  <dt>Assigned TAs</dt>
+                  <dd>{currentClass.taCount}</dd>
+                </div>
+              </dl>
             ) : null}
             {error ? <LiveError error={error} /> : null}
             {notice ? (
@@ -672,11 +759,6 @@ export function AdminClasses() {
                 {notice}
               </p>
             ) : null}
-            <div className="live-release-actions">
-              <button className="live-button" type="submit" disabled={pending}>
-                {pending ? "Assigning…" : "Assign TA"}
-              </button>
-            </div>
           </form>
           {tas.isPending ? <p className="live-loading">Loading TAs…</p> : null}
           {tas.isError ? <LiveError error={tas.error} /> : null}
@@ -707,10 +789,10 @@ export function AdminClasses() {
                     <tbody>
                       {tas.data.items.map((entry) => (
                         <tr key={entry.userId}>
-                          <td data-label="TA">{entry.displayName}</td>
-                          <td data-label="Email" title={entry.email}>
-                            {entry.email}
-                          </td>
+                          <th scope="row" data-label="TA">
+                            {entry.displayName}
+                          </th>
+                          <td data-label="Email">{entry.email}</td>
                           <td data-label="Verification">
                             <span
                               className={`live-status ${entry.verification === "verified" ? "live-status--ok" : "live-status--info"}`}
@@ -718,11 +800,17 @@ export function AdminClasses() {
                               {entry.verification}
                             </span>
                           </td>
-                          <td data-label="Assigned">{formatDateTime(entry.assignedAt)}</td>
+                          <td data-label="Assigned">
+                            <time dateTime={entry.assignedAt}>
+                              {formatDateTime(entry.assignedAt)}
+                            </time>
+                          </td>
                           <td className="live-cell-action">
                             <button
                               className="live-button live-button-secondary live-button-sm"
-                              onClick={() => void remove(entry.userId)}
+                              type="button"
+                              aria-label={`Remove ${entry.displayName}`}
+                              onClick={() => void remove(entry.userId, entry.displayName)}
                             >
                               Remove
                             </button>

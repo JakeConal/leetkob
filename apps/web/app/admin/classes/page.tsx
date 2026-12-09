@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { AdminClasses } from "../../../components/live/onboarding";
+import styles from "../../../components/live/class-enrollment.module.css";
 
 export const metadata: Metadata = {
   title: "TA administration | LeeTKOB",
@@ -8,5 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default function AdminClassesPage() {
-  return <AdminClasses />;
+  return (
+    <div className={styles["management"]}>
+      <AdminClasses />
+    </div>
+  );
 }
