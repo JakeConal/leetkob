@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
 
 import { getCurrentUser, readLab, submitSource } from "../../lib/live/api";
+import type { User } from "../../lib/live/api";
+import { readDraft, writeDraft } from "../../lib/live/drafts";
 import { projectStudentLab } from "../../lib/live/view-rules";
 import type { StudentLabView } from "../../lib/live/view-rules";
 import { useReplaceNotFound } from "./live-feedback";
@@ -15,6 +17,7 @@ import { useLiveSession } from "./live-shell";
 import { Icon } from "../icon";
 import { CodeEditor, MAX_SOURCE_BYTES } from "./code-editor";
 import { SubmissionScreen } from "./submission-screen";
+import { SubmissionHistory, submissionHistoryKey } from "./submission-history";
 
 const queryOptions = { retry: false, gcTime: 0, staleTime: 0 } as const;
 const problemSections = [
@@ -22,18 +25,29 @@ const problemSections = [
   { id: "constraints", label: "Constraints" },
   { id: "samples", label: "Sample tests" },
 ] as const;
+const historySection = { id: "submissions", label: "Submissions" } as const;
 const sourceEncoder = new TextEncoder();
+
+const draftStatus = {
+  loading: "Checking for a draft…",
+  empty: "",
+  restored: "Draft restored on this browser",
+  saved: "Draft saved on this browser",
+  unavailable: "Draft storage unavailable",
+  failed: "Draft could not be saved on this browser",
+  conflict: "The saved draft changed in another tab. Choose which version to keep.",
+} as const;
 
 export function StudentLab({ labId }: { readonly labId: string }) {
   const session = useLiveSession();
   const me = useQuery({
-    queryKey: ["live", "me"],
+    queryKey: ["live", "me", session.cacheScope],
     queryFn: getCurrentUser,
     enabled: session.ready && !session.closing,
     ...queryOptions,
   });
   const lab = useQuery({
-    queryKey: ["live", "lab", labId],
+    queryKey: ["live", "lab", labId, session.cacheScope, me.data?.user.id],
     queryFn: async () => projectStudentLab(await readLab(labId)),
     enabled: session.ready && !session.closing && me.isSuccess,
     ...queryOptions,
@@ -46,55 +60,105 @@ export function StudentLab({ labId }: { readonly labId: string }) {
   if (lab.isPending) return <p className="live-loading">Loading lab…</p>;
   if (lab.isError) return <LiveError error={lab.error} />;
   if (!lab.data) return null;
-  return <LabBody key={lab.data.id} lab={lab.data} />;
+  return (
+    <LabBody
+      key={`${session.cacheScope}:${me.data.user.id}:${lab.data.id}`}
+      lab={lab.data}
+      user={me.data.user}
+    />
+  );
 }
 
-function LabBody({ lab }: { readonly lab: StudentLabView }) {
+function LabBody({ lab, user }: { readonly lab: StudentLabView; readonly user: User }) {
   const session = useLiveSession();
-  const me = useQuery({
-    queryKey: ["live", "me"],
-    queryFn: getCurrentUser,
-    enabled: session.ready && !session.closing,
-    ...queryOptions,
+  const queryClient = useQueryClient();
+  const { id: labId } = lab;
+  const { id: userId, role } = user;
+  const isStudent = role === "student";
+  const isStaff = role === "ta" || role === "admin";
+  const sections = isStudent ? [...problemSections, historySection] : problemSections;
+  const [{ source, status }, setDraft] = useState<{
+    source: string;
+    status: keyof typeof draftStatus;
+  }>({
+    source: "",
+    status: "loading",
   });
-  const [source, setSource] = useState("");
   const [clearedSource, setClearedSource] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState(0);
   const [submissionId, setSubmissionId] = useState<string | null>(null);
   const sourceRef = useRef<HTMLTextAreaElement>(null);
+  const savedDraft = useRef<ReturnType<typeof readDraft>>(null);
   const resultHeading = useRef<HTMLHeadingElement>(null);
   const problemTabs = useRef<HTMLDivElement>(null);
   const [formError, setFormError] = useState<unknown>(null);
   const [pending, setPending] = useState(false);
   useEffect(() => {
-    setSource("");
-    setClearedSource(null);
-    setSubmissionId(null);
-  }, [me.data?.user.id]);
+    if (!isStudent) return;
+    try {
+      const draft = readDraft(window.localStorage, userId, labId);
+      savedDraft.current = draft;
+      setDraft(
+        draft ? { source: draft.source, status: "restored" } : { source: "", status: "empty" },
+      );
+    } catch {
+      setDraft({ source: "", status: "unavailable" });
+    }
+  }, [isStudent, labId, userId]);
   useEffect(() => {
     if (submissionId !== null) resultHeading.current?.focus();
   }, [submissionId]);
 
   const sourceBytes = sourceEncoder.encode(source).length;
   const tooLarge = sourceBytes > MAX_SOURCE_BYTES;
-  const role = me.data?.user.role;
-  const isStudent = role === "student";
-  const isStaff = role === "ta" || role === "admin";
+  const draftLoading = status === "loading";
+
+  function updateSource(value: string, replaceSaved = false) {
+    try {
+      const storage = window.localStorage;
+      const current = readDraft(storage, userId, labId);
+      const previous = savedDraft.current;
+      if (
+        !replaceSaved &&
+        (current?.source !== previous?.source || current?.savedAt !== previous?.savedAt)
+      ) {
+        setDraft({ source: value, status: "conflict" });
+        return;
+      }
+      savedDraft.current = writeDraft(storage, userId, labId, value);
+      setDraft({ source: value, status: value === "" ? "empty" : "saved" });
+    } catch {
+      setDraft({ source: value, status: "failed" });
+    }
+  }
+
+  function openSavedDraft() {
+    try {
+      const draft = readDraft(window.localStorage, userId, labId);
+      savedDraft.current = draft;
+      setDraft(
+        draft ? { source: draft.source, status: "restored" } : { source: "", status: "empty" },
+      );
+      setClearedSource(null);
+    } catch {
+      setDraft({ source, status: "failed" });
+    }
+  }
 
   function moveTab(event: KeyboardEvent<HTMLButtonElement>) {
     let next: number;
     switch (event.key) {
       case "ArrowLeft":
-        next = (activeTab + problemSections.length - 1) % problemSections.length;
+        next = (activeTab + sections.length - 1) % sections.length;
         break;
       case "ArrowRight":
-        next = (activeTab + 1) % problemSections.length;
+        next = (activeTab + 1) % sections.length;
         break;
       case "Home":
         next = 0;
         break;
       case "End":
-        next = problemSections.length - 1;
+        next = sections.length - 1;
         break;
       default:
         return;
@@ -115,11 +179,14 @@ function LabBody({ lab }: { readonly lab: StudentLabView }) {
       setFormError(new Error("Enter the C++ source to submit."));
       return;
     }
-    if (pending || !isStudent || tooLarge) return;
+    if (pending || draftLoading || !isStudent || tooLarge) return;
     setPending(true);
     try {
       const accepted = await submitSource(lab.id, source, session.csrfToken, crypto.randomUUID());
       setSubmissionId(accepted.id);
+      void queryClient.invalidateQueries({
+        queryKey: submissionHistoryKey(labId, userId, session.cacheScope),
+      });
     } catch (error) {
       setFormError(error);
     } finally {
@@ -131,21 +198,10 @@ function LabBody({ lab }: { readonly lab: StudentLabView }) {
     <div className="practice-lab">
       <header className="lab-workspace-header">
         <div className="lab-workspace-toolbar">
-          <Link href={isStaff ? "/live/classes" : "/"}>
+          <Link href={isStaff ? "/live/classes" : "/labs"}>
             <Icon name={isStaff ? "classes" : "labs"} size={18} />
             {isStaff ? "Classes" : "All labs"}
           </Link>
-          {isStaff ? (
-            <Link className="secondary-action" href={`/live/labs/${lab.id}/reviews`}>
-              Open review queue
-              <Icon name="arrow" size={16} />
-            </Link>
-          ) : isStudent ? (
-            <Link className="secondary-action" href={`/live/labs/${lab.id}/result`}>
-              Published grade
-              <Icon name="arrow" size={16} />
-            </Link>
-          ) : null}
         </div>
         <div className="lab-workspace-summary">
           <h1>{lab.title}</h1>
@@ -155,23 +211,33 @@ function LabBody({ lab }: { readonly lab: StudentLabView }) {
               <time dateTime={lab.deadline}>{formatDateTime(lab.deadline)}</time>
             </p>
             {isStudent ? (
-              <a className="secondary-action lab-jump-to-code" href="#submission-source">
-                <Icon name="code" size={16} />
-                Go to editor
-              </a>
+              <div className="lab-header-actions">
+                <Link className="secondary-action" href={`/live/labs/${lab.id}/result`}>
+                  Published grade
+                  <Icon name="arrow" size={16} />
+                </Link>
+                <a className="secondary-action lab-jump-to-code" href="#submission-source">
+                  <Icon name="code" size={16} />
+                  Go to editor
+                </a>
+              </div>
             ) : null}
           </div>
         </div>
       </header>
-      <div className="coding-workspace">
+      <div className="coding-workspace" data-staff={isStaff}>
         <div className="problem-pane">
+          <div className="lab-problem-heading">
+            <h2>Problem</h2>
+          </div>
           <div
             className="problem-tabs"
+            data-history={isStudent}
             ref={problemTabs}
             role="tablist"
             aria-label="Problem sections"
           >
-            {problemSections.map(({ id, label }, index) => (
+            {sections.map(({ id, label }, index) => (
               <button
                 type="button"
                 key={id}
@@ -196,7 +262,7 @@ function LabBody({ lab }: { readonly lab: StudentLabView }) {
             tabIndex={0}
           >
             <div className="panel-heading">
-              <h2>Statement</h2>
+              <h3>Statement</h3>
               <p className="statement">{lab.statement}</p>
             </div>
             <dl className="lab-facts">
@@ -234,11 +300,8 @@ function LabBody({ lab }: { readonly lab: StudentLabView }) {
             tabIndex={0}
           >
             <div className="panel-heading">
-              <h2>Constraints & deductions</h2>
-              <p>
-                Deductions are configured by your TA. Check these rules before writing your
-                solution.
-              </p>
+              <h3>Constraints & deductions</h3>
+              <p>Review each rule and its possible deduction.</p>
             </div>
             <ul className="live-constraints">
               {lab.constraints.map((constraint) => (
@@ -259,7 +322,7 @@ function LabBody({ lab }: { readonly lab: StudentLabView }) {
             tabIndex={0}
           >
             <div className="panel-heading">
-              <h2>Sample tests</h2>
+              <h3>Sample tests</h3>
               <p>Hidden inputs and expected outputs stay on the server.</p>
             </div>
             {lab.sampleTests.length === 0 ? (
@@ -268,22 +331,42 @@ function LabBody({ lab }: { readonly lab: StudentLabView }) {
               lab.sampleTests.map((test) => (
                 <article className="sample-test" key={test.id}>
                   <h3>Test {test.id}</h3>
-                  <p className="panel-label">Input</p>
-                  <pre className="code-block" tabIndex={0} aria-label={`${test.id} input`}>
-                    {test.input}
-                  </pre>
-                  <p className="panel-label">Expected output</p>
-                  <pre
-                    className="code-block"
-                    tabIndex={0}
-                    aria-label={`${test.id} expected output`}
-                  >
-                    {test.expectedOutput}
-                  </pre>
+                  <div className="sample-comparison">
+                    <div>
+                      <p className="panel-label">Input</p>
+                      <pre className="code-block" tabIndex={0} aria-label={`${test.id} input`}>
+                        {test.input}
+                      </pre>
+                    </div>
+                    <div>
+                      <p className="panel-label">Expected output</p>
+                      <pre
+                        className="code-block"
+                        tabIndex={0}
+                        aria-label={`${test.id} expected output`}
+                      >
+                        {test.expectedOutput}
+                      </pre>
+                    </div>
+                  </div>
                 </article>
               ))
             )}
           </section>
+          {isStudent ? (
+            <section
+              className="panel"
+              role="tabpanel"
+              id="problem-panel-submissions"
+              aria-labelledby="problem-tab-submissions"
+              hidden={activeTab !== 3}
+              tabIndex={0}
+            >
+              {activeTab === 3 ? (
+                <SubmissionHistory labId={labId} userId={userId} scope={session.cacheScope} />
+              ) : null}
+            </section>
+          ) : null}
         </div>
         <div className="solution-pane">
           {isStaff ? (
@@ -294,8 +377,8 @@ function LabBody({ lab }: { readonly lab: StudentLabView }) {
               <h2 id="ta-lab-heading">Review this lab</h2>
               <p className="live-muted">
                 {role === "admin"
-                  ? "Inspect the statement, samples and private review evidence without changing them. Review decisions stay with the assigned teaching assistant."
-                  : "The statement and samples are read-only here. Resolve student findings in the private review queue; the submission editor is reserved for enrolled students."}
+                  ? "Inspect the problem as students see it. Review decisions stay with the assigned teaching assistant."
+                  : "Preview the student problem and resolve findings in the private review queue."}
               </p>
               <div className="live-release-actions">
                 <Link className="live-button" href={`/live/labs/${lab.id}/reviews`}>
@@ -322,11 +405,13 @@ function LabBody({ lab }: { readonly lab: StudentLabView }) {
                       type="button"
                       onClick={() => {
                         setFormError(null);
-                        setSource(clearedSource ?? "");
+                        updateSource(clearedSource ?? "");
                         setClearedSource(clearedSource === null ? source : null);
                         sourceRef.current?.focus();
                       }}
-                      disabled={pending || (source === "" && clearedSource === null)}
+                      disabled={
+                        pending || draftLoading || (source === "" && clearedSource === null)
+                      }
                     >
                       {clearedSource === null ? "Clear code" : "Undo clear"}
                     </button>
@@ -341,23 +426,48 @@ function LabBody({ lab }: { readonly lab: StudentLabView }) {
                       source={source}
                       sourceRef={sourceRef}
                       onChange={(value) => {
-                        setSource(value);
+                        updateSource(value);
                         setClearedSource(null);
                       }}
                       tooLarge={tooLarge}
-                      readOnly={pending}
+                      readOnly={pending || draftLoading}
                     />
                     <div
                       className="editor-status"
                       id="submission-source-size"
                       data-over-limit={tooLarge}
                     >
-                      <span>{tooLarge ? "Source exceeds the submission limit" : "UTF-8"}</span>
+                      <span aria-live="polite">
+                        {tooLarge ? "Source exceeds the submission limit" : "UTF-8"}
+                      </span>
                       <span>
                         {sourceBytes.toLocaleString("en-GB")} /{" "}
                         {MAX_SOURCE_BYTES.toLocaleString("en-GB")} bytes
                       </span>
                     </div>
+                    <p className="draft-feedback" role="status" data-status={status}>
+                      {draftStatus[status]}
+                    </p>
+                    {status === "conflict" ? (
+                      <div className="editor-submit-bar">
+                        <button
+                          type="button"
+                          className="live-button live-button-secondary"
+                          disabled={pending}
+                          onClick={openSavedDraft}
+                        >
+                          Open saved draft
+                        </button>
+                        <button
+                          type="button"
+                          className="live-button live-button-secondary"
+                          disabled={pending}
+                          onClick={() => updateSource(source, true)}
+                        >
+                          Save my version
+                        </button>
+                      </div>
+                    ) : null}
                     {formError ? <LiveError error={formError} /> : null}
                     <div className="editor-submit-bar">
                       <p className="field-hint" id="submission-source-hint">
@@ -367,7 +477,11 @@ function LabBody({ lab }: { readonly lab: StudentLabView }) {
                         className="primary-action"
                         type="submit"
                         disabled={
-                          pending || session.csrfToken === null || source.trim() === "" || tooLarge
+                          pending ||
+                          draftLoading ||
+                          session.csrfToken === null ||
+                          source.trim() === "" ||
+                          tooLarge
                         }
                       >
                         {pending ? "Submitting…" : "Submit for judging"}
@@ -376,11 +490,7 @@ function LabBody({ lab }: { readonly lab: StudentLabView }) {
                     </div>
                   </form>
                 ) : (
-                  <p className="editor-notice">
-                    {me.isPending
-                      ? "Loading submission access…"
-                      : "Only enrolled students can submit."}
-                  </p>
+                  <p className="editor-notice">Only enrolled students can submit.</p>
                 )}
               </section>
               {isStudent ? (

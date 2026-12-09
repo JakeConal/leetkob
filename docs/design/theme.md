@@ -31,17 +31,19 @@ Host Grotesk is bundled locally in `apps/web/public/fonts/` with its SIL Open Fo
 
 Avoid floating cards, shadows, gradients, translucent layers, ornamental backgrounds and decorative fonts. Status must carry readable text as well as a marker or color.
 
+Pair each `--dp-status-*` text color with its light `-surface` token. Use green for success, amber for waiting or action required, blue for progress or information, red for errors or failed checks, and slate for inactive states. Keep numeric grades in the primary ink color.
+
 ## Layout and behavior
 
-- Every route uses the same Swiss UI contract: Host Grotesk, black/red/white tokens, semantic page headings, readable 14px+ controls, 44px primary control height, generous grouping, visible keyboard focus and the existing role-specific navigation. Existing API/authorization states remain the source of truth.
-- The signed-out, registration, verification, invitation-recovery and invitation-acceptance pages share a calm account frame: focused form first, brief account guidance alongside on wide screens and below it on mobile.
+- Every route uses the same Swiss UI contract: Host Grotesk, black/red/white tokens, semantic page headings, readable 14px+ controls, 44px primary control height, generous grouping and visible keyboard focus. Workspace routes retain role-specific navigation. Existing API/authorization states remain the source of truth.
+- Sign-in and registration use a standalone, single-column card. Switching between them animates the card when motion is enabled. Verification, invitation recovery and invitation acceptance use the account frame with guidance alongside on wide screens and below on mobile.
 - Classes are presented as readable class links; compact class rows pair a clear identity with the next action. Catalog lab rows become labelled stacked records on narrow screens. Admin TA and invitation tables retain labels, wrap long email addresses and keep actions visible rather than clipping columns.
 - Create lab has a four-step section index and clear problem, schedule, constraints and tests groups. Its submit action follows the form in document flow; it never floats over fields while the user is editing.
 - Review queue summaries distinguish whole-lab pending reviews, processing state and the currently loaded page count. Evidence/source and decision areas keep their hierarchy; administrator observers see no decision actions.
 - Publication and grade views keep their existing confirmed-publication and owner-only boundaries. Their status summaries, empty states and tables use the same content width and type hierarchy as other workspace routes.
 - Global and `/live/not-found` states explain the recovery path. The app-level fallback is now themed and includes a single page heading.
-- `scripts/browser/ui-pages.test.mjs` verifies 20 representative signed-in, signed-out and role-specific routes at 320px, 768px and 1440px with synthetic API responses. It asserts no horizontal overflow, no undersized visible controls, exactly one main heading, no browser exceptions and no mutations during inspection.
-- Keep the masthead and persistent index rail aligned with the content. Use continuous rules and deliberate whitespace instead of nested cards.
+- `scripts/browser/ui-pages.test.mjs` verifies representative public, signed-out and role-specific routes at 320px, 768px and 1440px with synthetic API responses. It asserts no horizontal overflow, no undersized visible controls, exactly one main heading, no browser exceptions and no mutations during inspection.
+- The landing and workspace mastheads stay at the top when scrolling, and the vertical workspace navigation stays below the masthead. In-page links leave space for the masthead above their targets.
 - Browse labs in a searchable table, filtered by class and scheduled availability. Availability is informational; the API determines submission eligibility.
 - On wider screens, show the description, constraints and samples beside a line-numbered C++17 editor. Reuse the existing submission projection and polling for inline results and the dedicated submission route.
 - At narrower widths, stack the problem and editor, turn the index into navigation above the content, and keep verdicts and timings readable without page overflow.
@@ -50,7 +52,9 @@ Avoid floating cards, shadows, gradients, translucent layers, ornamental backgro
 - Problem sections use linked ARIA tabs/panels with Arrow Left/Right and Home/End navigation. The visible title and deadline remain outside the tabs. Students get a published-grade link and, on stacked layouts, a shortcut that focuses the editor.
 - The C++17 editor mirrors plain textarea input with display-only syntax spans and synchronized line numbers. React escapes source text; it is never inserted as HTML or executed. Forced colors hide the mirror and keep native textarea text visible. Clear code has a one-step undo, editing disables that undo, and source over 65,536 UTF-8 bytes is visibly marked and cannot be submitted.
 - Accepted submissions focus the inline result heading. Embedded results reuse the existing safe student projection without duplicating the page heading. The dedicated submission view retains administrator observation and TA role guidance.
-- The compact lab navigation adapts to the current role's item count, including all four administrator links. Staff retain the read-only lab panel and links to review evidence/class labs, never a student editor or another student's grade link.
+- The editor restores drafts saved on the current browser for the signed-in student and lab. Clear code clears the saved draft, and Undo clear restores it. If another tab has changed the saved version, the editor asks the student which version to keep.
+- The student-only Submissions tab loads the lab's owner-scoped history in receipt order with a cursor, a text and color verdict, and a link to each submission.
+- The compact lab navigation adapts to the current role's item count. Staff retain the read-only lab panel and links to review evidence/class labs, never a student editor or another student's grade link.
 - `/publication` loads the signed-in user's actual classes and paginated labs. Assigned TAs see live processing/review blockers, a review-queue link, refresh and the shared deliberate Publish confirmation. Students get an owner-only result link without private queue reads. Administrators can observe readiness and review evidence, but receive no Publish controls or student result links. Completing reviews never releases grades automatically.
 
 ## Functional boundaries
@@ -99,14 +103,15 @@ Release-page test design and local real-API verification:
 
 ## Role-based workspace
 
-- Every account has one landing destination: administrators go to `/admin/classes`, teaching assistants to `/live/classes`, and students to the lab catalog at `/`. Sign-in, the signed-in card and the account menu all use that same destination.
-- Workspace navigation follows the role. Administrators see Labs, Classes, Release results and TA administration; teaching assistants see Classes and Release results; students and signed-out visitors see Labs and Classes.
+- The public introduction at `/` presents an example C++17 lab and links to sign-in at `/live`.
+- Sign-in, the signed-in card, and the account menu lead to the role-specific overview at `/live/dashboard`. The class selector scopes the overview. Students see their latest local draft and open labs ordered by deadline. Teaching assistants and administrators see whole-lab review counts and release checks, with links to existing review and release screens.
+- Signed-in navigation includes Overview alongside the existing role destinations. Administrators see Labs, Classes, Release results and TA administration; teaching assistants see Classes and Release results; students and signed-out visitors see Labs and Classes.
 - Administrators are read-only observers across the workspace: they can open every class, lab, review queue, submission, invitation list, result-page notice and live publication-readiness page, but mutations stay with the owning role. Lab creation, invitations, decisions, publish and student submission controls are hidden for administrators. The API enforces the same boundary: admin reads are allowed on those routes, while TA/student mutation handlers keep their role checks.
 - Student grades remain owner-only even for administrators. `/live/labs/[labId]/result` shows the administrator a read-only explanation and a link to the review evidence instead of another student's grade.
 - Each page states whose view it is. Teaching assistants see “Teaching view” context on classes and labs, a read-only lab preview with a link to the private review queue, and TA-only invitation/create-lab screens. Students see the submission editor and their own published result. Administrators see “Administrator view” context and read-only controls.
 - `RoleGate` and `RolePanel` live in `components/live/role-gate.tsx`; destinations and labels live in `lib/live/roles.ts`. The guard is a UX boundary only. The API remains the authority for authentication and authorization, and hidden controls are never treated as access control.
 - Wrong-role access to action-only screens such as invitation acceptance and create-lab renders an explanatory panel with a role-appropriate next action rather than a generic not-found page.
-- The home hero, practice strip and sidebar workflow copy follow the signed-in role so the first screen describes the work that account can actually do.
+- The lab catalog introduction follows the signed-in role. The workspace rail shows the available destinations and highlights the current section.
 
 ## Lab file imports in Create lab
 

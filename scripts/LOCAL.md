@@ -10,6 +10,10 @@ Set `LOCAL_WEB_PORT` if port 3000 is occupied. The worker defaults to Docker soc
 If your Linux engine assigns a different group, set `DOCKER_GID` to the numeric group
 from `stat -c '%g' /var/run/docker.sock` when running Compose.
 
+Open the web app on `http://localhost:3000` or `http://127.0.0.1:3000`. The local
+launchers accept both names on the configured web port and proxy API calls
+through the web app.
+
 Use `docker compose logs -f` to follow the stack logs.
 
 ## Run with Next.js hot reload

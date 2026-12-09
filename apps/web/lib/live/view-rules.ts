@@ -1,6 +1,15 @@
 export type JudgeVerdict = "AC" | "WA" | "TLE" | "CE" | "RE" | "MLE";
 export type SubmissionState = "queued" | "judging" | "judged";
 
+export const verdictLabels: Record<JudgeVerdict, string> = {
+  AC: "Accepted",
+  WA: "Wrong answer",
+  TLE: "Time limit exceeded",
+  CE: "Compilation error",
+  RE: "Runtime error",
+  MLE: "Memory limit exceeded",
+};
+
 const JUDGE_VERDICTS = new Set<JudgeVerdict>(["AC", "WA", "TLE", "CE", "RE", "MLE"]);
 const MODEL_VERDICTS = new Set(["pass", "violation", "unsure"]);
 const SUBMISSION_STATES = new Set<SubmissionState>(["queued", "judging", "judged"]);

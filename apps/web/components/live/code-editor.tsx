@@ -1,7 +1,8 @@
-import { Fragment, useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import type { RefObject } from "react";
 
 import { highlightCpp } from "../../lib/cpp-highlight";
+import { SyntaxSpans } from "../syntax-spans";
 
 export const MAX_SOURCE_BYTES = 65_536;
 
@@ -46,15 +47,7 @@ export function CodeEditor({
       <div className="code-editor-input" data-highlighted={tokens.length > 0}>
         <pre className="code-editor-highlight" aria-hidden="true">
           <code ref={highlight}>
-            {tokens.map(({ text, offset, kind }) =>
-              kind === undefined ? (
-                <Fragment key={offset}>{text}</Fragment>
-              ) : (
-                <span key={offset} className={`code-token--${kind}`}>
-                  {text}
-                </span>
-              ),
-            )}
+            <SyntaxSpans tokens={tokens} />
           </code>
         </pre>
         <textarea

@@ -107,11 +107,12 @@ function ReleaseCatalog({
   return (
     <>
       {user.role === "admin" ? (
-        <p className="live-hint">
+        <p className="live-callout">
           Administrator view · read-only. Only the assigned teaching assistant can publish results.
         </p>
       ) : null}
-      <div className="live-release-selectors">
+      <fieldset className="live-release-selectors">
+        <legend>Select a lab</legend>
         <div className="live-field">
           <label htmlFor="release-class">Class</label>
           <select
@@ -148,7 +149,7 @@ function ReleaseCatalog({
             )}
           </select>
         </div>
-      </div>
+      </fieldset>
       {labs.isPending ? (
         <p className="live-loading" role="status">
           Loading labs…
@@ -285,9 +286,9 @@ function LabReadiness({
         />
       )}
       <p className="live-muted">
-        Every violation, unsure finding, and server-selected pass sample needs a TA decision. An
-        empty queue page is not proof of readiness. The server rechecks all conditions when
-        publishing; reviewing findings never releases grades automatically.
+        Readiness covers the whole lab. A TA must resolve every violation, unsure finding, and pass
+        selected for review, then explicitly publish. The server checks readiness again at
+        publication.
       </p>
     </>
   );

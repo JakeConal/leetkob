@@ -1,4 +1,6 @@
 import { liveApi, liveOnboardingApi, withCursor } from "./paths";
+import { projectStudentStatus } from "./view-rules";
+import type { JudgeVerdict, SubmissionState } from "./view-rules";
 
 export interface Problem {
   readonly type: string;
@@ -355,19 +357,22 @@ function parseFinding(value: unknown): Finding {
   };
 }
 
-export function parseReviewQueue(value: unknown): ReviewQueue {
-  const record = expectRecord(value);
-  if (!Array.isArray(record["items"])) throw new ContractError();
+function parseReviewReadiness(record: Record<string, unknown>) {
   const reviewPending = record["reviewPending"];
   if (typeof reviewPending !== "number" || !Number.isInteger(reviewPending) || reviewPending < 0) {
     throw new ContractError();
   }
   if (typeof record["processingPending"] !== "boolean") throw new ContractError();
+  return { reviewPending, processingPending: record["processingPending"] };
+}
+
+export function parseReviewQueue(value: unknown): ReviewQueue {
+  const record = expectRecord(value);
+  if (!Array.isArray(record["items"])) throw new ContractError();
   return {
     items: record["items"].map((item) => parseFinding(item)),
     nextCursor: parseCursor(record["nextCursor"]),
-    processingPending: record["processingPending"],
-    reviewPending,
+    ...parseReviewReadiness(record),
   };
 }
 
@@ -486,11 +491,13 @@ export async function listClasses(): Promise<{ items: ClassSummary[]; nextCursor
 export async function listLabs(
   classId: string,
   cursor: string | null = null,
+  signal?: AbortSignal,
 ): Promise<{ items: LabSummary[]; nextCursor: string | null }> {
   return parseLabList(
     await liveFetch({
       method: "GET",
       path: withCursor(liveApi.classLabs(classId), cursor),
+      ...(signal === undefined ? {} : { signal }),
       expect: 200,
     }),
   );
@@ -540,6 +547,39 @@ export async function readSubmission(submissionId: string): Promise<unknown> {
   return liveFetch({ method: "GET", path: liveApi.submission(submissionId), expect: 200 });
 }
 
+export interface SubmissionSummary {
+  readonly id: string;
+  readonly receivedAt: string;
+  readonly state: SubmissionState;
+  readonly verdict?: JudgeVerdict;
+}
+
+export async function listSubmissions(labId: string, cursor: string | null, signal?: AbortSignal) {
+  const params = new URLSearchParams({ limit: "20" });
+  if (cursor !== null) params.set("cursor", cursor);
+  const page = expectRecord(
+    await liveFetch({
+      method: "GET",
+      path: `${liveApi.submissions(labId)}?${params.toString()}`,
+      ...(signal === undefined ? {} : { signal }),
+      expect: 200,
+    }),
+  );
+  if (!Array.isArray(page["items"])) throw new ContractError();
+  const items = page["items"].map((item): SubmissionSummary => {
+    try {
+      const { id, labId: actualLabId, receivedAt, state, judge } = projectStudentStatus(item);
+      if (actualLabId !== labId || (state === "judged") !== (judge !== undefined)) {
+        throw new ContractError();
+      }
+      return { id, receivedAt, state, ...(judge && { verdict: judge.verdict }) };
+    } catch {
+      throw new ContractError();
+    }
+  });
+  return { items, nextCursor: parseCursor(page["nextCursor"]) };
+}
+
 export async function listReviews(labId: string, cursor: string | null): Promise<ReviewQueue> {
   return parseReviewQueue(
     await liveFetch({
@@ -547,6 +587,19 @@ export async function listReviews(labId: string, cursor: string | null): Promise
       path: withCursor(liveApi.reviews(labId), cursor),
       expect: 200,
     }),
+  );
+}
+
+export async function readLabReadiness(labId: string, signal: AbortSignal) {
+  return parseReviewReadiness(
+    expectRecord(
+      await liveFetch({
+        method: "GET",
+        path: `${liveApi.reviews(labId)}?limit=1`,
+        signal,
+        expect: 200,
+      }),
+    ),
   );
 }
 

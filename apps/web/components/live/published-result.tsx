@@ -55,19 +55,18 @@ export function PublishedResult({ labId }: { readonly labId: string }) {
             <p className="live-role-badge">Administrator view</p>
             <h1 id="admin-result-heading">Published result</h1>
             <p className="live-muted">
-              Final marks and confirmed deductions are owner-only. Administrators can inspect the
-              lab’s review evidence without seeing or changing a student’s grade.
+              Students can view their own final marks and confirmed deductions.
             </p>
           </div>
+          <div className="live-release-actions">
+            <Link className="live-button" href={`/live/labs/${labId}/reviews`}>
+              Open review queue
+            </Link>
+            <Link className="live-button live-button-secondary" href="/live/classes">
+              Back to classes
+            </Link>
+          </div>
         </header>
-        <div className="live-release-actions">
-          <Link className="live-button" href={`/live/labs/${labId}/reviews`}>
-            Open review queue
-          </Link>
-          <Link className="live-button live-button-secondary" href="/live/classes">
-            Back to classes
-          </Link>
-        </div>
       </section>
     );
   }
@@ -103,8 +102,11 @@ export function PublishedResultView({
         <header className="live-page-head">
           <div className="live-heading-group">
             <h1 id="result-heading">Published result</h1>
-            <p className="live-muted">Owner-only view</p>
+            <p className="live-muted">Your grade for this lab</p>
           </div>
+          <a className="live-button live-button-secondary" href={`/live/labs/${labId}`}>
+            Back to lab
+          </a>
         </header>
         <section className="live-panel live-result-empty" aria-labelledby="pending-heading">
           <h2 id="pending-heading">No published grade yet</h2>
@@ -112,12 +114,6 @@ export function PublishedResultView({
             Your grade and confirmed deductions appear only after the assigned teaching assistant
             publishes this lab. Nothing is deducted before publication.
           </p>
-          <p className="live-muted">
-            Only deductions confirmed by a teaching assistant appear here.
-          </p>
-          <a className="live-button live-button-secondary" href={`/live/labs/${labId}`}>
-            Back to lab
-          </a>
         </section>
       </section>
     );
@@ -128,17 +124,22 @@ export function PublishedResultView({
       <header className="live-page-head">
         <div className="live-heading-group">
           <h1 id="result-heading">Published result</h1>
-          <p className="live-muted">Owner-only view</p>
+          <p className="live-muted">Your grade for this lab</p>
         </div>
+        <a className="live-button live-button-secondary" href={`/live/labs/${labId}`}>
+          Back to lab
+        </a>
       </header>
       <section className="live-panel live-result-summary" aria-labelledby="grade-heading">
-        <h2 id="grade-heading" className="live-label">
-          Final grade
-        </h2>
-        <p className="live-result-grade">
-          <strong>{grade.grade}</strong>
-          <span>/ 10</span>
-        </p>
+        <div className="published-grade">
+          <h2 id="grade-heading" className="live-label">
+            Final grade
+          </h2>
+          <p className="live-result-grade">
+            <strong>{grade.grade}</strong>
+            <span>/ 10</span>
+          </p>
+        </div>
         <dl className="live-facts">
           <div>
             <dt>Formula grade</dt>
@@ -150,7 +151,7 @@ export function PublishedResultView({
           </div>
         </dl>
       </section>
-      <section className="live-panel" aria-labelledby="deductions-heading">
+      <section className="live-panel published-deductions" aria-labelledby="deductions-heading">
         <h2 id="deductions-heading">Confirmed deductions</h2>
         {grade.deductions.length === 0 ? (
           <p>No confirmed deductions.</p>
@@ -184,13 +185,6 @@ export function PublishedResultView({
           </div>
         )}
       </section>
-      <p className="live-muted">
-        This is your published result only. Review notes and provisional checks stay private to the
-        teaching team.
-      </p>
-      <a className="live-button live-button-secondary" href={`/live/labs/${labId}`}>
-        Back to lab
-      </a>
     </section>
   );
 }

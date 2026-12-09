@@ -50,10 +50,12 @@ export function PublishGate({
 }) {
   if (loading) {
     return (
-      <section className="live-gate live-publish" aria-labelledby={HEADING_ID}>
+      <section className="live-gate live-publish" aria-labelledby={HEADING_ID} data-state="loading">
         <div>
           <h2 id={HEADING_ID}>Publication blocked</h2>
-          <p id={EXPLANATION_ID}>Publication blocked. The review queue is still loading.</p>
+          <p id={EXPLANATION_ID} role="status">
+            Publication blocked. The review queue is still loading.
+          </p>
         </div>
         {readOnly ? null : (
           <div className="live-publish-actions">
@@ -117,14 +119,21 @@ export function PublishGate({
                 ? "The deadline, processing and required-review checks are complete. This does not indicate whether results have already been published; only the assigned TA can publish."
                 : gate.explanation}
         </p>
-        <ul className="live-gate-facts">
+        <ul className="live-gate-facts" aria-label="Publication checks">
           <li data-ok={gate.deadlinePassed === null ? undefined : String(gate.deadlinePassed)}>
-            {deadline}
+            <strong>Deadline</strong>
+            <span>{deadline}</span>
           </li>
           <li data-ok={String(!gate.processingPending)}>
-            {gate.processingPending ? "Processing incomplete." : "Processing complete."}
+            <strong>Processing</strong>
+            <span>
+              {gate.processingPending ? "Processing incomplete." : "Processing complete."}
+            </span>
           </li>
-          <li data-ok={String(gate.reviewPending === 0)}>Pending reviews: {gate.reviewPending}</li>
+          <li data-ok={String(gate.reviewPending === 0)}>
+            <strong>Required reviews</strong>
+            <span>Pending reviews: {gate.reviewPending}</span>
+          </li>
         </ul>
         {error ? <LiveError error={error} /> : null}
       </div>

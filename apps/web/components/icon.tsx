@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 const paths = {
   arrow: "M5 12h14m-6-6 6 6-6 6",
   code: "m8 7-5 5 5 5m8-10 5 5-5 5m-3-13-2 16",
+  overview: "M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z",
   labs: "M5 3h14v18H5zM9 7h6M9 11h6M9 15h3",
   classes: "M3 4h7l2 2h9v14H3z",
   review: "M9 3h6v4H9zM6 5H4v16h16V5h-2M8 14l3 3 5-6",

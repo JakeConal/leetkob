@@ -308,7 +308,7 @@ test("a TA imports JSON constraint and test files instead of adding rows", async
 test("navigation and page actions follow the signed-in role", async (t) => {
   const studentFixture = await fixture(t, "student");
   let page = await studentFixture.context.newPage();
-  await page.goto("/");
+  await page.goto("/labs");
   let nav = page.getByRole("navigation", { name: "Workspace" });
   await expect(nav.getByRole("link", { name: "Labs" })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Classes" })).toBeVisible();
@@ -328,7 +328,7 @@ test("navigation and page actions follow the signed-in role", async (t) => {
 
   const taFixture = await fixture(t, "ta");
   page = await taFixture.context.newPage();
-  await page.goto("/");
+  await page.goto("/labs");
   nav = page.getByRole("navigation", { name: "Workspace" });
   await expect(nav.getByRole("link", { name: "Classes" })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Release results" })).toBeVisible();
@@ -339,7 +339,7 @@ test("navigation and page actions follow the signed-in role", async (t) => {
 
   const adminFixture = await fixture(t, "admin");
   page = await adminFixture.context.newPage();
-  await page.goto("/");
+  await page.goto("/labs");
   nav = page.getByRole("navigation", { name: "Workspace" });
   await expect(nav.getByRole("link", { name: "TA administration" })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Labs" })).toBeVisible();

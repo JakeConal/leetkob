@@ -1,0 +1,174 @@
+.screen {
+  --border-strong: color-mix(in srgb, var(--workspace-muted) 75%, var(--dp-color-ground));
+  --auth-inset: clamp(20px, 4vw, 36px);
+  --auth-control-height: 48px;
+  display: grid;
+  min-block-size: 100svh;
+  place-items: center;
+  padding: clamp(var(--dp-space-control), 4vw, var(--dp-space-page));
+  background: var(--dp-color-surface);
+}
+
+.card {
+  display: grid;
+  gap: var(--dp-space-section);
+  width: min(100%, 448px);
+  min-width: 0;
+  padding: var(--auth-inset);
+  border: 1px solid var(--workspace-rule);
+  border-block-start: var(--dp-border-rule) solid var(--dp-color-ink);
+  background: var(--dp-color-ground);
+}
+
+.masthead {
+  padding-block-end: var(--dp-space-control);
+  border-block-end: 1px solid var(--workspace-rule);
+}
+
+.screen .brand {
+  min-block-size: 44px;
+  font-size: 1.375rem;
+  letter-spacing: -0.02em;
+}
+
+.card :global(.auth-heading) h1 {
+  margin: 0;
+  font-size: clamp(2.25rem, 5vw, 3rem);
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+
+.card :global(.auth-heading) p {
+  margin: var(--dp-space-small) 0 0;
+  overflow-wrap: anywhere;
+}
+
+.card :global(.auth-form),
+.sessionActions,
+.sessionRecovery {
+  display: grid;
+  gap: var(--dp-space-control);
+}
+
+.card :global(.auth-form) {
+  gap: calc(2 * var(--dp-space-small));
+}
+
+.card :global(.auth-form) > button[type="submit"],
+.card .sessionActions > * {
+  min-block-size: var(--auth-control-height);
+  font-size: var(--dp-typography-body);
+  font-weight: var(--dp-typography-strong);
+}
+
+.card :global(.auth-form) > button[type="submit"],
+.card .sessionActions > a {
+  justify-content: space-between;
+  text-align: start;
+}
+
+.sessionIdentity {
+  display: grid;
+  gap: var(--dp-space-small);
+  padding: var(--dp-space-control) var(--dp-space-section);
+  border-block: 1px solid var(--workspace-rule);
+  background: var(--dp-color-surface);
+  overflow-wrap: anywhere;
+}
+
+.sessionIdentity span {
+  color: var(--workspace-muted);
+  font-size: var(--dp-typography-metadata);
+}
+
+.sessionIdentity strong {
+  font-size: var(--dp-typography-item-title);
+  line-height: 1.1;
+}
+
+.card .sessionNotice {
+  margin: 0;
+  padding: var(--dp-space-control);
+  border: 0;
+  border-inline-start: var(--dp-border-rule) solid var(--dp-status-info);
+  background: var(--dp-status-info-surface);
+  color: var(--dp-status-info);
+}
+
+.card :global(.live-alert) {
+  padding: var(--dp-space-control);
+}
+
+.card :global(.auth-form) input[aria-invalid="true"] {
+  border-color: var(--dp-color-accent);
+}
+
+.passwordControl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.screen .passwordToggle {
+  align-self: stretch;
+  min-inline-size: 44px;
+  margin-inline-start: -1px;
+  padding-inline: var(--dp-space-control);
+  border-color: var(--border-strong);
+  background: var(--dp-color-ground);
+  color: var(--workspace-muted);
+  font-weight: var(--dp-typography-strong);
+}
+
+.screen .passwordToggle:hover:not(:disabled) {
+  background: var(--dp-color-surface);
+  color: var(--dp-color-ink);
+}
+
+.passwordControl :focus-visible {
+  position: relative;
+  z-index: 1;
+}
+
+.card :global(.auth-switch) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--dp-space-small);
+  margin: 0;
+  border-block-start: 1px solid var(--workspace-rule);
+  color: var(--workspace-muted);
+  font-size: var(--dp-typography-metadata);
+}
+
+.card :global(.auth-switch) a {
+  display: inline-flex;
+  min-block-size: 44px;
+  align-items: center;
+  color: var(--dp-color-ink);
+  font-weight: var(--dp-typography-strong);
+  text-underline-offset: 0.2em;
+}
+
+.card :global(.auth-switch) a:hover {
+  color: var(--dp-color-accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card :global(.auth-form) > button[type="submit"],
+  .card .sessionActions > a {
+    transition:
+      background-color 180ms ease-out,
+      border-color 180ms ease-out,
+      color 180ms ease-out;
+  }
+
+  .card :global(.auth-form) > button[type="submit"] svg,
+  .card .sessionActions > a svg {
+    transition: translate 180ms ease-out;
+  }
+
+  .card :global(.auth-form) > button[type="submit"]:is(:hover, :focus-visible) svg,
+  .card .sessionActions > a:is(:hover, :focus-visible) svg {
+    translate: 4px 0;
+  }
+}

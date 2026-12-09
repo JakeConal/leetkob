@@ -25,7 +25,7 @@ export function AppShell({
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>
-      <header className="masthead">
+      <header className="masthead sticky-masthead">
         <Link className="wordmark" href="/" aria-label="LeeTKOB home">
           <span className="brand-mark">
             <Icon name="code" size={22} />
@@ -36,7 +36,9 @@ export function AppShell({
         <AccountNavigation />
       </header>
       <div className="app-frame">
-        <WorkspaceNavigation />
+        <div className="workspace-rail">
+          <WorkspaceNavigation />
+        </div>
         <main
           className={`workspace${rail === undefined ? " workspace--full" : ""}`}
           id="main-content"
@@ -47,9 +49,7 @@ export function AppShell({
         </main>
       </div>
       <footer className="footer">
-        <p>
-          LeeTKOB <span>/</span> Learn through practice.
-        </p>
+        <p className="footer-brand">LeeTKOB</p>
         <p>
           C++17 <span>·</span> Model-assisted. TA-reviewed.
         </p>

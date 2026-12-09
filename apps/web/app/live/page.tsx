@@ -1,10 +1,17 @@
+import type { Metadata } from "next";
+
+import { AuthCard } from "../../components/live/auth-card";
 import { SignInForm } from "../../components/live/sign-in-form";
-import { AccountFrame } from "../../components/live/account-frame";
+
+export const metadata: Metadata = {
+  title: "Sign in | LeeTKOB",
+  description: "Access your LeeTKOB labs, classes, and reviewed results.",
+};
 
 export default function LiveSignInPage() {
   return (
-    <AccountFrame>
+    <AuthCard>
       <SignInForm />
-    </AccountFrame>
+    </AuthCard>
   );
 }

@@ -46,6 +46,7 @@ func run(logger *slog.Logger) error {
 
 	health := &httpapi.HealthHandler{}
 	mux := http.NewServeMux()
+	webOrigin := os.Getenv("WEB_ORIGIN")
 	if databaseURL := os.Getenv("DATABASE_URL"); databaseURL != "" {
 		store, err := postgres.New(ctx, databaseURL)
 		if err != nil {
@@ -68,7 +69,7 @@ func run(logger *slog.Logger) error {
 		if err != nil {
 			return err
 		}
-		mountProductionRoutes(mux, store, os.Getenv("WEB_ORIGIN"), sealer, trusted)
+		mountProductionRoutes(mux, store, webOrigin, sealer, trusted)
 		logger.Info("durable store initialized")
 	} else {
 		logger.Info("no DATABASE_URL configured; health reports process state only")
@@ -92,9 +93,13 @@ func run(logger *slog.Logger) error {
 	if host != "" && net.ParseIP(host) == nil {
 		return errors.New("invalid API_HOST: expected an IP address")
 	}
+	var handler http.Handler = mux
+	if os.Getenv("LOCAL_WEB_ORIGIN_ALIASES") == "1" {
+		handler = withLocalWebOriginAlias(handler, webOrigin)
+	}
 	server := &http.Server{
 		Addr:              net.JoinHostPort(host, strconv.Itoa(port)),
-		Handler:           mux,
+		Handler:           handler,
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,

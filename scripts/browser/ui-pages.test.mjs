@@ -33,14 +33,27 @@ const lab = {
   sampleTests: [{ id: "sample", input: "3\n9 1 4", expectedOutput: "1 4 9", sample: true }],
 };
 const cases = [
+  { name: "landing", path: "/", role: "guest", heading: "Write code. Learn by doing." },
   {
     name: "catalog",
-    path: "/",
+    path: "/labs",
     role: "student",
     heading: "A little practice. A better programmer.",
   },
   { name: "sign-in", path: "/live", role: "guest", heading: "Sign in" },
   { name: "signed-in", path: "/live", role: "ta", heading: "Signed in" },
+  {
+    name: "student-dashboard",
+    path: "/live/dashboard",
+    role: "student",
+    heading: "Workspace overview",
+  },
+  {
+    name: "teaching-dashboard",
+    path: "/live/dashboard",
+    role: "ta",
+    heading: "Workspace overview",
+  },
   { name: "register", path: "/onboarding/register", role: "guest", heading: "Create account" },
   {
     name: "verify-recovery",
@@ -108,7 +121,7 @@ after(async () => {
   await browser?.close();
 });
 
-async function fixture(t, role) {
+async function fixture(t, role, { catalogLabs = [lab], verdict = "AC", laterLabs = [] } = {}) {
   const context = await browser.newContext({ baseURL: origin.origin });
   t.after(() => context.close());
   if (role !== "guest") {
@@ -119,7 +132,8 @@ async function fixture(t, role) {
   const writes = [];
   await context.route("**/v2/**", async (route) => {
     const request = route.request();
-    const path = new URL(request.url()).pathname;
+    const url = new URL(request.url());
+    const path = url.pathname;
     if (request.method() !== "GET") {
       writes.push(path);
       return route.abort();
@@ -142,7 +156,14 @@ async function fixture(t, role) {
       });
     }
     if (path === "/v2/classes") return json({ items: classes, nextCursor: null });
-    if (path === `/v2/classes/${classId}/labs`) return json({ items: [lab], nextCursor: null });
+    if (path === `/v2/classes/${classId}/labs`)
+      return json(
+        url.searchParams.has("cursor")
+          ? { items: laterLabs, nextCursor: null }
+          : { items: catalogLabs, nextCursor: laterLabs.length ? "next-labs" : null },
+      );
+    if (path === `/v2/labs/${submissionId}/reviews`)
+      return json({ items: [], nextCursor: null, processingPending: false, reviewPending: 0 });
     if (path === `/v2/labs/${labId}`) return json(lab);
     if (path === `/v2/labs/${labId}/reviews`)
       return json({
@@ -172,7 +193,7 @@ async function fixture(t, role) {
         labId,
         receivedAt: "2026-01-01T00:00:00Z",
         state: "judged",
-        judge: { verdict: "AC", tests: [{ id: "sample", verdict: "AC", timeMs: 12 }] },
+        judge: { verdict, tests: [{ id: "sample", verdict, timeMs: 12 }] },
       });
     if (path === `/v2/labs/${labId}/grades/me`)
       return json({
@@ -227,6 +248,264 @@ async function fixture(t, role) {
   return { page: await context.newPage(), writes };
 }
 
+test("mastheads and the workspace side rail remain visible while scrolling", async (t) => {
+  const { page } = await fixture(t, "ta");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const width of [320, 768, 1440]) {
+    await page.setViewportSize({ width, height: 600 });
+
+    await page.goto("/");
+    const masthead = page.getByRole("banner");
+    await page.getByRole("link", { name: "How it works" }).click();
+    const heading = page.getByRole("heading", { name: "How it works" });
+    await expect(heading).toBeInViewport();
+    const landingBar = await masthead.boundingBox();
+    assert.equal(landingBar.y, 0);
+    assert.ok((await heading.boundingBox()).y >= landingBar.height);
+    assert.ok(await page.evaluate(() => window.scrollY > 0));
+
+    await page.goto(`/live/classes/${classId}/labs/new`);
+    await page.getByRole("heading", { name: "Create lab", exact: true }).waitFor();
+    await masthead.getByRole("button", { name: "Sign out" }).waitFor();
+    await page.locator('.live-form-index a[href="#lab-tests"]').click();
+    const tests = await page.locator("#lab-tests").boundingBox();
+    const workspaceBar = await masthead.boundingBox();
+    assert.equal(workspaceBar.y, 0);
+    assert.ok(tests.y >= workspaceBar.height);
+    assert.ok(await page.evaluate(() => window.scrollY > 0));
+    if (width > 700) {
+      const workspaceNavigation = page.getByRole("navigation", { name: "Workspace", exact: true });
+      assert.equal((await workspaceNavigation.boundingBox()).y, workspaceBar.height);
+      await expect(
+        workspaceNavigation.getByRole("link", { name: "Release results" }),
+      ).toBeInViewport();
+    }
+  }
+});
+
+test("the example, sign-in and registration cards use a shared transition", async (t) => {
+  const { page } = await fixture(t, "guest");
+  await page.addInitScript(() => {
+    window.accountTransitions = [];
+    const start = document.startViewTransition.bind(document);
+    document.startViewTransition = (options) => {
+      const transition = start(options);
+      void transition.ready.then(
+        () => {
+          const type = [...transition.types].find(
+            (name) => name === "sign-in" || name === "create-account",
+          );
+          if (type) {
+            const group = getComputedStyle(
+              document.documentElement,
+              "::view-transition-group(account-card)",
+            );
+            window.accountTransitions.push({ type, animated: group.animationName !== "none" });
+          }
+        },
+        () => {},
+      );
+      return transition;
+    };
+  });
+
+  for (const { width, landmark, reducedMotion, animated } of [
+    { width: 1440, landmark: "main", reducedMotion: "no-preference", animated: true },
+    { width: 375, landmark: "banner", reducedMotion: "no-preference", animated: true },
+    { width: 375, landmark: "main", reducedMotion: "reduce", animated: false },
+  ]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion });
+    await page.goto("/");
+    await expect(page.getByText("Example lab", { exact: true })).toBeVisible();
+    assert.deepEqual(await page.evaluate(() => window.accountTransitions), []);
+    await page.getByRole(landmark).getByRole("link", { name: "Sign in", exact: true }).click();
+    await expect(page).toHaveURL(new URL("/live", origin).href);
+    await expect(page.getByRole("textbox", { name: "Email", exact: true })).toBeVisible();
+    const signIn = { type: "sign-in", animated };
+    const createAccount = { type: "create-account", animated };
+    await expect.poll(() => page.evaluate(() => window.accountTransitions)).toEqual([signIn]);
+
+    await page.getByRole("link", { name: "Create an account" }).click();
+    await expect(page).toHaveURL(new URL("/onboarding/register", origin).href);
+    await expect(page.getByRole("heading", { name: "Create account" })).toBeVisible();
+    await expect
+      .poll(() => page.evaluate(() => window.accountTransitions))
+      .toEqual([signIn, createAccount]);
+
+    await page.getByRole("link", { name: "Sign in", exact: true }).click();
+    await expect(page).toHaveURL(new URL("/live", origin).href);
+    await expect
+      .poll(() => page.evaluate(() => window.accountTransitions))
+      .toEqual([signIn, createAccount, signIn]);
+  }
+});
+
+test("syntax colors distinguish C++ and JSON tokens without changing the source text", async (t) => {
+  const { page } = await fixture(t, "ta");
+  await page.goto("/");
+  const example = page.getByLabel("Example C++17 solution");
+  await expect(example.locator(".code-token--directive")).toContainText("#include <iostream>");
+  await expect(example.locator(".code-token--string")).toHaveCSS("color", "rgb(22, 101, 52)");
+
+  await page.goto(`/live/labs/${labId}/reviews`);
+  const source = page.getByLabel("Submitted source");
+  await expect(source.locator(".live-source-hit .code-token--keyword")).toHaveText("return");
+  await expect(source.locator(".code-token--number")).toHaveCSS("color", "rgb(34, 90, 148)");
+  await expect(
+    page.getByRole("region", { name: "Evidence lines" }).locator(".code-token--keyword"),
+  ).toHaveText("return");
+
+  await page.goto(`/live/classes/${classId}/labs/new`);
+  for (const label of ["Constraint file format", "Test file format"]) {
+    await page.getByText(label, { exact: true }).click();
+    const code = page.getByLabel(`${label} example`);
+    await expect(code.locator(".code-token--property").first()).toHaveCSS(
+      "color",
+      "rgb(91, 62, 146)",
+    );
+    const json = await code.textContent();
+    const example = JSON.parse(json);
+    if (label === "Test file format") {
+      assert.equal(example.tests[0].input, "4\n9 1 4 2\n");
+      assert.equal(example.tests[0].expectedOutput, "1 2 4 9\n");
+    }
+  }
+});
+
+test("status colors follow the outcome across the catalog, reviews, invitations and judge", async (t) => {
+  const green = "rgb(22, 101, 52)";
+  const amber = "rgb(138, 74, 5)";
+  const blue = "rgb(30, 79, 138)";
+  const red = "rgb(163, 41, 54)";
+  const slate = "rgb(75, 85, 99)";
+  const { page } = await fixture(t, "ta", {
+    catalogLabs: [
+      lab,
+      { ...lab, id: classId, title: "Open lab", deadline: "2100-01-01T00:00:00Z" },
+      {
+        ...lab,
+        id: submissionId,
+        title: "Upcoming lab",
+        opensAt: "2100-01-01T00:00:00Z",
+        deadline: "2100-01-02T00:00:00Z",
+      },
+    ],
+  });
+
+  await page.goto("/");
+  await expect(page.getByText("Sample passed", { exact: true })).toHaveCSS("color", green);
+
+  await page.goto("/labs");
+  for (const [label, color] of [
+    ["Open", green],
+    ["Upcoming", amber],
+    ["Closed", slate],
+  ]) {
+    await expect(page.getByRole("cell").getByText(label, { exact: true })).toHaveCSS(
+      "color",
+      color,
+    );
+  }
+
+  await page.goto(`/live/classes/${classId}/invitations`);
+  await expect(page.getByText("pending", { exact: true })).toHaveCSS("color", amber);
+  await expect(page.getByText("queued", { exact: true })).toHaveCSS("color", blue);
+
+  await page.goto(`/live/labs/${labId}/reviews`);
+  await expect(page.getByText("Checker unsure", { exact: true })).toHaveCSS("color", amber);
+  await expect(page.getByText("Pending reviews: 1", { exact: true })).toHaveCSS("color", amber);
+  await expect(page.getByText("Processing complete.", { exact: true })).toHaveCSS("color", green);
+
+  for (const [verdict, label, color, surface] of [
+    ["AC", "Accepted", green, "rgb(232, 245, 236)"],
+    ["WA", "Wrong answer", red, "rgb(252, 236, 239)"],
+  ]) {
+    const { page: submission } = await fixture(t, "student", { verdict });
+    await submission.goto(`/live/submissions/${submissionId}`);
+    const summary = submission.locator(".judge-summary");
+    await expect(summary.getByText(label, { exact: true })).toHaveCSS("color", color);
+    await expect(summary).toHaveCSS("background-color", surface);
+    await expect(submission.getByRole("cell").getByText(verdict, { exact: true })).toHaveCSS(
+      "color",
+      color,
+    );
+  }
+});
+
+test("student dashboard resumes a draft and orders deadlines across catalog pages", async (t) => {
+  const later = { ...lab, deadline: "2100-06-01T00:00:00Z" };
+  const sooner = {
+    ...lab,
+    id: submissionId,
+    title: "Deadline on the second page",
+    deadline: "2100-01-01T00:00:00Z",
+  };
+  const { page } = await fixture(t, "student", { catalogLabs: [later], laterLabs: [sooner] });
+  await page.goto(`/live/labs/${labId}`);
+  const source = "int main() { return 42; }";
+  await page.getByLabel("C++17 source").fill(source);
+  await page.getByRole("link", { name: "Overview" }).click();
+
+  await expect(page.getByRole("link", { name: "Resume draft" })).toHaveAttribute(
+    "href",
+    `/live/labs/${labId}`,
+  );
+  const deadlines = page.getByRole("region", { name: "Upcoming deadlines" });
+  await expect(deadlines.getByRole("link")).toHaveText([sooner.title, later.title]);
+  await expect(page.getByRole("heading", { name: "Review and release" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Resume draft" }).click();
+  await expect(page.getByLabel("C++17 source")).toHaveValue(source);
+});
+
+test("teaching dashboard displays readiness without exposing evidence or publishing", async (t) => {
+  const readyLab = { ...lab, id: submissionId, title: "Lab with complete checks" };
+  const { page, writes } = await fixture(t, "ta", { catalogLabs: [lab, readyLab] });
+  await page.goto("/live/dashboard");
+  const roster = page.getByRole("region", { name: "Review and release" });
+  await expect(roster.getByText("1 review pending")).toBeVisible();
+  await expect(roster.getByText("Checks complete")).toBeVisible();
+  await expect(roster.getByRole("link", { name: readyLab.title })).toHaveAttribute(
+    "href",
+    `/live/labs/${readyLab.id}/reviews`,
+  );
+  await expect(page.getByRole("button", { name: /publish/i })).toHaveCount(0);
+  await expect(page.getByText("Do not call std::sort.")).toHaveCount(0);
+  assert.deepEqual(writes, []);
+});
+
+test("the example responds to hovering and keyboard focus while respecting reduced motion", async (t) => {
+  const { page } = await fixture(t, "guest");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+
+  const preview = page.getByRole("figure");
+  const source = page.getByLabel("Example C++17 solution");
+  const code = source.locator("code");
+  const row = code.locator(":scope > span").filter({ hasText: "std::cin" });
+  const text = await code.textContent();
+  assert.equal(text.split("\n").length, 8);
+  assert.match(text, /\n {4}std::cin >> a >> b;\n/);
+
+  await row.hover();
+  await expect(preview).toHaveCSS("border-top-color", "rgb(201, 0, 0)");
+  await expect(preview).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, -3)");
+  await expect(row).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(source).toHaveCSS("cursor", "text");
+
+  await page.mouse.move(1, 1);
+  await expect(preview).toHaveCSS("border-top-color", "rgb(0, 0, 0)");
+  await source.focus();
+  await expect(preview).toHaveCSS("border-top-color", "rgb(201, 0, 0)");
+  await expect(preview).toHaveCSS("transform", "none");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await row.hover();
+  await expect(preview).toHaveCSS("transform", "none");
+  await expect(preview).toHaveCSS("border-top-color", "rgb(201, 0, 0)");
+});
+
 for (const entry of cases) {
   test(`${entry.name}: readable, touch-friendly layout at phone, tablet and desktop widths`, async (t) => {
     const { page, writes } = await fixture(t, entry.role);
@@ -239,6 +518,12 @@ for (const entry of cases) {
         page.getByRole("heading", { name: entry.heading, exact: true }).first(),
       ).toBeVisible();
       await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toHaveCount(1);
+      if (entry.path === "/live" || entry.name === "register") {
+        await expect(page.getByRole("navigation")).toHaveCount(0);
+        await expect(page.getByRole("banner")).toHaveCount(0);
+        await expect(page.getByRole("complementary")).toHaveCount(0);
+        await expect(page.getByRole("contentinfo")).toHaveCount(0);
+      }
       const settledContent = {
         catalog: ".catalog-table tbody tr",
         admin: ".live-admin-tas tbody tr",
@@ -248,6 +533,14 @@ for (const entry of cases) {
       }[entry.name];
       if (settledContent) await expect(page.locator(settledContent).first()).toBeVisible();
       await expect(page.locator(".live-loading")).toHaveCount(0);
+      if (entry.name === "sign-in" && width === 320) {
+        const password = page.getByLabel("Password", { exact: true });
+        await expect(password).toHaveAttribute("type", "password");
+        await page.getByRole("button", { name: "Show password" }).click();
+        await expect(password).toHaveAttribute("type", "text");
+        await page.getByRole("button", { name: "Hide password" }).click();
+        await expect(password).toHaveAttribute("type", "password");
+      }
       await page.evaluate(() => document.fonts.ready);
       const layout = await page.evaluate(() => ({
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,

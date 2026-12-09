@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { highlightCpp } from "../lib/cpp-highlight.js";
+import { highlightJson, splitSyntaxLines } from "../lib/syntax-tokens.js";
 
 test("C++ display tokens preserve source bytes and offsets without interpreting markup", () => {
   for (const source of [
@@ -51,4 +52,25 @@ test("incomplete and raw multiline C++ literals remain display text", () => {
     assert.equal(tokens.length, 1);
     assert.equal(tokens[0]?.kind, source.startsWith("/*") ? "comment" : "string");
   }
+});
+
+test("numbered code lines preserve multiline highlighting, blank lines, and source text", () => {
+  const source = '/* first\n\nlast */\nconst auto value = R"(one\n42)";\n';
+  const lines = splitSyntaxLines(highlightCpp(source));
+  assert.deepEqual(
+    lines.map((line) => line.map((token) => token.text).join("")),
+    source.split("\n"),
+  );
+  assert.equal(lines[2]?.[0]?.kind, "comment");
+  assert.equal(lines[4]?.[0]?.kind, "string");
+});
+
+test("JSON display tokens separate property names and literals while preserving escapes", () => {
+  const example = String.raw`{"input": "4\n9 1", "sample": true, "deduction": 3}`;
+  const tokens = highlightJson(example);
+  assert.equal(tokens.map((token) => token.text).join(""), example);
+  assert.deepEqual(
+    tokens.filter((token) => token.kind).map(({ kind }) => kind),
+    ["property", "string", "property", "keyword", "property", "number"],
+  );
 });
