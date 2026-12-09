@@ -124,6 +124,52 @@ html:has(.sticky-masthead) {
   background: var(--dp-color-ground);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-group(.sign-in-card) {
+    animation-duration: 460ms;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  ::view-transition-image-pair(.sign-in-card) {
+    background: var(--dp-color-ground);
+  }
+
+  ::view-transition-old(.sign-in-card),
+  ::view-transition-new(.sign-in-card) {
+    block-size: 100%;
+    object-fit: fill;
+    mix-blend-mode: normal;
+  }
+
+  ::view-transition-old(.sign-in-card) {
+    animation: sign-in-fade-out 180ms ease-in both;
+  }
+
+  ::view-transition-new(.sign-in-card) {
+    animation: sign-in-fade-in 260ms ease-out 80ms both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:active-view-transition-type(sign-in)::view-transition-group(*),
+  :root:active-view-transition-type(sign-in)::view-transition-old(*),
+  :root:active-view-transition-type(sign-in)::view-transition-new(*) {
+    animation: none;
+  }
+}
+
+@keyframes sign-in-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes sign-in-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
 .page-shell {
   min-height: 100vh;
   container-type: inline-size;

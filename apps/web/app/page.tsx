@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ViewTransition } from "react";
 
 import { Icon } from "../components/icon";
 import { highlightCpp } from "../lib/cpp-highlight";
@@ -52,7 +53,12 @@ export default function HomePage() {
             </span>
             LeeTKOB<span className="brand-period">.</span>
           </Link>
-          <Link className={styles["headerSignIn"]} href="/live">
+          <Link
+            className={styles["headerSignIn"]}
+            href="/live"
+            prefetch
+            transitionTypes={["sign-in"]}
+          >
             Sign in <Icon name="arrow" size={18} />
           </Link>
         </div>
@@ -69,7 +75,12 @@ export default function HomePage() {
               assistant.
             </p>
             <div className={styles["actions"]}>
-              <Link className={styles["primaryAction"]} href="/live">
+              <Link
+                className={styles["primaryAction"]}
+                href="/live"
+                prefetch
+                transitionTypes={["sign-in"]}
+              >
                 Sign in <Icon name="arrow" size={20} />
               </Link>
               <a className={styles["sectionLink"]} href="#how-it-works">
@@ -77,57 +88,63 @@ export default function HomePage() {
               </a>
             </div>
           </div>
-          <figure className={styles["preview"]}>
-            <figcaption className={styles["previewHeader"]}>
-              <span>
-                <Icon name="code" size={18} /> Example lab
-              </span>
-              <span>C++17</span>
-            </figcaption>
-            <div className={styles["exampleProblem"]}>
-              <h2>Add two integers</h2>
-              <p>Read two integers and print their sum.</p>
-            </div>
-            <div className={styles["editor"]}>
-              <div className={styles["fileName"]}>solution.cpp</div>
-              <div className={styles["source"]}>
-                <span className={styles["lineNumbers"]} aria-hidden="true">
-                  {exampleSource
-                    .split("\n")
-                    .map((_, index) => index + 1)
-                    .join("\n")}
+          <ViewTransition
+            name="sign-in-card"
+            share={{ "sign-in": "sign-in-card", default: "none" }}
+            default="none"
+          >
+            <figure className={styles["preview"]}>
+              <figcaption className={styles["previewHeader"]}>
+                <span>
+                  <Icon name="code" size={18} /> Example lab
                 </span>
-                <pre>
-                  <code>
-                    {highlightCpp(exampleSource).map(({ offset, text, kind }) =>
-                      kind === undefined ? (
-                        text
-                      ) : (
-                        <span className={styles["syntax"]} key={offset}>
-                          {text}
-                        </span>
-                      ),
-                    )}
-                  </code>
-                </pre>
+                <span>C++17</span>
+              </figcaption>
+              <div className={styles["exampleProblem"]}>
+                <h2>Add two integers</h2>
+                <p>Read two integers and print their sum.</p>
               </div>
-            </div>
-            <div className={styles["sample"]}>
-              <span>
-                <Icon name="check" size={19} /> Sample passed
-              </span>
-              <dl>
-                <div>
-                  <dt>Input</dt>
-                  <dd>2 3</dd>
+              <div className={styles["editor"]}>
+                <div className={styles["fileName"]}>solution.cpp</div>
+                <div className={styles["source"]}>
+                  <span className={styles["lineNumbers"]} aria-hidden="true">
+                    {exampleSource
+                      .split("\n")
+                      .map((_, index) => index + 1)
+                      .join("\n")}
+                  </span>
+                  <pre>
+                    <code>
+                      {highlightCpp(exampleSource).map(({ offset, text, kind }) =>
+                        kind === undefined ? (
+                          text
+                        ) : (
+                          <span className={styles["syntax"]} key={offset}>
+                            {text}
+                          </span>
+                        ),
+                      )}
+                    </code>
+                  </pre>
                 </div>
-                <div>
-                  <dt>Output</dt>
-                  <dd>5</dd>
-                </div>
-              </dl>
-            </div>
-          </figure>
+              </div>
+              <div className={styles["sample"]}>
+                <span>
+                  <Icon name="check" size={19} /> Sample passed
+                </span>
+                <dl>
+                  <div>
+                    <dt>Input</dt>
+                    <dd>2 3</dd>
+                  </div>
+                  <div>
+                    <dt>Output</dt>
+                    <dd>5</dd>
+                  </div>
+                </dl>
+              </div>
+            </figure>
+          </ViewTransition>
         </section>
         <section
           id="how-it-works"

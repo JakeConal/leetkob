@@ -256,6 +256,46 @@ test("the landing and workspace mastheads remain visible while scrolling", async
   }
 });
 
+test("landing sign-in links animate the example into the form when motion is enabled", async (t) => {
+  const { page } = await fixture(t, "guest");
+  await page.addInitScript(() => {
+    window.signInTransitions = [];
+    const start = document.startViewTransition.bind(document);
+    document.startViewTransition = (options) => {
+      const transition = start(options);
+      void transition.ready.then(
+        () => {
+          if (transition.types.has("sign-in")) {
+            const group = getComputedStyle(
+              document.documentElement,
+              "::view-transition-group(sign-in-card)",
+            );
+            window.signInTransitions.push(group.animationName !== "none");
+          }
+        },
+        () => {},
+      );
+      return transition;
+    };
+  });
+
+  for (const { width, landmark, reducedMotion, animated } of [
+    { width: 1440, landmark: "main", reducedMotion: "no-preference", animated: true },
+    { width: 375, landmark: "banner", reducedMotion: "no-preference", animated: true },
+    { width: 375, landmark: "main", reducedMotion: "reduce", animated: false },
+  ]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion });
+    await page.goto("/");
+    await expect(page.getByText("Example lab", { exact: true })).toBeVisible();
+    assert.deepEqual(await page.evaluate(() => window.signInTransitions), []);
+    await page.getByRole(landmark).getByRole("link", { name: "Sign in", exact: true }).click();
+    await expect(page).toHaveURL(new URL("/live", origin).href);
+    await expect(page.getByRole("textbox", { name: "Email", exact: true })).toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.signInTransitions)).toEqual([animated]);
+  }
+});
+
 for (const entry of cases) {
   test(`${entry.name}: readable, touch-friendly layout at phone, tablet and desktop widths`, async (t) => {
     const { page, writes } = await fixture(t, entry.role);
