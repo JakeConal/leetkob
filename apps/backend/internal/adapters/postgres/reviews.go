@@ -80,7 +80,7 @@ func (r *ReviewRepo) List(ctx context.Context, labID string, limit int, cursor s
 			return review.ErrNotFound
 		}
 		var err error
-		page.ProcessingPending, err = countedWorkIncomplete(ctx, tx, labID)
+		page.ProcessingPending, err = countedWorkIncomplete(ctx, tx, labID, time.Now().UTC())
 		if err != nil {
 			return err
 		}

@@ -199,6 +199,16 @@ func acceptInTx(ctx context.Context, tx *Tx, in submit.AcceptIn) (submit.AcceptO
 		}
 		return submit.AcceptOut{}, submit.WindowClosed{Deadline: access.deadline}
 	}
+	published, err := labPublished(ctx, tx, in.LabID)
+	if err != nil {
+		return submit.AcceptOut{}, err
+	}
+	if published {
+		if err := consumeLease(ctx, tx, in.LeaseID, in.ReceivedAt); err != nil {
+			return submit.AcceptOut{}, err
+		}
+		return submit.AcceptOut{}, submit.WindowClosed{Deadline: access.deadline}
+	}
 
 	var submissionID string
 	var serverSeq int64
@@ -448,21 +458,66 @@ func (s *Store) ListSubmissions(ctx context.Context, q submit.ListQuery) (submit
 	return submit.Page{Items: items, NextCursor: next}, nil
 }
 
+const checkMaxAttempts = 3
+
 // LeaseJudgeJobs claims pending or expired judge jobs and raises the attempt fence.
+// Expired leases that have already exhausted judge.MaxAttempts are transitioned to
+// failed instead of retrying indefinitely.
 func (s *Store) LeaseJudgeJobs(ctx context.Context, workerID string, max int, now, expires time.Time) ([]domain.Job, error) {
 	if workerID == "" || max < 1 || max > 16 || !expires.After(now) {
 		return nil, errors.New("postgres: invalid lease")
 	}
 	var jobs []domain.Job
 	err := s.Within(ctx, func(ctx context.Context, tx *Tx) error {
+		expiredRows, err := tx.pg.Query(ctx, `
+			UPDATE jobs
+			SET state = 'failed',
+			    lease_expires_at = NULL,
+			    worker_id = NULL,
+			    last_error = 'lease expired after maximum attempts'
+			WHERE id IN (
+				SELECT id FROM jobs
+				WHERE kind = 'judge'
+				  AND state = 'leased'
+				  AND lease_expires_at <= $1
+				  AND attempt >= $2
+				FOR UPDATE SKIP LOCKED
+			)
+			RETURNING submission_id::text`, now, judge.MaxAttempts)
+		if err != nil {
+			return fmt.Errorf("postgres: fail expired judge jobs: %w", err)
+		}
+		var failedSubs []string
+		for expiredRows.Next() {
+			var subID string
+			if err := expiredRows.Scan(&subID); err != nil {
+				expiredRows.Close()
+				return err
+			}
+			failedSubs = append(failedSubs, subID)
+		}
+		err = expiredRows.Err()
+		expiredRows.Close()
+		if err != nil {
+			return err
+		}
+		for _, subID := range failedSubs {
+			if err := tx.Exec(ctx, `
+				UPDATE submissions
+				SET infrastructure_error = 'lease expired after maximum attempts'
+				WHERE id = $1 AND judge_verdict IS NULL`, subID); err != nil {
+				return err
+			}
+		}
 		rows, err := tx.pg.Query(ctx, `
 			SELECT id::text
 			FROM jobs
 			WHERE kind = 'judge'
+			  AND attempt < $3
 			  AND (state = 'pending' OR (state = 'leased' AND lease_expires_at <= $1))
 			ORDER BY created_at, id
 			FOR UPDATE SKIP LOCKED
-			LIMIT $2`, now, max)
+			LIMIT $2`, now, max, judge.MaxAttempts)
 		if err != nil {
 			return fmt.Errorf("postgres: pick jobs: %w", err)
 		}
@@ -598,6 +653,21 @@ func (s *Store) CommitVerdict(ctx context.Context, job domain.Job, result judge.
 				job.SubmissionID, job.LabID, job.Generation, job.TestRevision, job.ConstraintRevision, job.SourceSHA256, result.Verdict); err != nil {
 				return fmt.Errorf("postgres: enqueue check: %w", err)
 			}
+			if result.Verdict != "AC" {
+				var isCounted bool
+				if err := tx.QueryRow(ctx, `
+					SELECT EXISTS (
+						SELECT 1 FROM counted_selections
+						WHERE lab_id = $1::uuid AND submission_id = $2::uuid AND generation = $3
+					)`, job.LabID, job.SubmissionID, job.Generation).Scan(&isCounted); err != nil {
+					return err
+				}
+				if isCounted {
+					if err := finalizeSample(ctx, tx, job.LabID); err != nil && !errors.Is(err, checking.ErrPublished) {
+						return err
+					}
+				}
+			}
 		}
 		if err := tx.Exec(ctx, `
 			UPDATE jobs
@@ -650,21 +720,39 @@ func (s *Store) FailJudge(ctx context.Context, job domain.Job, reason string) er
 }
 
 // LeaseCheckJobs claims pending or expired check jobs. It does not change
-// the student-visible submission state.
+// the student-visible submission state. Expired leases that have already
+// exhausted checkMaxAttempts are marked failed instead of retrying forever.
 func (s *Store) LeaseCheckJobs(ctx context.Context, workerID string, max int, now, expires time.Time) ([]domain.Job, error) {
 	if workerID == "" || max < 1 || max > 16 || !expires.After(now) {
 		return nil, errors.New("postgres: invalid lease")
 	}
 	var jobs []domain.Job
 	err := s.Within(ctx, func(ctx context.Context, tx *Tx) error {
+		if err := tx.Exec(ctx, `
+			UPDATE jobs
+			SET state = 'failed',
+			    lease_expires_at = NULL,
+			    worker_id = NULL,
+			    last_error = 'lease expired after maximum attempts'
+			WHERE id IN (
+				SELECT id FROM jobs
+				WHERE kind = 'check'
+				  AND state = 'leased'
+				  AND lease_expires_at <= $1
+				  AND attempt >= $2
+				FOR UPDATE SKIP LOCKED
+			)`, now, checkMaxAttempts); err != nil {
+			return fmt.Errorf("postgres: fail expired check jobs: %w", err)
+		}
 		rows, err := tx.pg.Query(ctx, `
 			SELECT id::text
 			FROM jobs
 			WHERE kind = 'check'
+			  AND attempt < $3
 			  AND (state = 'pending' OR (state = 'leased' AND lease_expires_at <= $1))
 			ORDER BY created_at, id
 			FOR UPDATE SKIP LOCKED
-			LIMIT $2`, now, max)
+			LIMIT $2`, now, max, checkMaxAttempts)
 		if err != nil {
 			return fmt.Errorf("postgres: pick check jobs: %w", err)
 		}
