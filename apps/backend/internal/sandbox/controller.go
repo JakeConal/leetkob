@@ -256,6 +256,12 @@ func (c *Controller) run(ctx context.Context, req runRequest) (Observation, []by
 		return obs, nil, err
 	}
 	fillObservation(&obs, doc)
+	if doc.State.Status != "exited" || doc.State.Error != "" {
+		_ = c.remove(name)
+		removed = true
+		obs.ContainerRemoved = c.gone(name)
+		return obs, nil, fmt.Errorf("sandbox: container did not exit cleanly (status=%q error=%q)", doc.State.Status, doc.State.Error)
+	}
 	var binary []byte
 	if req.extract != "" && doc.State.ExitCode == 0 && !wallHit && !outputHit {
 		binary, err = c.extract(cleanCtx, name, req.extract)
@@ -485,6 +491,7 @@ type inspectDoc struct {
 		ExitCode  int    `json:"ExitCode"`
 		OOMKilled bool   `json:"OOMKilled"`
 		Status    string `json:"Status"`
+		Error     string `json:"Error"`
 	} `json:"State"`
 	HostConfig struct {
 		Memory      int64    `json:"Memory"`

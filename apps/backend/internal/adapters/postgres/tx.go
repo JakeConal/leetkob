@@ -90,6 +90,31 @@ func txFromContext(ctx context.Context) (*Tx, bool) {
 	return tx, ok && tx != nil && !tx.done
 }
 
+// WithinReadOnlyRepeatable runs fn inside a read-only REPEATABLE READ
+// transaction so multi-query reads observe a single consistent snapshot.
+func (s *Store) WithinReadOnlyRepeatable(ctx context.Context, fn func(context.Context, *Tx) error) (err error) {
+	if existing, ok := txFromContext(ctx); ok {
+		return fn(ctx, existing)
+	}
+	pg, err := s.pool.BeginTx(ctx, pgx.TxOptions{
+		IsoLevel:   pgx.RepeatableRead,
+		AccessMode: pgx.ReadOnly,
+	})
+	if err != nil {
+		return fmt.Errorf("postgres: begin read-only repeatable: %w", err)
+	}
+	tx := &Tx{pg: pg}
+	defer func() {
+		if rbErr := tx.Rollback(ctx); rbErr != nil && err == nil {
+			err = rbErr
+		}
+	}()
+	if err = fn(ctx, tx); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
 // Within runs fn in a transaction. When ctx already carries an active
 // transaction from an outer atomic operation, fn participates in it;
 // otherwise a new transaction is opened and committed only when fn returns nil.

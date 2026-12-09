@@ -216,7 +216,7 @@ func PresentLab(lab StoredLab) LabView {
 		OpensAt:     FormatInstant(lab.OpensAt),
 		Deadline:    FormatInstant(lab.Deadline),
 		Revision:    lab.Revision,
-		Constraints: append([]Constraint(nil), lab.Constraints...),
+		Constraints: copyConstraints(lab.Constraints),
 		Limits:      LimitsView{CPUSeconds: lab.CPUSeconds, MemoryMiB: lab.MemoryMiB},
 		ModelNotice: ModelNotice,
 	}
@@ -240,12 +240,19 @@ func PresentDetail(lab VisibleLab) LabDetailView {
 			OpensAt:     FormatInstant(lab.OpensAt),
 			Deadline:    FormatInstant(lab.Deadline),
 			Revision:    lab.Revision,
-			Constraints: append([]Constraint(nil), lab.Constraints...),
+			Constraints: copyConstraints(lab.Constraints),
 			Limits:      LimitsView{CPUSeconds: lab.CPUSeconds, MemoryMiB: lab.MemoryMiB},
 			ModelNotice: ModelNotice,
 		},
 		SampleTests: samples,
 	}
+}
+
+func copyConstraints(in []Constraint) []Constraint {
+	if len(in) == 0 {
+		return []Constraint{}
+	}
+	return append([]Constraint(nil), in...)
 }
 
 // PresentSummary formats one list row.

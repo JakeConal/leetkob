@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"html/template"
+	"strings"
 	"time"
 )
 
@@ -77,11 +78,25 @@ func VerificationMessage(origin, token string, expires time.Time) (Message, erro
 
 // InvitationMessage builds the class-invitation body.
 func InvitationMessage(origin, token, className string, expires time.Time) (Message, error) {
+	safeName := sanitizeClassName(className)
 	return render(
-		"You are invited to "+className,
+		"You are invited to "+safeName,
 		"Sign in or register with this email address, then accept the invitation. The link is bound to this address and can be used once.",
 		"Open the invitation",
 		origin+"/invitations/accept#token="+token,
 		expires,
 	)
+}
+
+func sanitizeClassName(name string) string {
+	cleaned := strings.NewReplacer("\r", " ", "\n", " ").Replace(name)
+	cleaned = strings.Join(strings.Fields(cleaned), " ")
+	runes := []rune(cleaned)
+	if len(runes) > 120 {
+		cleaned = string(runes[:120])
+	}
+	if cleaned == "" {
+		return "your class"
+	}
+	return cleaned
 }

@@ -71,7 +71,7 @@ func (r *ReviewRepo) List(ctx context.Context, labID string, limit int, cursor s
 		return review.Page{}, review.ErrInvalid
 	}
 	var page review.Page
-	err := r.Store.Within(ctx, func(ctx context.Context, tx *Tx) error {
+	err := r.Store.WithinReadOnlyRepeatable(ctx, func(ctx context.Context, tx *Tx) error {
 		var labExists bool
 		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM labs WHERE id = $1::uuid)`, labID).Scan(&labExists); err != nil {
 			return err

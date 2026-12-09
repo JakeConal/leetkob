@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"log/slog"
+	"net/textproto"
 	"os"
 	"os/signal"
 	"strconv"
@@ -87,24 +88,38 @@ func run(logger *slog.Logger) error {
 func deliver(ctx context.Context, logger *slog.Logger, cipher *mail.Cipher, sender *mail.SMTP, store *postgres.Store, item mail.OutboxItem) {
 	plain, err := cipher.Open(item.KeyID, item.Nonce, item.Ciphertext)
 	if err != nil {
-		settle(ctx, logger, store, item, "failed", "open-failed")
+		settle(ctx, logger, store, item, "failed", nil, "open-failed")
 		return
 	}
 	message, err := mail.UnmarshalMessage(plain)
 	if err != nil {
-		settle(ctx, logger, store, item, "failed", "message-invalid")
+		settle(ctx, logger, store, item, "failed", nil, "message-invalid")
 		return
 	}
 	if err := sender.Send(item.Recipient, message); err != nil {
-		logger.Warn("delivery failed", "outbox", item.ID, "attempt", item.Attempts, "code", errorCode(err))
-		settle(ctx, logger, store, item, "retryable", errorCode(err))
+		outcome, smtpStatus := classifySendFailure(err)
+		code := errorCode(err)
+		logger.Warn("delivery failed", "outbox", item.ID, "attempt", item.Attempts, "outcome", outcome, "code", code)
+		settle(ctx, logger, store, item, outcome, smtpStatus, code)
 		return
 	}
-	settle(ctx, logger, store, item, "accepted", "")
+	settle(ctx, logger, store, item, "accepted", nil, "")
 }
 
-func settle(ctx context.Context, logger *slog.Logger, store *postgres.Store, item mail.OutboxItem, outcome, code string) {
-	settled, err := store.SettleOutbox(ctx, item, outcome, nil, code, time.Now().UTC())
+func classifySendFailure(err error) (string, *int) {
+	var protoErr *textproto.Error
+	if errors.As(err, &protoErr) {
+		code := protoErr.Code
+		if code >= 500 && code < 600 {
+			return "failed", &code
+		}
+		return "retryable", &code
+	}
+	return "retryable", nil
+}
+
+func settle(ctx context.Context, logger *slog.Logger, store *postgres.Store, item mail.OutboxItem, outcome string, smtpStatus *int, code string) {
+	settled, err := store.SettleOutbox(ctx, item, outcome, smtpStatus, code, time.Now().UTC())
 	if err != nil {
 		logger.Error("settle failed", "outbox", item.ID, "error", err)
 		return
@@ -117,16 +132,17 @@ func settle(ctx context.Context, logger *slog.Logger, store *postgres.Store, ite
 }
 
 func errorCode(err error) string {
+	lower := strings.ToLower(err.Error())
 	switch {
-	case strings.Contains(err.Error(), "connect"), strings.Contains(err.Error(), "client"):
+	case strings.Contains(lower, "connect"), strings.Contains(lower, "client"):
 		return "smtp-connect"
-	case strings.Contains(err.Error(), "starttls"):
+	case strings.Contains(lower, "starttls"):
 		return "smtp-tls"
-	case strings.Contains(err.Error(), "auth"):
+	case strings.Contains(lower, "auth"):
 		return "smtp-auth"
-	case strings.Contains(err.Error(), "from"), strings.Contains(err.Error(), "recipient"):
+	case strings.Contains(lower, "from"), strings.Contains(lower, "recipient"):
 		return "smtp-envelope"
-	case strings.Contains(err.Error(), "data"), strings.Contains(err.Error(), "write"), strings.Contains(err.Error(), "close"):
+	case strings.Contains(lower, "data"), strings.Contains(lower, "write"), strings.Contains(lower, "close"):
 		return "smtp-data"
 	default:
 		return "smtp-send"

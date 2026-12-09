@@ -50,6 +50,9 @@ type limitsReq struct {
 // fail as ErrInvalid. The returned draft still contains hidden tests;
 // those are stored and not returned by the read projection.
 func Validate(raw []byte) (Draft, error) {
+	if !utf8.Valid(raw) {
+		return Draft{}, ErrInvalid
+	}
 	if err := checkJSONObject(raw); err != nil {
 		return Draft{}, ErrInvalid
 	}

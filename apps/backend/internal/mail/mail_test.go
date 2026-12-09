@@ -109,4 +109,11 @@ func TestMessagesKeepTokenInFragmentAndEscapeNames(t *testing.T) {
 	if !strings.Contains(invitation.Text, "expires 3 Dec 2026") {
 		t.Fatal("text variant must state the expiry")
 	}
+	multiline, err := InvitationMessage("https://leetkob.example", token, "CS101\r\nBcc: evil@example.test", expires)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.ContainsAny(multiline.Subject, "\r\n") {
+		t.Fatalf("subject still contains CR/LF: %q", multiline.Subject)
+	}
 }

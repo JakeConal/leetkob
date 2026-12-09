@@ -200,15 +200,15 @@ func (b *Broker) Complete(ctx context.Context, capability string, req Request) (
 	if err != nil {
 		return Response{}, rejection("invalid-request", http.StatusBadRequest, ErrInvalidRequest)
 	}
-	if int64(len(semantic.SystemPrompt))+int64(len(userJSON)) > b.cfg.Price.MaxInputTokens {
-		return Response{}, rejection("input-too-large", http.StatusRequestEntityTooLarge, ErrInputTooLarge)
-	}
 	system := semantic.SystemPrompt
 	if req.Repair {
 		// The broker still owns the prompt. A repair retry only appends the
 		// fixed note, so a rejected schema can be corrected without letting
 		// the candidate supply instruction text.
 		system += semantic.RepairNote
+	}
+	if int64(len(system))+int64(len(userJSON)) > b.cfg.Price.MaxInputTokens {
+		return Response{}, rejection("input-too-large", http.StatusRequestEntityTooLarge, ErrInputTooLarge)
 	}
 	digest := sha256.Sum256([]byte(system + "\n" + userJSON))
 

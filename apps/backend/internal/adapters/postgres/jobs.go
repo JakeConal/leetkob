@@ -385,14 +385,18 @@ func (s *Store) ListSubmissions(ctx context.Context, q submit.ListQuery) (submit
 	if err != nil {
 		return submit.Page{}, err
 	}
-	if !access.found || !access.enrolled {
+	if !access.found {
 		return submit.Page{}, submit.ErrNotFound
 	}
 	author := ""
 	switch access.role {
+	case "admin":
 	case "ta":
+		if !access.enrolled {
+			return submit.Page{}, submit.ErrNotFound
+		}
 	case "student":
-		if q.Now.Before(access.opensAt) {
+		if !access.enrolled || q.Now.Before(access.opensAt) {
 			return submit.Page{}, submit.ErrNotFound
 		}
 		author = q.UserID
