@@ -424,6 +424,9 @@ func readReplay(ctx context.Context, tx *Tx, req review.DecisionRequest) (review
 	if env.Finding == nil {
 		return review.DecisionResult{}, false, errors.New("postgres: stored decision is empty")
 	}
+	if env.Finding.Evidence == nil {
+		env.Finding.Evidence = []review.Evidence{}
+	}
 	return review.DecisionResult{Replay: true, Finding: *env.Finding}, true, nil
 }
 
