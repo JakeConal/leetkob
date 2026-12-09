@@ -8,6 +8,7 @@ import type { FormEvent, KeyboardEvent } from "react";
 import { getCurrentUser, readLab, submitSource } from "../../lib/live/api";
 import { projectStudentLab } from "../../lib/live/view-rules";
 import type { StudentLabView } from "../../lib/live/view-rules";
+import { roleDestinations } from "../../lib/live/roles";
 import { useReplaceNotFound } from "./live-feedback";
 import { LiveError, LiveNotFound } from "./live-status";
 import { formatDateTime } from "../../lib/live/format";
@@ -131,7 +132,7 @@ function LabBody({ lab }: { readonly lab: StudentLabView }) {
     <div className="practice-lab">
       <header className="lab-workspace-header">
         <div className="lab-workspace-toolbar">
-          <Link href={isStaff ? "/live/classes" : "/"}>
+          <Link href={isStaff ? "/live/classes" : roleDestinations.student.href}>
             <Icon name={isStaff ? "classes" : "labs"} size={18} />
             {isStaff ? "Classes" : "All labs"}
           </Link>

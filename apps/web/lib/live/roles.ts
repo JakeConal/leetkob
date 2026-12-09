@@ -22,7 +22,7 @@ export const roleDestinations: Record<Role, RoleDestination> = {
     summary: "Invite students, create labs, review findings, and prepare released results.",
   },
   student: {
-    href: "/",
+    href: "/labs",
     action: "Open your labs",
     summary: "Choose a class lab, submit your C++17 solution, and read verified feedback.",
   },

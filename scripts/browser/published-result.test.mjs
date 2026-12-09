@@ -95,12 +95,13 @@ async function openFixture(t) {
 }
 
 async function signIn(page, account) {
-  await page.goto("/live");
+  await page.goto("/");
+  await page.getByRole("main").getByRole("link", { name: "Sign in", exact: true }).click();
   await page.getByRole("textbox", { name: "Email" }).fill(`${account}@example.test`);
   await page.getByLabel("Password").fill("synthetic-browser-fixture");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   // The role-based workspace lands students at their lab catalog.
-  await expect(page).toHaveURL(new URL("/", origin).href);
+  await expect(page).toHaveURL(new URL("/labs", origin).href);
 }
 
 test("publication releases the owner's grade and confirmed deductions only", async (t) => {

@@ -33,9 +33,10 @@ const lab = {
   sampleTests: [{ id: "sample", input: "3\n9 1 4", expectedOutput: "1 4 9", sample: true }],
 };
 const cases = [
+  { name: "landing", path: "/", role: "guest", heading: "Write code. Learn by doing." },
   {
     name: "catalog",
-    path: "/",
+    path: "/labs",
     role: "student",
     heading: "A little practice. A better programmer.",
   },

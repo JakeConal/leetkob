@@ -18,13 +18,13 @@ interface NavItem {
 }
 
 const guestNavigation: readonly NavItem[] = [
-  { href: "/", label: "Labs", icon: "labs", number: "01" },
+  { href: roleDestinations.student.href, label: "Labs", icon: "labs", number: "01" },
   { href: "/live/classes", label: "Classes", icon: "classes", number: "02" },
 ];
 
 const navigationByRole: Record<Role, readonly NavItem[]> = {
   admin: [
-    { href: "/", label: "Labs", icon: "labs", number: "01" },
+    { href: roleDestinations.student.href, label: "Labs", icon: "labs", number: "01" },
     { href: "/live/classes", label: "Classes", icon: "classes", number: "02" },
     { href: "/publication", label: "Release results", icon: "review", number: "03" },
     { href: "/admin/classes", label: "TA administration", icon: "review", number: "04" },
@@ -54,8 +54,8 @@ export function WorkspaceNavigation() {
       <p className="nav-label">Workspace</p>
       {destinations.map((item) => {
         const active =
-          item.href === "/"
-            ? pathname === "/" ||
+          item.href === roleDestinations.student.href
+            ? pathname === item.href ||
               pathname.startsWith("/live/labs/") ||
               pathname.startsWith("/live/submissions/")
             : pathname.startsWith(item.href) ||
