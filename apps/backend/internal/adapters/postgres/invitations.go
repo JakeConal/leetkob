@@ -74,6 +74,19 @@ const invitationProjection = `
 	FROM onboarding_tokens t
 	LEFT JOIN email_outbox o ON o.id = t.outbox_id`
 
+// The removal history also covers tokens issued before RemoveTA began
+// revoking pending invitations.
+const invitationIssuerActive = `
+	EXISTS (
+		SELECT 1 FROM memberships m JOIN users u ON u.id = m.user_id
+		WHERE m.class_id = t.class_id AND m.user_id = t.invited_by
+		  AND m.removed_at IS NULL AND u.role = 'ta'
+	) AND NOT EXISTS (
+		SELECT 1 FROM memberships m
+		WHERE m.class_id = t.class_id AND m.user_id = t.invited_by
+		  AND m.removed_at > t.created_at
+	)`
+
 func scanInvitation(row pgx.Row, now time.Time) (onboarding.Invitation, error) {
 	var item onboarding.Invitation
 	var state string
@@ -96,20 +109,20 @@ func (s *Store) CreateInvitation(ctx context.Context, in onboarding.CreateInvita
 	var item onboarding.Invitation
 	created := false
 	err := s.Within(ctx, func(ctx context.Context, tx *Tx) error {
-		if err := checkTAClass(ctx, tx, in.ClassID, in.ActorID); err != nil {
+		if err := tx.QueryRow(ctx, `
+			SELECT 1 FROM classes WHERE id = $1::uuid FOR UPDATE`, in.ClassID).Scan(new(int)); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return onboarding.ErrNotAuthorized
+			}
 			return err
 		}
-		var className string
-		if err := tx.QueryRow(ctx, `
-			SELECT name FROM classes WHERE id = $1::uuid FOR UPDATE`, in.ClassID).Scan(&className); err != nil {
-			if errors.Is(err, pgx.ErrNoRows) {
-				return onboarding.ErrClassNotFound
-			}
+		if err := checkTAClass(ctx, tx, in.ClassID, in.ActorID); err != nil {
 			return err
 		}
 		existing, err := scanInvitation(tx.QueryRow(ctx, invitationProjection+`
 			WHERE t.purpose = $1 AND t.class_id = $2::uuid AND lower(t.email) = lower($3)
 			  AND t.consumed_at IS NULL AND t.revoked_at IS NULL AND t.expires_at > $4
+			  AND (`+invitationIssuerActive+`)
 			ORDER BY t.created_at DESC LIMIT 1`,
 			onboarding.PurposeInvitation, in.ClassID, in.Email, in.Now.UTC()), in.Now)
 		if err == nil {
@@ -241,15 +254,16 @@ func (s *Store) AcceptInvitation(ctx context.Context, in onboarding.AcceptInvita
 			return onboarding.ErrInvitationUnavailable
 		}
 		var id string
-		var invitedBy *string
+		var issuerActive bool
 		var expiresAt time.Time
 		var consumedAt *time.Time
 		var revokedAt *time.Time
 		var consumedBy *string
 		if err := tx.QueryRow(ctx, `
-			SELECT id::text, invited_by::text, expires_at, consumed_at, consumed_by::text, revoked_at
-			FROM onboarding_tokens WHERE token_hash = $1 AND purpose = $2 FOR UPDATE`,
-			in.TokenHash, onboarding.PurposeInvitation).Scan(&id, &invitedBy, &expiresAt, &consumedAt, &consumedBy, &revokedAt); err != nil {
+			SELECT t.id::text, t.expires_at, t.consumed_at, t.consumed_by::text, t.revoked_at,
+			       (`+invitationIssuerActive+`)
+			FROM onboarding_tokens t WHERE t.token_hash = $1 AND t.purpose = $2 FOR UPDATE OF t`,
+			in.TokenHash, onboarding.PurposeInvitation).Scan(&id, &expiresAt, &consumedAt, &consumedBy, &revokedAt, &issuerActive); err != nil {
 			return err
 		}
 		if onboarding.Expired(in.Now, expiresAt) || revokedAt != nil {
@@ -274,22 +288,6 @@ func (s *Store) AcceptInvitation(ctx context.Context, in onboarding.AcceptInvita
 		}
 		// ONBOARD-10: an invitation issued by a TA who has since lost the class
 		// assignment must no longer be redeemable.
-		if invitedBy == nil || *invitedBy == "" {
-			return onboarding.ErrInvitationUnavailable
-		}
-		var issuerActive bool
-		if err := tx.QueryRow(ctx, `
-			SELECT EXISTS (
-				SELECT 1
-				FROM memberships m
-				JOIN users u ON u.id = m.user_id
-				WHERE m.class_id = $1::uuid
-				  AND m.user_id = $2::uuid
-				  AND m.removed_at IS NULL
-				  AND u.role = 'ta'
-			)`, classID, *invitedBy).Scan(&issuerActive); err != nil {
-			return err
-		}
 		if !issuerActive {
 			return onboarding.ErrInvitationUnavailable
 		}
@@ -574,6 +572,13 @@ func (s *Store) RemoveTA(ctx context.Context, in onboarding.RemoveTAInput) (onbo
 			return nil
 		}
 		if err != nil {
+			return err
+		}
+		if err := tx.Exec(ctx, `
+			UPDATE onboarding_tokens SET revoked_at = $4
+			WHERE class_id = $1::uuid AND invited_by = $2::uuid AND purpose = $3
+			  AND consumed_at IS NULL AND revoked_at IS NULL AND expires_at > $4`,
+			in.ClassID, in.UserID, onboarding.PurposeInvitation, removedAt); err != nil {
 			return err
 		}
 		source := "operator"
