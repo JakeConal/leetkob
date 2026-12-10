@@ -62,13 +62,19 @@ func TestParseLoginAcceptsUnicodePasswordsAndTrimsEmail(t *testing.T) {
 	}
 }
 
-func TestInsecureCookiesOptionForLocalHTTP(t *testing.T) {
-	h := &api{deps: Dependencies{InsecureCookies: true}}
+func TestClearedSessionCookieRetainsSecurityAttributes(t *testing.T) {
 	rec := httptest.NewRecorder()
-	h.setSessionCookie(rec, "local-token", time.Date(2026, 11, 24, 12, 0, 0, 0, time.UTC))
+	clearSessionCookie(rec)
 	cookies := rec.Result().Cookies()
-	if len(cookies) != 1 || cookies[0].Secure || !cookies[0].HttpOnly {
-		t.Fatalf("cookies = %#v", cookies)
+	if len(cookies) != 1 {
+		t.Fatalf("cookies = %d, want 1", len(cookies))
+	}
+	cookie := cookies[0]
+	if !cookie.Secure || !cookie.HttpOnly || cookie.Domain != "" || cookie.SameSite != http.SameSiteLaxMode {
+		t.Fatal("clearing the cookie changed its security attributes")
+	}
+	if cookie.Name != access.SessionCookieName || cookie.Path != "/" || cookie.MaxAge != -1 || cookie.Value != "" {
+		t.Fatal("clear response did not expire the session cookie")
 	}
 }
 

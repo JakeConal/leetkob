@@ -23,6 +23,8 @@ func TestLocalWebOriginAlias(t *testing.T) {
 		{"different port", localOrigin, []string{"http://localhost:3000"}, []string{"http://localhost:3000"}},
 		{"different host", localOrigin, []string{"http://localhost.example:3300"}, []string{"http://localhost.example:3300"}},
 		{"public origin", "https://leetkob.example", []string{alias}, []string{alias}},
+		{"https loopback origin", "https://127.0.0.1:3300", []string{alias}, []string{alias}},
+		{"invalid configured port", "http://127.0.0.1:0", []string{"http://localhost:0"}, []string{"http://localhost:0"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			request := httptest.NewRequest(http.MethodPost, "/v2/auth/login", nil)
@@ -39,23 +41,5 @@ func TestLocalWebOriginAlias(t *testing.T) {
 				t.Errorf("original request origins = %v, want %v", got, tc.origins)
 			}
 		})
-	}
-}
-
-func TestIsLocalHTTPOrigin(t *testing.T) {
-	for _, tc := range []struct {
-		origin string
-		want   bool
-	}{
-		{"http://127.0.0.1:3000", true},
-		{"http://localhost:3300", true},
-		{"https://127.0.0.1:3000", false},
-		{"http://127.0.0.1:0", false},
-		{"http://localhost.example:3000", false},
-		{"https://leetkob.example", false},
-	} {
-		if got := isLocalHTTPOrigin(tc.origin); got != tc.want {
-			t.Errorf("isLocalHTTPOrigin(%q) = %v, want %v", tc.origin, got, tc.want)
-		}
 	}
 }

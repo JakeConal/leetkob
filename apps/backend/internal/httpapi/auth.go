@@ -34,17 +34,15 @@ const (
 
 // Dependencies is the set Register wires into the /v2 session and lab routes.
 // Now is the server clock. WebOrigin is the only Origin accepted on a
-// mutation; an empty Origin is allowed. Session cookies are Secure unless
-// InsecureCookies is explicitly enabled for local HTTP loopback.
+// mutation; an empty Origin is allowed. Session cookies are always Secure.
 type Dependencies struct {
-	Accounts        access.Repository
-	Labs            labs.Repository
-	Onboarding      onboarding.InvitationStore
-	Sealer          onboarding.Sealer
-	Now             func() time.Time
-	WebOrigin       string
-	TrustedProxies  []netip.Prefix
-	InsecureCookies bool
+	Accounts       access.Repository
+	Labs           labs.Repository
+	Onboarding     onboarding.InvitationStore
+	Sealer         onboarding.Sealer
+	Now            func() time.Time
+	WebOrigin      string
+	TrustedProxies []netip.Prefix
 }
 
 type api struct {
@@ -120,7 +118,7 @@ func (h *api) login(w http.ResponseWriter, r *http.Request) {
 		writeAccessError(w, r, err)
 		return
 	}
-	h.setSessionCookie(w, result.CookieToken, result.ExpiresAt)
+	setSessionCookie(w, result.CookieToken, result.ExpiresAt)
 	writeJSON(w, http.StatusOK, userSessionBody{
 		User: userBody{
 			ID:          result.User.ID,
@@ -160,7 +158,7 @@ func (h *api) logout(w http.ResponseWriter, r *http.Request) {
 		writeAccessError(w, r, err)
 		return
 	}
-	h.clearSessionCookie(w)
+	clearSessionCookie(w)
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(http.StatusNoContent)
 }
@@ -460,23 +458,7 @@ func readBounded(w http.ResponseWriter, r *http.Request, limit int64) ([]byte, b
 	return nil, false, err
 }
 
-func (h *api) setSessionCookie(w http.ResponseWriter, token string, expires time.Time) {
-	writeSessionCookie(w, token, expires, !h.deps.InsecureCookies)
-}
-
-func (h *api) clearSessionCookie(w http.ResponseWriter) {
-	writeClearedSessionCookie(w, !h.deps.InsecureCookies)
-}
-
 func setSessionCookie(w http.ResponseWriter, token string, expires time.Time) {
-	writeSessionCookie(w, token, expires, true)
-}
-
-func clearSessionCookie(w http.ResponseWriter) {
-	writeClearedSessionCookie(w, true)
-}
-
-func writeSessionCookie(w http.ResponseWriter, token string, expires time.Time, secure bool) {
 	http.SetCookie(w, &http.Cookie{
 		Name:     access.SessionCookieName,
 		Value:    token,
@@ -484,11 +466,11 @@ func writeSessionCookie(w http.ResponseWriter, token string, expires time.Time, 
 		Expires:  expires.UTC(),
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
-		Secure:   secure,
+		Secure:   true,
 	})
 }
 
-func writeClearedSessionCookie(w http.ResponseWriter, secure bool) {
+func clearSessionCookie(w http.ResponseWriter) {
 	http.SetCookie(w, &http.Cookie{
 		Name:     access.SessionCookieName,
 		Value:    "",
@@ -496,7 +478,7 @@ func writeClearedSessionCookie(w http.ResponseWriter, secure bool) {
 		MaxAge:   -1,
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
-		Secure:   secure,
+		Secure:   true,
 	})
 }
 
