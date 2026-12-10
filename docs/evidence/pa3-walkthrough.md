@@ -4,7 +4,11 @@ The application is deployed at
 <https://leetkob-pa3-21ae08a0.southeastasia.cloudapp.azure.com/live>.
 First public HTTPS verification was on November 28, 2026, before the updated
 November 29, 22:00 Asia/Saigon submission deadline. Retention until PA#4 marks
-remains an ongoing obligation.
+remains an ongoing obligation. A post-PA#4-deadline spot check at
+`2026-12-04T03:38:53Z` found the service reachable with valid TLS, working TA
+sign-in, intact PA3 lab/review data and the cross-class concealed `404`; see
+[the retention record](pa3-review/retention/README.md). That is one check, not
+continuous uptime, and task 8.3 remains open until PA#4 marks are released.
 
 The final **2:06.60 uncut fallback recording** uses the real deployed NVIDIA NIM
 worker and the three official sort-merge cases:
