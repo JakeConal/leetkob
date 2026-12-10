@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/base64"
+	"errors"
 	"strings"
 	"time"
 
@@ -68,6 +69,27 @@ func Login(ctx context.Context, repo Repository, in LoginInput) (LoginResult, er
 		host = "unknown"
 	}
 	now := in.Now.UTC()
+	var result LoginResult
+	var rejected bool
+	err := repo.WithinLoginAttempt(ctx, host, email, func(ctx context.Context) error {
+		var err error
+		result, err = verifyLogin(ctx, repo, email, host, in.Password, now)
+		if errors.Is(err, ErrUnauthenticated) {
+			rejected = true
+			return nil // Commit the two failure increments before responding.
+		}
+		return err
+	})
+	if err != nil {
+		return LoginResult{}, err
+	}
+	if rejected {
+		return LoginResult{}, ErrUnauthenticated
+	}
+	return result, nil
+}
+
+func verifyLogin(ctx context.Context, repo Repository, email, host, password string, now time.Time) (LoginResult, error) {
 	ipStart := IPWindowStart(now)
 	accountStart := AccountWindowStart(now)
 	ipCount, err := repo.FailureCount(ctx, BucketLoginIP, host, ipStart)
@@ -90,7 +112,7 @@ func Login(ctx context.Context, repo Repository, in LoginInput) (LoginResult, er
 	if ok {
 		hash = user.PasswordHash
 	}
-	match, verifyErr := identity.VerifyPassword(hash, in.Password)
+	match, verifyErr := identity.VerifyPassword(hash, password)
 	if verifyErr != nil || !ok || !match {
 		if _, err := repo.AddFailure(ctx, BucketLoginIP, host, ipStart); err != nil {
 			return LoginResult{}, err

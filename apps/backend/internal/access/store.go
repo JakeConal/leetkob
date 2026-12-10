@@ -64,6 +64,9 @@ type Repository interface {
 	Memberships(ctx context.Context, userID string) ([]Class, error)
 	AllClasses(ctx context.Context) ([]Class, error)
 	RemoveMembership(ctx context.Context, userID, classID string, at time.Time) error
+	// WithinLoginAttempt serializes login attempts sharing an IP or account.
+	// The callback's store operations commit together when it returns nil.
+	WithinLoginAttempt(ctx context.Context, host, email string, run func(context.Context) error) error
 	FailureCount(ctx context.Context, bucket, subject string, windowStart time.Time) (int, error)
 	AddFailure(ctx context.Context, bucket, subject string, windowStart time.Time) (int, error)
 }
