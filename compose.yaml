@@ -2,6 +2,9 @@ name: leetkob-local-compose
 
 x-node-image: &node-image node@sha256:fa54405993eaa6bab6b6e460f5f3e945a2e2f07942ba31c0e297a7d9c2041f62
 x-postgres-image: &postgres-image postgres@sha256:eb63372c1e05c755f55fa30cbd07aecc443676fc6c0fa90b9002d01537841e1a
+x-backend-build: &backend-build
+  context: .
+  dockerfile: deploy/Dockerfile.backend
 x-local-process: &local-process
   read_only: true
   cap_drop: [ALL]
@@ -15,12 +18,15 @@ services:
       - database-credential:/database
       - worker-credential:/worker
       - onboarding-mail-key:/onboarding-mail
+      - local-mail-inbox:/inbox
     command:
       - node
       - -e
       - |
         const { randomBytes } = require('node:crypto');
-        const { chownSync, existsSync, renameSync, writeFileSync } = require('node:fs');
+        const { chmodSync, chownSync, existsSync, renameSync, writeFileSync } = require('node:fs');
+        chownSync('/inbox', 65534, 65534);
+        chmodSync('/inbox', 0o700);
         for (const [dir, name] of [['/database', 'password'], ['/worker', 'password'], ['/onboarding-mail', 'key']]) {
           const file = dir + '/' + name;
           if (existsSync(file)) continue;
@@ -50,9 +56,7 @@ services:
 
   api:
     <<: *local-process
-    build:
-      context: .
-      dockerfile: deploy/Dockerfile.backend
+    build: *backend-build
     entrypoint: [/bin/sh, -ec]
     command:
       - |
@@ -75,6 +79,24 @@ services:
       interval: 2s
       timeout: 3s
       retries: 30
+
+  mail-dispatcher:
+    <<: *local-process
+    build: *backend-build
+    entrypoint: [/bin/sh, -ec]
+    command:
+      - |
+        export DATABASE_URL="postgres://leetkob_local:$$(cat /run/leetkob/password)@postgres/leetkob_local?sslmode=disable"
+        exec /usr/local/bin/mail-dispatcher -local-inbox /inbox
+    environment:
+      ONBOARDING_MAIL_KEY_FILE: /run/leetkob-mail/key
+    volumes:
+      - database-credential:/run/leetkob:ro
+      - onboarding-mail-key:/run/leetkob-mail:ro
+      - local-mail-inbox:/inbox
+    depends_on:
+      api:
+        condition: service_healthy
 
   worker-db:
     <<: *local-process
@@ -205,4 +227,5 @@ volumes:
   database-credential:
   worker-credential:
   onboarding-mail-key:
+  local-mail-inbox:
   seed-data:

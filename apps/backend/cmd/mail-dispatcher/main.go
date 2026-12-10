@@ -1,6 +1,6 @@
 // Command mail-dispatcher delivers encrypted onboarding messages from the
-// durable outbox. It is the only process that reads the mail encryption key
-// and SMTP credential; the API only encrypts and enqueues.
+// durable outbox. It reads the SMTP credential for delivery; the API only
+// encrypts and enqueues.
 package main
 
 import (
@@ -8,10 +8,13 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
+	"flag"
+	"fmt"
 	"log/slog"
 	"net/textproto"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"syscall"
@@ -24,15 +27,17 @@ import (
 const leaseDuration = 2 * time.Minute
 
 func main() {
+	localInbox := flag.String("local-inbox", "", "capture development email in a private directory instead of sending SMTP")
+	flag.Parse()
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil)).With("command", "mail-dispatcher")
-	if err := run(logger); err != nil {
+	if err := run(logger, *localInbox); err != nil {
 		logger.Error("mail dispatcher exited with error", "error", err)
 		os.Exit(1)
 	}
 	logger.Info("mail dispatcher stopped")
 }
 
-func run(logger *slog.Logger) error {
+func run(logger *slog.Logger, localInbox string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
@@ -48,7 +53,7 @@ func run(logger *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	sender, err := smtpFromEnv()
+	send, err := configureSender(localInbox)
 	if err != nil {
 		return err
 	}
@@ -80,12 +85,56 @@ func run(logger *slog.Logger) error {
 			if !ok {
 				break
 			}
-			deliver(ctx, logger, cipher, sender, store, claimed)
+			deliver(ctx, logger, cipher, send, store, claimed)
 		}
 	}
 }
 
-func deliver(ctx context.Context, logger *slog.Logger, cipher *mail.Cipher, sender *mail.SMTP, store *postgres.Store, item mail.OutboxItem) {
+type sendMail func(mail.OutboxItem, mail.Message) error
+
+func configureSender(localInbox string) (sendMail, error) {
+	if localInbox != "" {
+		info, err := os.Stat(localInbox)
+		if err != nil || !info.IsDir() || info.Mode().Perm()&0o077 != 0 {
+			return nil, errors.New("local inbox must be an existing private directory")
+		}
+		return func(item mail.OutboxItem, message mail.Message) error {
+			return writeLocalMessage(localInbox, item, message)
+		}, nil
+	}
+	smtp, err := smtpFromEnv()
+	if err != nil {
+		return nil, err
+	}
+	return func(item mail.OutboxItem, message mail.Message) error {
+		return smtp.Send(item.Recipient, message)
+	}, nil
+}
+
+// Capture the text part for local developers. The outbox ID makes writes
+// idempotent if the worker stops after delivery but before settling the job.
+func writeLocalMessage(inbox string, item mail.OutboxItem, message mail.Message) error {
+	filename := item.ID + ".txt"
+	if !filepath.IsLocal(item.ID) || filepath.Base(item.ID) != item.ID {
+		return errors.New("local inbox: invalid outbox ID")
+	}
+	file, err := os.CreateTemp(inbox, ".pending-*")
+	if err != nil {
+		return fmt.Errorf("local inbox: %w", err)
+	}
+	defer os.Remove(file.Name())
+	_, writeErr := fmt.Fprintf(file, "To: %s\nSubject: %s\n\n%s", item.Recipient, message.Subject, message.Text)
+	closeErr := file.Close()
+	if err := errors.Join(writeErr, closeErr); err != nil {
+		return fmt.Errorf("local inbox: %w", err)
+	}
+	if err := os.Rename(file.Name(), filepath.Join(inbox, filename)); err != nil {
+		return fmt.Errorf("local inbox: %w", err)
+	}
+	return nil
+}
+
+func deliver(ctx context.Context, logger *slog.Logger, cipher *mail.Cipher, send sendMail, store *postgres.Store, item mail.OutboxItem) {
 	plain, err := cipher.Open(item.KeyID, item.Nonce, item.Ciphertext)
 	if err != nil {
 		settle(ctx, logger, store, item, "failed", nil, "open-failed")
@@ -96,7 +145,7 @@ func deliver(ctx context.Context, logger *slog.Logger, cipher *mail.Cipher, send
 		settle(ctx, logger, store, item, "failed", nil, "message-invalid")
 		return
 	}
-	if err := sender.Send(item.Recipient, message); err != nil {
+	if err := send(item, message); err != nil {
 		outcome, smtpStatus := classifySendFailure(err)
 		code := errorCode(err)
 		logger.Warn("delivery failed", "outbox", item.ID, "attempt", item.Attempts, "outcome", outcome, "code", code)
@@ -134,6 +183,8 @@ func settle(ctx context.Context, logger *slog.Logger, store *postgres.Store, ite
 func errorCode(err error) string {
 	lower := strings.ToLower(err.Error())
 	switch {
+	case strings.HasPrefix(lower, "local inbox:"):
+		return "local-inbox"
 	case strings.Contains(lower, "connect"), strings.Contains(lower, "client"):
 		return "smtp-connect"
 	case strings.Contains(lower, "starttls"):

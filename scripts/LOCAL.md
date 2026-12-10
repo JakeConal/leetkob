@@ -16,6 +16,11 @@ through the web app.
 
 Use `docker compose logs -f` to follow the stack logs.
 
+Verification and invitation emails are captured in the local inbox. List
+messages with `docker compose exec mail-dispatcher ls -t /inbox`, then open the
+message with `docker compose exec mail-dispatcher cat /inbox/<filename>.txt`
+and follow the link in its text. The files contain single-use local links.
+
 ## Run with Next.js hot reload
 
 ```bash
@@ -65,6 +70,8 @@ Press **Ctrl+C** in the launcher terminal to stop its API, worker, web process
 and database container. The database volume and seed state remain for the next
 run. Logs are under `.local-dev/v2/logs/`. A lock prevents duplicate launches,
 and occupied API/web ports produce an error without stopping another process.
+Open verification and invitation messages in `.local-dev/v2/inbox/` to use
+their links.
 
 `--resubmit` creates a new submission for each fixture, preserving previous
 results in history. Normal startup reuses the last seeded submissions.
