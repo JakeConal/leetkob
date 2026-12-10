@@ -355,6 +355,18 @@ test("extractSourceEvidenceOptions preserves original indentation and skips empt
   ]);
 });
 
+test("extractSourceEvidenceOptions limits each line to 4096 UTF-8 bytes", () => {
+  const ascii = "a".repeat(4096);
+  const accented = "é".repeat(2048);
+  const emoji = "😀".repeat(1024);
+  const source = [ascii, accented, accented + "a", emoji, emoji + "a"].join("\r\n");
+  assert.deepEqual(extractSourceEvidenceOptions(source), [
+    { line: 1, text: ascii },
+    { line: 2, text: accented },
+    { line: 4, text: emoji },
+  ]);
+});
+
 test("infrastructure-failed is documented in OpenAPI and rendered as a system error, never a student verdict", () => {
   const spec = JSON.parse(
     readFileSync(new URL("../../../docs/contract/pa3-openapi.json", import.meta.url), "utf8"),
