@@ -115,7 +115,7 @@ func sameEvidence(left, right []Evidence) bool {
 
 func cloneFinding(in Finding) Finding {
 	out := in
-	if in.Evidence == nil {
+	if len(in.Evidence) == 0 {
 		out.Evidence = []Evidence{}
 	} else {
 		out.Evidence = append([]Evidence(nil), in.Evidence...)

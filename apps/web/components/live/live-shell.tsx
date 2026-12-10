@@ -13,7 +13,7 @@ import {
 } from "react";
 import type { ReactNode } from "react";
 
-import { logout as logoutRequest } from "../../lib/live/api";
+import { ApiProblem, logout as logoutRequest } from "../../lib/live/api";
 import type { UserSession } from "../../lib/live/api";
 import { AppShell } from "../app-shell";
 import { clearProtectedSession, readCsrfToken, writeCsrfToken } from "../../lib/live/session";
@@ -122,7 +122,12 @@ export function LiveShell({ children }: { readonly children: ReactNode }) {
       }
       setBanner(null);
     } catch (error) {
-      setBanner(error);
+      if (error instanceof ApiProblem && error.status === 401) {
+        notifySessionChange();
+        setBanner(null);
+      } else {
+        setBanner(error);
+      }
     } finally {
       setClosing(false);
     }

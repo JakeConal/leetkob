@@ -6,6 +6,7 @@ import type { FormEvent } from "react";
 
 import { highlightCpp } from "../../lib/cpp-highlight";
 import {
+  ApiProblem,
   deadlineHasPassed,
   decideFinding,
   expectedFindingRevision,
@@ -187,6 +188,15 @@ export function ReviewQueue({ labId }: { readonly labId: string }) {
                   labId={labId}
                   finding={finding}
                   readOnly={readOnly}
+                  onUpdated={(updated) =>
+                    setExtra((current) =>
+                      current.map((item) => (item.id === updated.id ? updated : item)),
+                    )
+                  }
+                  onConflict={() => {
+                    setExtra([]);
+                    setCursor(undefined);
+                  }}
                 />
               ))}
             </section>
@@ -212,10 +222,14 @@ function FindingReview({
   labId,
   finding,
   readOnly,
+  onUpdated,
+  onConflict,
 }: {
   readonly labId: string;
   readonly finding: Finding;
   readonly readOnly: boolean;
+  readonly onUpdated: (finding: Finding) => void;
+  readonly onConflict: () => void;
 }) {
   const session = useLiveSession();
   const queryClient = useQueryClient();
@@ -283,11 +297,22 @@ function FindingReview({
     if (choice === "violation" && evidence !== null) body.evidence = evidence;
     setPending(true);
     try {
-      await decideFinding(labId, finding.id, body, session.csrfToken, crypto.randomUUID());
+      const updated = await decideFinding(
+        labId,
+        finding.id,
+        body,
+        session.csrfToken,
+        crypto.randomUUID(),
+      );
+      onUpdated(updated);
       await queryClient.invalidateQueries({ queryKey: ["live", "reviews", labId] });
       setSaved(true);
     } catch (error) {
       setMessage(error);
+      if (error instanceof ApiProblem && error.status === 409) {
+        onConflict();
+        await queryClient.invalidateQueries({ queryKey: ["live", "reviews", labId] });
+      }
     } finally {
       setPending(false);
     }
