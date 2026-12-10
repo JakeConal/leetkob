@@ -60,9 +60,9 @@ func (s *Store) BeginAdmission(ctx context.Context, userID, labID string, now, e
 		}
 		var id string
 		if err := tx.QueryRow(ctx, `
-			INSERT INTO admission_leases (user_id, lab_id, expires_at)
-			VALUES ($1, $2, $3)
-			RETURNING id::text`, userID, labID, expires).Scan(&id); err != nil {
+			INSERT INTO admission_leases (user_id, lab_id, expires_at, created_at)
+			VALUES ($1, $2, $3, $4)
+			RETURNING id::text`, userID, labID, expires, now).Scan(&id); err != nil {
 			return fmt.Errorf("postgres: admission: %w", err)
 		}
 		out = submit.Admission{ID: id, UserID: userID, LabID: labID, ExpiresAt: expires}

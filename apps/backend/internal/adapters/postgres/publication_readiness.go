@@ -7,15 +7,17 @@ import (
 
 // countedWorkIncomplete is shared by the review preview and the locked
 // publication transaction. Superseded submissions are outside this check,
-// while unconsumed unexpired admission leases keep processing pending so
-// publication waits for in-flight submissions.
+// while unconsumed, unexpired admission leases opened before the deadline
+// keep processing pending so publication waits for in-flight submissions.
 func countedWorkIncomplete(ctx context.Context, tx *Tx, labID string, now time.Time) (bool, error) {
 	var incomplete bool
 	err := tx.QueryRow(ctx, `
 		SELECT EXISTS (
 			SELECT 1
 			FROM admission_leases al
+			JOIN labs l ON l.id = al.lab_id
 			WHERE al.lab_id = $1::uuid
+			  AND al.created_at < l.deadline
 			  AND al.consumed_at IS NULL
 			  AND al.expires_at > $2
 		) OR EXISTS (
