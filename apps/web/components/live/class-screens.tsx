@@ -52,7 +52,7 @@ export function ClassList() {
   const role = me.data.user.role;
   if (notFound) return <LiveNotFound />;
   if (classes.isPending) return <p className="live-loading">Loading classes…</p>;
-  if (classes.isError) return <LiveError error={classes.error} />;
+  if (classes.isError && !classes.isFetchNextPageError) return <LiveError error={classes.error} />;
   if (!classes.data) return null;
   const classItems = classes.data.pages.flatMap((page) => page.items);
 
@@ -104,6 +104,7 @@ export function ClassList() {
               </li>
             ))}
           </ul>
+          {classes.isFetchNextPageError ? <LiveError error={classes.error} /> : null}
           {classes.hasNextPage ? (
             <button
               className="live-button live-button-secondary"
@@ -149,7 +150,7 @@ export function ClassLabs({ classId }: { readonly classId: string }) {
   const role = me.data.user.role;
   if (notFound) return <LiveNotFound />;
   if (labs.isPending) return <p className="live-loading">Loading labs…</p>;
-  if (labs.isError) return <LiveError error={labs.error} />;
+  if (labs.isError && !labs.isFetchNextPageError) return <LiveError error={labs.error} />;
   if (!labs.data) return null;
   const labItems = labs.data.pages.flatMap((page) => page.items);
   const isTa = role === "ta";
@@ -262,6 +263,7 @@ export function ClassLabs({ classId }: { readonly classId: string }) {
               </tbody>
             </table>
           </div>
+          {labs.isFetchNextPageError ? <LiveError error={labs.error} /> : null}
           {labs.hasNextPage ? (
             <button
               className="live-button live-button-secondary"
