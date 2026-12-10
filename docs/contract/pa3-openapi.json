@@ -1068,7 +1068,8 @@
       },
       "SubmissionState": {
         "type": "string",
-        "enum": ["queued", "judging", "judged"]
+        "enum": ["queued", "judging", "judged", "infrastructure-failed"],
+        "description": "infrastructure-failed is a system judging failure, never a student verdict."
       },
       "TestVerdict": {
         "type": "string",

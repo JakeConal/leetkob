@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/JakeConal/leetkob/backend/internal/access"
 	"github.com/JakeConal/leetkob/backend/internal/labs"
@@ -52,7 +53,7 @@ func (s *Store) ApplyAssessment(ctx context.Context, rows access.AssessmentRows)
 // UserByEmail looks up one account by case-insensitive email.
 func (s *Store) UserByEmail(ctx context.Context, email string) (access.UserSecret, bool, error) {
 	var user access.UserSecret
-	err := s.pool.QueryRow(ctx, `
+	err := s.loginDB(ctx).QueryRow(ctx, `
 		SELECT id::text, email, display_name, role, password_hash
 		FROM users
 		WHERE lower(email) = lower($1)`, email).Scan(
@@ -68,7 +69,7 @@ func (s *Store) UserByEmail(ctx context.Context, email string) (access.UserSecre
 
 // InsertSession stores the hashes of a new opaque session.
 func (s *Store) InsertSession(ctx context.Context, session access.SessionInsert) error {
-	_, err := s.pool.Exec(ctx, `
+	_, err := s.loginDB(ctx).Exec(ctx, `
 		INSERT INTO sessions (user_id, token_hash, csrf_token_hash, expires_at)
 		VALUES ($1::uuid, $2, $3, $4)`,
 		session.UserID, session.TokenHash, session.CSRFHash, session.ExpiresAt.UTC())
@@ -167,11 +168,38 @@ func (s *Store) RemoveMembership(ctx context.Context, userID, classID string, at
 	return err
 }
 
+// WithinLoginAttempt locks both counters until password verification and any
+// resulting writes finish. All API instances use the same lock order.
+func (s *Store) WithinLoginAttempt(ctx context.Context, host, email string, run func(context.Context) error) error {
+	ip := advisoryKey("login-attempt", access.BucketLoginIP, host)
+	account := advisoryKey("login-attempt", access.BucketLoginAccount, email)
+	return s.Within(ctx, func(ctx context.Context, tx *Tx) error {
+		for _, key := range []int64{min(ip, account), max(ip, account)} {
+			if err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock($1)`, key); err != nil {
+				return err
+			}
+		}
+		return run(withTx(ctx, tx))
+	})
+}
+
+type loginDB interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+	Exec(context.Context, string, ...any) (pgconn.CommandTag, error)
+}
+
+func (s *Store) loginDB(ctx context.Context) loginDB {
+	if tx, ok := txFromContext(ctx); ok {
+		return tx.pg
+	}
+	return s.pool
+}
+
 // FailureCount is the recorded failures in one durable window. A missing
 // row is zero.
 func (s *Store) FailureCount(ctx context.Context, bucket, subject string, windowStart time.Time) (int, error) {
 	var attempts int
-	err := s.pool.QueryRow(ctx, `
+	err := s.loginDB(ctx).QueryRow(ctx, `
 		SELECT attempts
 		FROM auth_rate_limits
 		WHERE bucket = $1 AND subject = $2 AND window_started_at = $3`,
@@ -189,7 +217,7 @@ func (s *Store) FailureCount(ctx context.Context, bucket, subject string, window
 // the new total.
 func (s *Store) AddFailure(ctx context.Context, bucket, subject string, windowStart time.Time) (int, error) {
 	var attempts int
-	err := s.pool.QueryRow(ctx, `
+	err := s.loginDB(ctx).QueryRow(ctx, `
 		INSERT INTO auth_rate_limits (bucket, subject, window_started_at, attempts)
 		VALUES ($1, $2, $3, 1)
 		ON CONFLICT (bucket, subject, window_started_at)

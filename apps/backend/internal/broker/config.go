@@ -20,7 +20,7 @@ const (
 	defaultMaxConstraints               = 64
 	defaultTimeout                      = 30 * time.Second
 	defaultMinRequestInterval           = 5 * time.Second
-	defaultRateLimitCooldown            = 30 * time.Second
+	defaultRateLimitCooldown            = 10 * time.Second
 	defaultRunCapMicroUSD         int64 = 100_000
 	defaultMaxCallsPerLab         int64 = 160
 	defaultMaxCallsPerRun         int64 = 32

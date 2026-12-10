@@ -4,12 +4,71 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"errors"
+	"fmt"
 	"testing"
 	"time"
 
 	"github.com/JakeConal/leetkob/backend/internal/access"
 	"github.com/JakeConal/leetkob/backend/internal/identity"
 )
+
+func TestConcurrentLoginAttemptsShareDurableFailureLimits(t *testing.T) {
+	store, ctx := openSchema(t)
+	now := time.Date(2026, 11, 24, 3, 0, 0, 0, time.UTC)
+	for _, tc := range []struct {
+		bucket, subject string
+		window          time.Time
+		retryAfter      int
+	}{
+		{access.BucketLoginIP, "192.0.2.40", access.IPWindowStart(now), 60},
+		{access.BucketLoginAccount, "student@example.test", access.AccountWindowStart(now), 900},
+	} {
+		t.Run(tc.bucket, func(t *testing.T) {
+			if _, err := store.pool.Exec(ctx, `
+				INSERT INTO auth_rate_limits (bucket, subject, window_started_at, attempts)
+				VALUES ($1, $2, $3, 9)`, tc.bucket, tc.subject, tc.window); err != nil {
+				t.Fatal(err)
+			}
+
+			const requests = 6
+			start, results := make(chan struct{}), make(chan error, requests)
+			for i := range requests {
+				go func() {
+					<-start
+					host, email := "192.0.2.40", fmt.Sprintf("missing-%d@example.test", i)
+					if tc.bucket == access.BucketLoginAccount {
+						host, email = fmt.Sprintf("198.51.100.%d", i+1), tc.subject
+					}
+					_, err := access.Login(ctx, store, access.LoginInput{
+						Email: email, RemoteHost: host, Password: "synthetic wrong password", Now: now,
+					})
+					results <- err
+				}()
+			}
+			close(start)
+			failed, blocked := 0, 0
+			for range requests {
+				err := <-results
+				var limit access.RateLimitError
+				switch {
+				case errors.Is(err, access.ErrUnauthenticated):
+					failed++
+				case errors.As(err, &limit) && limit.RetryAfter == tc.retryAfter:
+					blocked++
+				default:
+					t.Errorf("unexpected login result: %v", err)
+				}
+			}
+			if failed != 1 || blocked != requests-1 {
+				t.Fatalf("failed %d, blocked %d, want 1 and %d", failed, blocked, requests-1)
+			}
+			if count, err := store.FailureCount(ctx, tc.bucket, tc.subject, tc.window); err != nil || count != 10 {
+				t.Fatalf("failure count = %d, err %v", count, err)
+			}
+		})
+	}
+}
 
 func TestProvisionDoesNotResetOrSeedALab(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)

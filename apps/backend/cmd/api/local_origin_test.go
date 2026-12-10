@@ -23,6 +23,8 @@ func TestLocalWebOriginAlias(t *testing.T) {
 		{"different port", localOrigin, []string{"http://localhost:3000"}, []string{"http://localhost:3000"}},
 		{"different host", localOrigin, []string{"http://localhost.example:3300"}, []string{"http://localhost.example:3300"}},
 		{"public origin", "https://leetkob.example", []string{alias}, []string{alias}},
+		{"https loopback origin", "https://127.0.0.1:3300", []string{alias}, []string{alias}},
+		{"invalid configured port", "http://127.0.0.1:0", []string{"http://localhost:0"}, []string{"http://localhost:0"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			request := httptest.NewRequest(http.MethodPost, "/v2/auth/login", nil)

@@ -15,6 +15,7 @@ func TestClientHostTrustsForwardedAddressOnlyBehindConfiguredProxy(t *testing.T)
 	}{
 		{"untrusted ignores spoofed header", "192.0.2.10:1234", "203.0.113.9", "192.0.2.10"},
 		{"trusted proxy uses first valid hop", "10.1.2.3:1234", "203.0.113.9, 10.1.2.3", "203.0.113.9"},
+		{"trusted proxy ignores spoofed leftmost hop", "10.1.2.3:1234", "198.51.100.7, 203.0.113.9, 10.1.2.3", "203.0.113.9"},
 		{"trusted proxy with invalid value falls back", "10.1.2.3:1234", "not-an-ip", "10.1.2.3"},
 		{"mapped IPv4 is normalized", "[::ffff:192.0.2.10]:1234", "203.0.113.9", "192.0.2.10"},
 		{"unparseable peer is unknown", "nonsense", "203.0.113.9", "unknown"},

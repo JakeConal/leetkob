@@ -13,15 +13,35 @@ import (
 var _ mail.OutboxStore = (*Store)(nil)
 
 // ClaimOutbox leases one eligible message with a fenced attempt. Expired
-// leases become eligible again; a stale worker cannot settle a newer fence.
+// leases become eligible again up to max_attempts; expired leases that have
+// already exhausted max_attempts transition to failed.
 func (s *Store) ClaimOutbox(ctx context.Context, owner string, now, lease time.Time) (mail.OutboxItem, bool, error) {
 	var item mail.OutboxItem
 	err := s.Within(ctx, func(ctx context.Context, tx *Tx) error {
+		if err := tx.Exec(ctx, `
+			UPDATE email_outbox
+			SET state = 'failed',
+			    lease_owner = NULL,
+			    lease_expires_at = NULL,
+			    last_error_code = 'lease-expired',
+			    updated_at = $1
+			WHERE id IN (
+				SELECT id FROM email_outbox
+				WHERE state = 'sending'
+				  AND lease_expires_at < $1
+				  AND attempts >= max_attempts
+				FOR UPDATE SKIP LOCKED
+			)`, now.UTC()); err != nil {
+			return err
+		}
 		err := tx.QueryRow(ctx, `
 			WITH candidate AS (
 				SELECT id FROM email_outbox
-				WHERE (state = 'queued' AND next_attempt_at <= $1)
-				   OR (state = 'sending' AND lease_expires_at < $1)
+				WHERE attempts < max_attempts
+				  AND (
+					(state = 'queued' AND next_attempt_at <= $1)
+					OR (state = 'sending' AND lease_expires_at < $1)
+				  )
 				ORDER BY next_attempt_at, created_at
 				FOR UPDATE SKIP LOCKED
 				LIMIT 1

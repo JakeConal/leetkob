@@ -29,6 +29,7 @@ var literalOpeners = []struct {
 	{"u\"", kindString},
 	{"U\"", kindString},
 	{"L\"", kindString},
+	{"u8'", kindChar},
 	{"u'", kindChar},
 	{"U'", kindChar},
 	{"L'", kindChar},
@@ -230,12 +231,23 @@ func matchOpener(src string, i int) (int, int, bool) {
 	if i > 0 && isIdentByte(src[i-1]) && src[i] != '"' && src[i] != '\'' {
 		return 0, 0, false
 	}
+	if src[i] == '\'' && isDigitSeparator(src, i) {
+		return 0, 0, false
+	}
 	for _, opener := range literalOpeners {
 		if strings.HasPrefix(src[i:], opener.prefix) {
 			return len(opener.prefix), opener.kind, true
 		}
 	}
 	return 0, 0, false
+}
+
+func isDigitSeparator(src string, i int) bool {
+	return i > 0 && i+1 < len(src) && isHexDigit(src[i-1]) && isHexDigit(src[i+1])
+}
+
+func isHexDigit(b byte) bool {
+	return (b >= '0' && b <= '9') || (b >= 'a' && b <= 'f') || (b >= 'A' && b <= 'F')
 }
 
 func isIdentByte(b byte) bool {

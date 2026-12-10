@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 
 import { highlightCpp } from "../../lib/cpp-highlight";
@@ -10,6 +10,7 @@ import {
   deadlineHasPassed,
   decideFinding,
   expectedFindingRevision,
+  extractSourceEvidenceOptions,
   getCurrentUser,
   listReviews,
   readLab,
@@ -30,19 +31,19 @@ const queryOptions = { retry: false, gcTime: 0, staleTime: 0 } as const;
 export function ReviewQueue({ labId }: { readonly labId: string }) {
   const session = useLiveSession();
   const me = useQuery({
-    queryKey: ["live", "me"],
+    queryKey: ["live", "me", session.cacheScope],
     queryFn: getCurrentUser,
     enabled: session.ready && !session.closing,
     ...queryOptions,
   });
   const reviews = useQuery({
-    queryKey: ["live", "reviews", labId],
+    queryKey: ["live", "reviews", labId, session.cacheScope],
     queryFn: () => listReviews(labId, null),
     enabled: me.data?.user.role === "ta" || me.data?.user.role === "admin",
     ...queryOptions,
   });
   const lab = useQuery({
-    queryKey: ["live", "lab", labId],
+    queryKey: ["live", "lab", labId, session.cacheScope],
     queryFn: async () => projectStudentLab(await readLab(labId)),
     enabled: (me.data?.user.role === "ta" || me.data?.user.role === "admin") && reviews.isSuccess,
     ...queryOptions,
@@ -52,6 +53,19 @@ export function ReviewQueue({ labId }: { readonly labId: string }) {
   const [cursor, setCursor] = useState<string | null | undefined>(undefined);
   const [paging, setPaging] = useState(false);
   const [pageError, setPageError] = useState<unknown>(null);
+  const [now, setNow] = useState(0);
+
+  useEffect(() => {
+    setExtra([]);
+    setCursor(undefined);
+    setPageError(null);
+  }, [labId, session.cacheScope]);
+
+  useEffect(() => {
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   if (!session.ready || session.closing) return <p className="live-loading">Loading…</p>;
   if (me.isPending) return <p className="live-loading">Checking your role…</p>;
@@ -80,7 +94,7 @@ export function ReviewQueue({ labId }: { readonly labId: string }) {
 
   const items = [...reviews.data.items, ...extra];
   const nextCursor = cursor === undefined ? reviews.data.nextCursor : cursor;
-  const deadlinePassed = lab.data ? deadlineHasPassed(lab.data.deadline, Date.now()) : null;
+  const deadlinePassed = lab.data && now > 0 ? deadlineHasPassed(lab.data.deadline, now) : null;
 
   async function loadMore() {
     if (nextCursor === null) return;
@@ -243,6 +257,10 @@ function FindingReview({
     () => splitSyntaxLines(highlightCpp(finding.source)),
     [finding.source],
   );
+  const sourceEvidenceOptions = useMemo(
+    () => extractSourceEvidenceOptions(finding.source),
+    [finding.source],
+  );
 
   const configured = finding.deduction;
   const chosen =
@@ -279,7 +297,9 @@ function FindingReview({
       return;
     }
     const evidence =
-      finding.evidence.find((item) => evidenceKey === `${item.line}:${item.text}`) ?? null;
+      [...finding.evidence, ...sourceEvidenceOptions].find(
+        (item) => evidenceKey === `${item.line}:${item.text}`,
+      ) ?? null;
     if (choice === "violation" && evidence === null) {
       setMessage(new Error("Choose the evidence line that supports the violation."));
       return;
@@ -416,23 +436,49 @@ function FindingReview({
             {choice === "violation" ? (
               <fieldset className="live-fieldset">
                 <legend>Violation evidence</legend>
-                <div className="live-evidence-pick">
-                  {finding.evidence.map((item) => {
-                    const key = `${item.line}:${item.text}`;
-                    return (
-                      <label key={key} htmlFor={`${finding.id}-evidence-${key}`}>
-                        <input
-                          id={`${finding.id}-evidence-${key}`}
-                          type="radio"
-                          name={`evidence-${finding.id}`}
-                          checked={evidenceKey === key}
-                          onChange={() => setEvidenceKey(key)}
-                        />
-                        Line {item.line}
-                      </label>
-                    );
-                  })}
-                </div>
+                {finding.evidence.length > 0 ? (
+                  <div className="live-evidence-pick">
+                    {finding.evidence.map((item) => {
+                      const key = `${item.line}:${item.text}`;
+                      return (
+                        <label key={key} htmlFor={`${finding.id}-evidence-${key}`}>
+                          <input
+                            id={`${finding.id}-evidence-${key}`}
+                            type="radio"
+                            name={`evidence-${finding.id}`}
+                            checked={evidenceKey === key}
+                            onChange={() => setEvidenceKey(key)}
+                          />
+                          Line {item.line}
+                        </label>
+                      );
+                    })}
+                  </div>
+                ) : null}
+                <label className="live-field" htmlFor={`${finding.id}-evidence-line`}>
+                  {finding.evidence.length > 0
+                    ? "Or cite any submitted source line"
+                    : "Submitted source line"}
+                  <select
+                    id={`${finding.id}-evidence-line`}
+                    value={evidenceKey ?? ""}
+                    onChange={(event) =>
+                      setEvidenceKey(event.target.value === "" ? null : event.target.value)
+                    }
+                  >
+                    <option value="">Choose a source line…</option>
+                    {sourceEvidenceOptions.map((item) => {
+                      const key = `${item.line}:${item.text}`;
+                      const preview = item.text.trim();
+                      const label = preview.length > 64 ? `${preview.slice(0, 61)}…` : preview;
+                      return (
+                        <option key={key} value={key}>
+                          Line {item.line}: {label}
+                        </option>
+                      );
+                    })}
+                  </select>
+                </label>
               </fieldset>
             ) : null}
             <label className="live-field" htmlFor={`${finding.id}-reason`}>

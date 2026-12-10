@@ -51,15 +51,15 @@ node -e 'const p=process.argv.slice(1).map(Number);if(p.some(v=>!Number.isIntege
 }
 
 LOCAL_STATE="$PROJECT_DIR/.local-dev/v2"
-mkdir -p "$LOCAL_STATE/bin" "$LOCAL_STATE/logs" "$LOCAL_STATE/work"
+mkdir -p "$LOCAL_STATE/bin" "$LOCAL_STATE/logs" "$LOCAL_STATE/work" "$LOCAL_STATE/inbox"
 exec 9>"$LOCAL_STATE/run.lock"
 flock -n 9 || { echo 'The local launcher is already running.' >&2; exit 1; }
 
 # Generate only a synthetic local credential; never inherit an existing secret.
-node --input-type=module - "$LOCAL_STATE/database-password" <<'NODE'
+node --input-type=module - "$LOCAL_STATE/database-password" "$LOCAL_STATE/onboarding-mail-key" <<'NODE'
 import { randomBytes } from 'node:crypto';
 import { writeFileSync, existsSync } from 'node:fs';
-for (const path of [process.argv[2], process.argv[2] + '-worker']) {
+for (const path of [process.argv[2], process.argv[2] + '-worker', process.argv[3]]) {
   if (!existsSync(path)) writeFileSync(path, randomBytes(32).toString('base64url'), {mode: 0o600, flag: 'wx'});
 }
 NODE
@@ -123,7 +123,7 @@ if [[ "$(local_docker image inspect --format '{{index .Config.Labels "org.leetko
     --label "org.leetkob.local-analyzer.inputs=$ANALYZER_INPUTS" -t leetkob-local-analyzer:pa3 apps/backend
 fi
 echo 'Building local Go commands...'
-for executable in api worker provision; do
+for executable in api worker provision mail-dispatcher; do
   (cd apps/backend && CGO_ENABLED=0 GOTOOLCHAIN=local "$GO_COMMAND" build -o "$LOCAL_STATE/bin/$executable" "./cmd/$executable")
 done
 echo 'Starting the local database...'
@@ -167,9 +167,13 @@ wait_for() {
 }
 
 start_service api env -i PATH="$PATH" DATABASE_URL="$LOCAL_DATABASE" \
-  API_HOST=127.0.0.1 PORT="$LOCAL_API_PORT" WEB_ORIGIN="$LOCAL_ORIGIN" LOCAL_WEB_ORIGIN_ALIASES=1 SECURE_COOKIES=0 \
+  API_HOST=127.0.0.1 PORT="$LOCAL_API_PORT" WEB_ORIGIN="$LOCAL_ORIGIN" LOCAL_WEB_ORIGIN_ALIASES=1 \
+  ONBOARDING_MAIL_KEY_FILE="$LOCAL_STATE/onboarding-mail-key" \
   "$LOCAL_STATE/bin/api"
 wait_for "http://127.0.0.1:$LOCAL_API_PORT/healthz"
+start_service mail-dispatcher env -i PATH="$PATH" DATABASE_URL="$LOCAL_DATABASE" \
+  ONBOARDING_MAIL_KEY_FILE="$LOCAL_STATE/onboarding-mail-key" \
+  "$LOCAL_STATE/bin/mail-dispatcher" -local-inbox "$LOCAL_STATE/inbox"
 
 compose exec -T postgres psql -v ON_ERROR_STOP=1 -U leetkob_local -d leetkob_local \
   < apps/backend/db/002_worker_permissions.sql >/dev/null
@@ -192,6 +196,7 @@ if (( WITH_SMOKE )); then node scripts/e2e.mjs smoke; fi
 echo
 echo "Application ready: $LOCAL_ORIGIN/live"
 echo "Synthetic accounts/passwords and lab links: $LOCAL_STATE/state.json"
+echo "Local verification and invitation emails: $LOCAL_STATE/inbox/"
 echo "Logs: $LOCAL_STATE/logs/"
 echo 'Press Ctrl+C to stop the application. The database volume is retained.'
 # Monitor all services so an unexpected exit fails the launcher.

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
@@ -19,11 +19,13 @@ import {
   login,
   registerAccount,
   removeTA,
+  resendVerification,
   revokeInvitation,
 } from "../../lib/live/api";
 import type { Invitation } from "../../lib/live/api";
 import { formatDateTime } from "../../lib/live/format";
-import { LiveError } from "./live-status";
+import { useReplaceNotFound } from "./live-feedback";
+import { LiveError, LiveNotFound } from "./live-status";
 import { RolePanel } from "./role-gate";
 import { useLiveSession } from "./live-shell";
 
@@ -55,6 +57,7 @@ function useFragmentToken() {
 export function RegisterForm() {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
+  const [resent, setResent] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [pending, setPending] = useState(false);
   const sentHeading = useRef<HTMLHeadingElement>(null);
@@ -74,9 +77,24 @@ export function RegisterForm() {
     if (pending) return;
     setPending(true);
     setError(null);
+    setResent(false);
     try {
       await registerAccount(email);
       setSent(true);
+    } catch (failure) {
+      setError(failure);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function resend() {
+    if (pending) return;
+    setPending(true);
+    setError(null);
+    try {
+      await resendVerification(email);
+      setResent(true);
     } catch (failure) {
       setError(failure);
     } finally {
@@ -97,16 +115,35 @@ export function RegisterForm() {
         </p>
       </div>
       {sent ? (
-        <button
-          className="live-button live-button-block live-button-secondary"
-          type="button"
-          onClick={() => {
-            restoreEmailFocus.current = true;
-            setSent(false);
-          }}
-        >
-          Use another email
-        </button>
+        <>
+          {error ? <LiveError error={error} /> : null}
+          {resent ? (
+            <p className="live-status live-status--ok" role="status">
+              If this address is eligible, another verification email has been sent.
+            </p>
+          ) : null}
+          <button
+            className="live-button live-button-block"
+            type="button"
+            disabled={pending}
+            onClick={() => void resend()}
+          >
+            {pending ? "Sending…" : "Resend verification email"}
+          </button>
+          <button
+            className="live-button live-button-block live-button-secondary"
+            type="button"
+            disabled={pending}
+            onClick={() => {
+              restoreEmailFocus.current = true;
+              setSent(false);
+              setResent(false);
+              setError(null);
+            }}
+          >
+            Use another email
+          </button>
+        </>
       ) : (
         <form
           className="auth-form"
@@ -442,16 +479,23 @@ export function ClassInvitations({ classId }: Readonly<{ classId: string }>) {
     enabled: session.ready && !session.closing,
     ...queryOptions,
   });
-  const invitations = useQuery({
+  const invitations = useInfiniteQuery({
     queryKey: ["live", "invitations", classId, session.cacheScope],
-    queryFn: () => listInvitations(classId),
+    queryFn: ({ pageParam }) => listInvitations(classId, pageParam),
+    initialPageParam: null as string | null,
+    getNextPageParam: (page, _pages, _last, cursors) =>
+      cursors.includes(page.nextCursor) ? null : page.nextCursor,
     enabled: me.data?.user.role === "ta" || me.data?.user.role === "admin",
     ...queryOptions,
   });
+  const notFound = useReplaceNotFound(invitations.error);
 
   async function issue(event: FormEvent) {
     event.preventDefault();
-    if (session.csrfToken === null) return;
+    if (session.csrfToken === null) {
+      setError(new Error("Sign in again before issuing invitations."));
+      return;
+    }
     setPending(true);
     setError(null);
     setNotice(null);
@@ -473,7 +517,10 @@ export function ClassInvitations({ classId }: Readonly<{ classId: string }>) {
   }
 
   async function revoke(invitation: Invitation) {
-    if (session.csrfToken === null) return;
+    if (session.csrfToken === null) {
+      setError(new Error("Sign in again before revoking invitations."));
+      return;
+    }
     setError(null);
     setNotice(null);
     try {
@@ -496,8 +543,10 @@ export function ClassInvitations({ classId }: Readonly<{ classId: string }>) {
       />
     );
   }
+  if (notFound) return <LiveNotFound />;
   const readOnly = me.data.user.role === "admin";
   const className = me.data.classes.find((item) => item.id === classId)?.name;
+  const invitationItems = invitations.data?.pages.flatMap((page) => page.items) ?? [];
   return (
     <section className="live-page" aria-labelledby="invitations-heading">
       <nav className="live-crumbs" aria-label="Breadcrumb">
@@ -558,70 +607,83 @@ export function ClassInvitations({ classId }: Readonly<{ classId: string }>) {
           <h2 className="live-group-title" id="issued-invitations-heading">
             Issued invitations
             <span className="live-muted">
-              {invitations.data.items.length}{" "}
-              {invitations.data.items.length === 1 ? "invitation" : "invitations"}
+              {invitationItems.length} {invitationItems.length === 1 ? "invitation" : "invitations"}
             </span>
           </h2>
-          {invitations.data.items.length === 0 ? (
+          {invitationItems.length === 0 ? (
             <p className="live-empty">
               {readOnly
                 ? "No invitations have been issued for this class."
                 : "No invitations yet. Enter a student’s email above to issue one."}
             </p>
           ) : (
-            <div className="live-panel live-table-wrap">
-              <table className="live-table live-table--stack live-invitations-table">
-                <thead>
-                  <tr>
-                    <th scope="col">Email</th>
-                    <th scope="col">Status</th>
-                    <th scope="col">Delivery</th>
-                    <th scope="col">Expires</th>
-                    {readOnly ? null : (
-                      <th scope="col">
-                        <span className="live-visually-hidden">Actions</span>
-                      </th>
-                    )}
-                  </tr>
-                </thead>
-                <tbody>
-                  {invitations.data.items.map((invitation) => (
-                    <tr key={invitation.id}>
-                      <th scope="row" data-label="Email">
-                        {invitation.email}
-                      </th>
-                      <td data-label="Status">
-                        <span className={`live-status ${invitationStatusClass[invitation.status]}`}>
-                          {invitation.status}
-                        </span>
-                      </td>
-                      <td data-label="Delivery">
-                        <Delivery invitation={invitation} />
-                      </td>
-                      <td data-label="Expires">
-                        <time dateTime={invitation.expiresAt}>
-                          {formatDateTime(invitation.expiresAt)}
-                        </time>
-                      </td>
+            <>
+              <div className="live-panel live-table-wrap">
+                <table className="live-table live-table--stack live-invitations-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Email</th>
+                      <th scope="col">Status</th>
+                      <th scope="col">Delivery</th>
+                      <th scope="col">Expires</th>
                       {readOnly ? null : (
-                        <td className="live-cell-action">
-                          {invitation.status === "pending" ? (
-                            <button
-                              className="live-button live-button-secondary live-button-sm"
-                              type="button"
-                              aria-label={`Revoke invitation for ${invitation.email}`}
-                              onClick={() => void revoke(invitation)}
-                            >
-                              Revoke
-                            </button>
-                          ) : null}
-                        </td>
+                        <th scope="col">
+                          <span className="live-visually-hidden">Actions</span>
+                        </th>
                       )}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {invitationItems.map((invitation) => (
+                      <tr key={invitation.id}>
+                        <th scope="row" data-label="Email">
+                          {invitation.email}
+                        </th>
+                        <td data-label="Status">
+                          <span
+                            className={`live-status ${invitationStatusClass[invitation.status]}`}
+                          >
+                            {invitation.status}
+                          </span>
+                        </td>
+                        <td data-label="Delivery">
+                          <Delivery invitation={invitation} />
+                        </td>
+                        <td data-label="Expires">
+                          <time dateTime={invitation.expiresAt}>
+                            {formatDateTime(invitation.expiresAt)}
+                          </time>
+                        </td>
+                        {readOnly ? null : (
+                          <td className="live-cell-action">
+                            {invitation.status === "pending" ? (
+                              <button
+                                className="live-button live-button-secondary live-button-sm"
+                                type="button"
+                                aria-label={`Revoke invitation for ${invitation.email}`}
+                                onClick={() => void revoke(invitation)}
+                              >
+                                Revoke
+                              </button>
+                            ) : null}
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {invitations.hasNextPage ? (
+                <button
+                  className="live-button live-button-secondary"
+                  type="button"
+                  disabled={invitations.isFetchingNextPage}
+                  onClick={() => void invitations.fetchNextPage()}
+                >
+                  {invitations.isFetchingNextPage ? "Loading…" : "Load more invitations"}
+                </button>
+              ) : null}
+            </>
           )}
         </section>
       ) : null}
@@ -643,23 +705,35 @@ export function AdminClasses() {
     enabled: session.ready && !session.closing,
     ...queryOptions,
   });
-  const classes = useQuery({
+  const classes = useInfiniteQuery({
     queryKey: ["live", "admin-classes", session.cacheScope],
-    queryFn: () => listAdminClasses(),
+    queryFn: ({ pageParam }) => listAdminClasses(pageParam),
+    initialPageParam: null as string | null,
+    getNextPageParam: (page, _pages, _last, cursors) =>
+      cursors.includes(page.nextCursor) ? null : page.nextCursor,
     enabled: me.data?.user.role === "admin",
     ...queryOptions,
   });
-  const classId = selected !== "" ? selected : (classes.data?.items[0]?.id ?? "");
-  const tas = useQuery({
+  const classItems = classes.data?.pages.flatMap((page) => page.items) ?? [];
+  const classId = selected !== "" ? selected : (classItems[0]?.id ?? "");
+  const tas = useInfiniteQuery({
     queryKey: ["live", "admin-tas", classId, session.cacheScope],
-    queryFn: () => listAdminTAs(classId),
+    queryFn: ({ pageParam }) => listAdminTAs(classId, pageParam),
+    initialPageParam: null as string | null,
+    getNextPageParam: (page, _pages, _last, cursors) =>
+      cursors.includes(page.nextCursor) ? null : page.nextCursor,
     enabled: classId !== "",
     ...queryOptions,
   });
+  const taItems = tas.data?.pages.flatMap((page) => page.items) ?? [];
 
   async function assign(event: FormEvent) {
     event.preventDefault();
-    if (session.csrfToken === null || classId === "") return;
+    if (session.csrfToken === null) {
+      setError(new Error("Sign in again before assigning teaching assistants."));
+      return;
+    }
+    if (classId === "") return;
     setPending(true);
     setError(null);
     setNotice(null);
@@ -677,7 +751,10 @@ export function AdminClasses() {
   }
 
   async function remove(userId: string, displayName: string) {
-    if (session.csrfToken === null) return;
+    if (session.csrfToken === null) {
+      setError(new Error("Sign in again before removing teaching assistants."));
+      return;
+    }
     setError(null);
     setNotice(null);
     try {
@@ -690,7 +767,7 @@ export function AdminClasses() {
     }
   }
 
-  const currentClass = classes.data?.items.find((item) => item.id === classId);
+  const currentClass = classItems.find((item) => item.id === classId);
 
   if (me.isPending) return <p className="live-loading">Loading…</p>;
   if (me.isError) return <LiveError error={me.error} />;
@@ -714,7 +791,7 @@ export function AdminClasses() {
       </header>
       {classes.isPending ? <p className="live-loading">Loading classes…</p> : null}
       {classes.isError ? <LiveError error={classes.error} /> : null}
-      {classes.data?.items.length === 0 ? (
+      {classes.data && classItems.length === 0 ? (
         <p className="live-empty">No classes are available for TA assignment.</p>
       ) : null}
       {classes.data && classId !== "" ? (
@@ -733,12 +810,22 @@ export function AdminClasses() {
                   value={classId}
                   onChange={(event) => setSelected(event.target.value)}
                 >
-                  {classes.data.items.map((item) => (
+                  {classItems.map((item) => (
                     <option key={item.id} value={item.id}>
                       {item.name}
                     </option>
                   ))}
                 </select>
+                {classes.hasNextPage ? (
+                  <button
+                    className="live-button live-button-secondary live-button-sm"
+                    type="button"
+                    disabled={classes.isFetchingNextPage}
+                    onClick={() => void classes.fetchNextPage()}
+                  >
+                    {classes.isFetchingNextPage ? "Loading…" : "Load more classes"}
+                  </button>
+                ) : null}
               </div>
               <div className="live-field">
                 <label htmlFor="admin-ta-email">Verified account email</label>
@@ -781,59 +868,71 @@ export function AdminClasses() {
               <h2 className="live-group-title" id="assigned-tas-heading">
                 Assigned TAs
                 <span className="live-muted">
-                  {tas.data.items.length} {tas.data.items.length === 1 ? "account" : "accounts"}
+                  {taItems.length} {taItems.length === 1 ? "account" : "accounts"}
                 </span>
               </h2>
-              {tas.data.items.length === 0 ? (
+              {taItems.length === 0 ? (
                 <p className="live-empty">No TAs are assigned to this class yet.</p>
               ) : (
-                <div className="live-panel live-table-wrap">
-                  <table className="live-table live-table--stack live-admin-tas">
-                    <thead>
-                      <tr>
-                        <th scope="col">TA</th>
-                        <th scope="col">Email</th>
-                        <th scope="col">Verification</th>
-                        <th scope="col">Assigned</th>
-                        <th scope="col">
-                          <span className="live-visually-hidden">Actions</span>
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {tas.data.items.map((entry) => (
-                        <tr key={entry.userId}>
-                          <th scope="row" data-label="TA">
-                            {entry.displayName}
+                <>
+                  <div className="live-panel live-table-wrap">
+                    <table className="live-table live-table--stack live-admin-tas">
+                      <thead>
+                        <tr>
+                          <th scope="col">TA</th>
+                          <th scope="col">Email</th>
+                          <th scope="col">Verification</th>
+                          <th scope="col">Assigned</th>
+                          <th scope="col">
+                            <span className="live-visually-hidden">Actions</span>
                           </th>
-                          <td data-label="Email">{entry.email}</td>
-                          <td data-label="Verification">
-                            <span
-                              className={`live-status ${entry.verification === "verified" ? "live-status--ok" : "live-status--info"}`}
-                            >
-                              {entry.verification}
-                            </span>
-                          </td>
-                          <td data-label="Assigned">
-                            <time dateTime={entry.assignedAt}>
-                              {formatDateTime(entry.assignedAt)}
-                            </time>
-                          </td>
-                          <td className="live-cell-action">
-                            <button
-                              className="live-button live-button-secondary live-button-sm"
-                              type="button"
-                              aria-label={`Remove ${entry.displayName}`}
-                              onClick={() => void remove(entry.userId, entry.displayName)}
-                            >
-                              Remove
-                            </button>
-                          </td>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody>
+                        {taItems.map((entry) => (
+                          <tr key={entry.userId}>
+                            <th scope="row" data-label="TA">
+                              {entry.displayName}
+                            </th>
+                            <td data-label="Email">{entry.email}</td>
+                            <td data-label="Verification">
+                              <span
+                                className={`live-status ${entry.verification === "verified" ? "live-status--ok" : "live-status--info"}`}
+                              >
+                                {entry.verification}
+                              </span>
+                            </td>
+                            <td data-label="Assigned">
+                              <time dateTime={entry.assignedAt}>
+                                {formatDateTime(entry.assignedAt)}
+                              </time>
+                            </td>
+                            <td className="live-cell-action">
+                              <button
+                                className="live-button live-button-secondary live-button-sm"
+                                type="button"
+                                aria-label={`Remove ${entry.displayName}`}
+                                onClick={() => void remove(entry.userId, entry.displayName)}
+                              >
+                                Remove
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  {tas.hasNextPage ? (
+                    <button
+                      className="live-button live-button-secondary"
+                      type="button"
+                      disabled={tas.isFetchingNextPage}
+                      onClick={() => void tas.fetchNextPage()}
+                    >
+                      {tas.isFetchingNextPage ? "Loading…" : "Load more TAs"}
+                    </button>
+                  ) : null}
+                </>
               )}
             </section>
           ) : null}

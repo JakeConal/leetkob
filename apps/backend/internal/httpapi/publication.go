@@ -40,6 +40,7 @@ func (h *PublicationHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		reviewWriteNotFound(w, r.URL.Path)
 		return
 	}
+	labID = strings.ToLower(labID)
 	switch kind {
 	case "publish":
 		if r.Method != http.MethodPost {
@@ -63,31 +64,28 @@ func (h *PublicationHandler) publish(w http.ResponseWriter, r *http.Request, lab
 	if !ok {
 		return
 	}
+	if !singleCSRFProofOK(r, identity) || !singleOrigin(r, h.WebOrigin) {
+		reviewWriteRole(w, r.URL.Path)
+		return
+	}
 	access, ok := h.access(w, r, labID, identity.UserID)
 	if !ok {
 		return
 	}
-	if !review.Allowed(access) {
-		if access.Role == "ta" {
-			reviewWriteNotFound(w, r.URL.Path)
-			return
-		}
+	if access.Role != "ta" {
 		reviewWriteRole(w, r.URL.Path)
 		return
 	}
-	if !csrfProofOK(r.Header.Get("X-CSRF-Token"), identity) {
-		reviewWriteRole(w, r.URL.Path)
+	if !access.LabExists || !access.Member {
+		reviewWriteNotFound(w, r.URL.Path)
 		return
 	}
-	if origin := r.Header.Get("Origin"); origin != "" && h.WebOrigin != "" && origin != h.WebOrigin {
-		reviewWriteRole(w, r.URL.Path)
-		return
-	}
-	key := r.Header.Get("Idempotency-Key")
-	if !idempotencyPattern.MatchString(key) {
+	keys := r.Header.Values("Idempotency-Key")
+	if len(keys) != 1 || !idempotencyPattern.MatchString(keys[0]) {
 		reviewWriteInvalid(w, r.URL.Path)
 		return
 	}
+	key := keys[0]
 	if r.ContentLength > 0 {
 		reviewWriteInvalid(w, r.URL.Path)
 		return
@@ -130,7 +128,7 @@ func (h *PublicationHandler) grade(w http.ResponseWriter, r *http.Request, labID
 		reviewWriteRole(w, r.URL.Path)
 		return
 	}
-	if !access.Member {
+	if !access.LabExists || !access.Member {
 		reviewWriteNotFound(w, r.URL.Path)
 		return
 	}
@@ -188,10 +186,6 @@ func (h *PublicationHandler) access(w http.ResponseWriter, r *http.Request, labI
 		reviewWriteAuth(w, r.URL.Path)
 		return review.Access{}, false
 	}
-	if !access.LabExists {
-		reviewWriteNotFound(w, r.URL.Path)
-		return review.Access{}, false
-	}
 	return access, true
 }
 
@@ -199,7 +193,7 @@ func (h *PublicationHandler) writePublishError(w http.ResponseWriter, instance s
 	switch {
 	case errors.Is(err, publication.ErrStillOpen):
 		writeProblem(w, http.StatusConflict, "lab-still-open", "Lab still open", "Marks cannot be published before the submission deadline.", instance)
-	case errors.Is(err, publication.ErrReviewsPending):
+	case errors.Is(err, publication.ErrReviewsPending), errors.Is(err, publication.ErrReviewPending):
 		writeProblem(w, http.StatusConflict, "reviews-pending", "Reviews pending", "All required reviews must be resolved before marks can be published.", instance)
 	case errors.Is(err, publication.ErrProcessingIncomplete):
 		writeProblem(w, http.StatusConflict, "lab-processing-incomplete", "Lab processing incomplete", "Counted work, judge results or checker findings are missing or unfinished.", instance)

@@ -1,5 +1,5 @@
 export type JudgeVerdict = "AC" | "WA" | "TLE" | "CE" | "RE" | "MLE";
-export type SubmissionState = "queued" | "judging" | "judged";
+export type SubmissionState = "queued" | "judging" | "judged" | "infrastructure-failed";
 
 export const verdictLabels: Record<JudgeVerdict, string> = {
   AC: "Accepted",
@@ -12,7 +12,12 @@ export const verdictLabels: Record<JudgeVerdict, string> = {
 
 const JUDGE_VERDICTS = new Set<JudgeVerdict>(["AC", "WA", "TLE", "CE", "RE", "MLE"]);
 const MODEL_VERDICTS = new Set(["pass", "violation", "unsure"]);
-const SUBMISSION_STATES = new Set<SubmissionState>(["queued", "judging", "judged"]);
+const SUBMISSION_STATES = new Set<SubmissionState>([
+  "queued",
+  "judging",
+  "judged",
+  "infrastructure-failed",
+]);
 const FINDING_KEYS = new Set([
   "checkerVerdict",
   "evidence",
@@ -119,6 +124,9 @@ export function projectStudentStatus(payload: unknown): StudentStatus {
       throw new Error("student payload includes finding fields");
     }
     return status;
+  }
+  if (status.state === "infrastructure-failed") {
+    throw new Error("infrastructure-failed submission must not include a judge verdict");
   }
   if (!isRecord(judgeRaw)) throw new Error("student payload judge is not an object");
   const verdict = judgeRaw["verdict"];

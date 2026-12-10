@@ -10,6 +10,7 @@ import (
 	"mime"
 	"net/http"
 	"strconv"
+	"strings"
 )
 
 const (
@@ -58,12 +59,12 @@ func (h *Handler) ServeSubmission(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	submissionID := r.PathValue("submissionId")
+	submissionID := strings.ToLower(r.PathValue("submissionId"))
 	if !ValidUUID(submissionID) || !ValidUUID(principal.UserID) {
 		writeInvalid(w, r)
 		return
 	}
-	view, err := h.Service.Repo.GetSubmission(r.Context(), principal.UserID, submissionID, h.Service.now())
+	view, err := h.Service.Repo.GetSubmission(r.Context(), strings.ToLower(principal.UserID), submissionID, h.Service.now())
 	if err != nil {
 		h.writeRepoErr(w, r, err)
 		return
@@ -80,18 +81,20 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 		writeForbidden(w, r)
 		return
 	}
-	labID := r.PathValue("labId")
-	key := r.Header.Get("Idempotency-Key")
-	if !ValidUUID(labID) || !ValidUUID(principal.UserID) || !ValidIdempotencyKey(key) {
+	labID := strings.ToLower(r.PathValue("labId"))
+	userID := strings.ToLower(principal.UserID)
+	keys := r.Header.Values("Idempotency-Key")
+	if len(keys) != 1 || !ValidUUID(labID) || !ValidUUID(userID) || !ValidIdempotencyKey(keys[0]) {
 		writeInvalid(w, r)
 		return
 	}
+	key := keys[0]
 	media, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
 	if err != nil || media != "application/json" {
 		writeInvalid(w, r)
 		return
 	}
-	lease, err := h.Service.Begin(r.Context(), principal.UserID, labID)
+	lease, err := h.Service.Begin(r.Context(), userID, labID)
 	if err != nil {
 		h.writeRepoErr(w, r, err)
 		return
@@ -111,7 +114,7 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 	// Receipt is the arrival of the complete bounded body, before parsing.
 	received := h.Service.now()
 	out, err := h.Service.Complete(r.Context(), AcceptIn{
-		UserID:         principal.UserID,
+		UserID:         userID,
 		LabID:          labID,
 		LeaseID:        lease.ID,
 		ReceivedAt:     received,
@@ -132,8 +135,9 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	labID := r.PathValue("labId")
-	if !ValidUUID(labID) || !ValidUUID(principal.UserID) {
+	labID := strings.ToLower(r.PathValue("labId"))
+	userID := strings.ToLower(principal.UserID)
+	if !ValidUUID(labID) || !ValidUUID(userID) {
 		writeInvalid(w, r)
 		return
 	}
@@ -143,7 +147,7 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	page, err := h.Service.Repo.ListSubmissions(r.Context(), ListQuery{
-		UserID: principal.UserID,
+		UserID: userID,
 		LabID:  labID,
 		Limit:  limit,
 		Cursor: r.URL.Query().Get("cursor"),
@@ -222,18 +226,22 @@ func parseLimit(raw string) (int, error) {
 }
 
 func originOK(r *http.Request, allowed string) bool {
-	origin := r.Header.Get("Origin")
-	if origin == "" {
+	values := r.Header.Values("Origin")
+	if len(values) > 1 {
+		return false
+	}
+	if len(values) == 0 || values[0] == "" {
 		return true
 	}
-	return allowed != "" && origin == allowed
+	return allowed != "" && values[0] == allowed
 }
 
 func csrfOK(r *http.Request, principal Principal) bool {
-	got := r.Header.Get("X-CSRF-Token")
-	if got == "" {
+	values := r.Header.Values("X-CSRF-Token")
+	if len(values) != 1 || values[0] == "" {
 		return false
 	}
+	got := values[0]
 	if len(principal.CSRFHash) == sha256.Size {
 		sum := sha256.Sum256([]byte(got))
 		return subtle.ConstantTimeCompare(sum[:], principal.CSRFHash) == 1

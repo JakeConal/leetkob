@@ -38,21 +38,24 @@ func NewCipher(key []byte) (*Cipher, error) {
 	return &Cipher{key: copied, keyID: fmt.Sprintf("%x", sum[:4])}, nil
 }
 
-// LoadKeyFile reads a key file containing exactly 32 raw bytes or a base64
-// encoding of 32 bytes. It does not print the path contents or key.
+// LoadKeyFile reads a key file containing exactly 32 raw bytes or a standard
+// or raw URL-safe base64 encoding of 32 bytes. It does not print the path
+// contents or key.
 func LoadKeyFile(path string) (*Cipher, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		return nil, fmt.Errorf("mail: read key file: %w", err)
 	}
-	trimmed := strings.TrimSpace(string(raw))
-	var key []byte
-	if decoded, decodeErr := base64.StdEncoding.DecodeString(trimmed); decodeErr == nil && len(decoded) == KeyBytes {
-		key = decoded
-	} else {
-		key = []byte(trimmed)
+	if len(raw) == KeyBytes {
+		return NewCipher(raw)
 	}
-	return NewCipher(key)
+	trimmed := strings.TrimSpace(string(raw))
+	for _, enc := range []*base64.Encoding{base64.StdEncoding, base64.RawURLEncoding} {
+		if decoded, decodeErr := enc.DecodeString(trimmed); decodeErr == nil && len(decoded) == KeyBytes {
+			return NewCipher(decoded)
+		}
+	}
+	return NewCipher([]byte(trimmed))
 }
 
 // KeyID identifies the key that sealed a payload so a future rotation can

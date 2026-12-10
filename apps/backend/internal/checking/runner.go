@@ -49,11 +49,16 @@ func (r *Runner) Process(ctx context.Context) (int, error) {
 
 func (r *Runner) finish(ctx context.Context, job domain.Job) error {
 	_, err := r.Service.Run(ctx, job.SubmissionID)
-	if err != nil && !errors.Is(err, ErrStale) && !errors.Is(err, ErrAlreadyChecked) {
-		if failErr := r.Queue.FailCheck(ctx, job, err.Error()); failErr != nil && !errors.Is(failErr, ErrStale) {
-			return failErr
+	if err != nil {
+		if ctx.Err() != nil {
+			return ctx.Err()
 		}
-		return nil
+		if !errors.Is(err, ErrStale) && !errors.Is(err, ErrAlreadyChecked) && !errors.Is(err, ErrPublished) {
+			if failErr := r.Queue.FailCheck(ctx, job, err.Error()); failErr != nil && !errors.Is(failErr, ErrStale) {
+				return failErr
+			}
+			return nil
+		}
 	}
 	if err := r.Queue.CompleteCheck(ctx, job); err != nil && !errors.Is(err, ErrStale) {
 		return err

@@ -4,7 +4,7 @@ import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { ApiConnectionError, ApiProblem } from "../lib/live/api.js";
+import { ApiConnectionError, ApiProblem, extractSourceEvidenceOptions } from "../lib/live/api.js";
 import { liveApiPathTemplates } from "../lib/live/paths.js";
 import { CSRF_STORAGE_KEY, clearProtectedSession } from "../lib/live/session.js";
 import {
@@ -343,4 +343,65 @@ test("live client paths are published OpenAPI paths", () => {
   for (const template of Object.values(liveApiPathTemplates)) {
     assert.equal(Object.hasOwn(spec.paths, template), true, template);
   }
+});
+
+test("extractSourceEvidenceOptions preserves original indentation and skips empty lines", () => {
+  const source = "#include <algorithm>\r\n\r\nint main() {\r\n  std::sort(a, a + n);\r\n}\r\n";
+  assert.deepEqual(extractSourceEvidenceOptions(source), [
+    { line: 1, text: "#include <algorithm>" },
+    { line: 3, text: "int main() {" },
+    { line: 4, text: "  std::sort(a, a + n);" },
+    { line: 5, text: "}" },
+  ]);
+});
+
+test("extractSourceEvidenceOptions limits each line to 4096 UTF-8 bytes", () => {
+  const ascii = "a".repeat(4096);
+  const accented = "é".repeat(2048);
+  const emoji = "😀".repeat(1024);
+  const source = [ascii, accented, accented + "a", emoji, emoji + "a"].join("\r\n");
+  assert.deepEqual(extractSourceEvidenceOptions(source), [
+    { line: 1, text: ascii },
+    { line: 2, text: accented },
+    { line: 4, text: emoji },
+  ]);
+});
+
+test("infrastructure-failed is documented in OpenAPI and rendered as a system error, never a student verdict", () => {
+  const spec = JSON.parse(
+    readFileSync(new URL("../../../docs/contract/pa3-openapi.json", import.meta.url), "utf8"),
+  ) as { components: { schemas: { SubmissionState: { enum: string[] } } } };
+  assert.ok(spec.components.schemas.SubmissionState.enum.includes("infrastructure-failed"));
+
+  const projected = projectStudentStatus({
+    id: submissionId,
+    labId,
+    state: "infrastructure-failed",
+    receivedAt: "2026-11-24T01:00:00.000Z",
+  });
+  assert.deepEqual(projected, {
+    id: submissionId,
+    labId,
+    state: "infrastructure-failed",
+    receivedAt: "2026-11-24T01:00:00.000Z",
+  });
+
+  assert.throws(() =>
+    projectStudentStatus({
+      id: submissionId,
+      labId,
+      state: "infrastructure-failed",
+      receivedAt: "2026-11-24T01:00:00.000Z",
+      judge: { verdict: "RE", tests: [] },
+    }),
+  );
+
+  const html = renderToStaticMarkup(
+    createElement(StudentSubmissionStatus, {
+      payload: projected,
+    }),
+  );
+  assert.match(html, /not an error in your code/i);
+  assert.match(html, /resubmit|teaching assistant/i);
+  assert.doesNotMatch(html, /Overall verdict|>AC<|>WA<|>TLE<|>CE<|>RE<|>MLE</);
 });

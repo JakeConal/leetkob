@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"github.com/JakeConal/leetkob/backend/internal/checking"
 	"github.com/JakeConal/leetkob/backend/internal/publication"
 )
 
@@ -101,7 +102,7 @@ func (r *PublicationRepo) Publish(ctx context.Context, in publication.PublishInp
 		if err := finalizeSample(ctx, tx, in.LabID); err != nil {
 			return err
 		}
-		works, err := loadPublicationWorks(ctx, tx, in.LabID)
+		works, err := loadPublicationWorks(ctx, tx, in.LabID, publishedAt)
 		if err != nil {
 			return err
 		}
@@ -180,6 +181,13 @@ func (r *PublicationRepo) Publish(ctx context.Context, in publication.PublishInp
 		return nil
 	})
 	if err != nil {
+		if errors.Is(err, publication.ErrReviewsPending) {
+			// Persist the reconciled pass sample so the review queue immediately
+			// surfaces any newly required pass findings instead of rolling them back.
+			if sampleErr := (&FindingRepo{Store: r.Store}).FinalizeSample(ctx, in.LabID); sampleErr != nil && !errors.Is(sampleErr, checking.ErrPublished) {
+				return publication.Result{}, sampleErr
+			}
+		}
 		return publication.Result{}, err
 	}
 	return result, nil
@@ -245,8 +253,8 @@ type countedWork struct {
 	selectionGeneration, testRevision, constraintRevision int
 }
 
-func loadPublicationWorks(ctx context.Context, tx *Tx, labID string) ([]publication.Work, error) {
-	incomplete, err := countedWorkIncomplete(ctx, tx, labID)
+func loadPublicationWorks(ctx context.Context, tx *Tx, labID string, now time.Time) ([]publication.Work, error) {
+	incomplete, err := countedWorkIncomplete(ctx, tx, labID, now)
 	if err != nil {
 		return nil, err
 	}

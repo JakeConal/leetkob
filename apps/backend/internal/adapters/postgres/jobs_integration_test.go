@@ -14,6 +14,7 @@ import (
 
 	"github.com/JakeConal/leetkob/backend/internal/domain"
 	"github.com/JakeConal/leetkob/backend/internal/judge"
+	"github.com/JakeConal/leetkob/backend/internal/publication"
 	"github.com/JakeConal/leetkob/backend/internal/submit"
 )
 
@@ -287,7 +288,7 @@ func TestInfrastructureFailureIsNotAStudentVerdict(t *testing.T) {
 	if got := countRows(t, ctx, store, `SELECT count(*) FROM judge_verdicts WHERE submission_id = $1`, accepted.ID); got != 0 {
 		t.Fatalf("infrastructure wrote %d verdicts", got)
 	}
-	if got := countRows(t, ctx, store, `SELECT count(*) FROM submissions WHERE id = $1 AND judge_verdict IS NULL AND infrastructure_error <> ''`, accepted.ID); got != 1 {
+	if got := countRows(t, ctx, store, `SELECT count(*) FROM submissions WHERE id = $1 AND state = 'judging' AND judge_verdict IS NULL AND infrastructure_error <> ''`, accepted.ID); got != 1 {
 		t.Fatalf("visible infrastructure rows = %d", got)
 	}
 	view := getSubmission(t, handler, "student", accepted.ID)
@@ -298,8 +299,8 @@ func TestInfrastructureFailureIsNotAStudentVerdict(t *testing.T) {
 	if _, ok := body["judge"]; ok {
 		t.Fatalf("infrastructure failure was shown as a judge result: %s", view.Body.String())
 	}
-	if body["state"] == "judged" {
-		t.Fatalf("state = %v", body["state"])
+	if body["state"] != "infrastructure-failed" {
+		t.Fatalf("state = %v, want infrastructure-failed", body["state"])
 	}
 }
 
@@ -545,6 +546,36 @@ func TestEnrollmentDeadlineEdgesAndRollback(t *testing.T) {
 	}
 	if got := countRows(t, ctx, store, `SELECT count(*) FROM jobs WHERE source_sha256 = $1`, shaOf("rolled-back\n")); got != 0 {
 		t.Fatalf("rolled-back job visible, count %d", got)
+	}
+}
+
+func TestPublicationWaitsOnlyForLeasesOpenedBeforeDeadline(t *testing.T) {
+	store, ctx := openSchema(t)
+	deadline := time.Date(2026, 11, 25, 15, 0, 0, 0, time.UTC)
+	world := seedLab(t, ctx, store, deadline.Add(-time.Hour), deadline)
+	early, err := store.BeginAdmission(ctx, world.studentID, world.labID, deadline.Add(-time.Second), deadline.Add(time.Minute))
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := deadline.Add(time.Second)
+	for _, opened := range []time.Time{deadline, now} {
+		if _, err := store.BeginAdmission(ctx, world.studentID, world.labID, opened, opened.Add(time.Minute)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	repo := &PublicationRepo{Store: store}
+	input := publication.PublishInput{
+		LabID: world.labID, ActorID: world.taID, Now: now,
+		IdempotencyKey: "publish-after-admission", Fingerprint: "empty-request",
+	}
+	if _, err := repo.Publish(ctx, input); !errors.Is(err, publication.ErrProcessingIncomplete) {
+		t.Fatalf("publish with an open pre-deadline lease: %v", err)
+	}
+	if err := store.AbortAdmission(ctx, early.ID, now); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := repo.Publish(ctx, input); err != nil {
+		t.Fatalf("publish with only post-deadline leases: %v", err)
 	}
 }
 

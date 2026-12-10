@@ -23,6 +23,9 @@ function Verdict({ item }: { readonly item: SubmissionSummary }) {
       </span>
     );
   }
+  if (item.state === "infrastructure-failed") {
+    return <span className="live-status live-status--warn">System error</span>;
+  }
   return (
     <span className="live-status live-status--info">
       {item.state === "queued" ? "Queued" : "Judging"}

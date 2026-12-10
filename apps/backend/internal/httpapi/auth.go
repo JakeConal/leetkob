@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/JakeConal/leetkob/backend/internal/access"
 	"github.com/JakeConal/leetkob/backend/internal/labs"
@@ -34,8 +35,6 @@ const (
 // Dependencies is the set Register wires into the /v2 session and lab routes.
 // Now is the server clock. WebOrigin is the only Origin accepted on a
 // mutation; an empty Origin is allowed. Session cookies are always Secure.
-// Current browsers still store a Secure cookie on http://localhost and
-// http://127.0.0.1.
 type Dependencies struct {
 	Accounts       access.Repository
 	Labs           labs.Repository
@@ -110,7 +109,7 @@ func (h *api) login(w http.ResponseWriter, r *http.Request) {
 	result, err := access.Login(r.Context(), h.deps.Accounts, access.LoginInput{
 		Email:      email,
 		Password:   password,
-		RemoteHost: remoteHost(r),
+		RemoteHost: clientHost(r.RemoteAddr, strings.Join(r.Header.Values("X-Forwarded-For"), ","), h.deps.TrustedProxies),
 		Origin:     r.Header.Get("Origin"),
 		WebOrigin:  h.deps.WebOrigin,
 		Now:        h.now(),
@@ -281,10 +280,12 @@ func parseLogin(raw []byte) (string, string, bool) {
 	if _, ok := present["password"]; !ok {
 		return "", "", false
 	}
-	if !validEmail(body.Email) || len(body.Password) < 1 || len(body.Password) > 128 {
+	email := strings.TrimSpace(body.Email)
+	runes := utf8.RuneCountInString(body.Password)
+	if !validEmail(email) || !utf8.ValidString(body.Password) || runes < 1 || runes > 128 || len(body.Password) > 512 {
 		return "", "", false
 	}
-	return body.Email, body.Password, true
+	return email, body.Password, true
 }
 
 func validEmail(value string) bool {

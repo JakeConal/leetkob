@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 )
 
 const maxDocumentBytes = 1 << 20
@@ -21,7 +22,8 @@ func ParseResult(raw []byte) (Result, error) {
 	if err := dec.Decode(&result); err != nil {
 		return Result{}, fmt.Errorf("hardrule: analyzer document: %w", err)
 	}
-	if dec.More() {
+	var extra any
+	if err := dec.Decode(&extra); err != io.EOF {
 		return Result{}, fmt.Errorf("hardrule: analyzer document has trailing data")
 	}
 	if result.Version != 1 {

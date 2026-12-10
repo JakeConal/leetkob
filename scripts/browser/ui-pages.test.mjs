@@ -121,7 +121,17 @@ after(async () => {
   await browser?.close();
 });
 
-async function fixture(t, role, { catalogLabs = [lab], verdict = "AC", laterLabs = [] } = {}) {
+async function fixture(
+  t,
+  role,
+  {
+    catalogLabs = [lab],
+    verdict = "AC",
+    laterLabs = [],
+    laterClasses = [],
+    failNextPage = false,
+  } = {},
+) {
   const context = await browser.newContext({ baseURL: origin.origin });
   t.after(() => context.close());
   if (role !== "guest") {
@@ -130,6 +140,7 @@ async function fixture(t, role, { catalogLabs = [lab], verdict = "AC", laterLabs
     );
   }
   const writes = [];
+  const nextPageFailures = new Set();
   await context.route("**/v2/**", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -155,7 +166,25 @@ async function fixture(t, role, { catalogLabs = [lab], verdict = "AC", laterLabs
         classes,
       });
     }
-    if (path === "/v2/classes") return json({ items: classes, nextCursor: null });
+    if (
+      failNextPage &&
+      (path === "/v2/classes" || path === `/v2/classes/${classId}/labs`) &&
+      url.searchParams.has("cursor") &&
+      !nextPageFailures.has(path)
+    ) {
+      nextPageFailures.add(path);
+      return route.fulfill({
+        status: 503,
+        json: { status: 503, detail: "Next page temporarily unavailable." },
+      });
+    }
+    if (path === "/v2/classes") {
+      return json(
+        url.searchParams.has("cursor")
+          ? { items: laterClasses, nextCursor: null }
+          : { items: classes, nextCursor: laterClasses.length ? "next-classes" : null },
+      );
+    }
     if (path === `/v2/classes/${classId}/labs`)
       return json(
         url.searchParams.has("cursor")
@@ -247,6 +276,41 @@ async function fixture(t, role, { catalogLabs = [lab], verdict = "AC", laterLabs
   });
   return { page: await context.newPage(), writes };
 }
+
+test("a failed next page keeps the loaded classes and labs available for retry", async (t) => {
+  const nextClass = { id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", name: "Advanced algorithms" };
+  const nextLab = { ...lab, id: submissionId, title: "Searching a sorted collection" };
+  const { page } = await fixture(t, "ta", {
+    laterClasses: [nextClass],
+    laterLabs: [nextLab],
+    failNextPage: true,
+  });
+  for (const { path, button, first, next } of [
+    {
+      path: "/live/classes",
+      button: "Load more classes",
+      first: classes[0].name,
+      next: nextClass.name,
+    },
+    {
+      path: `/live/classes/${classId}`,
+      button: "Load more labs",
+      first: lab.title,
+      next: nextLab.title,
+    },
+  ]) {
+    await page.goto(path);
+    const loadMore = page.getByRole("button", { name: button });
+    const firstItem = page.getByRole("link", { name: new RegExp(first) });
+    await expect(firstItem).toBeVisible();
+    await loadMore.click();
+    await expect(page.getByText("Next page temporarily unavailable.")).toBeVisible();
+    await expect(firstItem).toBeVisible();
+    await loadMore.click();
+    await expect(page.getByRole("link", { name: new RegExp(next) })).toBeVisible();
+    await expect(firstItem).toBeVisible();
+  }
+});
 
 test("mastheads and the workspace side rail remain visible while scrolling", async (t) => {
   const { page } = await fixture(t, "ta");
