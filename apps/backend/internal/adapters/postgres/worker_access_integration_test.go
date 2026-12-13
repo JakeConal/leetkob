@@ -103,14 +103,14 @@ func openRestrictedWorkerForTest(t *testing.T, ctx context.Context, owner *Store
 		_, err := conn.Exec(ctx, "SET SESSION AUTHORIZATION leetkob_worker")
 		return err
 	}
-	pool, err := pgxpool.NewWithConfig(ctx, cfg)
+	worker, err := newStoreWithConfig(ctx, cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(pool.Close)
-	worker := &Store{pool: pool}
+	t.Cleanup(worker.Close)
 	if err := worker.verifyWorkerAccess(ctx); err != nil {
 		t.Fatal(err)
 	}
+	worker.requireCheckLease = true
 	return worker
 }

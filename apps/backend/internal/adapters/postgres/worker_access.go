@@ -18,6 +18,7 @@ func OpenWorker(ctx context.Context, databaseURL string) (*Store, error) {
 		store.Close()
 		return nil, err
 	}
+	store.requireCheckLease = true
 	return store, nil
 }
 

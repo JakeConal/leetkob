@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -97,6 +98,9 @@ func (r *FindingRepo) Save(ctx context.Context, sub checking.Submission, finding
 	if r == nil || r.Store == nil {
 		return errors.New("postgres: finding store is not configured")
 	}
+	if r.Store.requireCheckLease && sub.Lease == nil {
+		return checking.ErrLeaseLost
+	}
 	return r.Store.Within(ctx, func(ctx context.Context, tx *Tx) error {
 		if err := tx.Exec(ctx, `SELECT 1 FROM labs WHERE id = $1::uuid FOR UPDATE`, sub.LabID); err != nil {
 			return err
@@ -109,6 +113,28 @@ func (r *FindingRepo) Save(ctx context.Context, sub checking.Submission, finding
 		}
 		if published {
 			return checking.ErrPublished
+		}
+		// Lock in the same order as recovery (lab, then job). A reclaim
+		// cannot change this attempt between validation and the commit.
+		if lease := sub.Lease; lease != nil {
+			var expires time.Time
+			err := tx.QueryRow(ctx, `
+				SELECT lease_expires_at FROM jobs
+				WHERE id = $1::uuid AND submission_id = $2::uuid AND lab_id = $3::uuid
+				  AND kind = 'check' AND state = 'leased' AND attempt = $4 AND worker_id = $5
+				  AND generation = $6 AND test_revision = $7 AND constraint_revision = $8
+				  AND source_sha256 = $9 AND lease_expires_at IS NOT NULL
+				FOR UPDATE`, lease.JobID, sub.ID, sub.LabID, lease.Attempt, lease.WorkerID,
+				sub.Generation, sub.TestRevision, sub.ConstraintRevision, sub.SourceSHA256).Scan(&expires)
+			if errors.Is(err, pgx.ErrNoRows) {
+				return checking.ErrLeaseLost
+			}
+			if err != nil {
+				return fmt.Errorf("postgres: lock check lease: %w", err)
+			}
+			if lease.Now == nil || !lease.Now().Before(expires) {
+				return checking.ErrLeaseLost
+			}
 		}
 		var verdict, hash string
 		var generation, testRevision, constraintRevision int

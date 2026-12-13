@@ -11,7 +11,7 @@ var _ telemetry.Sink = (*Store)(nil)
 // RecordSpan persists the operational allowlist. It runs outside the business
 // transaction so a recording failure cannot roll back a submission or verdict.
 func (s *Store) RecordSpan(ctx context.Context, span telemetry.Span) error {
-	_, err := s.pool.Exec(ctx, `
+	_, err := s.spans.Exec(ctx, `
 		INSERT INTO telemetry_spans (
 			span_id, trace_id, parent_span_id, submission_id, lab_id, job_id,
 			service, operation, level, status, started_at, ended_at, duration_ms,

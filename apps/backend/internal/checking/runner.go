@@ -14,6 +14,9 @@ import (
 // another worker reclaims it. Live workers renew the lease while checking.
 const DefaultLease = 90 * time.Second
 
+// ErrLeaseLost means a checker must leave both findings and job state untouched.
+var ErrLeaseLost = errors.New("checking: check lease lost")
+
 // LeaseRenewer optionally extends an active lease while checking continues.
 type LeaseRenewer interface {
 	RenewJobLease(ctx context.Context, job domain.Job, workerID string, expires time.Time) (bool, error)
@@ -43,7 +46,8 @@ func (r *Runner) Process(ctx context.Context) (int, error) {
 		return 0, errors.New("checking: runner is not configured")
 	}
 	now := r.now()
-	jobs, err := r.Queue.LeaseCheckJobs(ctx, r.ID, 1, now, now.Add(r.leaseFor()))
+	expires := now.Add(r.leaseFor())
+	jobs, err := r.Queue.LeaseCheckJobs(ctx, r.ID, 1, now, expires)
 	if err != nil {
 		return 0, err
 	}
@@ -51,20 +55,31 @@ func (r *Runner) Process(ctx context.Context) (int, error) {
 		jobCtx := r.Telemetry.Claim(ctx, telemetry.CheckQueue,
 			telemetry.Link{TraceID: job.TraceID, SpanID: job.TraceParentSpanID},
 			job.SubmissionID, job.LabID, job.JobID, job.Attempt, job.AvailableAt, job.LeasedAt)
-		if err := r.finish(jobCtx, job); err != nil {
+		if err := r.finish(jobCtx, job, expires); err != nil {
 			return len(jobs), err
 		}
 	}
 	return len(jobs), nil
 }
 
-func (r *Runner) finish(ctx context.Context, job domain.Job) error {
+func (r *Runner) finish(ctx context.Context, job domain.Job, expires time.Time) error {
 	ctx, span := telemetry.Start(ctx, telemetry.CheckRun)
 	status := telemetry.OK
 	defer func() { span.End(ctx, status, telemetry.Fields{}) }()
-	stopHeartbeat := r.startHeartbeat(ctx, job)
-	_, err := r.Service.Run(ctx, job.SubmissionID)
+	workCtx, cancel := context.WithCancelCause(ctx)
+	defer cancel(nil)
+	if !r.now().Before(expires) {
+		status = telemetry.Stale
+		return nil
+	}
+	stopHeartbeat := r.startHeartbeat(workCtx, job, expires, cancel)
+	lease := &Lease{JobID: job.JobID, Attempt: job.Attempt, WorkerID: r.ID, Now: r.now}
+	_, err := r.Service.run(workCtx, job.SubmissionID, lease)
 	stopHeartbeat()
+	if errors.Is(context.Cause(workCtx), ErrLeaseLost) || errors.Is(err, ErrLeaseLost) {
+		status = telemetry.Stale
+		return nil
+	}
 	if err != nil {
 		status = telemetry.Status(err)
 		if ctx.Err() != nil {
@@ -104,7 +119,7 @@ func (r *Runner) leaseFor() time.Duration {
 	return DefaultLease
 }
 
-func (r *Runner) startHeartbeat(ctx context.Context, job domain.Job) func() {
+func (r *Runner) startHeartbeat(ctx context.Context, job domain.Job, expires time.Time, cancelWork context.CancelCauseFunc) func() {
 	renewer, ok := r.Queue.(LeaseRenewer)
 	if !ok {
 		return func() {}
@@ -124,11 +139,23 @@ func (r *Runner) startHeartbeat(ctx context.Context, job domain.Job) func() {
 			case <-hbCtx.Done():
 				return
 			case <-ticker.C:
-				timeout := min(5*time.Second, max(time.Second, interval))
+				// A transient connection error can be retried only while the
+				// last confirmed lease is live. Never revive an expired attempt.
+				now := r.now()
+				remaining := expires.Sub(now)
+				if remaining <= 0 {
+					cancelWork(ErrLeaseLost)
+					return
+				}
+				timeout := min(remaining, 5*time.Second, max(time.Second, interval))
 				renewCtx, renewCancel := context.WithTimeout(hbCtx, timeout)
-				renewed, err := renewer.RenewJobLease(renewCtx, job, r.ID, r.now().Add(lease))
+				next := now.Add(lease)
+				renewed, err := renewer.RenewJobLease(renewCtx, job, r.ID, next)
 				renewCancel()
-				if err == nil && !renewed {
+				if err == nil && renewed {
+					expires = next
+				} else if err == nil || !r.now().Before(expires) {
+					cancelWork(ErrLeaseLost)
 					return
 				}
 			}
