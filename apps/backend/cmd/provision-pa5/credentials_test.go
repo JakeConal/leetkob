@@ -1,6 +1,8 @@
 package main
 
 import (
+	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -8,6 +10,51 @@ import (
 
 	"github.com/JakeConal/leetkob/backend/internal/access"
 )
+
+func TestAccessFilePreservesWriteFailure(t *testing.T) {
+	reader, writer := io.Pipe()
+	defer writer.Close()
+	if err := reader.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := writeAccessFile(writer, access.PA5AccessFile{}); !errors.Is(err, io.ErrClosedPipe) {
+		t.Fatalf("lost underlying write failure: %v", err)
+	}
+}
+
+func TestRetryRemovesOnlyAbandonedAccessTemps(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, privateFileName)
+	backup := filepath.Join(dir, ".env.pa5-access-backup")
+	if err := os.WriteFile(backup, []byte("unrelated"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(dir, ".env.pa5-access-1234")
+	if err := os.Symlink(backup, link); err != nil {
+		t.Fatal(err)
+	}
+	for _, phase := range []string{"before publication", "after publication"} {
+		orphan := filepath.Join(dir, ".env.pa5-access-2345")
+		if phase == "before publication" {
+			if err := os.WriteFile(orphan, []byte("incomplete"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		} else if err := os.Link(path, orphan); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := loadOrCreateAccessFile(path); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := os.Lstat(orphan); !errors.Is(err, os.ErrNotExist) {
+			t.Fatalf("orphan left behind %s: %v", phase, err)
+		}
+		for _, keep := range []string{path, backup, link} {
+			if _, err := os.Lstat(keep); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+}
 
 func TestConcurrentAccessFileCreationRetainsSamePrivateCredentials(t *testing.T) {
 	dir := t.TempDir()

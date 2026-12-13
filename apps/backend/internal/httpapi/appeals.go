@@ -258,6 +258,7 @@ func (h *AppealsHandler) now() time.Time {
 }
 
 func appealText(raw string) (string, bool) {
+	// OpenAPI maxLength applies to the submitted string before storage normalization.
 	trimmed := strings.TrimSpace(raw)
 	return trimmed, trimmed != "" && utf8.RuneCountInString(raw) <= 2000 && !strings.ContainsRune(raw, '\x00')
 }

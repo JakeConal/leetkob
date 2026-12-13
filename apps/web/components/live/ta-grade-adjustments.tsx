@@ -24,6 +24,7 @@ export function TaGradeAdjustments({ labId }: { readonly labId: string }) {
   const queryKey = labGradesKey(labId, session.cacheScope);
   const studentField = useId();
   const [studentId, setStudentId] = useState("");
+  const [busy, setBusy] = useState(false);
   const roster = useInfiniteQuery({
     queryKey,
     queryFn: ({ pageParam, signal }) => listLabGrades(labId, pageParam, signal),
@@ -58,6 +59,7 @@ export function TaGradeAdjustments({ labId }: { readonly labId: string }) {
             <select
               id={studentField}
               value={studentId}
+              disabled={busy}
               onChange={(event) => setStudentId(event.target.value)}
             >
               <option value="">Choose a student</option>
@@ -81,7 +83,13 @@ export function TaGradeAdjustments({ labId }: { readonly labId: string }) {
         </div>
       ) : null}
       {studentId ? (
-        <GradeAdjustmentForm key={studentId} labId={labId} studentId={studentId} />
+        <GradeAdjustmentForm
+          key={studentId}
+          labId={labId}
+          studentId={studentId}
+          busy={busy}
+          setBusy={setBusy}
+        />
       ) : null}
     </section>
   );
@@ -96,9 +104,13 @@ const causes = {
 function GradeAdjustmentForm({
   labId,
   studentId,
+  busy,
+  setBusy,
 }: {
   readonly labId: string;
   readonly studentId: string;
+  readonly busy: boolean;
+  readonly setBusy: (busy: boolean) => void;
 }) {
   const session = useLiveSession();
   const queryClient = useQueryClient();
@@ -111,7 +123,6 @@ function GradeAdjustmentForm({
   });
   const [target, setTarget] = useState("");
   const [reason, setReason] = useState("");
-  const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const locked = useRef(false);
@@ -152,12 +163,10 @@ function GradeAdjustmentForm({
       setSaved(true);
       setTarget("");
       setReason("");
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: labGradesKey(labId, session.cacheScope) }),
-        queryClient.invalidateQueries({
-          queryKey: myGradeDetailKey(labId, session.cacheScope, studentId),
-        }),
-      ]);
+      void queryClient.invalidateQueries({ queryKey: labGradesKey(labId, session.cacheScope) });
+      void queryClient.invalidateQueries({
+        queryKey: myGradeDetailKey(labId, session.cacheScope, studentId),
+      });
     } catch (failure) {
       setError(failure);
       if (failure instanceof ApiProblem && failure.status === 409) void grade.refetch();

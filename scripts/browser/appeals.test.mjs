@@ -353,13 +353,37 @@ test("publication, rejected and accepted appeals, and a versioned grade adjustme
   assert.deepEqual(state.decisions, ["rejected", "accepted"]);
 
   const adjustments = ta.getByRole("region", { name: "Published grade adjustments" });
-  await adjustments.getByLabel("Student", { exact: true }).selectOption(studentId);
+  const selector = adjustments.getByLabel("Student", { exact: true });
+  await selector.selectOption(studentId);
   await adjustments.getByLabel("New final grade (0–10)").fill("8");
   await adjustments
     .getByLabel("Reason for adjusting the grade")
     .fill("Corrected the recorded mark.");
-  await adjustments.getByRole("button", { name: "Save grade adjustment" }).click();
-  await expect(adjustments.getByText("Grade adjustment saved.")).toBeVisible();
+  const save = Promise.withResolvers();
+  const refresh = Promise.withResolvers();
+  await ta.route(`**${labAPI}/grades/${studentId}/adjustment`, async (route) => {
+    await save.promise;
+    await route.fallback();
+  });
+  await ta.route(`**${labAPI}/grades`, async (route) => {
+    await refresh.promise;
+    await route.fallback();
+  });
+  try {
+    await adjustments.getByRole("button", { name: "Save grade adjustment" }).click();
+    await expect(adjustments.getByRole("button", { name: "Saving…" })).toBeVisible();
+    await expect(selector).toBeDisabled();
+    const refreshing = ta.waitForRequest(`**${labAPI}/grades`);
+    save.resolve();
+    await refreshing;
+    await expect(adjustments.getByText("Grade adjustment saved.")).toBeVisible();
+    await expect(selector).toBeEnabled();
+    await expect(adjustments.getByLabel("New final grade (0–10)")).toBeEnabled();
+    await expect(adjustments.getByRole("button", { name: "Save grade adjustment" })).toBeVisible();
+  } finally {
+    save.resolve();
+    refresh.resolve();
+  }
   await refreshResult.click();
   await expect(student.locator(".live-result-grade")).toContainText("8.00");
   await expect(student.getByText("Corrected the recorded mark.")).toBeVisible();
