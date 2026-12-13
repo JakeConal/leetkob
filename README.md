@@ -1,5 +1,8 @@
 # LeeTKOB
 
+See the [PA#5 report](PA5.md) for the marking walkthrough, appeals, operations dashboard
+and load results. For a local rehearsal, follow the [PA#5 account setup](deploy/PA5-ACCOUNTS.md).
+
 ## Run locally with Docker Compose
 
 From the repository root, with Docker running and a Linux Docker engine that supports Landlock:

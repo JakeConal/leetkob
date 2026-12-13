@@ -17,9 +17,9 @@ type existingPA5User struct {
 	hash  string
 }
 
-// Keep Argon2id concurrency bounded (each call uses 64 MiB and 2 threads) so
-// provisioning stays well within the 256 MiB API container memory limit while
-// saturating typical CI runners.
+// Each Argon2id call uses 64 MiB and two threads. This bounds active hashes,
+// not total RSS. Allow 512 MiB for the one-off provisioner including Go heap
+// retention (see deploy/PA5-ACCOUNTS.md).
 const maxPA5PasswordWorkers = 2
 
 // ApplyPA5Directory provisions the private synthetic roster in a single

@@ -65,6 +65,7 @@ services:
     environment:
       WEB_ORIGIN: http://127.0.0.1:${LOCAL_WEB_PORT:-3000}
       LOCAL_WEB_ORIGIN_ALIASES: "1"
+      PA5_OBSERVER_IDS: "${PA5_OBSERVER_IDS:-}"
       ONBOARDING_MAIL_KEY_FILE: /run/leetkob-mail/key
     volumes:
       - database-credential:/run/leetkob:ro
@@ -130,6 +131,8 @@ services:
     build:
       context: .
       dockerfile: deploy/Dockerfile.web
+      args:
+        LEETKOB_COMMIT: "${LEETKOB_COMMIT:-}"
     environment:
       PA3_API_ORIGIN: http://api:8080
       NEXT_TELEMETRY_DISABLED: "1"

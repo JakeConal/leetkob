@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"net"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -256,16 +257,28 @@ func openFlowStore(t *testing.T, ctx context.Context) *postgres.Store {
 		_, _ = admin.Exec(dropCtx, "DROP DATABASE IF EXISTS "+pgx.Identifier{name}.Sanitize()+" WITH (FORCE)")
 	})
 
-	cfg, err := pgx.ParseConfig(maintenance)
-	if err != nil {
-		t.Fatalf("parse maintenance URL: %v", err)
+	// pgx.ConnConfig.ConnString returns the original connection string,
+	// even after changing Database. Target the disposable database explicitly.
+	target, err := url.Parse(maintenance)
+	if err != nil || target.Host == "" {
+		t.Fatal("POSTGRES_URL must be a PostgreSQL URL")
 	}
-	cfg.Database = name
-	store, err := postgres.New(ctx, cfg.ConnString())
+	target.Path = "/" + name
+	query := target.Query()
+	query.Del("dbname")
+	query.Del("database")
+	target.RawQuery = query.Encode()
+	store, err := postgres.New(ctx, target.String())
 	if err != nil {
 		t.Fatalf("connect flow database: %v", err)
 	}
 	t.Cleanup(store.Close)
+	var connected string
+	if err := store.Within(ctx, func(ctx context.Context, tx *postgres.Tx) error {
+		return tx.QueryRow(ctx, "SELECT current_database()").Scan(&connected)
+	}); err != nil || connected != name {
+		t.Fatalf("flow store must connect to its disposable database %q: %v", name, err)
+	}
 	return store
 }
 

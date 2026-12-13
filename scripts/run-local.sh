@@ -167,6 +167,7 @@ wait_for() {
 }
 
 start_service api env -i PATH="$PATH" DATABASE_URL="$LOCAL_DATABASE" \
+  PA5_OBSERVER_IDS="${PA5_OBSERVER_IDS:-}" \
   API_HOST=127.0.0.1 PORT="$LOCAL_API_PORT" WEB_ORIGIN="$LOCAL_ORIGIN" LOCAL_WEB_ORIGIN_ALIASES=1 \
   ONBOARDING_MAIL_KEY_FILE="$LOCAL_STATE/onboarding-mail-key" \
   "$LOCAL_STATE/bin/api"
@@ -187,6 +188,7 @@ start_service worker env -i PATH="$PATH" DATABASE_URL="$LOCAL_WORKER_DATABASE" M
 
 echo 'Starting Next.js locally...'
 start_service web env -i PATH="$PATH" PA3_API_ORIGIN="http://127.0.0.1:$LOCAL_API_PORT" NEXT_TELEMETRY_DISABLED=1 \
+  LEETKOB_COMMIT="${LEETKOB_COMMIT:-}" \
   node "$PROJECT_DIR/node_modules/next/dist/bin/next" dev "$PROJECT_DIR/apps/web" \
   --hostname 127.0.0.1 --port "$LOCAL_WEB_PORT"
 wait_for "$LOCAL_ORIGIN/live"

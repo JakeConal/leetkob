@@ -4,6 +4,8 @@ The provisioner creates two synthetic classes and a telemetry observer. The walk
 
 ## Provision the directory
 
+Allow **512 MiB** for the one-off provisioner. The two concurrent Argon2id calls can leave additional memory on the Go heap between batches. A 256 MiB process limit caused out-of-memory failures during provisioning. See the [deployment notes](../PA5.md) for the recorded incident.
+
 Start the API and wait for it to initialize the application schema. Run the following from a trusted operator shell with `DATABASE_URL` already set for that database. Use a private directory writable only by the operator. Keep shell tracing disabled.
 
 ```sh
@@ -18,12 +20,13 @@ Keep the same file for retries and reserve a separate private directory for each
 
 ## Optional local Compose provisioning
 
-On the local Compose stack, build the updated API image and wait for the API to become healthy. Use the existing local database credential inside the one-off container. A dedicated volume preserves the generated file across runs. Keep a separate volume name if you run against a different local Compose project.
+From the repository root, start the model-off stack with the synthetic observer explicitly enabled. Without the allowlist the API denies dashboard access. Both Compose and `npm run dev:local` accept `PA5_OBSERVER_IDS` and an optional full `LEETKOB_COMMIT` for the web build. Leave the commit unset for unversioned work. A dedicated volume preserves the generated account file across runs. Use a separate volume name for each local Compose project.
 
 ```sh
 set +x
-docker compose -f compose.yaml up --build -d --wait api
-docker compose -f compose.yaml run --no-deps --name leetkob-pa5-provision \
+export PA5_OBSERVER_IDS=24cf4bd5-aab4-4a3e-af1e-97038f1b0105
+docker compose --env-file /dev/null -f compose.yaml up --build -d --wait
+docker compose --env-file /dev/null -f compose.yaml run --no-deps --name leetkob-pa5-provision \
   --volume leetkob-pa5-local-access:/private-pa5 api '
     export DATABASE_URL="postgres://leetkob_local:$(cat /run/leetkob/password)@postgres/leetkob_local?sslmode=disable"
     exec /usr/local/bin/provision-pa5 -credentials-file /private-pa5/.env.pa5-access.json
@@ -33,10 +36,17 @@ docker compose -f compose.yaml run --no-deps --name leetkob-pa5-provision \
 Copy the file from the completed container to an operator-only directory. Keep the access volume for retries.
 
 ```sh
-install -d -m 0700 /path/to/private-local
-docker cp leetkob-pa5-provision:/private-pa5/.env.pa5-access.json /path/to/private-local/.env.pa5-access.json
-chmod 0600 /path/to/private-local/.env.pa5-access.json
+install -d -m 0700 .local-dev/pa5
+docker cp leetkob-pa5-provision:/private-pa5/.env.pa5-access.json .local-dev/pa5/.env.pa5-access.json
+chmod 0600 .local-dev/pa5/.env.pa5-access.json
 docker rm leetkob-pa5-provision
+```
+
+Run the walkthrough against the local stack. Each run creates a fresh synthetic lab, waits for its deadline, then publishes, resolves two appeals and checks the grade and observer endpoints.
+
+```sh
+MODEL_OFF=1 PA5_LOCAL_URL="http://127.0.0.1:${LOCAL_WEB_PORT:-3000}" \
+  PA5_LOCAL_ACCOUNTS=.local-dev/pa5/.env.pa5-access.json node scripts/pa5-smoke.mjs
 ```
 
 ## Prepare the private assessment handoff
