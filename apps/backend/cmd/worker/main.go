@@ -9,6 +9,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"log/slog"
 	"os"
 	"os/signal"
@@ -54,44 +55,65 @@ func run(ctx context.Context, logger *slog.Logger, getenv func(string) string) e
 	if err != nil {
 		return err
 	}
+	judgeConcurrency, err := parseConcurrency(getenv, "WORKER_JUDGE_CONCURRENCY", defaultJudgeConcurrency, 1, 8)
+	if err != nil {
+		return err
+	}
 	store, err := postgres.OpenWorker(ctx, databaseURL)
 	if err != nil {
 		return err
 	}
 	defer store.Close()
-	logger.Info("worker leasing judge and check jobs", "judgeLeaseSeconds", int(judgeLease/time.Second), "checkLeaseSeconds", int(checkLease/time.Second))
+	logger.Info("worker leasing judge and check jobs",
+		"judgeConcurrency", judgeConcurrency,
+		"judgeLeaseSeconds", int(judgeLease/time.Second),
+		"checkLeaseSeconds", int(checkLease/time.Second),
+	)
 	recorder := &telemetry.Recorder{Service: "worker", Sink: store, Log: logger}
 	id := workerID()
 	now := func() time.Time { return time.Now().UTC() }
-	judgeWorker := &judge.Worker{
-		Queue: store,
-		Exec: &judge.SandboxJudge{
-			Runtime: sandbox.New(),
-			Loader:  store,
-		},
-		ID:        id,
-		LeaseFor:  judgeLease,
-		Now:       now,
-		Log:       logger,
-		Telemetry: recorder,
+	judgePollers := make([]func(context.Context) (int, error), judgeConcurrency)
+	for i := range judgeConcurrency {
+		judgeWorker := &judge.Worker{
+			Queue: store,
+			Exec: &judge.SandboxJudge{
+				Runtime: sandbox.New(),
+				Loader:  store,
+			},
+			ID:        fmt.Sprintf("%s-j%d", id, i+1),
+			LeaseFor:  judgeLease,
+			Now:       now,
+			Log:       logger,
+			Telemetry: recorder,
+		}
+		judgePollers[i] = judgeWorker.Process
 	}
 	checks := &checking.Runner{
 		Queue:     store,
 		Service:   checkService(store, getenv, model),
-		ID:        id,
+		ID:        id + "-check",
 		LeaseFor:  checkLease,
 		Now:       now,
 		Telemetry: recorder,
 	}
-	runQueues(ctx, logger, judgeWorker.Process, checks.Process)
+	runWorkerQueues(ctx, logger, judgePollers, checks.Process)
 	return nil
 }
 
-// Each poller keeps one in-flight lease. The model's deadline cannot delay
-// acquiring the next judge job, and shutdown waits for both pollers to stop.
+const defaultJudgeConcurrency = 2
+
+// Each poller keeps one in-flight lease with a distinct worker ID so concurrent
+// sandbox judging does not share lease ownership and slow model checks cannot
+// block judging. Shutdown waits for every poller to stop.
 func runQueues(ctx context.Context, log *slog.Logger, judgeNext, checkNext func(context.Context) (int, error)) {
+	runWorkerQueues(ctx, log, []func(context.Context) (int, error){judgeNext}, checkNext)
+}
+
+func runWorkerQueues(ctx context.Context, log *slog.Logger, judgePollers []func(context.Context) (int, error), checkNext func(context.Context) (int, error)) {
 	var pollers sync.WaitGroup
-	pollers.Go(func() { pollJobs(ctx, log, "judge", judgeNext) })
+	for _, judgeNext := range judgePollers {
+		pollers.Go(func() { pollJobs(ctx, log, "judge", judgeNext) })
+	}
 	pollJobs(ctx, log, "check", checkNext)
 	pollers.Wait()
 }
@@ -159,6 +181,18 @@ func parseLeaseSeconds(getenv func(string) string, name string, fallback time.Du
 		return 0, errors.New("worker: " + name + " must be an integer between 5 and 900")
 	}
 	return time.Duration(seconds) * time.Second, nil
+}
+
+func parseConcurrency(getenv func(string) string, name string, fallback, minVal, maxVal int) (int, error) {
+	raw := strings.TrimSpace(getenv(name))
+	if raw == "" {
+		return fallback, nil
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil || n < minVal || n > maxVal {
+		return 0, fmt.Errorf("worker: %s must be an integer between %d and %d", name, minVal, maxVal)
+	}
+	return n, nil
 }
 
 func workerID() string {
