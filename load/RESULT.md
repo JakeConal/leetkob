@@ -1,8 +1,152 @@
 # PA#5 Load Test Results
 
-Both public runs executed the self-contained [`load/Dockerfile`](Dockerfile) image with no bind mounts and only `BASE_URL` and `LOAD_CREDENTIALS` supplied at runtime against the live Azure deployment (`Standard_B2als_v2`: 2 vCPU, 4 GiB RAM, 0 B swap, Ubuntu 24.04 with Landlock enabled). Full container sandbox isolation (`WORKER_ISOLATED_ANALYZER=1`, no network, CPU/memory/PID/output/non-root controls) and live NVIDIA NIM (`minimaxai/minimax-m3.1-flash`, USD 0.25 per-lab cap, 160 calls/lab, 1,000 calls/UTC day) remained enabled throughout both runs.
+All three public runs executed the self-contained [`load/Dockerfile`](Dockerfile) image with no bind mounts and only `BASE_URL` and `LOAD_CREDENTIALS` supplied at runtime against the live Azure deployment (`Standard_B2als_v2`: 2 vCPU, 4 GiB RAM, 0 B swap, Ubuntu 24.04 with Landlock enabled). Full container sandbox isolation (`WORKER_ISOLATED_ANALYZER=1`, no network, CPU/memory/PID/output/non-root controls) and live NVIDIA NIM (`minimaxai/minimax-m3.1-flash`, USD 0.25 per-lab cap, 160 calls/lab, 1,000 calls/UTC day) remained enabled throughout all three runs.
 
-## Environment and Summary Comparison
+## Run 3 on Azure
+
+**The burst passed in 6 min 28.845 s.** All 80 students received HTTP 202 on their first attempt and all 80 programs earned AC. The observer retrieved a complete trace for every submission. The 60-second SLO still failed, with only 12 of 80 judge results stored on time.
+
+The Docker load generator ran on the application VM and used [public HTTPS](https://leetkob-pa3-21ae08a0.southeastasia.cloudapp.azure.com) from `2026-12-13T14:07:35.713Z` through `14:14:04.559Z` (21:07–21:14 UTC+7). Both version checks returned [`ba11d2830c2242cb720958de3042a334bf05201a`](https://github.com/JakeConal/leetkob/commit/ba11d2830c2242cb720958de3042a334bf05201a). The [Run 3 evidence](../docs/evidence/pa5-azure/ba11d28-load-telemetry.json) includes the load output without the student ledger, two observer snapshots, the alert log and PostgreSQL aggregates for lab `c3d87a52-18fe-4930-b58d-52ac909a60ea`.
+
+| Metric                                      |     Run 2 (`b0f3b64`) |     Run 3 (`ba11d28`) |
+| ------------------------------------------- | --------------------: | --------------------: |
+| HTTP roots linked to judge jobs             |                 56/80 |             **80/80** |
+| Stored verdicts within 60 s (target ≥95%)   |           12/80 (15%) |           12/80 (15%) |
+| Initial send spread / server receipt spread |      23 ms / 1,892 ms |      22 ms / 2,105 ms |
+| Duplicates / HTTP 5xx / failed submissions  |             0 / 0 / 0 |             0 / 0 / 0 |
+| Send to first observed verdict, p50 / p95   | 184.377 s / 342.126 s | 184.819 s / 338.765 s |
+| Judge drained after first receipt           |             356.812 s |             355.007 s |
+| Checker drained after first receipt         |             359.600 s |             384.008 s |
+| Total elapsed                               |             364.888 s |             388.845 s |
+| NVIDIA NIM success / HTTP 429               |               28 / 52 |               34 / 46 |
+
+### Trace coverage and worker execution
+
+The read-only observer looked up 80 distinct submission IDs and found 800 log entries and 720 valid parent links with no missing parents. PostgreSQL confirmed that each HTTP POST root matched the judge job and that `check.store` stayed in the original trace. The 285 lab requests comprised 80 submissions and 205 GETs. Neither the API nor the worker logged a telemetry persistence failure.
+
+To inspect individual traces in `/live/operations`, look up `6c2ffeee-a55d-4111-9c63-341670337402` for a successful model call or `c7cb8309-3f22-4ac0-80b5-f3ff3c73389c` for a rate-limited call. All 80 judge jobs and 80 checker jobs finished on attempt one. [Local regression tests](../docs/evidence/pa5-local/lease-telemetry.md) exercised lease takeover and connection contention separately.
+
+### Latency and alert
+
+At `14:08:53Z`, the observer saw 16 completed judges, 64 active judge jobs (oldest 73.55 s) and 3 active checker jobs. Waiting in `judge.queue` accounted for the largest delay, averaging 173.783 s and peaking at 344.281 s. The dashboard p95 of 9.882 s covers sandbox execution alone. The client p95 of 338.765 s includes queueing and polling.
+
+Client p95 fell by 3.361 s from Run 2, but total elapsed time rose by 23.957 s. The checker finished 29.001 s after the judge, up from 2.788 s. Both queues were empty at cutoff. Alert #33 fired at the `14:09:00Z` evaluation, appeared in the API log at `14:09:58Z` and was still firing at the final observation at `14:14:25Z`. Draining within 15 minutes does not change how many verdicts met the 60-second target.
+
+### Model results and cost
+
+C1 passed for all 80 submissions. C2 passed for 34 and required TA review for all 46 HTTP 429 responses (`unsure`, `provider-failure`). That is 57.5% of model calls and 28.75% of the 160 findings. There were no timeouts or cap blocks.
+
+The 34 successful calls reported 31,790 input and 1,293 output tokens. The lab ledger charged `$0.00` against the `$0.25` cap at the configured zero rate. No reservations remained open. The ledger retained 46 unknown-cost records at zero micro-USD because the provider supplied no usage for the 429s. These figures describe the application ledger only.
+
+<details>
+<summary>Run 3 load_result on ba11d28 (student ledger omitted)</summary>
+
+```json
+{
+  "event": "load_result",
+  "status": "passed",
+  "startedAt": "2026-12-13T14:07:35.713Z",
+  "finishedAt": "2026-12-13T14:14:04.559Z",
+  "elapsedMs": 388845,
+  "baseUrl": "https://leetkob-pa3-21ae08a0.southeastasia.cloudapp.azure.com",
+  "startCommit": "ba11d2830c2242cb720958de3042a334bf05201a",
+  "endCommit": "ba11d2830c2242cb720958de3042a334bf05201a",
+  "versionChanged": false,
+  "labId": "c3d87a52-18fe-4930-b58d-52ac909a60ea",
+  "expectedStudents": 80,
+  "initialSent": 80,
+  "initialSendSpreadMs": 22,
+  "storageReceiptSpreadMs": 2105,
+  "acknowledged": 80,
+  "accepted": 80,
+  "finalJudgeResults": 80,
+  "judgeVerdicts": {
+    "AC": 80
+  },
+  "failed": 0,
+  "failedByStatus": {},
+  "unfinished": 0,
+  "unresolvedAdmissions": 0,
+  "auditedStudents": 80,
+  "historiesReconciled": true,
+  "duplicateSubmissions": 0,
+  "confirmedDuplicateSubmissions": 0,
+  "accountsWithDuplicates": 0,
+  "labSubmissionsObserved": 80,
+  "latencyMs": {
+    "samples": 80,
+    "p50": 184819,
+    "p95": 338765
+  },
+  "model": {
+    "calls": 80,
+    "submissions": 80,
+    "errors": 46,
+    "timeouts": 0,
+    "capBlockedSubmissions": 0,
+    "costMicros": 0,
+    "reservedMicros": 0,
+    "pendingReservations": 0,
+    "unknownCostReservations": 46,
+    "unknownCostMicros": 0,
+    "chargedMicros": 0,
+    "capMicros": 250000
+  },
+  "queue": {
+    "judge": {
+      "depth": 0,
+      "oldestAgeSeconds": null,
+      "drainedAt": "2026-12-13T14:13:34.532566Z",
+      "drainMsFromFirstReceipt": 355007
+    },
+    "check": {
+      "depth": 0,
+      "oldestAgeSeconds": null,
+      "drainedAt": "2026-12-13T14:14:03.533103Z",
+      "drainMsFromFirstReceipt": 384008
+    }
+  },
+  "metricsObservedAt": "2026-12-13T14:14:04.54567072Z",
+  "metricsAfterSubmissions": true,
+  "queueAndOpenModelReservationsDrained": true,
+  "attemptsByStatus": {
+    "202": 80
+  },
+  "requestStatuses": {
+    "version": {
+      "200": 2
+    },
+    "login": {
+      "200": 82
+    },
+    "membership": {
+      "200": 82
+    },
+    "createLab": {
+      "201": 1
+    },
+    "labMetrics": {
+      "200": 126
+    },
+    "submit": {
+      "202": 80
+    },
+    "judgeStatus": {
+      "200": 125
+    },
+    "studentHistory": {
+      "200": 80
+    }
+  },
+  "http5xx": 0,
+  "stoppedAt": "complete",
+  "error": null
+}
+```
+
+</details>
+
+## Earlier runs and judge concurrency comparison
 
 - **Public URL:** <https://leetkob-pa3-21ae08a0.southeastasia.cloudapp.azure.com>
 - **Baseline run (Run 1):** `2026-12-13T10:51:28Z` to `2026-12-13T10:57:59Z` (`17:51:28–17:57:59 UTC+7`) on commit [`c7102d7f6f5a0cacabff676021ea319e5812fff3`](https://github.com/JakeConal/leetkob/commit/c7102d7f6f5a0cacabff676021ea319e5812fff3) (`WORKER_JUDGE_CONCURRENCY=1`, lab `0f910092-5e40-4e5b-a9d7-ef8a5066bd2a`).
@@ -21,8 +165,8 @@ Both public runs executed the self-contained [`load/Dockerfile`](Dockerfile) ima
 | Judge latency `p95` (send → verdict)           |                         `356.9 s` |                      **`342.1 s`** |       **`-14.7 s` (-4.1%)** |
 | Judge queue drain (from 1st receipt)           |                         `371.6 s` |                      **`356.8 s`** |                   `-14.8 s` |
 | Check queue drain (from 1st receipt)           |                         `386.2 s` |                      **`359.6 s`** |                   `-26.6 s` |
-| `judge.sandbox` avg / max (`telemetry_spans`)  |           `4,625 ms` / `5,322 ms` |           `8,834 ms` / `13,235 ms` |    `1.91×` (CPU contention) |
-| `check.analyzer` avg / max (`telemetry_spans`) |           `2,071 ms` / `3,357 ms` |            `3,007 ms` / `5,491 ms` |    `1.45×` (CPU contention) |
+| `judge.sandbox` avg / max (`telemetry_spans`)  |           `4,625 ms` / `5,322 ms` |           `8,834 ms` / `13,235 ms` |                     `1.91×` |
+| `check.analyzer` avg / max (`telemetry_spans`) |           `2,071 ms` / `3,357 ms` |            `3,007 ms` / `5,491 ms` |                     `1.45×` |
 | Submissions reaching model / calls             |                       `80` / `80` |                        `80` / `80` |           `100%` dispatched |
 | Model `ok` / `HTTP 429` errors / timeouts      |                 `35` / `45` / `0` |                  `28` / `52` / `0` |         Provider rate limit |
 | Model tokens (`ok` calls)                      |                Measured via spans |          `26,180` in / `1,104` out |                           — |
@@ -46,19 +190,19 @@ Captured at `2026-12-13T11:11:39 UTC` (47 seconds after Run 2 started) on `/live
 
 ![Live /live/operations dashboard during Run 2](../docs/evidence/pa5-azure/load-dashboard.png)
 
-## What Saturated First and What Changed
+## What Changed Between Runs 1 and 2
 
-1. **Primary saturation — host CPU (2 vCPUs) inside ephemeral sandbox and analyzer containers (`judge.queue` backlog):**
-   - In Run 1 (`c7102d7`, single sequential `judge` poller + separate `check` poller), all 80 submissions were durably accepted in `1.24 s` (`http.request` `202` max `1,465 ms`, 0 HTTP 5xx), so HTTP ingress and PostgreSQL did not saturate.
-   - Instead, `judge.queue` immediately jumped to depth 80 and accounted for **97.5%** of end-to-end judge latency (`avg 182.1 s`, `max 366.0 s`, `p50 185.2 s`, `p95 356.9 s`), while `leetkob-worker-1` itself reported only `30.3%` CPU because compilation (`g++` in `leetkob-cpp17:pa3`) and AST parsing (`libclang` in `leetkob-local-analyzer:pa3`) run inside ephemeral child containers outside the worker's cgroup.
+1. **Primary delay — `judge.queue` backlog**
+   - In Run 1 (`c7102d7`, single sequential `judge` poller + separate `check` poller), all 80 submissions were durably accepted in `1.24 s` (`http.request` `202` max `1,465 ms`, 0 HTTP 5xx), so the longest delays occurred after admission.
+   - `judge.queue` immediately jumped to depth 80 and accounted for **97.5%** of end-to-end judge latency (`avg 182.1 s`, `max 366.0 s`, `p50 185.2 s`, `p95 356.9 s`), while `leetkob-worker-1` itself reported only `30.3%` CPU because compilation (`g++` in `leetkob-cpp17:pa3`) and AST parsing (`libclang` in `leetkob-local-analyzer:pa3`) run inside ephemeral child containers outside the worker's cgroup.
    - **Change made ([`b0f3b64`](https://github.com/JakeConal/leetkob/commit/b0f3b64374ccb3f895c700f250d3554c54dcbae3)):** Added configurable `WORKER_JUDGE_CONCURRENCY` (default `2`, range `1–8`) in `apps/backend/cmd/worker/main.go`, `deploy/docker-compose.yml`, and `deploy/.env.example`, assigning each concurrent judge poller a distinct lease owner ID (`<id>-j1`, `<id>-j2`) while keeping `check` single-stream (`<id>-check`).
-   - **Measured effect in Run 2:** Total elapsed runtime fell by **26.5 s** (`391.4 s → 364.9 s`, 6m 05s vs the 15-minute ceiling), `p95` fell by **14.7 s** (`356.9 s → 342.1 s`), and `check` finished within `2.8 s` of `judge`. However, `judge.sandbox` average duration nearly doubled (`4.63 s → 8.83 s`, `1.91×`) and `check.analyzer` rose `1.45×` (`2.07 s → 3.01 s`). That proves **the 2 vCPUs on `Standard_B2als_v2` are already saturated by running `g++` and `libclang` concurrently**, and the `6.8%` net speedup comes from overlapping Docker container lifecycle I/O (`create`/`cp`/`rm`) across the two judge slots. Further judge latency reduction requires more vCPUs rather than raising concurrency above `2`.
+   - **Measured effect in Run 2:** Total elapsed runtime fell by **26.5 s** (`391.4 s → 364.9 s`, 6m 05s vs the 15-minute ceiling), `p95` fell by **14.7 s** (`356.9 s → 342.1 s`), and `check` finished within `2.8 s` of `judge`. However, `judge.sandbox` average duration nearly doubled (`4.63 s → 8.83 s`, `1.91×`) and `check.analyzer` rose `1.45×` (`2.07 s → 3.01 s`). These measurements are consistent with CPU contention on the two-vCPU VM. The sampled container statistics exclude the short-lived compiler and analyzer containers, so they cannot establish host CPU saturation or isolate the source of the speedup.
 
 2. **Secondary saturation — NVIDIA NIM developer-tier rate limit (`HTTP 429`):**
    - Per-minute `telemetry_spans` counts during Run 1 showed NVIDIA NIM (`minimaxai/minimax-m3.1-flash`) accepted an initial burst (~14 calls across minutes `10:51–10:52`) and then throttled sustained throughput to **~4–6 `200 OK` calls/minute**, returning fast `HTTP 429` responses (`avg 242–245 ms`) on `45/80` calls in Run 1 and `52/80` calls in Run 2.
    - Each `429` safely resolved constraint `C2` to **`unsure`** (for TA review) with **zero wrongful deductions**, zero open budget holds at cutoff, and `$0.00` spent against the `$0.25` per-lab cap.
    - We intentionally **rejected** adding aggressive worker-side `429` retries or heavy pacing in `cmd/worker`: retrying 80 semantic calls at ~5 sustained RPM would require `>16 minutes`, exceeding the 15-minute load-test cutoff and leaving the `check` queue undrained.
-   - **Expected variance for grader reruns:** Because the 2-vCPU VM is CPU-bound during the 80-submission burst, a grader rerun should complete in roughly **6–7 minutes** (`p95 ~330–380 s`), well under the 15-minute cutoff; `unsure` share on `C2` will vary with NVIDIA NIM's developer-tier rate limit at run time, while `C1` hard-rule checks (`80/80 pass`) and judge verdicts (`80/80 AC`) remain unaffected.
+   - **Rerun variability.** The three bursts finished in 6–7 minutes. VM load, network path and provider throttling may change the elapsed time and C2 review count on another run.
 
 ## Load Script Output (`load_result`, Run 2 on `b0f3b64`)
 

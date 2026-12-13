@@ -1177,3 +1177,9 @@ want 10`).
   - Two real SLO alerts fired and resolved in PostgreSQL (`Alert #1` rehearsal `10:42Z → 10:44Z`, `Alert #3` organic load-test breach `10:53Z → 11:29Z`), matching [`docs/evidence/pa5-azure/slo-alert-logs.jsonl`](docs/evidence/pa5-azure/slo-alert-logs.jsonl).
   - Two full 80-submission `leetkob-load` runs passed (`80/80 AC`, `0` duplicates, `0` HTTP 5xx, `$0.00` spend) with live mid-run dashboard screenshot saved at [`docs/evidence/pa5-azure/load-dashboard.png`](docs/evidence/pa5-azure/load-dashboard.png).
   - PR #93 CI passed `7/7` checks on `b0f3b64`. Final merge to `main`, `pa5` tag, post-tag video, and zip packaging remain pending owner go-ahead.
+
+### 2026-12-13 - PA#5 worker recovery, telemetry and Azure Run 3
+
+- Codex reproduced two failures locally. A checker could write after losing its lease, and busy application connections could cause the API to drop a trace root. [The fix](https://github.com/JakeConal/leetkob/commit/ba11d2830c2242cb720958de3042a334bf05201a) checks the lease in the write transaction, cancels stale work and gives telemetry a separate bounded connection pool. [Local regression results](docs/evidence/pa5-local/lease-telemetry.md) cover takeover and contention.
+- After deployment, the [Azure rerun](docs/evidence/pa5-azure/ba11d28-load-telemetry.json) verified 80/80 linked HTTP roots, up from 56/80. All jobs completed on attempt one. The earlier CPU diagnosis was too strong. Queue timing shows where submissions waited, while the container samples alone cannot prove host CPU saturation.
+- The [load test](load/RESULT.md#run-3-on-azure) passed in 388.845 s. Only 12/80 submissions met the 60-second SLO and alert #33 was firing at the final observation. NVIDIA NIM reported 31,790 input and 1,293 output tokens across 34 successful calls. The other 46 returned HTTP 429 without usage and required TA review. The application charged `$0.00` against the `$0.25` lab cap at the configured developer-tier price.
