@@ -3,6 +3,8 @@ package judge
 import (
 	"context"
 	"errors"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -120,5 +122,74 @@ func TestFinishDoesNotCommitAfterCancel(t *testing.T) {
 	}
 	if len(queue.commits) != 0 || len(queue.failures) != 0 {
 		t.Fatal("cancelled attempt was stored")
+	}
+}
+
+type renewingQueue struct {
+	memQueue
+	mu            sync.Mutex
+	renewals      int
+	lastExpires   time.Time
+	afterCommit   atomic.Bool
+	renewPostDone atomic.Bool
+}
+
+func (q *renewingQueue) RenewJobLease(_ context.Context, _ domain.Job, _ string, expires time.Time) (bool, error) {
+	if q.afterCommit.Load() {
+		q.renewPostDone.Store(true)
+	}
+	q.mu.Lock()
+	q.renewals++
+	q.lastExpires = expires
+	q.mu.Unlock()
+	return true, nil
+}
+
+func (q *renewingQueue) CommitVerdict(ctx context.Context, job domain.Job, result Result) error {
+	q.afterCommit.Store(true)
+	return q.memQueue.CommitVerdict(ctx, job, result)
+}
+
+type slowExec struct {
+	delay  time.Duration
+	result Result
+}
+
+func (s *slowExec) Execute(ctx context.Context, _ domain.Job) (Result, error) {
+	timer := time.NewTimer(s.delay)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return Result{}, ctx.Err()
+	case <-timer.C:
+		return s.result, nil
+	}
+}
+
+func TestWorkerRenewsLeaseWhileExecutingAndStopsBeforeCommit(t *testing.T) {
+	queue := &renewingQueue{
+		memQueue: memQueue{jobs: []domain.Job{{JobID: "j", Attempt: 1, Kind: domain.KindJudge}}},
+	}
+	worker := &Worker{
+		Queue:    queue,
+		Exec:     &slowExec{delay: 75 * time.Millisecond, result: Result{Verdict: VerdictAC, Tests: []TestResult{{ID: "t", Verdict: VerdictAC}}}},
+		ID:       "w-renew",
+		LeaseFor: 30 * time.Millisecond,
+	}
+	n, err := worker.Process(context.Background())
+	if err != nil || n != 1 {
+		t.Fatalf("process = %d, %v", n, err)
+	}
+	queue.mu.Lock()
+	renewals := queue.renewals
+	queue.mu.Unlock()
+	if renewals < 2 {
+		t.Fatalf("renewals = %d, want at least 2 during slow execution", renewals)
+	}
+	if queue.renewPostDone.Load() {
+		t.Fatal("heartbeat renewed lease after commit started")
+	}
+	if len(queue.commits) != 1 || queue.commits[0].Verdict != VerdictAC {
+		t.Fatalf("commits = %+v", queue.commits)
 	}
 }

@@ -12,6 +12,7 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -45,12 +46,20 @@ func run(ctx context.Context, logger *slog.Logger, getenv func(string) string) e
 	if err != nil {
 		return err
 	}
+	judgeLease, err := parseLeaseSeconds(getenv, "WORKER_JUDGE_LEASE_SECONDS", judge.DefaultLease)
+	if err != nil {
+		return err
+	}
+	checkLease, err := parseLeaseSeconds(getenv, "WORKER_CHECK_LEASE_SECONDS", checking.DefaultLease)
+	if err != nil {
+		return err
+	}
 	store, err := postgres.OpenWorker(ctx, databaseURL)
 	if err != nil {
 		return err
 	}
 	defer store.Close()
-	logger.Info("worker leasing judge and check jobs")
+	logger.Info("worker leasing judge and check jobs", "judgeLeaseSeconds", int(judgeLease/time.Second), "checkLeaseSeconds", int(checkLease/time.Second))
 	recorder := &telemetry.Recorder{Service: "worker", Sink: store, Log: logger}
 	id := workerID()
 	now := func() time.Time { return time.Now().UTC() }
@@ -61,7 +70,7 @@ func run(ctx context.Context, logger *slog.Logger, getenv func(string) string) e
 			Loader:  store,
 		},
 		ID:        id,
-		LeaseFor:  15 * time.Minute,
+		LeaseFor:  judgeLease,
 		Now:       now,
 		Log:       logger,
 		Telemetry: recorder,
@@ -70,6 +79,7 @@ func run(ctx context.Context, logger *slog.Logger, getenv func(string) string) e
 		Queue:     store,
 		Service:   checkService(store, getenv, model),
 		ID:        id,
+		LeaseFor:  checkLease,
 		Now:       now,
 		Telemetry: recorder,
 	}
@@ -137,6 +147,18 @@ func (offlineModel) Complete(ctx context.Context, _ semantic.CompletionRequest) 
 	_, span := telemetry.Start(ctx, telemetry.ModelOffline)
 	span.End(ctx, telemetry.OK, telemetry.CurrentModelFields(ctx))
 	return semantic.ModelResponse{Content: `{}`, TokensKnown: true, InputTokens: 1, OutputTokens: 1, RequestID: "model-off"}, nil
+}
+
+func parseLeaseSeconds(getenv func(string) string, name string, fallback time.Duration) (time.Duration, error) {
+	raw := strings.TrimSpace(getenv(name))
+	if raw == "" {
+		return fallback, nil
+	}
+	seconds, err := strconv.Atoi(raw)
+	if err != nil || seconds < 5 || seconds > 900 {
+		return 0, errors.New("worker: " + name + " must be an integer between 5 and 900")
+	}
+	return time.Duration(seconds) * time.Second, nil
 }
 
 func workerID() string {

@@ -4,11 +4,21 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"sync"
 	"time"
 
 	"github.com/JakeConal/leetkob/backend/internal/domain"
 	"github.com/JakeConal/leetkob/backend/internal/telemetry"
 )
+
+// DefaultLease bounds how long a crashed worker can hold a judge job before
+// another worker reclaims it. Live workers renew the lease while executing.
+const DefaultLease = 60 * time.Second
+
+// LeaseRenewer optionally extends an active lease while judging continues.
+type LeaseRenewer interface {
+	RenewJobLease(ctx context.Context, job domain.Job, workerID string, expires time.Time) (bool, error)
+}
 
 // Queue is the durable judge-job lease. Commit and failure both carry the
 // attempt fence the lease returned.
@@ -77,8 +87,10 @@ func (w *Worker) Process(ctx context.Context) (int, error) {
 }
 
 func (w *Worker) finish(ctx context.Context, job domain.Job) error {
+	stopHeartbeat := w.startHeartbeat(ctx, job)
 	judging, span := telemetry.Start(ctx, telemetry.JudgeRun)
 	result, err := w.Exec.Execute(judging, job)
+	stopHeartbeat()
 	fields := telemetry.Fields{}
 	if KnownVerdict(result.Verdict) {
 		fields.Verdict = result.Verdict
@@ -126,7 +138,43 @@ func (w *Worker) leaseFor() time.Duration {
 	if w.LeaseFor > 0 {
 		return w.LeaseFor
 	}
-	return 15 * time.Minute
+	return DefaultLease
+}
+
+func (w *Worker) startHeartbeat(ctx context.Context, job domain.Job) func() {
+	renewer, ok := w.Queue.(LeaseRenewer)
+	if !ok {
+		return func() {}
+	}
+	lease := w.leaseFor()
+	interval := lease / 3
+	if interval < 10*time.Millisecond {
+		interval = 10 * time.Millisecond
+	}
+	hbCtx, cancel := context.WithCancel(ctx)
+	var wg sync.WaitGroup
+	wg.Go(func() {
+		ticker := time.NewTicker(interval)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-hbCtx.Done():
+				return
+			case <-ticker.C:
+				timeout := min(5*time.Second, max(time.Second, interval))
+				renewCtx, renewCancel := context.WithTimeout(hbCtx, timeout)
+				renewed, err := renewer.RenewJobLease(renewCtx, job, w.ID, w.now().Add(lease))
+				renewCancel()
+				if err == nil && !renewed {
+					return
+				}
+			}
+		}
+	})
+	return func() {
+		cancel()
+		wg.Wait()
+	}
 }
 
 func (w *Worker) sleep() time.Duration {

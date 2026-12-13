@@ -53,3 +53,19 @@ func TestSlowCheckDoesNotBlockJudgePoller(t *testing.T) {
 		t.Fatal("worker did not stop after cancellation")
 	}
 }
+
+func TestParseLeaseSeconds(t *testing.T) {
+	got, err := parseLeaseSeconds(func(string) string { return "" }, "WORKER_JUDGE_LEASE_SECONDS", 60*time.Second)
+	if err != nil || got != 60*time.Second {
+		t.Fatalf("default = %v, %v", got, err)
+	}
+	got, err = parseLeaseSeconds(func(string) string { return "15" }, "WORKER_JUDGE_LEASE_SECONDS", 60*time.Second)
+	if err != nil || got != 15*time.Second {
+		t.Fatalf("override = %v, %v", got, err)
+	}
+	for _, bad := range []string{"0", "4", "901", "abc"} {
+		if _, err := parseLeaseSeconds(func(string) string { return bad }, "WORKER_JUDGE_LEASE_SECONDS", 60*time.Second); err == nil {
+			t.Fatalf("expected error for %q", bad)
+		}
+	}
+}
