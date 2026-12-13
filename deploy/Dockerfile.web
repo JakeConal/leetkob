@@ -10,7 +10,8 @@ COPY package.json package-lock.json tsconfig.json ./
 COPY apps/web ./apps/web
 COPY apps/api ./apps/api
 RUN npm ci --ignore-scripts --workspace @leetkob/web --include-workspace-root
-RUN npm run build --workspace @leetkob/web
+ARG LEETKOB_COMMIT
+RUN LEETKOB_COMMIT="$LEETKOB_COMMIT" npm run build --workspace @leetkob/web
 
 FROM node@sha256:fa54405993eaa6bab6b6e460f5f3e945a2e2f07942ba31c0e297a7d9c2041f62
 WORKDIR /app

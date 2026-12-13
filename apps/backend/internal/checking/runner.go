@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/JakeConal/leetkob/backend/internal/domain"
+	"github.com/JakeConal/leetkob/backend/internal/telemetry"
 )
 
 // JobQueue leases check jobs created after an Accepted verdict.
@@ -17,11 +18,12 @@ type JobQueue interface {
 
 // Runner drains check jobs. It does not compile or execute student code.
 type Runner struct {
-	Queue    JobQueue
-	Service  *Service
-	ID       string
-	LeaseFor time.Duration
-	Now      func() time.Time
+	Queue     JobQueue
+	Service   *Service
+	ID        string
+	LeaseFor  time.Duration
+	Now       func() time.Time
+	Telemetry *telemetry.Recorder
 }
 
 // Process leases one batch and stores findings for each current Accepted
@@ -40,7 +42,10 @@ func (r *Runner) Process(ctx context.Context) (int, error) {
 		return 0, err
 	}
 	for _, job := range jobs {
-		if err := r.finish(ctx, job); err != nil {
+		jobCtx := r.Telemetry.Claim(ctx, telemetry.CheckQueue,
+			telemetry.Link{TraceID: job.TraceID, SpanID: job.TraceParentSpanID},
+			job.SubmissionID, job.LabID, job.JobID, job.Attempt, job.AvailableAt, job.LeasedAt)
+		if err := r.finish(jobCtx, job); err != nil {
 			return len(jobs), err
 		}
 	}
@@ -48,22 +53,33 @@ func (r *Runner) Process(ctx context.Context) (int, error) {
 }
 
 func (r *Runner) finish(ctx context.Context, job domain.Job) error {
+	ctx, span := telemetry.Start(ctx, telemetry.CheckRun)
+	status := telemetry.OK
+	defer func() { span.End(ctx, status, telemetry.Fields{}) }()
 	_, err := r.Service.Run(ctx, job.SubmissionID)
 	if err != nil {
+		status = telemetry.Status(err)
 		if ctx.Err() != nil {
+			status = telemetry.Status(ctx.Err())
 			return ctx.Err()
 		}
 		if !errors.Is(err, ErrStale) && !errors.Is(err, ErrAlreadyChecked) && !errors.Is(err, ErrPublished) {
-			if failErr := r.Queue.FailCheck(ctx, job, err.Error()); failErr != nil && !errors.Is(failErr, ErrStale) {
+			if failErr := r.Queue.FailCheck(ctx, job, "constraint check failed"); failErr != nil && !errors.Is(failErr, ErrStale) {
 				return failErr
 			}
 			return nil
 		}
+		status = telemetry.Stale
 	}
-	if err := r.Queue.CompleteCheck(ctx, job); err != nil && !errors.Is(err, ErrStale) {
-		return err
+	err = r.Queue.CompleteCheck(ctx, job)
+	if errors.Is(err, ErrStale) {
+		status = telemetry.Stale
+		return nil
 	}
-	return nil
+	if err != nil {
+		status = telemetry.Status(err)
+	}
+	return err
 }
 
 func (r *Runner) now() time.Time {

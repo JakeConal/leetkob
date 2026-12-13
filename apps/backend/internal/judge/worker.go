@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/JakeConal/leetkob/backend/internal/domain"
+	"github.com/JakeConal/leetkob/backend/internal/telemetry"
 )
 
 // Queue is the durable judge-job lease. Commit and failure both carry the
@@ -25,13 +26,14 @@ type Executor interface {
 // Worker leases judge jobs and calls Executor. It does not judge inside
 // the API process.
 type Worker struct {
-	Queue    Queue
-	Exec     Executor
-	ID       string
-	LeaseFor time.Duration
-	Now      func() time.Time
-	Sleep    time.Duration
-	Log      *slog.Logger
+	Queue     Queue
+	Exec      Executor
+	ID        string
+	LeaseFor  time.Duration
+	Now       func() time.Time
+	Sleep     time.Duration
+	Log       *slog.Logger
+	Telemetry *telemetry.Recorder
 }
 
 // Run leases until ctx is cancelled. An empty queue waits and tries again.
@@ -44,7 +46,7 @@ func (w *Worker) Run(ctx context.Context) error {
 			if ctx.Err() != nil {
 				return nil
 			}
-			w.log().Error("judge batch failed", "error", err.Error())
+			w.log().Error("judge batch failed")
 		}
 		if !sleep(ctx, w.sleep()) {
 			return nil
@@ -64,7 +66,10 @@ func (w *Worker) Process(ctx context.Context) (int, error) {
 		return 0, err
 	}
 	for _, job := range jobs {
-		if err := w.finish(ctx, job); err != nil {
+		jobCtx := w.Telemetry.Claim(ctx, telemetry.JudgeQueue,
+			telemetry.Link{TraceID: job.TraceID, SpanID: job.TraceParentSpanID},
+			job.SubmissionID, job.LabID, job.JobID, job.Attempt, job.AvailableAt, job.LeasedAt)
+		if err := w.finish(jobCtx, job); err != nil {
 			return len(jobs), err
 		}
 	}
@@ -72,7 +77,13 @@ func (w *Worker) Process(ctx context.Context) (int, error) {
 }
 
 func (w *Worker) finish(ctx context.Context, job domain.Job) error {
-	result, err := w.Exec.Execute(ctx, job)
+	judging, span := telemetry.Start(ctx, telemetry.JudgeRun)
+	result, err := w.Exec.Execute(judging, job)
+	fields := telemetry.Fields{}
+	if KnownVerdict(result.Verdict) {
+		fields.Verdict = result.Verdict
+	}
+	span.End(ctx, telemetry.Status(err), fields)
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
@@ -89,18 +100,19 @@ func (w *Worker) finish(ctx context.Context, job domain.Job) error {
 		if failErr := w.Queue.FailJudge(ctx, job, reason); failErr != nil && !errors.Is(failErr, ErrStaleAttempt) {
 			return failErr
 		}
-		w.log().Info("infrastructure failure kept off the student verdict", "jobId", job.JobID, "attempt", job.Attempt)
 		return nil
 	}
-	if err := w.Queue.CommitVerdict(ctx, job, result); err != nil {
-		if errors.Is(err, ErrStaleAttempt) {
-			w.log().Info("stale attempt did not commit", "jobId", job.JobID, "attempt", job.Attempt)
-			return nil
-		}
-		return err
+	storing, stored := telemetry.Start(judging, telemetry.JudgeStore)
+	err = w.Queue.CommitVerdict(storing, job, result)
+	if errors.Is(err, ErrStaleAttempt) {
+		stored.End(ctx, telemetry.Stale, telemetry.Fields{})
+		return nil
 	}
-	w.log().Info("verdict stored", "jobId", job.JobID, "attempt", job.Attempt, "verdict", result.Verdict)
-	return nil
+	if err != nil {
+		fields.Verdict = ""
+	}
+	stored.End(ctx, telemetry.Status(err), fields)
+	return err
 }
 
 func (w *Worker) now() time.Time {

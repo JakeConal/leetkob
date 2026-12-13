@@ -13,6 +13,7 @@ import (
 	"github.com/JakeConal/leetkob/backend/internal/checker/hardrule"
 	"github.com/JakeConal/leetkob/backend/internal/checker/schema"
 	"github.com/JakeConal/leetkob/backend/internal/semantic"
+	"github.com/JakeConal/leetkob/backend/internal/telemetry"
 )
 
 const (
@@ -151,10 +152,13 @@ func (s *Service) Run(ctx context.Context, submissionID string) (Outcome, error)
 	if s.Analyze == nil {
 		return Outcome{}, errors.New("checking: analyzer is not configured")
 	}
-	raw, err := s.Analyze(ctx, sub.Source)
+	analyzing, analyzed := telemetry.Start(ctx, telemetry.Analyzer)
+	raw, err := s.Analyze(analyzing, sub.Source)
+	analyzed.End(ctx, telemetry.Status(err), telemetry.Fields{})
 	if err != nil {
 		return Outcome{}, err
 	}
+	_, hardRules := telemetry.Start(ctx, telemetry.HardRules)
 	decisions := make(map[string]hardrule.Decision, len(sub.Constraints))
 	var pending []semantic.Constraint
 	for _, constraint := range sub.Constraints {
@@ -165,6 +169,7 @@ func (s *Service) Run(ctx context.Context, submissionID string) (Outcome, error)
 		}
 		pending = append(pending, semantic.Constraint{ID: constraint.ID, Text: constraint.Text})
 	}
+	hardRules.End(ctx, telemetry.OK, telemetry.Fields{})
 	var calls int
 	semanticByID := map[string]semantic.Finding{}
 	if len(pending) > 0 {
@@ -200,7 +205,14 @@ func (s *Service) Run(ctx context.Context, submissionID string) (Outcome, error)
 		findings = append(findings, fromSemantic(constraint, got))
 	}
 	markObligations(findings)
-	if err := s.Store.Save(ctx, sub, findings); err != nil {
+	storing, stored := telemetry.Start(ctx, telemetry.CheckStore)
+	err = s.Store.Save(storing, sub, findings)
+	status := telemetry.Status(err)
+	if errors.Is(err, ErrStale) || errors.Is(err, ErrAlreadyChecked) || errors.Is(err, ErrPublished) {
+		status = telemetry.Stale
+	}
+	stored.End(ctx, status, telemetry.Fields{})
+	if err != nil {
 		if errors.Is(err, ErrStale) {
 			return Outcome{ModelCalls: calls, Stale: true}, ErrStale
 		}

@@ -107,18 +107,19 @@ export function parseProblem(value: unknown, status: number, retryAfter?: number
 }
 
 export interface LiveRequest {
-  readonly method: "GET" | "POST";
+  readonly method: "GET" | "POST" | "PUT";
   readonly path: string;
   readonly body?: unknown;
   readonly csrfToken?: string;
   readonly idempotencyKey?: string;
   readonly signal?: AbortSignal;
   readonly expect: number | readonly number[];
+  readonly responseType?: "text";
 }
 
 export async function liveFetch(request: LiveRequest): Promise<unknown> {
   const headers: Record<string, string> = {
-    accept: "application/json, application/problem+json",
+    accept: `${request.responseType === "text" ? "text/plain" : "application/json"}, application/problem+json`,
   };
   if (request.body !== undefined) headers["content-type"] = "application/json";
   if (request.csrfToken !== undefined) headers["X-CSRF-Token"] = request.csrfToken;
@@ -140,8 +141,19 @@ export async function liveFetch(request: LiveRequest): Promise<unknown> {
 
   if (response.status === 204 && request.expect === 204) return null;
 
-  const text = await response.text();
+  let text: string;
+  try {
+    text = await response.text();
+  } catch {
+    throw new ApiConnectionError();
+  }
   const accepted = Array.isArray(request.expect) ? request.expect : [request.expect];
+  if (request.responseType === "text" && accepted.includes(response.status)) {
+    if (response.headers.get("content-type")?.split(";")[0]?.trim() !== "text/plain") {
+      throw new ContractError();
+    }
+    return text;
+  }
   let parsed: unknown = null;
   if (text.length > 0) {
     try {
@@ -262,13 +274,13 @@ export interface CreatedLab {
   readonly title: string;
 }
 
-function expectString(record: Record<string, unknown>, key: string): string {
+export function expectString(record: Record<string, unknown>, key: string): string {
   const value = record[key];
   if (typeof value !== "string" || value.length === 0) throw new ContractError();
   return value;
 }
 
-function expectRecord(value: unknown): Record<string, unknown> {
+export function expectRecord(value: unknown): Record<string, unknown> {
   if (!isRecord(value)) throw new ContractError();
   return value;
 }
@@ -295,7 +307,7 @@ export function parseUserSession(value: unknown): UserSession {
   };
 }
 
-function parseCursor(value: unknown): string | null {
+export function parseCursor(value: unknown): string | null {
   if (value === null) return null;
   if (typeof value === "string") return value;
   throw new ContractError();
@@ -466,7 +478,7 @@ export function parsePublication(value: unknown): Publication {
 
 const POINTS = /^(?:10\.00|[0-9]\.\d{2})$/;
 
-function parsePoints(record: Record<string, unknown>, key: string): string {
+export function parsePoints(record: Record<string, unknown>, key: string): string {
   const value = record[key];
   if (typeof value !== "string" || !POINTS.test(value)) throw new ContractError();
   return value;
@@ -638,8 +650,13 @@ export async function submitSource(
   );
 }
 
-export async function readSubmission(submissionId: string): Promise<unknown> {
-  return liveFetch({ method: "GET", path: liveApi.submission(submissionId), expect: 200 });
+export async function readSubmission(submissionId: string, signal?: AbortSignal): Promise<unknown> {
+  return liveFetch({
+    method: "GET",
+    path: liveApi.submission(submissionId),
+    expect: 200,
+    ...(signal === undefined ? {} : { signal }),
+  });
 }
 
 export interface SubmissionSummary {

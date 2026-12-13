@@ -43,6 +43,10 @@ func TestWorkerCannotWriteDecisionsOrPublication(t *testing.T) {
 		"decisions": "verdict", "replays": "status_code", "lab_publications": "published_at",
 		"publication_roster": "eligible", "published_grades": "grade_hundredths",
 		"published_deductions": "amount_hundredths", "publication_audit": "action",
+		"deduction_appeals": "explanation", "appeal_resolutions": "outcome",
+		"grade_adjustments": "reason", "publication_events": "event_type",
+		"published_deduction_evidence": "line",
+		"operations_slo_latest":        "good", "operations_slo_alerts": "good",
 	} {
 		t.Run(table, func(t *testing.T) {
 			table = "public." + table

@@ -3,15 +3,17 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import React, { useEffect } from "react";
+import { useEffect } from "react";
 
-import { ApiProblem, getCurrentUser, isGradeNotFound, readMyGrade } from "../../lib/live/api";
-import type { MyGrade } from "../../lib/live/api";
+import { ApiProblem, getCurrentUser, isGradeNotFound } from "../../lib/live/api";
+import { myGradeDetailKey, readMyGradeDetail } from "../../lib/live/appeals";
+import { formatDateTime } from "../../lib/live/format";
+import { AdjustmentDetails } from "./appeal-details";
 import { LiveError, LiveNotFound } from "./live-status";
 import { RolePanel } from "./role-gate";
 import { useLiveSession } from "./live-shell";
-
-void React;
+import { StudentAppeals } from "./student-appeals";
+import { PublishedResultView } from "./published-result-view";
 
 const queryOptions = { retry: false, gcTime: 0, staleTime: 0 } as const;
 
@@ -19,17 +21,21 @@ export function PublishedResult({ labId }: { readonly labId: string }) {
   const session = useLiveSession();
   const router = useRouter();
   const me = useQuery({
-    queryKey: ["live", "me"],
+    queryKey: ["live", "me", session.cacheScope],
     queryFn: getCurrentUser,
     enabled: session.ready && !session.closing,
     ...queryOptions,
   });
   const grade = useQuery({
-    queryKey: ["live", "grade", "me", session.cacheScope, labId],
-    queryFn: ({ signal }) => readMyGrade(labId, signal),
-    enabled: me.data?.user.role === "student",
+    queryKey: myGradeDetailKey(labId, session.cacheScope, me.data?.user.id ?? ""),
+    queryFn: ({ signal }) => readMyGradeDetail(labId, me.data?.user.id ?? "", signal),
+    enabled: session.ready && !session.closing && me.data?.user.role === "student",
     ...queryOptions,
     refetchOnWindowFocus: true,
+    refetchInterval: (query) =>
+      query.state.data?.deductions.some((item) => item.appeal?.status === "pending")
+        ? 10_000
+        : false,
   });
 
   const meSignedOut = me.error instanceof ApiProblem && me.error.status === 401;
@@ -81,110 +87,64 @@ export function PublishedResult({ labId }: { readonly labId: string }) {
   }
   if (signedOut) return <p className="live-muted">Sign in required.</p>;
   if (labNotFound) return <LiveNotFound />;
-  if (grade.isPending || grade.isFetching)
-    return <p className="live-loading">Loading published result…</p>;
-  if (isGradeNotFound(grade.error)) return <PublishedResultView labId={labId} grade={null} />;
-  if (grade.isError) return <LiveError error={grade.error} />;
-  if (!grade.data) return null;
-  return <PublishedResultView labId={labId} grade={grade.data} />;
-}
-
-export function PublishedResultView({
-  labId,
-  grade,
-}: {
-  readonly labId: string;
-  readonly grade: MyGrade | null;
-}) {
-  if (grade === null) {
+  if (grade.isPending) return <p className="live-loading">Loading published result…</p>;
+  const refreshResult = (
+    <button
+      className="live-button live-button-secondary"
+      type="button"
+      disabled={grade.isFetching}
+      onClick={() => void grade.refetch()}
+    >
+      {grade.isFetching ? "Refreshing…" : "Refresh result"}
+    </button>
+  );
+  if (isGradeNotFound(grade.error)) {
+    return <PublishedResultView labId={labId} grade={null} refresh={refreshResult} />;
+  }
+  if (!grade.data) {
     return (
-      <section className="live-page" aria-labelledby="result-heading">
-        <header className="live-page-head">
-          <div className="live-heading-group">
-            <h1 id="result-heading">Published result</h1>
-            <p className="live-muted">Your grade for this lab</p>
-          </div>
-          <a className="live-button live-button-secondary" href={`/live/labs/${labId}`}>
-            Back to lab
-          </a>
-        </header>
-        <section className="live-panel live-result-empty" aria-labelledby="pending-heading">
-          <h2 id="pending-heading">No published grade yet</h2>
-          <p>
-            Your grade and confirmed deductions appear only after the assigned teaching assistant
-            publishes this lab. Nothing is deducted before publication.
-          </p>
-        </section>
-      </section>
+      <>
+        <LiveError error={grade.error} />
+        {refreshResult}
+      </>
     );
   }
-
+  const detail = grade.data;
   return (
-    <section className="live-page" aria-labelledby="result-heading">
-      <header className="live-page-head">
-        <div className="live-heading-group">
-          <h1 id="result-heading">Published result</h1>
-          <p className="live-muted">Your grade for this lab</p>
-        </div>
-        <a className="live-button live-button-secondary" href={`/live/labs/${labId}`}>
-          Back to lab
-        </a>
-      </header>
-      <section className="live-panel live-result-summary" aria-labelledby="grade-heading">
-        <div className="published-grade">
-          <h2 id="grade-heading" className="live-label">
-            Final grade
-          </h2>
-          <p className="live-result-grade">
-            <strong>{grade.grade}</strong>
-            <span>/ 10</span>
-          </p>
-        </div>
-        <dl className="live-facts">
+    <PublishedResultView
+      labId={labId}
+      grade={{
+        ...detail,
+        deductions: detail.deductions.filter((item) => item.status === "confirmed"),
+      }}
+      refresh={refreshResult}
+      publicationDetails={
+        <>
           <div>
-            <dt>Formula grade</dt>
-            <dd>{grade.formulaGrade}</dd>
+            <dt>Published</dt>
+            <dd>
+              <time dateTime={detail.publishedAt}>{formatDateTime(detail.publishedAt, true)}</time>
+            </dd>
           </div>
           <div>
-            <dt>Confirmed deductions</dt>
-            <dd>{grade.deductions.length}</dd>
+            <dt>Grade version</dt>
+            <dd>{detail.gradeVersion}</dd>
           </div>
-        </dl>
-      </section>
-      <section className="live-panel published-deductions" aria-labelledby="deductions-heading">
-        <h2 id="deductions-heading">Confirmed deductions</h2>
-        {grade.deductions.length === 0 ? (
-          <p>No confirmed deductions.</p>
-        ) : (
-          <div className="live-table-wrap">
-            <table className="live-table live-table--stack">
-              <caption>Only deductions confirmed by a teaching assistant are listed.</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Constraint</th>
-                  <th scope="col">Reason</th>
-                  <th scope="col" className="live-num">
-                    Deduction
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {grade.deductions.map((deduction, index) => (
-                  <tr key={`${deduction.constraintId}-${index}`}>
-                    <th scope="row" data-label="Constraint">
-                      <code>{deduction.constraintId}</code>
-                    </th>
-                    <td data-label="Reason">{deduction.reason || "No reason recorded."}</td>
-                    <td data-label="Deduction" className="live-num">
-                      −{deduction.amount}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-    </section>
+        </>
+      }
+    >
+      {grade.isError ? <LiveError error={grade.error} /> : null}
+      {detail.manualAdjustment ? (
+        <section className="live-panel" aria-labelledby="grade-adjustment-heading">
+          <h2 id="grade-adjustment-heading">Published grade adjustment</h2>
+          <AdjustmentDetails adjustment={detail.manualAdjustment} />
+        </section>
+      ) : null}
+      <StudentAppeals
+        key={`${session.cacheScope}:${me.data.user.id}:${labId}`}
+        grade={detail}
+        studentId={me.data.user.id}
+      />
+    </PublishedResultView>
   );
 }

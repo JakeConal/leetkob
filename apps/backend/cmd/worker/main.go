@@ -13,6 +13,7 @@ import (
 	"os"
 	"os/signal"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -21,6 +22,7 @@ import (
 	"github.com/JakeConal/leetkob/backend/internal/judge"
 	"github.com/JakeConal/leetkob/backend/internal/sandbox"
 	"github.com/JakeConal/leetkob/backend/internal/semantic"
+	"github.com/JakeConal/leetkob/backend/internal/telemetry"
 )
 
 func main() {
@@ -49,6 +51,7 @@ func run(ctx context.Context, logger *slog.Logger, getenv func(string) string) e
 	}
 	defer store.Close()
 	logger.Info("worker leasing judge and check jobs")
+	recorder := &telemetry.Recorder{Service: "worker", Sink: store, Log: logger}
 	id := workerID()
 	now := func() time.Time { return time.Now().UTC() }
 	judgeWorker := &judge.Worker{
@@ -57,32 +60,47 @@ func run(ctx context.Context, logger *slog.Logger, getenv func(string) string) e
 			Runtime: sandbox.New(),
 			Loader:  store,
 		},
-		ID:       id,
-		LeaseFor: 15 * time.Minute,
-		Now:      now,
-		Log:      logger,
+		ID:        id,
+		LeaseFor:  15 * time.Minute,
+		Now:       now,
+		Log:       logger,
+		Telemetry: recorder,
 	}
 	checks := &checking.Runner{
-		Queue:   store,
-		Service: checkService(store, getenv, model),
-		ID:      id,
-		Now:     now,
+		Queue:     store,
+		Service:   checkService(store, getenv, model),
+		ID:        id,
+		Now:       now,
+		Telemetry: recorder,
 	}
-	for {
-		if ctx.Err() != nil {
-			return nil
+	runQueues(ctx, logger, judgeWorker.Process, checks.Process)
+	return nil
+}
+
+// Each poller keeps one in-flight lease. The model's deadline cannot delay
+// acquiring the next judge job, and shutdown waits for both pollers to stop.
+func runQueues(ctx context.Context, log *slog.Logger, judgeNext, checkNext func(context.Context) (int, error)) {
+	var pollers sync.WaitGroup
+	pollers.Go(func() { pollJobs(ctx, log, "judge", judgeNext) })
+	pollJobs(ctx, log, "check", checkNext)
+	pollers.Wait()
+}
+
+func pollJobs(ctx context.Context, log *slog.Logger, queue string, next func(context.Context) (int, error)) {
+	for ctx.Err() == nil {
+		// Keep a busy queue moving. Back off only when idle or after an error.
+		processed, err := next(ctx)
+		if err == nil && processed > 0 {
+			continue
 		}
-		if _, err := judgeWorker.Process(ctx); err != nil && ctx.Err() == nil {
-			logger.Error("judge batch failed", "error", err.Error())
-		}
-		if _, err := checks.Process(ctx); err != nil && ctx.Err() == nil {
-			logger.Error("check batch failed", "error", err.Error())
+		if err != nil && ctx.Err() == nil {
+			log.Error("job batch failed", "service", "worker", "queue", queue)
 		}
 		timer := time.NewTimer(200 * time.Millisecond)
 		select {
 		case <-ctx.Done():
 			timer.Stop()
-			return nil
+			return
 		case <-timer.C:
 		}
 	}
@@ -115,7 +133,9 @@ func checkService(store *postgres.Store, getenv func(string) string, model model
 // output becomes unsure after the checker's one repair attempt.
 type offlineModel struct{}
 
-func (offlineModel) Complete(context.Context, semantic.CompletionRequest) (semantic.ModelResponse, error) {
+func (offlineModel) Complete(ctx context.Context, _ semantic.CompletionRequest) (semantic.ModelResponse, error) {
+	_, span := telemetry.Start(ctx, telemetry.ModelOffline)
+	span.End(ctx, telemetry.OK, telemetry.CurrentModelFields(ctx))
 	return semantic.ModelResponse{Content: `{}`, TokensKnown: true, InputTokens: 1, OutputTokens: 1, RequestID: "model-off"}, nil
 }
 

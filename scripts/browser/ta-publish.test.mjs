@@ -50,6 +50,7 @@ async function openReview(t, options = {}) {
   const page = await browser.newPage({ viewport: { width: options.width ?? 1100, height: 800 } });
   t.after(() => page.close());
   const requests = [];
+  let published = false;
   await page.addInitScript((token) => {
     window.sessionStorage.setItem("leetkob.live.csrf", token);
   }, csrf);
@@ -81,6 +82,21 @@ async function openReview(t, options = {}) {
     if (path === labApi && request.method() === "GET") {
       return route.fulfill({ json: { ...lab, deadline: options.deadline ?? lab.deadline } });
     }
+    if (path === `${labApi}/appeals` && request.method() === "GET") {
+      if (published) return route.fulfill({ json: { items: [], nextCursor: null } });
+      return route.fulfill({
+        status: 409,
+        contentType: "application/problem+json",
+        json: {
+          status: 409,
+          type: "https://leetkob.example/problems/grades-not-published",
+          detail: "Publish the lab before viewing appeals.",
+        },
+      });
+    }
+    if (path === `${labApi}/grades` && request.method() === "GET") {
+      return route.fulfill({ json: { items: [], nextCursor: null } });
+    }
     if (path === `${labApi}/publish` && request.method() === "POST") {
       requests.push({ headers: request.headers(), body: request.postData() });
       if (options.stale) {
@@ -96,6 +112,7 @@ async function openReview(t, options = {}) {
           },
         });
       }
+      published = true;
       return route.fulfill({
         json: {
           labId,
