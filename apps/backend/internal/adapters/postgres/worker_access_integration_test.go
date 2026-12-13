@@ -43,6 +43,10 @@ func TestWorkerCannotWriteDecisionsOrPublication(t *testing.T) {
 		"decisions": "verdict", "replays": "status_code", "lab_publications": "published_at",
 		"publication_roster": "eligible", "published_grades": "grade_hundredths",
 		"published_deductions": "amount_hundredths", "publication_audit": "action",
+		"deduction_appeals": "explanation", "appeal_resolutions": "outcome",
+		"grade_adjustments": "reason", "publication_events": "event_type",
+		"published_deduction_evidence": "line",
+		"operations_slo_latest":        "good", "operations_slo_alerts": "good",
 	} {
 		t.Run(table, func(t *testing.T) {
 			table = "public." + table
@@ -99,14 +103,14 @@ func openRestrictedWorkerForTest(t *testing.T, ctx context.Context, owner *Store
 		_, err := conn.Exec(ctx, "SET SESSION AUTHORIZATION leetkob_worker")
 		return err
 	}
-	pool, err := pgxpool.NewWithConfig(ctx, cfg)
+	worker, err := newStoreWithConfig(ctx, cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(pool.Close)
-	worker := &Store{pool: pool}
+	t.Cleanup(worker.Close)
 	if err := worker.verifyWorkerAccess(ctx); err != nil {
 		t.Fatal(err)
 	}
+	worker.requireCheckLease = true
 	return worker
 }

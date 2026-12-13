@@ -33,12 +33,12 @@ node -e 'const [a,b]=process.versions.node.split(".").map(Number);if(a<22||(a===
   echo 'Node.js 22.13 or later is required.' >&2; exit 1;
 }
 GO_COMMAND="${LOCAL_GO_BIN:-$(command -v go || true)}"
-if [[ ( -z "$GO_COMMAND" || "$("$GO_COMMAND" version 2>/dev/null || true)" != 'go version go1.27.4 '* ) &&
+if [[ ( -z "$GO_COMMAND" || "$("$GO_COMMAND" version 2>/dev/null || true)" != 'go version go1.27.5 '* ) &&
       -z "${LOCAL_GO_BIN:-}" && -x /snap/go/current/bin/go ]]; then
   GO_COMMAND=/snap/go/current/bin/go
 fi
-if [[ -z "$GO_COMMAND" || "$("$GO_COMMAND" version 2>/dev/null || true)" != 'go version go1.27.4 '* ]]; then
-  echo 'Go 1.27.4 is required. Set LOCAL_GO_BIN to its executable.' >&2
+if [[ -z "$GO_COMMAND" || "$("$GO_COMMAND" version 2>/dev/null || true)" != 'go version go1.27.5 '* ]]; then
+  echo 'Go 1.27.5 is required. Set LOCAL_GO_BIN to its executable.' >&2
   exit 1
 fi
 
@@ -167,6 +167,7 @@ wait_for() {
 }
 
 start_service api env -i PATH="$PATH" DATABASE_URL="$LOCAL_DATABASE" \
+  PA5_OBSERVER_IDS="${PA5_OBSERVER_IDS:-}" \
   API_HOST=127.0.0.1 PORT="$LOCAL_API_PORT" WEB_ORIGIN="$LOCAL_ORIGIN" LOCAL_WEB_ORIGIN_ALIASES=1 \
   ONBOARDING_MAIL_KEY_FILE="$LOCAL_STATE/onboarding-mail-key" \
   "$LOCAL_STATE/bin/api"
@@ -187,6 +188,7 @@ start_service worker env -i PATH="$PATH" DATABASE_URL="$LOCAL_WORKER_DATABASE" M
 
 echo 'Starting Next.js locally...'
 start_service web env -i PATH="$PATH" PA3_API_ORIGIN="http://127.0.0.1:$LOCAL_API_PORT" NEXT_TELEMETRY_DISABLED=1 \
+  LEETKOB_COMMIT="${LEETKOB_COMMIT:-}" \
   node "$PROJECT_DIR/node_modules/next/dist/bin/next" dev "$PROJECT_DIR/apps/web" \
   --hostname 127.0.0.1 --port "$LOCAL_WEB_PORT"
 wait_for "$LOCAL_ORIGIN/live"

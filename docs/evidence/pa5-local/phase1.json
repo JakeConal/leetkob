@@ -1,0 +1,367 @@
+{
+  "baselineRestrictiveUmask": {
+    "startedAt": "2026-12-13T14:27:52.667Z",
+    "finishedAt": "2026-12-13T14:28:00.573Z",
+    "labId": "3e55ac11-caab-41c3-9cc1-9acace634d3a",
+    "elapsedMs": 7906,
+    "initialSendSpreadMs": 3,
+    "accepted": 80,
+    "judgeVerdicts": {
+      "CE": 80
+    },
+    "http5xx": 0,
+    "duplicateSubmissions": 0,
+    "latencyMs": {
+      "samples": 80,
+      "p50": 3210,
+      "p95": 6249
+    },
+    "queue": {
+      "judge": {
+        "depth": 0,
+        "oldestAgeSeconds": null,
+        "drainedAt": "2026-12-13T14:27:59.775781Z",
+        "drainMsFromFirstReceipt": 5511
+      },
+      "check": {
+        "depth": 0,
+        "oldestAgeSeconds": null,
+        "drainedAt": null,
+        "drainMsFromFirstReceipt": null
+      }
+    },
+    "sql": {
+      "stored": 80,
+      "within60s": 80,
+      "storedP95Ms": 5164.16,
+      "meanSandboxMs": 118.9,
+      "linkedHTTPRoots": 80,
+      "linkedCheckStores": 0,
+      "workerEdges": 240,
+      "invalidParents": 0,
+      "modelCalls": 0
+    }
+  },
+  "baseline": {
+    "startedAt": "2026-12-13T14:28:32.222Z",
+    "finishedAt": "2026-12-13T14:29:01.375Z",
+    "labId": "85ffec54-d769-4f59-9afb-09bd52872ddd",
+    "elapsedMs": 29153,
+    "initialSendSpreadMs": 4,
+    "accepted": 80,
+    "judgeVerdicts": {
+      "AC": 80
+    },
+    "http5xx": 0,
+    "duplicateSubmissions": 0,
+    "latencyMs": {
+      "samples": 80,
+      "p50": 15347,
+      "p95": 27468
+    },
+    "queue": {
+      "judge": {
+        "depth": 0,
+        "oldestAgeSeconds": null,
+        "drainedAt": "2026-12-13T14:29:00.177359Z",
+        "drainMsFromFirstReceipt": 26333
+      },
+      "check": {
+        "depth": 0,
+        "oldestAgeSeconds": null,
+        "drainedAt": "2026-12-13T14:29:00.872429Z",
+        "drainMsFromFirstReceipt": 27028
+      }
+    },
+    "sql": {
+      "stored": 80,
+      "within60s": 80,
+      "storedP95Ms": 24990.82,
+      "meanSandboxMs": 647.88,
+      "linkedHTTPRoots": 80,
+      "linkedCheckStores": 80,
+      "workerEdges": 800,
+      "invalidParents": 0,
+      "modelCalls": 0
+    }
+  },
+  "earlyPriorityExperiment": {
+    "startedAt": "2026-12-13T14:30:03.285Z",
+    "finishedAt": "2026-12-13T14:30:53.615Z",
+    "labId": "c923a12b-4de1-479d-b61b-982e51543224",
+    "elapsedMs": 50331,
+    "initialSendSpreadMs": 3,
+    "accepted": 80,
+    "judgeVerdicts": {
+      "AC": 80
+    },
+    "http5xx": 0,
+    "duplicateSubmissions": 0,
+    "latencyMs": {
+      "samples": 80,
+      "p50": 15396,
+      "p95": 27490
+    },
+    "queue": {
+      "judge": {
+        "depth": 0,
+        "oldestAgeSeconds": null,
+        "drainedAt": "2026-12-13T14:30:32.422917Z",
+        "drainMsFromFirstReceipt": 27522
+      },
+      "check": {
+        "depth": 0,
+        "oldestAgeSeconds": null,
+        "drainedAt": "2026-12-13T14:30:50.578904Z",
+        "drainMsFromFirstReceipt": 45678
+      }
+    },
+    "sql": {
+      "stored": 80,
+      "within60s": 80,
+      "storedP95Ms": 26119.94,
+      "meanSandboxMs": 673.59,
+      "linkedHTTPRoots": 80,
+      "linkedCheckStores": 80,
+      "workerEdges": 800,
+      "invalidParents": 0,
+      "modelCalls": 0
+    },
+    "meanCompileUs": {
+      "create": 18991.3,
+      "copyIn": 21096.12,
+      "startAndWait": 184832.59,
+      "inspect": 26652.66,
+      "copyOut": 23806.6,
+      "cleanup": 37977.38
+    },
+    "meanExecuteUs": {
+      "create": 60777.43,
+      "copyIn": 63785.28,
+      "startAndWait": 73098.52,
+      "inspect": 49411.99,
+      "copyOut": 0,
+      "cleanup": 112430.49
+    }
+  },
+  "finalRun1": {
+    "startedAt": "2026-12-13T14:33:05.564Z",
+    "finishedAt": "2026-12-13T14:33:28.792Z",
+    "labId": "01467b58-1af6-4ea4-9bcd-ea5709f5ec99",
+    "elapsedMs": 23229,
+    "initialSendSpreadMs": 17,
+    "accepted": 80,
+    "judgeVerdicts": {
+      "AC": 80
+    },
+    "http5xx": 0,
+    "duplicateSubmissions": 0,
+    "latencyMs": {
+      "samples": 80,
+      "p50": 9330,
+      "p95": 18399
+    },
+    "queue": {
+      "judge": {
+        "depth": 0,
+        "oldestAgeSeconds": null,
+        "drainedAt": "2026-12-13T14:33:25.171385Z",
+        "drainMsFromFirstReceipt": 17866
+      },
+      "check": {
+        "depth": 0,
+        "oldestAgeSeconds": null,
+        "drainedAt": "2026-12-13T14:33:26.575321Z",
+        "drainMsFromFirstReceipt": 19270
+      }
+    },
+    "sql": {
+      "stored": 80,
+      "within60s": 80,
+      "storedP95Ms": 16912.0,
+      "meanSandboxMs": 431.51,
+      "linkedHTTPRoots": 80,
+      "linkedCheckStores": 80,
+      "workerEdges": 800,
+      "invalidParents": 0,
+      "modelCalls": 0
+    },
+    "meanCompileUs": {
+      "create": 19267.04,
+      "copyIn": 20546.59,
+      "startAndWait": 173944.5,
+      "inspect": 245.31,
+      "copyOut": 20225.62,
+      "cleanup": 800.71
+    },
+    "meanExecuteUs": {
+      "create": 58774.03,
+      "copyIn": 64921.01,
+      "startAndWait": 69731.73,
+      "inspect": 652.89,
+      "copyOut": 0,
+      "cleanup": 2322.8
+    }
+  },
+  "finalRun2": {
+    "startedAt": "2026-12-13T14:33:30.291Z",
+    "finishedAt": "2026-12-13T14:33:53.381Z",
+    "labId": "205b5f1f-def0-4f27-ae48-ab8616922f24",
+    "elapsedMs": 23090,
+    "initialSendSpreadMs": 3,
+    "accepted": 80,
+    "judgeVerdicts": {
+      "AC": 80
+    },
+    "http5xx": 0,
+    "duplicateSubmissions": 0,
+    "latencyMs": {
+      "samples": 80,
+      "p50": 12377,
+      "p95": 18432
+    },
+    "queue": {
+      "judge": {
+        "depth": 0,
+        "oldestAgeSeconds": null,
+        "drainedAt": "2026-12-13T14:33:50.673311Z",
+        "drainMsFromFirstReceipt": 18836
+      },
+      "check": {
+        "depth": 0,
+        "oldestAgeSeconds": null,
+        "drainedAt": "2026-12-13T14:33:52.204204Z",
+        "drainMsFromFirstReceipt": 20367
+      }
+    },
+    "sql": {
+      "stored": 80,
+      "within60s": 80,
+      "storedP95Ms": 17788.86,
+      "meanSandboxMs": 462.04,
+      "linkedHTTPRoots": 80,
+      "linkedCheckStores": 80,
+      "workerEdges": 800,
+      "invalidParents": 0,
+      "modelCalls": 0
+    },
+    "meanCompileUs": {
+      "create": 20283.54,
+      "copyIn": 21828.65,
+      "startAndWait": 190862.86,
+      "inspect": 230.01,
+      "copyOut": 21315.29,
+      "cleanup": 839.91
+    },
+    "meanExecuteUs": {
+      "create": 62528.46,
+      "copyIn": 67175.39,
+      "startAndWait": 73568.75,
+      "inspect": 669.35,
+      "copyOut": 0,
+      "cleanup": 2586.96
+    }
+  },
+  "matchedFinal": {
+    "startedAt": "2026-12-13T14:34:52.658Z",
+    "finishedAt": "2026-12-13T14:35:18.690Z",
+    "labId": "573cca2e-b85c-43fa-9f58-93d03ba2ab17",
+    "elapsedMs": 26031,
+    "initialSendSpreadMs": 3,
+    "accepted": 80,
+    "judgeVerdicts": {
+      "AC": 80
+    },
+    "http5xx": 0,
+    "duplicateSubmissions": 0,
+    "latencyMs": {
+      "samples": 80,
+      "p50": 12265,
+      "p95": 21351
+    },
+    "queue": {
+      "judge": {
+        "depth": 0,
+        "oldestAgeSeconds": null,
+        "drainedAt": "2026-12-13T14:35:14.795523Z",
+        "drainMsFromFirstReceipt": 20558
+      },
+      "check": {
+        "depth": 0,
+        "oldestAgeSeconds": null,
+        "drainedAt": "2026-12-13T14:35:17.098144Z",
+        "drainMsFromFirstReceipt": 22861
+      }
+    },
+    "sql": {
+      "stored": 80,
+      "within60s": 80,
+      "storedP95Ms": 19450.35,
+      "meanSandboxMs": 500.78,
+      "linkedHTTPRoots": 80,
+      "linkedCheckStores": 80,
+      "workerEdges": 800,
+      "invalidParents": 0,
+      "modelCalls": 0
+    },
+    "meanCompileUs": {
+      "create": 21778.64,
+      "copyIn": 23929.34,
+      "startAndWait": 219995.66,
+      "inspect": 298.77,
+      "copyOut": 22505.35,
+      "cleanup": 841.01
+    },
+    "meanExecuteUs": {
+      "create": 63198.57,
+      "copyIn": 67933.54,
+      "startAndWait": 76845.6,
+      "inspect": 701.39,
+      "copyOut": 0,
+      "cleanup": 2589.2
+    }
+  },
+  "matchedBaseline": {
+    "startedAt": "2026-12-13T14:35:20.285Z",
+    "finishedAt": "2026-12-13T14:35:55.526Z",
+    "labId": "fb1655b5-3c81-45a4-8f8b-63e9c498d634",
+    "elapsedMs": 35240,
+    "initialSendSpreadMs": 3,
+    "accepted": 80,
+    "judgeVerdicts": {
+      "AC": 80
+    },
+    "http5xx": 0,
+    "duplicateSubmissions": 0,
+    "latencyMs": {
+      "samples": 80,
+      "p50": 15372,
+      "p95": 30509
+    },
+    "queue": {
+      "judge": {
+        "depth": 0,
+        "oldestAgeSeconds": null,
+        "drainedAt": "2026-12-13T14:35:53.81688Z",
+        "drainMsFromFirstReceipt": 31900
+      },
+      "check": {
+        "depth": 0,
+        "oldestAgeSeconds": null,
+        "drainedAt": "2026-12-13T14:35:54.766306Z",
+        "drainMsFromFirstReceipt": 32850
+      }
+    },
+    "sql": {
+      "stored": 80,
+      "within60s": 80,
+      "storedP95Ms": 29917.51,
+      "meanSandboxMs": 788.39,
+      "linkedHTTPRoots": 80,
+      "linkedCheckStores": 80,
+      "workerEdges": 800,
+      "invalidParents": 0,
+      "modelCalls": 0
+    }
+  }
+}

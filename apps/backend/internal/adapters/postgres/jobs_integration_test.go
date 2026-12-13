@@ -229,11 +229,11 @@ func TestLateAttemptCannotCommitAndDuplicateDoesNotMultiply(t *testing.T) {
 		t.Fatalf("second lease = %+v, %v", second, err)
 	}
 	current := judge.Result{Verdict: judge.VerdictWA, Tests: []judge.TestResult{{ID: "hidden", Verdict: judge.VerdictWA, TimeMS: 5}}}
-	if err := store.CommitVerdict(ctx, second[0], current); err != nil {
+	if err := store.CommitVerdict(ctx, second[0], current, secondAt.Add(time.Second)); err != nil {
 		t.Fatal(err)
 	}
 	stale := judge.Result{Verdict: judge.VerdictAC, Tests: []judge.TestResult{{ID: "hidden", Verdict: judge.VerdictAC, TimeMS: 1}}}
-	if err := store.CommitVerdict(ctx, first[0], stale); !errors.Is(err, judge.ErrStaleAttempt) {
+	if err := store.CommitVerdict(ctx, first[0], stale, secondAt.Add(2*time.Second)); !errors.Is(err, judge.ErrStaleAttempt) {
 		t.Fatalf("stale commit err = %v", err)
 	}
 	if got := countRows(t, ctx, store, `SELECT count(*) FROM judge_verdicts WHERE submission_id = $1 AND aggregate_verdict = 'WA'`, accepted.ID); got != 1 {
@@ -244,7 +244,7 @@ func TestLateAttemptCannotCommitAndDuplicateDoesNotMultiply(t *testing.T) {
 	}
 	// Duplicate delivery of the committed attempt does not add a row, and it
 	// cannot replace WA with AC.
-	if err := store.CommitVerdict(ctx, second[0], stale); err != nil {
+	if err := store.CommitVerdict(ctx, second[0], stale, secondAt.Add(3*time.Second)); err != nil {
 		t.Fatal(err)
 	}
 	if got := countRows(t, ctx, store, `SELECT count(*) FROM judge_verdicts WHERE submission_id = $1`, accepted.ID); got != 1 {
@@ -425,13 +425,13 @@ func TestLaterWAStaysCountedWhenEarlierACFinishesLast(t *testing.T) {
 	if err := store.CommitVerdict(ctx, waJob, judge.Result{
 		Verdict: judge.VerdictWA,
 		Tests:   []judge.TestResult{{ID: "hidden", Verdict: judge.VerdictWA, TimeMS: 3}},
-	}); err != nil {
+	}, now.Add(time.Second)); err != nil {
 		t.Fatal(err)
 	}
 	if err := store.CommitVerdict(ctx, acJob, judge.Result{
 		Verdict: judge.VerdictAC,
 		Tests:   []judge.TestResult{{ID: "hidden", Verdict: judge.VerdictAC, TimeMS: 2}},
-	}); err != nil {
+	}, now.Add(2*time.Second)); err != nil {
 		t.Fatal(err)
 	}
 	if countedSubmission(t, ctx, store, world) != waID {

@@ -14,7 +14,7 @@ import {
   readMyGrade,
 } from "../lib/live/api.js";
 import { liveApi } from "../lib/live/paths.js";
-import { PublishedResultView } from "../components/live/published-result.js";
+import { PublishedResultView } from "../components/live/published-result-view.js";
 
 const labId = "1b0a6a26-0f9e-4d3d-a2e1-5c7f7e9e1f01";
 

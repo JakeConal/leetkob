@@ -1,0 +1,395 @@
+{
+  "commit": "ba11d2830c2242cb720958de3042a334bf05201a",
+  "labId": "c3d87a52-18fe-4930-b58d-52ac909a60ea",
+  "origin": "https://leetkob-pa3-21ae08a0.southeastasia.cloudapp.azure.com",
+  "loadGenerator": "Docker on the application VM, via the public HTTPS origin, no bind mounts",
+  "midRunObserver": {
+    "from": "2026-12-13T13:08:53.951122975Z",
+    "to": "2026-12-13T14:08:53.951122975Z",
+    "observedAt": "2026-12-13T14:08:53.951122975Z",
+    "labId": "c3d87a52-18fe-4930-b58d-52ac909a60ea",
+    "requests": {
+      "count": 104,
+      "ratePerSecond": 0.028888888888888888,
+      "clientErrors": 0,
+      "serverErrors": 0
+    },
+    "queue": {
+      "judge": {
+        "depth": 64,
+        "oldestAgeSeconds": 73.550767975,
+        "drainedAt": null
+      },
+      "check": {
+        "depth": 3,
+        "oldestAgeSeconds": 10.838878975,
+        "drainedAt": null
+      }
+    },
+    "judge": {
+      "count": 16,
+      "p50Ms": 9006,
+      "p95Ms": 9508.5
+    },
+    "model": {
+      "calls": 13,
+      "submissions": 13,
+      "errors": 4,
+      "timeouts": 0,
+      "capBlockedSubmissions": 0,
+      "p50Ms": 1618,
+      "p95Ms": 2441.5999999999995,
+      "costMicros": 0,
+      "reservedMicros": 0,
+      "pendingReservations": 1,
+      "unknownCostReservations": 4,
+      "unknownCostMicros": 0,
+      "settledToDateMicros": 0,
+      "chargedMicros": 0,
+      "capMicros": 250000
+    },
+    "findings": {
+      "total": 26,
+      "unsure": 4,
+      "unsureShare": 0.15384615384615385
+    }
+  },
+  "alertLog": {
+    "time": "2026-12-13T14:09:58.458252617Z",
+    "alertId": 33,
+    "state": "firing",
+    "good": 12,
+    "total": 80,
+    "evaluatedAt": "2026-12-13T14:09:00Z",
+    "windowStart": "2026-12-13T13:53:00Z",
+    "windowEnd": "2026-12-13T14:08:00Z"
+  },
+  "baseline": {
+    "commit": "b0f3b64374ccb3f895c700f250d3554c54dcbae3",
+    "labId": "0f90aca0-5f78-415b-9abb-982391d3a3f9",
+    "submissions": 80,
+    "linkedHTTPRoots": 56,
+    "within60s": 12
+  },
+  "loadResultWithoutStudentLedger": {
+    "event": "load_result",
+    "status": "passed",
+    "startedAt": "2026-12-13T14:07:35.713Z",
+    "finishedAt": "2026-12-13T14:14:04.559Z",
+    "elapsedMs": 388845,
+    "baseUrl": "https://leetkob-pa3-21ae08a0.southeastasia.cloudapp.azure.com",
+    "startCommit": "ba11d2830c2242cb720958de3042a334bf05201a",
+    "endCommit": "ba11d2830c2242cb720958de3042a334bf05201a",
+    "versionChanged": false,
+    "labId": "c3d87a52-18fe-4930-b58d-52ac909a60ea",
+    "expectedStudents": 80,
+    "initialSent": 80,
+    "initialSendSpreadMs": 22,
+    "storageReceiptSpreadMs": 2105,
+    "acknowledged": 80,
+    "accepted": 80,
+    "finalJudgeResults": 80,
+    "judgeVerdicts": {
+      "AC": 80
+    },
+    "failed": 0,
+    "failedByStatus": {},
+    "unfinished": 0,
+    "unresolvedAdmissions": 0,
+    "auditedStudents": 80,
+    "historiesReconciled": true,
+    "duplicateSubmissions": 0,
+    "confirmedDuplicateSubmissions": 0,
+    "accountsWithDuplicates": 0,
+    "labSubmissionsObserved": 80,
+    "latencyMs": {
+      "samples": 80,
+      "p50": 184819,
+      "p95": 338765
+    },
+    "model": {
+      "calls": 80,
+      "submissions": 80,
+      "errors": 46,
+      "timeouts": 0,
+      "capBlockedSubmissions": 0,
+      "costMicros": 0,
+      "reservedMicros": 0,
+      "pendingReservations": 0,
+      "unknownCostReservations": 46,
+      "unknownCostMicros": 0,
+      "chargedMicros": 0,
+      "capMicros": 250000
+    },
+    "queue": {
+      "judge": {
+        "depth": 0,
+        "oldestAgeSeconds": null,
+        "drainedAt": "2026-12-13T14:13:34.532566Z",
+        "drainMsFromFirstReceipt": 355007
+      },
+      "check": {
+        "depth": 0,
+        "oldestAgeSeconds": null,
+        "drainedAt": "2026-12-13T14:14:03.533103Z",
+        "drainMsFromFirstReceipt": 384008
+      }
+    },
+    "metricsObservedAt": "2026-12-13T14:14:04.54567072Z",
+    "metricsAfterSubmissions": true,
+    "queueAndOpenModelReservationsDrained": true,
+    "attemptsByStatus": {
+      "202": 80
+    },
+    "requestStatuses": {
+      "version": {
+        "200": 2
+      },
+      "login": {
+        "200": 82
+      },
+      "membership": {
+        "200": 82
+      },
+      "createLab": {
+        "201": 1
+      },
+      "labMetrics": {
+        "200": 126
+      },
+      "submit": {
+        "202": 80
+      },
+      "judgeStatus": {
+        "200": 125
+      },
+      "studentHistory": {
+        "200": 80
+      }
+    },
+    "http5xx": 0,
+    "stoppedAt": "complete",
+    "error": null
+  },
+  "database": {
+    "submissions": 80,
+    "distinctStudents": 80,
+    "ac": 80,
+    "jobs": [
+      {
+        "kind": "judge",
+        "state": "done",
+        "count": 80,
+        "maxAttempt": 1
+      },
+      {
+        "kind": "check",
+        "state": "done",
+        "count": 80,
+        "maxAttempt": 1
+      }
+    ],
+    "http": [
+      {
+        "method": "GET",
+        "status": 200,
+        "count": 205,
+        "distinctSubmissionIds": 0
+      },
+      {
+        "method": "POST",
+        "status": 202,
+        "count": 80,
+        "distinctSubmissionIds": 80
+      }
+    ],
+    "model": [
+      {
+        "status": "error",
+        "providerHttpError": 429,
+        "count": 46,
+        "inputTokens": null,
+        "outputTokens": null,
+        "costMicros": null
+      },
+      {
+        "status": "ok",
+        "providerHttpError": null,
+        "count": 34,
+        "inputTokens": 31790,
+        "outputTokens": 1293,
+        "costMicros": 0
+      }
+    ],
+    "findings": [
+      {
+        "id": "C2",
+        "verdict": "unsure",
+        "cause": "provider-failure",
+        "count": 46
+      },
+      {
+        "id": "C1",
+        "verdict": "pass",
+        "cause": null,
+        "count": 80
+      },
+      {
+        "id": "C2",
+        "verdict": "pass",
+        "cause": null,
+        "count": 34
+      }
+    ],
+    "provider429WithUnsureAndRequiredReview": 46,
+    "timings": [
+      {
+        "operation": "judge.queue",
+        "count": 80,
+        "meanMs": 173783,
+        "maxMs": 344281
+      },
+      {
+        "operation": "check.analyzer",
+        "count": 80,
+        "meanMs": 3001,
+        "maxMs": 4948
+      },
+      {
+        "operation": "check.queue",
+        "count": 80,
+        "meanMs": 6443,
+        "maxMs": 27263
+      },
+      {
+        "operation": "judge.sandbox",
+        "count": 80,
+        "meanMs": 8767,
+        "maxMs": 10744
+      }
+    ],
+    "within60s": 12,
+    "linkCheck": {
+      "submissions": 80,
+      "httpRootsMatchingJudgeJob": 80,
+      "checkStoredInOriginalTrace": 80,
+      "workerEdges": 720,
+      "unmatchedParents": 0
+    }
+  },
+  "finalObserver": {
+    "report": {
+      "lab": "c3d87a52-18fe-4930-b58d-52ac909a60ea",
+      "readAt": "2026-12-13T14:14:25.366Z",
+      "ids": 80,
+      "lookups": 80,
+      "acceptedRoots": 80,
+      "completeTraces": 80,
+      "parentLinks": 720,
+      "invalidParents": 0,
+      "logs": 800,
+      "modelSpans": 80,
+      "callsWithUsage": 34,
+      "provider429": 46,
+      "judgeAC": 80,
+      "checkStored": 80,
+      "examples": [
+        {
+          "submissionId": "6c2ffeee-a55d-4111-9c63-341670337402",
+          "modelStatus": "ok",
+          "traceId": "8f17edf9-de60-4a90-8ccb-914c5d54e751"
+        },
+        {
+          "submissionId": "c7cb8309-3f22-4ac0-80b5-f3ff3c73389c",
+          "modelStatus": "error",
+          "traceId": "f7c336e9-df9f-437a-8f69-7b306b6d7125"
+        }
+      ],
+      "issues": [],
+      "issueCount": 0
+    },
+    "metrics": {
+      "from": "2026-12-13T13:14:25.34464957Z",
+      "to": "2026-12-13T14:14:25.34464957Z",
+      "observedAt": "2026-12-13T14:14:25.34464957Z",
+      "labId": "c3d87a52-18fe-4930-b58d-52ac909a60ea",
+      "requests": {
+        "count": 285,
+        "ratePerSecond": 0.07916666666666666,
+        "clientErrors": 0,
+        "serverErrors": 0
+      },
+      "queue": {
+        "judge": {
+          "depth": 0,
+          "oldestAgeSeconds": null,
+          "drainedAt": "2026-12-13T14:13:34.532566Z"
+        },
+        "check": {
+          "depth": 0,
+          "oldestAgeSeconds": null,
+          "drainedAt": "2026-12-13T14:14:03.533103Z"
+        }
+      },
+      "judge": {
+        "count": 80,
+        "p50Ms": 8776.5,
+        "p95Ms": 9881.65
+      },
+      "model": {
+        "calls": 80,
+        "submissions": 80,
+        "errors": 46,
+        "timeouts": 0,
+        "capBlockedSubmissions": 0,
+        "p50Ms": 277.5,
+        "p95Ms": 5373.299999999998,
+        "costMicros": 0,
+        "reservedMicros": 0,
+        "pendingReservations": 0,
+        "unknownCostReservations": 46,
+        "unknownCostMicros": 0,
+        "settledToDateMicros": 0,
+        "chargedMicros": 0,
+        "capMicros": 250000
+      },
+      "findings": {
+        "total": 160,
+        "unsure": 46,
+        "unsureShare": 0.2875
+      }
+    },
+    "slo": {
+      "state": "firing",
+      "target": 0.95,
+      "thresholdSeconds": 60,
+      "windowMinutes": 15,
+      "windowStart": "2026-12-13T13:57:00Z",
+      "windowEnd": "2026-12-13T14:12:00Z",
+      "evaluatedAt": "2026-12-13T14:13:00Z",
+      "total": 80,
+      "good": 12,
+      "ratio": 0.15
+    },
+    "alert": {
+      "id": 33,
+      "firedAt": "2026-12-13T14:09:00Z",
+      "resolvedAt": null,
+      "windowStart": "2026-12-13T13:53:00Z",
+      "windowEnd": "2026-12-13T14:08:00Z",
+      "total": 80,
+      "good": 12,
+      "ratio": 0.15
+    }
+  },
+  "persistenceErrors": {
+    "api": 0,
+    "worker": 0
+  },
+  "notes": [
+    "The timed run used the public HTTPS domain from the Azure VM. It included sandbox execution and NVIDIA NIM calls. Traffic from an external campus network may differ.",
+    "The observer lookup checked the HTTP root, matching trace and parent IDs across both queues, judge execution and storage, analyzer, hard rules, model, and findings storage. The 205 GETs are lab submission list reads. The 80 POSTs are distinct submissions.",
+    "Judge verdict AC covers the submitted program's tests. C2 was left for TA review for all 46 rate-limited calls. The configured developer-tier price is zero. Provider usage for HTTP 429 responses was unavailable.",
+    "The alert was still firing at the final observation. The receipt window and minimum 95% objective differ from the 15-minute load test cutoff."
+  ]
+}

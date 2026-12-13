@@ -21,11 +21,11 @@ GRANT SELECT (submission_id, test_revision, constraint_revision)
     ON public.judge_verdicts TO leetkob_worker;
 
 GRANT INSERT ON public.jobs, public.judge_verdicts, public.judge_result_tests,
-    public.findings, public.finding_evidence, public.budget_reservations TO leetkob_worker;
+    public.findings, public.finding_evidence, public.budget_reservations, public.telemetry_spans TO leetkob_worker;
 GRANT UPDATE (sampling_seed) ON public.labs TO leetkob_worker;
 GRANT UPDATE (state, judge_verdict, infrastructure_error)
     ON public.submissions TO leetkob_worker;
-GRANT UPDATE (state, attempt, lease_expires_at, worker_id, last_error)
+GRANT UPDATE (state, attempt, lease_expires_at, worker_id, last_error, available_at, completed_at)
     ON public.jobs TO leetkob_worker;
 GRANT UPDATE (required_review) ON public.findings TO leetkob_worker;
 GRANT UPDATE (state, settled_micros) ON public.budget_reservations TO leetkob_worker;

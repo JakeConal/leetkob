@@ -47,6 +47,11 @@ type Job struct {
 	TestRevision       int     `json:"testRevision"`
 	ConstraintRevision int     `json:"constraintRevision"`
 	SourceSHA256       string  `json:"sourceSha256"`
+	// Internal lease metadata is excluded from the versioned envelope.
+	TraceID           string    `json:"-"`
+	TraceParentSpanID string    `json:"-"`
+	AvailableAt       time.Time `json:"-"`
+	LeasedAt          time.Time `json:"-"`
 }
 
 // Queue is the durable job source leased by a separate worker process.

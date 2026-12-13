@@ -8,6 +8,7 @@ import type { FormEvent, KeyboardEvent } from "react";
 import { getCurrentUser, readLab, submitSource } from "../../lib/live/api";
 import type { User } from "../../lib/live/api";
 import { readDraft, writeDraft } from "../../lib/live/drafts";
+import { submissionStatusKey } from "../../lib/live/submission-polling";
 import { projectStudentLab } from "../../lib/live/view-rules";
 import type { StudentLabView } from "../../lib/live/view-rules";
 import { useReplaceNotFound } from "./live-feedback";
@@ -183,6 +184,7 @@ function LabBody({ lab, user }: { readonly lab: StudentLabView; readonly user: U
     setPending(true);
     try {
       const accepted = await submitSource(lab.id, source, session.csrfToken, crypto.randomUUID());
+      queryClient.setQueryData(submissionStatusKey(accepted.id, session.cacheScope), accepted);
       setSubmissionId(accepted.id);
       void queryClient.invalidateQueries({
         queryKey: submissionHistoryKey(labId, userId, session.cacheScope),

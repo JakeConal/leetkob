@@ -123,6 +123,7 @@ async function fixture(t, options = {}) {
         },
       });
     }
+    if (/\/appeals$/.test(path)) return problem(409, "grades-not-published");
     if (/\/publish$/.test(path)) {
       assert.equal(state.role, "ta", "Only the assigned TA may publish.");
       state.posts.push({ path, headers: request.headers(), body: request.postData() });
@@ -243,7 +244,7 @@ test("class switching discards confirmation and never publishes the previous sel
   );
 });
 
-test("a late readiness response for the previous class cannot unlock the new lab", async (t) => {
+test("switching classes cancels the previous readiness request and keeps the new lab blocked", async (t) => {
   let finish;
   const delayed = new Promise((resolve) => {
     finish = resolve;
@@ -251,14 +252,18 @@ test("a late readiness response for the previous class cannot unlock the new lab
   const { page, state } = await fixture(t, { delayed });
   t.after(() => finish());
   await expect(page.getByRole("button", { name: "Publish lab", exact: true })).toBeDisabled();
+  const previousPath = `/v2/labs/${labA}/reviews`;
+  await expect.poll(() => state.reads.includes(previousPath)).toBe(true);
+  const previousReadCancelled = page.waitForEvent(
+    "requestfailed",
+    (request) => new URL(request.url()).pathname === previousPath,
+  );
   state.reviewPending = 4;
   await page.getByLabel("Class", { exact: true }).selectOption(classB);
+  const cancelled = await previousReadCancelled;
+  assert.match(cancelled.failure()?.errorText ?? "", /ERR_ABORTED/);
   await expect(page.getByText("Pending reviews: 4", { exact: true })).toBeVisible();
-  const oldResponse = page.waitForResponse((response) =>
-    response.url().includes(`${labA}/reviews`),
-  );
   finish();
-  await oldResponse;
   await expect(page.getByRole("heading", { name: "Searching lab" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Publish lab", exact: true })).toBeDisabled();
   assert.equal(state.posts.length, 0);
@@ -398,7 +403,7 @@ test("administrator observes live readiness across classes without publication o
   );
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
   assert.equal(
-    state.reads.some((p) => p.endsWith("/grades/me") || p.endsWith("/publish")),
+    state.reads.some((p) => /\/grades\/me(?:\/detail)?$/.test(p) || p.endsWith("/publish")),
     false,
   );
   assert.equal(state.posts.length, 0);

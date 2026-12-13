@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/JakeConal/leetkob/backend/internal/semantic"
+	"github.com/JakeConal/leetkob/backend/internal/telemetry"
 )
 
 // Budget is the PostgreSQL ReservationStore. A reservation is committed
@@ -92,9 +93,9 @@ func (b *Budget) Reserve(ctx context.Context, labID string, amountMicroUSD, capM
 		}
 		var id string
 		if err := tx.QueryRow(ctx, `
-			INSERT INTO budget_reservations (lab_id, reserved_micros, state)
-			VALUES ($1::uuid, $2, 'open')
-			RETURNING id::text`, labID, amountMicroUSD).Scan(&id); err != nil {
+			INSERT INTO budget_reservations (lab_id, reserved_micros, state, submission_id)
+			VALUES ($1::uuid, $2, 'open', NULLIF($3, '')::uuid)
+			RETURNING id::text`, labID, amountMicroUSD, telemetry.SubmissionID(ctx, labID)).Scan(&id); err != nil {
 			return err
 		}
 		reserved = semantic.Reservation{ID: id, LabID: labID, AmountMicroUSD: amountMicroUSD}

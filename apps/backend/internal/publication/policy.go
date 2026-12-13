@@ -24,8 +24,10 @@ const (
 
 // Decision is one explicit TA decision attached to a finding.
 type Decision struct {
-	Verdict Verdict
-	Reason  string
+	Verdict      Verdict
+	Reason       string
+	EvidenceLine *int
+	ID           string
 }
 
 // Finding is the finalized checker and review state for one constraint.
@@ -53,6 +55,8 @@ type Deduction struct {
 	ConstraintID     string
 	AmountHundredths int
 	Reason           string
+	EvidenceLine     *int
+	DecisionID       string
 }
 
 // Snapshot is one student's immutable publication-time grade.
@@ -110,15 +114,13 @@ func gradeOne(student Work) (Snapshot, error) {
 			ConstraintID:     finding.ConstraintID,
 			AmountHundredths: finding.DeductionHundredths,
 			Reason:           finding.Decision.Reason,
+			EvidenceLine:     finding.Decision.EvidenceLine,
+			DecisionID:       finding.Decision.ID,
 		})
 	}
 	sort.Slice(snapshot.Deductions, func(i, j int) bool {
 		return snapshot.Deductions[i].ConstraintID < snapshot.Deductions[j].ConstraintID
 	})
-	snapshot.FormulaHundredths = fullMarkHundredths - total
-	if snapshot.FormulaHundredths < 0 {
-		snapshot.FormulaHundredths = 0
-	}
-	snapshot.GradeHundredths = snapshot.FormulaHundredths
+	snapshot.FormulaHundredths, snapshot.GradeHundredths = Score(true, total, 0)
 	return snapshot, nil
 }

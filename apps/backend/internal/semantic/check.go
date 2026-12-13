@@ -3,6 +3,8 @@ package semantic
 import (
 	"context"
 	"errors"
+
+	"github.com/JakeConal/leetkob/backend/internal/telemetry"
 )
 
 // Check sanitizes outbound fields, reserves the conservative call price
@@ -40,8 +42,10 @@ func (c *Checker) Check(ctx context.Context, in Input) (Result, error) {
 	var calls int
 	var lastCause UnsureCause
 	for attempt := 1; attempt <= 2; attempt++ {
+		_, reserveSpan := telemetry.Start(ctx, telemetry.ModelBudget)
 		reservation, err := c.Store.Reserve(ctx, in.LabID, maxCost, LabCapMicroUSD)
 		if errors.Is(err, ErrBudgetExceeded) {
+			reserveSpan.End(ctx, telemetry.Rejected, telemetry.Fields{ModelAttempt: attempt})
 			if attempt == 1 {
 				return Result{Findings: unsureFindings(in, CauseBudget)}, nil
 			}
@@ -54,7 +58,7 @@ func (c *Checker) Check(ctx context.Context, in Input) (Result, error) {
 		if attempt == 2 {
 			system += RepairNote
 		}
-		callCtx, cancel := context.WithTimeout(ctx, c.Timeout)
+		callCtx, cancel := context.WithTimeout(telemetry.WithModelAttempt(ctx, attempt, reservation.ID), c.Timeout)
 		resp, callErr := c.Model.Complete(callCtx, CompletionRequest{
 			System:          system,
 			UserJSON:        sanitized.UserJSON,

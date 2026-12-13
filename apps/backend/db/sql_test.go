@@ -37,6 +37,14 @@ var requiredTables = []string{
 	"email_delivery_attempts",
 	"onboarding_tokens",
 	"ta_assignment_audit",
+	"operations_slo_latest",
+	"operations_slo_alerts",
+	"deduction_appeals",
+	"appeal_resolutions",
+	"grade_adjustments",
+	"publication_events",
+	"published_deduction_evidence",
+	"telemetry_spans",
 }
 
 func TestInitSQLDeclaresRequiredTables(t *testing.T) {

@@ -193,6 +193,16 @@ async function fixture(
       );
     if (path === `/v2/labs/${submissionId}/reviews`)
       return json({ items: [], nextCursor: null, processingPending: false, reviewPending: 0 });
+    if (path.endsWith("/appeals"))
+      return route.fulfill({
+        status: 409,
+        contentType: "application/problem+json",
+        json: {
+          status: 409,
+          type: "https://leetkob.example/problems/grades-not-published",
+          detail: "Publish the lab before viewing appeals.",
+        },
+      });
     if (path === `/v2/labs/${labId}`) return json(lab);
     if (path === `/v2/labs/${labId}/reviews`)
       return json({
@@ -224,16 +234,26 @@ async function fixture(
         state: "judged",
         judge: { verdict, tests: [{ id: "sample", verdict, timeMs: 12 }] },
       });
-    if (path === `/v2/labs/${labId}/grades/me`)
+    if (path === `/v2/labs/${labId}/grades/me/detail`)
       return json({
         labId,
+        studentId: `synthetic-${role}`,
         grade: "7.00",
         formulaGrade: "7.00",
+        gradeVersion: 1,
+        publishedAt: "2026-03-01T00:00:00Z",
+        appealDeadline: "2026-03-08T00:00:00Z",
+        countedSubmissionId: null,
+        manualAdjustment: null,
         deductions: [
           {
+            id: "deduction-1",
             constraintId: "C1",
             amount: "3.00",
             reason: "Confirmed by the assigned teaching assistant.",
+            status: "confirmed",
+            evidenceLines: [],
+            appeal: null,
           },
         ],
       });

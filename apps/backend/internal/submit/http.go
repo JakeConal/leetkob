@@ -11,6 +11,8 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+
+	"github.com/JakeConal/leetkob/backend/internal/telemetry"
 )
 
 const (
@@ -69,6 +71,7 @@ func (h *Handler) ServeSubmission(w http.ResponseWriter, r *http.Request) {
 		h.writeRepoErr(w, r, err)
 		return
 	}
+	telemetry.BindHTTP(r.Context(), view.LabID, view.ID)
 	writeView(w, http.StatusOK, view)
 }
 
@@ -124,6 +127,7 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 		h.writeRepoErr(w, r, err)
 		return
 	}
+	telemetry.BindHTTP(r.Context(), labID, out.SubmissionID)
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(out.Status)

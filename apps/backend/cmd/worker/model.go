@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/JakeConal/leetkob/backend/internal/semantic"
+	"github.com/JakeConal/leetkob/backend/internal/telemetry"
 )
 
 type modelSettings struct {
@@ -33,8 +34,7 @@ func configureModel(getenv func(string) string, readToken func(string) (string, 
 	if mode == "" || mode == "1" {
 		return modelSettings{
 			model: offlineModel{}, timeout: 2 * time.Second,
-			price: semantic.Price{Known: true, MaxInputTokens: 1000, MaxOutputTokens: 200,
-				InputMicroUSDPerToken: 1, OutputMicroUSDPerToken: 1},
+			price: semantic.Price{Known: true, MaxInputTokens: 1000, MaxOutputTokens: 200},
 		}, nil
 	}
 	if mode != "0" {
@@ -130,28 +130,61 @@ func (m *auditedModel) Complete(ctx context.Context, req semantic.CompletionRequ
 		return semantic.ModelResponse{}, errors.New("worker: model input exceeds the priced bound")
 	}
 	started := time.Now()
+	_, span := telemetry.Start(ctx, telemetry.ModelCall)
 	response, err := m.inner.Complete(ctx, req)
+	elapsed := time.Since(started).Milliseconds()
+	fields := telemetry.CurrentModelFields(ctx)
+	fields.Model = m.name
+	if fields.ModelAttempt == 0 {
+		fields.ModelAttempt = 1
+		if req.Repair {
+			fields.ModelAttempt = 2
+		}
+	}
+	if response.TokensKnown && response.InputTokens >= 0 && response.OutputTokens >= 0 {
+		fields.InputTokens = &response.InputTokens
+		fields.OutputTokens = &response.OutputTokens
+		if response.InputTokens <= m.price.MaxInputTokens && response.OutputTokens <= m.price.MaxOutputTokens {
+			cost := response.InputTokens*m.price.InputMicroUSDPerToken + response.OutputTokens*m.price.OutputMicroUSDPerToken
+			fields.CostMicros = &cost
+		}
+	}
+	var status semantic.ProviderStatusError
+	if errors.As(err, &status) {
+		fields.HTTPStatus = status.Status
+	}
+	span.End(ctx, telemetry.Status(err), fields)
 	digest := sha256.Sum256([]byte(req.System + "\n" + req.UserJSON))
-	if auditErr := m.audit(req, response, err, digest, time.Since(started).Milliseconds()); auditErr != nil {
-		m.log.Error("semantic audit could not be persisted")
+	if auditErr := m.audit(req, response, err, digest, elapsed); auditErr != nil {
+		link := telemetry.CurrentLink(ctx)
+		m.log.Error("semantic audit could not be persisted", "service", "worker", "traceId", link.TraceID)
 		return semantic.ModelResponse{}, errors.New("worker: semantic audit unavailable")
 	}
-	fields := []any{"model", m.name, "elapsedMs", time.Since(started).Milliseconds(), "promptSha256", hex.EncodeToString(digest[:]), "repair", req.Repair}
+	if span == nil {
+		m.logProvenance(req, response, err, fields, digest, elapsed)
+	}
 	if err != nil {
-		// Provider/transport errors can carry URLs. Do not log raw errors.
-		var status semantic.ProviderStatusError
-		if errors.As(err, &status) {
-			fields = append(fields, "providerHTTPStatus", status.Status)
-		}
-		m.log.Warn("semantic provider call failed", fields...)
 		return semantic.ModelResponse{}, err
 	}
-	fields = append(fields, "providerRequestId", response.RequestID, "inputTokens", response.InputTokens, "outputTokens", response.OutputTokens, "usageKnown", response.TokensKnown)
-	if response.TokensKnown && response.InputTokens >= 0 && response.OutputTokens >= 0 && response.InputTokens <= m.price.MaxInputTokens && response.OutputTokens <= m.price.MaxOutputTokens {
-		fields = append(fields, "costMicroUSD", response.InputTokens*m.price.InputMicroUSDPerToken+response.OutputTokens*m.price.OutputMicroUSDPerToken)
-	}
-	m.log.Info("semantic provider call completed", fields...)
 	return response, nil
+}
+
+// Direct adapter callers still receive provenance. The traced worker uses the
+// operational allowlist instead of forwarding identifiers supplied by a provider.
+func (m *auditedModel) logProvenance(req semantic.CompletionRequest, response semantic.ModelResponse, err error, fields telemetry.Fields, digest [32]byte, elapsed int64) {
+	attrs := []any{"model", m.name, "elapsedMs", elapsed, "promptSha256", hex.EncodeToString(digest[:]), "repair", req.Repair}
+	if err != nil {
+		if fields.HTTPStatus != 0 {
+			attrs = append(attrs, "providerHTTPStatus", fields.HTTPStatus)
+		}
+		m.log.Warn("semantic provider call failed", attrs...)
+		return
+	}
+	attrs = append(attrs, "providerRequestId", response.RequestID, "inputTokens", response.InputTokens, "outputTokens", response.OutputTokens, "usageKnown", response.TokensKnown)
+	if fields.CostMicros != nil {
+		attrs = append(attrs, "costMicroUSD", *fields.CostMicros)
+	}
+	m.log.Info("semantic provider call completed", attrs...)
 }
 
 // Audit storage is private to the operator, separate from general logs/APIs.

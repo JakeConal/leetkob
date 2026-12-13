@@ -9,10 +9,12 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"time"
 
 	"github.com/JakeConal/leetkob/backend/internal/checker/hardrule"
 	"github.com/JakeConal/leetkob/backend/internal/checker/schema"
 	"github.com/JakeConal/leetkob/backend/internal/semantic"
+	"github.com/JakeConal/leetkob/backend/internal/telemetry"
 )
 
 const (
@@ -57,9 +59,19 @@ type Constraint struct {
 	Position            int
 }
 
+// Lease identifies the check attempt allowed to commit findings. Now uses
+// the same clock as the queue, including in deterministic recovery tests.
+type Lease struct {
+	JobID    string
+	Attempt  int
+	WorkerID string
+	Now      func() time.Time
+}
+
 // Submission is the counted work a check reads. SourceSHA256 is the hex
 // digest stored with the submission.
 type Submission struct {
+	Lease              *Lease
 	ID                 string
 	LabID              string
 	AuthorUserID       string
@@ -126,6 +138,10 @@ func SourceHash(source string) string {
 // Run checks one submission. A submission that is not the current counted
 // AC work returns an empty outcome and does not call the analyzer or the model.
 func (s *Service) Run(ctx context.Context, submissionID string) (Outcome, error) {
+	return s.run(ctx, submissionID, nil)
+}
+
+func (s *Service) run(ctx context.Context, submissionID string, lease *Lease) (Outcome, error) {
 	if err := ctx.Err(); err != nil {
 		return Outcome{}, err
 	}
@@ -136,6 +152,7 @@ func (s *Service) Run(ctx context.Context, submissionID string) (Outcome, error)
 	if err != nil {
 		return Outcome{}, err
 	}
+	sub.Lease = lease
 	if !sub.Counted || sub.JudgeVerdict != "AC" {
 		return Outcome{}, nil
 	}
@@ -151,10 +168,13 @@ func (s *Service) Run(ctx context.Context, submissionID string) (Outcome, error)
 	if s.Analyze == nil {
 		return Outcome{}, errors.New("checking: analyzer is not configured")
 	}
-	raw, err := s.Analyze(ctx, sub.Source)
+	analyzing, analyzed := telemetry.Start(ctx, telemetry.Analyzer)
+	raw, err := s.Analyze(analyzing, sub.Source)
+	analyzed.End(ctx, telemetry.Status(err), telemetry.Fields{})
 	if err != nil {
 		return Outcome{}, err
 	}
+	_, hardRules := telemetry.Start(ctx, telemetry.HardRules)
 	decisions := make(map[string]hardrule.Decision, len(sub.Constraints))
 	var pending []semantic.Constraint
 	for _, constraint := range sub.Constraints {
@@ -165,8 +185,12 @@ func (s *Service) Run(ctx context.Context, submissionID string) (Outcome, error)
 		}
 		pending = append(pending, semantic.Constraint{ID: constraint.ID, Text: constraint.Text})
 	}
+	hardRules.End(ctx, telemetry.OK, telemetry.Fields{})
 	var calls int
 	semanticByID := map[string]semantic.Finding{}
+	if err := ctx.Err(); err != nil {
+		return Outcome{}, err
+	}
 	if len(pending) > 0 {
 		if s.Checker == nil {
 			return Outcome{}, errors.New("checking: semantic checker is not configured")
@@ -199,8 +223,18 @@ func (s *Service) Run(ctx context.Context, submissionID string) (Outcome, error)
 		}
 		findings = append(findings, fromSemantic(constraint, got))
 	}
+	if err := ctx.Err(); err != nil {
+		return Outcome{ModelCalls: calls}, err
+	}
 	markObligations(findings)
-	if err := s.Store.Save(ctx, sub, findings); err != nil {
+	storing, stored := telemetry.Start(ctx, telemetry.CheckStore)
+	err = s.Store.Save(storing, sub, findings)
+	status := telemetry.Status(err)
+	if errors.Is(err, ErrLeaseLost) || errors.Is(err, ErrStale) || errors.Is(err, ErrAlreadyChecked) || errors.Is(err, ErrPublished) {
+		status = telemetry.Stale
+	}
+	stored.End(ctx, status, telemetry.Fields{})
+	if err != nil {
 		if errors.Is(err, ErrStale) {
 			return Outcome{ModelCalls: calls, Stale: true}, ErrStale
 		}

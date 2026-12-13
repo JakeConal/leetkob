@@ -20,7 +20,7 @@ const { expect } = requirePlaywright("playwright/test");
 
 const labId = "1b0a6a26-0f9e-4d3d-a2e1-5c7f7e9e1f01";
 const resultPath = `/live/labs/${labId}/result`;
-const gradePath = `/v2/labs/${labId}/grades/me`;
+const gradePath = `/v2/labs/${labId}/grades/me/detail`;
 const ownerReason = "Owner-only reason for this synthetic review.";
 const accounts = {
   owner: { id: "owner", displayName: "Owner Student", role: "student" },
@@ -83,10 +83,28 @@ async function openFixture(t) {
     return route.fulfill({
       json: {
         labId,
+        studentId: user.id,
         grade,
         formulaGrade: grade,
+        gradeVersion: 1,
+        publishedAt: "2026-03-01T00:00:00Z",
+        appealDeadline: "2026-03-08T00:00:00Z",
+        countedSubmissionId: null,
+        manualAdjustment: null,
         deductions:
-          account === "owner" ? [{ constraintId: "C1", amount: "3.00", reason: ownerReason }] : [],
+          account === "owner"
+            ? [
+                {
+                  id: "deduction-1",
+                  constraintId: "C1",
+                  amount: "3.00",
+                  reason: ownerReason,
+                  status: "confirmed",
+                  evidenceLines: [],
+                  appeal: null,
+                },
+              ]
+            : [],
       },
     });
   });
@@ -204,5 +222,7 @@ test("switching accounts works both with a CSRF token and in a new tab without o
   await newTab.getByLabel("Password", { exact: true }).fill("synthetic-browser-fixture");
   await newTab.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(newTab).toHaveURL(new URL("/live/dashboard", origin).href);
-  await expect(newTab.getByText("Classmate Student")).toBeVisible();
+  await expect(
+    newTab.getByRole("main").getByText("Classmate Student", { exact: true }),
+  ).toBeVisible();
 });

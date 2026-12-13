@@ -25,3 +25,7 @@ apps/backend/provision
 
 .local-dev/
 __pycache__/
+
+# PA5 private marking handoff and local archives
+ACCESS.md
+*.zip

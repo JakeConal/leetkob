@@ -143,11 +143,19 @@ func (r *PublicationRepo) Publish(ctx context.Context, in publication.PublishInp
 				return err
 			}
 			for _, deduction := range snapshot.Deductions {
-				if err := tx.Exec(ctx, `
+				var deductionID string
+				if err := tx.QueryRow(ctx, `
 					INSERT INTO published_deductions (lab_id, user_id, constraint_id, amount_hundredths, reason)
-					VALUES ($1::uuid, $2::uuid, $3, $4, $5)`,
-					in.LabID, snapshot.UserID, deduction.ConstraintID, deduction.AmountHundredths, deduction.Reason); err != nil {
+					VALUES ($1::uuid, $2::uuid, $3, $4, $5) RETURNING id::text`,
+					in.LabID, snapshot.UserID, deduction.ConstraintID, deduction.AmountHundredths, deduction.Reason).Scan(&deductionID); err != nil {
 					return err
+				}
+				if deduction.EvidenceLine != nil && *deduction.EvidenceLine > 0 {
+					if err := tx.Exec(ctx, `
+						INSERT INTO published_deduction_evidence (deduction_id, decision_id, line)
+						VALUES ($1::uuid, $2::uuid, $3)`, deductionID, deduction.DecisionID, *deduction.EvidenceLine); err != nil {
+						return err
+					}
 				}
 			}
 		}
@@ -203,21 +211,14 @@ func (r *PublicationRepo) Grade(ctx context.Context, labID, userID string) (publ
 		return publication.GradeView{}, errors.New("postgres: publication store is not configured")
 	}
 	var view publication.GradeView
-	err := r.Store.Within(ctx, func(ctx context.Context, tx *Tx) error {
-		var published bool
+	err := r.Store.WithinReadOnlyRepeatable(ctx, func(ctx context.Context, tx *Tx) error {
+		var version int
 		if err := tx.QueryRow(ctx, `
-			SELECT EXISTS (SELECT 1 FROM lab_publications WHERE lab_id = $1::uuid)`, labID).Scan(&published); err != nil {
-			return err
-		}
-		if !published {
-			return publication.ErrGradeNotFound
-		}
-		if err := tx.QueryRow(ctx, `
-			SELECT formula_hundredths, grade_hundredths
+			SELECT version, formula_hundredths, grade_hundredths
 			FROM published_grades
 			WHERE lab_id = $1::uuid AND user_id = $2::uuid
 			ORDER BY version DESC
-			LIMIT 1`, labID, userID).Scan(&view.FormulaHundredths, &view.GradeHundredths); err != nil {
+			LIMIT 1`, labID, userID).Scan(&version, &view.FormulaHundredths, &view.GradeHundredths); err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				return publication.ErrGradeNotFound
 			}
@@ -225,10 +226,15 @@ func (r *PublicationRepo) Grade(ctx context.Context, labID, userID string) (publ
 		}
 		view.LabID = labID
 		rows, err := tx.Query(ctx, `
-			SELECT constraint_id, amount_hundredths, reason
-			FROM published_deductions
-			WHERE lab_id = $1::uuid AND user_id = $2::uuid
-			ORDER BY constraint_id`, labID, userID)
+			SELECT p.constraint_id, p.amount_hundredths, p.reason
+			FROM published_deductions p
+			WHERE p.lab_id = $1::uuid AND p.user_id = $2::uuid
+			  AND NOT EXISTS (
+			      SELECT 1 FROM deduction_appeals a
+			      JOIN appeal_resolutions r ON r.appeal_id = a.id
+			      WHERE a.deduction_id = p.id AND r.outcome = 'accepted' AND r.grade_version <= $3
+			  )
+			ORDER BY p.constraint_id`, labID, userID, version)
 		if err != nil {
 			return err
 		}
@@ -340,10 +346,10 @@ func loadPublicationWorks(ctx context.Context, tx *Tx, labID string, now time.Ti
 func loadPublicationFindings(ctx context.Context, tx *Tx, work countedWork) ([]publication.Finding, error) {
 	rows, err := tx.Query(ctx, `
 		SELECT f.constraint_id, f.verdict, f.deduction_hundredths, f.required_review,
-		       COALESCE(d.verdict, ''), COALESCE(d.reason, '')
+		       COALESCE(d.verdict, ''), COALESCE(d.reason, ''), COALESCE(d.id::text, ''), d.evidence_line
 		FROM findings f
 		LEFT JOIN LATERAL (
-		    SELECT verdict, reason FROM decisions
+		    SELECT id, verdict, reason, evidence_line FROM decisions
 		    WHERE finding_id = f.id
 		    ORDER BY revision DESC
 		    LIMIT 1
@@ -358,12 +364,13 @@ func loadPublicationFindings(ctx context.Context, tx *Tx, work countedWork) ([]p
 	var findings []publication.Finding
 	for rows.Next() {
 		var finding publication.Finding
-		var verdict, reason string
-		if err := rows.Scan(&finding.ConstraintID, &finding.CheckerVerdict, &finding.DeductionHundredths, &finding.RequiredReview, &verdict, &reason); err != nil {
+		var verdict, reason, decisionID string
+		var evidenceLine *int
+		if err := rows.Scan(&finding.ConstraintID, &finding.CheckerVerdict, &finding.DeductionHundredths, &finding.RequiredReview, &verdict, &reason, &decisionID, &evidenceLine); err != nil {
 			return nil, err
 		}
 		if verdict != "" {
-			finding.Decision = &publication.Decision{Verdict: publication.Verdict(verdict), Reason: reason}
+			finding.Decision = &publication.Decision{Verdict: publication.Verdict(verdict), Reason: reason, ID: decisionID, EvidenceLine: evidenceLine}
 		}
 		findings = append(findings, finding)
 	}

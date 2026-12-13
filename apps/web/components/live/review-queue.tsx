@@ -25,6 +25,7 @@ import { RolePanel } from "./role-gate";
 import { useLiveSession } from "./live-shell";
 import { PublishControl } from "./publish-control";
 import { SavedTaDecision } from "./saved-ta-decision";
+import { TaAppeals } from "./ta-appeals";
 
 const queryOptions = { retry: false, gcTime: 0, staleTime: 0 } as const;
 
@@ -166,6 +167,7 @@ export function ReviewQueue({ labId }: { readonly labId: string }) {
           deadlinePassed={deadlinePassed}
         />
       )}
+      {readOnly ? null : <TaAppeals key={`${session.cacheScope}:${labId}`} labId={labId} />}
       {items.length === 0 ? (
         <p className="live-empty">
           No findings are in this queue. Check the lab’s processing and required review status
