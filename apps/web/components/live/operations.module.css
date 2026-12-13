@@ -126,8 +126,8 @@
   font-weight: var(--dp-typography-regular);
 }
 
-.primaryButton,
-.secondaryButton {
+.page .primaryButton,
+.page .secondaryButton {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -141,25 +141,29 @@
   text-decoration: none;
 }
 
-.primaryButton {
+.page .primaryButton {
   background: var(--dp-color-ink);
   color: var(--dp-color-ground);
 }
 
-.secondaryButton {
+.page .secondaryButton {
   background: var(--dp-color-ground);
   color: var(--dp-color-ink);
 }
 
-.primaryButton:hover {
+.page .primaryButton:hover {
+  border-color: #292929;
   background: #292929;
+  color: var(--dp-color-ground);
 }
 
-.secondaryButton:hover:not(:disabled) {
+.page .secondaryButton:hover:not(:disabled) {
+  border-color: var(--dp-color-ink);
   background: var(--dp-color-surface);
 }
 
-.secondaryButton:disabled {
+.page .secondaryButton:disabled {
+  background: var(--dp-color-ground);
   color: var(--workspace-muted);
   border-color: var(--border-strong);
 }
