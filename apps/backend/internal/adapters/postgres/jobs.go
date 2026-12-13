@@ -572,10 +572,13 @@ func (s *Store) LeaseJudgeJobs(ctx context.Context, workerID string, max int, no
 	return jobs, err
 }
 
-// CommitVerdict stores one verdict set when the attempt fence still owns the job.
-// A matching duplicate delivery does not insert another set. A stale attempt
-// returns ErrStaleAttempt and writes nothing.
-func (s *Store) CommitVerdict(ctx context.Context, job domain.Job, result judge.Result) error {
+// CommitVerdict stores one verdict set when the attempt fence still owns an
+// unexpired lease. A matching duplicate delivery does not insert another set.
+// A stale or expired attempt returns ErrStaleAttempt and writes nothing.
+func (s *Store) CommitVerdict(ctx context.Context, job domain.Job, result judge.Result, now time.Time) error {
+	if now.IsZero() {
+		return errors.New("postgres: invalid commit timestamp")
+	}
 	if !judge.KnownVerdict(result.Verdict) || len(result.Tests) == 0 {
 		return errors.New("postgres: verdict set is incomplete")
 	}
@@ -591,11 +594,12 @@ func (s *Store) CommitVerdict(ctx context.Context, job domain.Job, result judge.
 		var state string
 		var attempt int
 		var submissionID, sha string
+		var leaseExpiresAt *time.Time
 		err := tx.QueryRow(ctx, `
-			SELECT state, attempt, submission_id::text, source_sha256
+			SELECT state, attempt, submission_id::text, source_sha256, lease_expires_at
 			FROM jobs
 			WHERE id = $1
-			FOR UPDATE`, job.JobID).Scan(&state, &attempt, &submissionID, &sha)
+			FOR UPDATE`, job.JobID).Scan(&state, &attempt, &submissionID, &sha, &leaseExpiresAt)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return judge.ErrStaleAttempt
 		}
@@ -608,7 +612,7 @@ func (s *Store) CommitVerdict(ctx context.Context, job domain.Job, result judge.
 		if state == "done" {
 			return nil
 		}
-		if state != "leased" {
+		if state != "leased" || leaseExpiresAt == nil || !now.Before(*leaseExpiresAt) {
 			return judge.ErrStaleAttempt
 		}
 		tag, err := tx.pg.Exec(ctx, `

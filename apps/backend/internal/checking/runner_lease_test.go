@@ -19,7 +19,7 @@ func (q *lostCheckQueue) LeaseCheckJobs(context.Context, string, int, time.Time,
 	return []domain.Job{{JobID: "job-1", Attempt: 1, SubmissionID: "sub-1"}}, nil
 }
 
-func (q *lostCheckQueue) RenewJobLease(ctx context.Context, _ domain.Job, _ string, _ time.Time) (bool, error) {
+func (q *lostCheckQueue) RenewJobLease(ctx context.Context, _ domain.Job, _ string, _, _ time.Time) (bool, error) {
 	select {
 	case <-q.started:
 		return false, q.renewErr

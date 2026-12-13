@@ -29,12 +29,16 @@ func TestRetryRemovesOnlyAbandonedAccessTemps(t *testing.T) {
 	if err := os.WriteFile(backup, []byte("unrelated"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	link := filepath.Join(dir, ".env.pa5-access-1234")
+	numericBackup := filepath.Join(dir, ".env.pa5-access-1")
+	if err := os.WriteFile(numericBackup, []byte("manual backup"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(dir, privateTempPrefix+"1234"+privateTempSuffix)
 	if err := os.Symlink(backup, link); err != nil {
 		t.Fatal(err)
 	}
 	for _, phase := range []string{"before publication", "after publication"} {
-		orphan := filepath.Join(dir, ".env.pa5-access-2345")
+		orphan := filepath.Join(dir, privateTempPrefix+"2345"+privateTempSuffix)
 		if phase == "before publication" {
 			if err := os.WriteFile(orphan, []byte("incomplete"), 0o600); err != nil {
 				t.Fatal(err)
@@ -48,7 +52,7 @@ func TestRetryRemovesOnlyAbandonedAccessTemps(t *testing.T) {
 		if _, err := os.Lstat(orphan); !errors.Is(err, os.ErrNotExist) {
 			t.Fatalf("orphan left behind %s: %v", phase, err)
 		}
-		for _, keep := range []string{path, backup, link} {
+		for _, keep := range []string{path, backup, numericBackup, link} {
 			if _, err := os.Lstat(keep); err != nil {
 				t.Fatal(err)
 			}

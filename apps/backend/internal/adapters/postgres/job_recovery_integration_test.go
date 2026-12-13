@@ -27,12 +27,12 @@ func TestLeaseHeartbeatPreventsTakeoverAndExpiryAllowsFencedReclaim(t *testing.T
 		t.Fatalf("initial lease = %+v, %v", leased, err)
 	}
 	// Worker A renews before expiry: another worker cannot steal it at t0+65s.
-	renewed, err := store.RenewJobLease(ctx, leased[0], "worker-a", t0.Add(120*time.Second))
+	renewed, err := store.RenewJobLease(ctx, leased[0], "worker-a", t0.Add(30*time.Second), t0.Add(120*time.Second))
 	if err != nil || !renewed {
 		t.Fatalf("renew = %v, %v", renewed, err)
 	}
 	// Wrong worker ID cannot renew someone else's lease.
-	stolen, err := store.RenewJobLease(ctx, leased[0], "worker-b", t0.Add(180*time.Second))
+	stolen, err := store.RenewJobLease(ctx, leased[0], "worker-b", t0.Add(35*time.Second), t0.Add(180*time.Second))
 	if err != nil || stolen {
 		t.Fatalf("foreign renew = %v, %v", stolen, err)
 	}
@@ -41,26 +41,39 @@ func TestLeaseHeartbeatPreventsTakeoverAndExpiryAllowsFencedReclaim(t *testing.T
 		t.Fatalf("expected active renewed lease not to be reclaimed, got %+v, %v", early, err)
 	}
 
+	// Once the lease expires (even before another worker reclaims it), Worker A
+	// cannot revive the expired lease or commit a verdict on it.
+	expiredRenew, err := store.RenewJobLease(ctx, leased[0], "worker-a", t0.Add(120*time.Second), t0.Add(180*time.Second))
+	if err != nil || expiredRenew {
+		t.Fatalf("expired renew before reclaim = %v, %v", expiredRenew, err)
+	}
+	if err := store.CommitVerdict(ctx, leased[0], judge.Result{
+		Verdict: judge.VerdictWA,
+		Tests:   []judge.TestResult{{ID: "hidden", Verdict: judge.VerdictWA, TimeMS: 1}},
+	}, t0.Add(120*time.Second)); !errors.Is(err, judge.ErrStaleAttempt) {
+		t.Fatalf("expired commit before reclaim = %v, want ErrStaleAttempt", err)
+	}
+
 	// Worker A crashes and stops renewing. After t0+120s, Worker B reclaims attempt 2.
 	reclaimed, err := store.LeaseJudgeJobs(ctx, "worker-b", 1, t0.Add(121*time.Second), t0.Add(181*time.Second))
 	if err != nil || len(reclaimed) != 1 || reclaimed[0].Attempt != 2 {
 		t.Fatalf("reclaim = %+v, %v", reclaimed, err)
 	}
 	// Stale attempt 1 cannot renew or commit.
-	lateRenew, err := store.RenewJobLease(ctx, leased[0], "worker-a", t0.Add(240*time.Second))
+	lateRenew, err := store.RenewJobLease(ctx, leased[0], "worker-a", t0.Add(122*time.Second), t0.Add(240*time.Second))
 	if err != nil || lateRenew {
 		t.Fatalf("stale renew = %v, %v", lateRenew, err)
 	}
 	if err := store.CommitVerdict(ctx, leased[0], judge.Result{
 		Verdict: judge.VerdictWA,
 		Tests:   []judge.TestResult{{ID: "hidden", Verdict: judge.VerdictWA, TimeMS: 1}},
-	}); !errors.Is(err, judge.ErrStaleAttempt) {
+	}, t0.Add(122*time.Second)); !errors.Is(err, judge.ErrStaleAttempt) {
 		t.Fatalf("stale commit = %v, want ErrStaleAttempt", err)
 	}
 	if err := store.CommitVerdict(ctx, reclaimed[0], judge.Result{
 		Verdict: judge.VerdictAC,
 		Tests:   []judge.TestResult{{ID: "hidden", Verdict: judge.VerdictAC, TimeMS: 2}},
-	}); err != nil {
+	}, t0.Add(123*time.Second)); err != nil {
 		t.Fatalf("reclaimed commit: %v", err)
 	}
 	if got := countRows(t, ctx, store, `SELECT count(*) FROM judge_verdicts WHERE submission_id = $1 AND aggregate_verdict = 'AC'`, subID); got != 1 {
@@ -149,13 +162,13 @@ func TestExhaustedJudgeRecoveryPreservesReceiptFencesStaleAndUnblocksPublish(t *
 	}
 	if err := store.CommitVerdict(ctx, staleJob, judge.Result{
 		Verdict: judge.VerdictAC, Tests: []judge.TestResult{{ID: "hidden", Verdict: judge.VerdictAC, TimeMS: 1}},
-	}); !errors.Is(err, judge.ErrStaleAttempt) {
+	}, now.Add(2*time.Second)); !errors.Is(err, judge.ErrStaleAttempt) {
 		t.Fatalf("old job id commit = %v, want ErrStaleAttempt", err)
 	}
 	// Healthy worker commits WA verdict -> Publish now succeeds cleanly.
 	if err := store.CommitVerdict(ctx, fresh[0], judge.Result{
 		Verdict: judge.VerdictWA, Tests: []judge.TestResult{{ID: "hidden", Verdict: judge.VerdictWA, TimeMS: 4}},
-	}); err != nil {
+	}, now.Add(2*time.Second)); err != nil {
 		t.Fatalf("fresh commit: %v", err)
 	}
 	if _, err := pubRepo.Publish(ctx, pubIn); err != nil {
@@ -196,7 +209,7 @@ func TestFailedCheckRecoveryRequeuesMissingAndSettlesComplete(t *testing.T) {
 	}
 	if err := store.CommitVerdict(ctx, judgeJobs[0], judge.Result{
 		Verdict: judge.VerdictAC, Tests: []judge.TestResult{{ID: "hidden", Verdict: judge.VerdictAC, TimeMS: 2}},
-	}); err != nil {
+	}, now.Add(time.Second)); err != nil {
 		t.Fatal(err)
 	}
 	// Exhaust all 3 check attempts without storing findings.

@@ -17,14 +17,14 @@ const DefaultLease = 60 * time.Second
 
 // LeaseRenewer optionally extends an active lease while judging continues.
 type LeaseRenewer interface {
-	RenewJobLease(ctx context.Context, job domain.Job, workerID string, expires time.Time) (bool, error)
+	RenewJobLease(ctx context.Context, job domain.Job, workerID string, now, expires time.Time) (bool, error)
 }
 
 // Queue is the durable judge-job lease. Commit and failure both carry the
 // attempt fence the lease returned.
 type Queue interface {
 	LeaseJudgeJobs(ctx context.Context, workerID string, max int, now, expires time.Time) ([]domain.Job, error)
-	CommitVerdict(ctx context.Context, job domain.Job, result Result) error
+	CommitVerdict(ctx context.Context, job domain.Job, result Result, now time.Time) error
 	FailJudge(ctx context.Context, job domain.Job, reason string) error
 }
 
@@ -71,7 +71,8 @@ func (w *Worker) Process(ctx context.Context) (int, error) {
 		return 0, errors.New("judge: worker is not configured")
 	}
 	now := w.now()
-	jobs, err := w.Queue.LeaseJudgeJobs(ctx, w.ID, 1, now, now.Add(w.leaseFor()))
+	expires := now.Add(w.leaseFor())
+	jobs, err := w.Queue.LeaseJudgeJobs(ctx, w.ID, 1, now, expires)
 	if err != nil {
 		return 0, err
 	}
@@ -79,26 +80,42 @@ func (w *Worker) Process(ctx context.Context) (int, error) {
 		jobCtx := w.Telemetry.Claim(ctx, telemetry.JudgeQueue,
 			telemetry.Link{TraceID: job.TraceID, SpanID: job.TraceParentSpanID},
 			job.SubmissionID, job.LabID, job.JobID, job.Attempt, job.AvailableAt, job.LeasedAt)
-		if err := w.finish(jobCtx, job); err != nil {
+		if err := w.finish(jobCtx, job, expires); err != nil {
 			return len(jobs), err
 		}
 	}
 	return len(jobs), nil
 }
 
-func (w *Worker) finish(ctx context.Context, job domain.Job) error {
-	stopHeartbeat := w.startHeartbeat(ctx, job)
-	judging, span := telemetry.Start(ctx, telemetry.JudgeRun)
+func (w *Worker) finish(ctx context.Context, job domain.Job, expires time.Time) error {
+	if !expires.IsZero() && !w.now().Before(expires) {
+		return nil
+	}
+	workCtx, cancelWork := context.WithCancelCause(ctx)
+	defer cancelWork(nil)
+	stopHeartbeat, currentExpiry := w.startHeartbeat(workCtx, job, expires, cancelWork)
+	judging, span := telemetry.Start(workCtx, telemetry.JudgeRun)
 	result, err := w.Exec.Execute(judging, job)
 	stopHeartbeat()
+	if ctx.Err() != nil {
+		span.End(ctx, telemetry.Status(ctx.Err()), telemetry.Fields{})
+		return ctx.Err()
+	}
+	leaseExpired := errors.Is(context.Cause(workCtx), ErrStaleAttempt)
+	if !leaseExpired {
+		if latest := currentExpiry(); !latest.IsZero() && !w.now().Before(latest) {
+			leaseExpired = true
+		}
+	}
+	if leaseExpired {
+		span.End(ctx, telemetry.Stale, telemetry.Fields{})
+		return nil
+	}
 	fields := telemetry.Fields{}
 	if KnownVerdict(result.Verdict) {
 		fields.Verdict = result.Verdict
 	}
 	span.End(ctx, telemetry.Status(err), fields)
-	if ctx.Err() != nil {
-		return ctx.Err()
-	}
 	if err != nil {
 		reason := "infrastructure failure"
 		switch {
@@ -115,7 +132,7 @@ func (w *Worker) finish(ctx context.Context, job domain.Job) error {
 		return nil
 	}
 	storing, stored := telemetry.Start(judging, telemetry.JudgeStore)
-	err = w.Queue.CommitVerdict(storing, job, result)
+	err = w.Queue.CommitVerdict(storing, job, result, w.now())
 	if errors.Is(err, ErrStaleAttempt) {
 		stored.End(ctx, telemetry.Stale, telemetry.Fields{})
 		return nil
@@ -141,10 +158,17 @@ func (w *Worker) leaseFor() time.Duration {
 	return DefaultLease
 }
 
-func (w *Worker) startHeartbeat(ctx context.Context, job domain.Job) func() {
+func (w *Worker) startHeartbeat(ctx context.Context, job domain.Job, expires time.Time, cancelWork context.CancelCauseFunc) (func(), func() time.Time) {
+	var mu sync.Mutex
+	confirmed := expires
+	currentExpiry := func() time.Time {
+		mu.Lock()
+		defer mu.Unlock()
+		return confirmed
+	}
 	renewer, ok := w.Queue.(LeaseRenewer)
 	if !ok {
-		return func() {}
+		return func() {}, currentExpiry
 	}
 	lease := w.leaseFor()
 	interval := lease / 3
@@ -161,11 +185,38 @@ func (w *Worker) startHeartbeat(ctx context.Context, job domain.Job) func() {
 			case <-hbCtx.Done():
 				return
 			case <-ticker.C:
+				// A transient connection error can be retried only while the
+				// last confirmed lease is live. Never revive an expired attempt.
+				now := w.now()
+				if !expires.IsZero() {
+					remaining := expires.Sub(now)
+					if remaining <= 0 {
+						cancelWork(ErrStaleAttempt)
+						return
+					}
+					timeout := min(remaining, 5*time.Second, max(time.Second, interval))
+					renewCtx, renewCancel := context.WithTimeout(hbCtx, timeout)
+					next := now.Add(lease)
+					renewed, err := renewer.RenewJobLease(renewCtx, job, w.ID, now, next)
+					renewCancel()
+					if err == nil && renewed {
+						expires = next
+						mu.Lock()
+						confirmed = next
+						mu.Unlock()
+					} else if err == nil || !w.now().Before(expires) {
+						cancelWork(ErrStaleAttempt)
+						return
+					}
+					continue
+				}
 				timeout := min(5*time.Second, max(time.Second, interval))
 				renewCtx, renewCancel := context.WithTimeout(hbCtx, timeout)
-				renewed, err := renewer.RenewJobLease(renewCtx, job, w.ID, w.now().Add(lease))
+				next := now.Add(lease)
+				renewed, err := renewer.RenewJobLease(renewCtx, job, w.ID, now, next)
 				renewCancel()
 				if err == nil && !renewed {
+					cancelWork(ErrStaleAttempt)
 					return
 				}
 			}
@@ -174,7 +225,7 @@ func (w *Worker) startHeartbeat(ctx context.Context, job domain.Job) func() {
 	return func() {
 		cancel()
 		wg.Wait()
-	}
+	}, currentExpiry
 }
 
 func (w *Worker) sleep() time.Duration {

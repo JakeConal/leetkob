@@ -29,7 +29,7 @@ func (q *memQueue) LeaseJudgeJobs(context.Context, string, int, time.Time, time.
 	return []domain.Job{job}, nil
 }
 
-func (q *memQueue) CommitVerdict(_ context.Context, _ domain.Job, result Result) error {
+func (q *memQueue) CommitVerdict(_ context.Context, _ domain.Job, result Result, _ time.Time) error {
 	if q.stale {
 		return ErrStaleAttempt
 	}
@@ -116,7 +116,7 @@ func TestFinishDoesNotCommitAfterCancel(t *testing.T) {
 	cancel()
 	queue := &memQueue{}
 	worker := &Worker{Queue: queue, Exec: &scriptExec{err: errors.New("should not be stored")}, ID: "w"}
-	err := worker.finish(ctx, domain.Job{JobID: "j"})
+	err := worker.finish(ctx, domain.Job{JobID: "j"}, time.Time{})
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("err = %v", err)
 	}
@@ -134,7 +134,7 @@ type renewingQueue struct {
 	renewPostDone atomic.Bool
 }
 
-func (q *renewingQueue) RenewJobLease(_ context.Context, _ domain.Job, _ string, expires time.Time) (bool, error) {
+func (q *renewingQueue) RenewJobLease(_ context.Context, _ domain.Job, _ string, _, expires time.Time) (bool, error) {
 	if q.afterCommit.Load() {
 		q.renewPostDone.Store(true)
 	}
@@ -145,9 +145,9 @@ func (q *renewingQueue) RenewJobLease(_ context.Context, _ domain.Job, _ string,
 	return true, nil
 }
 
-func (q *renewingQueue) CommitVerdict(ctx context.Context, job domain.Job, result Result) error {
+func (q *renewingQueue) CommitVerdict(ctx context.Context, job domain.Job, result Result, now time.Time) error {
 	q.afterCommit.Store(true)
-	return q.memQueue.CommitVerdict(ctx, job, result)
+	return q.memQueue.CommitVerdict(ctx, job, result, now)
 }
 
 type slowExec struct {
@@ -192,4 +192,64 @@ func TestWorkerRenewsLeaseWhileExecutingAndStopsBeforeCommit(t *testing.T) {
 	if len(queue.commits) != 1 || queue.commits[0].Verdict != VerdictAC {
 		t.Fatalf("commits = %+v", queue.commits)
 	}
+}
+
+type lostJudgeQueue struct {
+	memQueue
+	started  chan struct{}
+	renewErr error
+}
+
+func (q *lostJudgeQueue) RenewJobLease(ctx context.Context, _ domain.Job, _ string, _, _ time.Time) (bool, error) {
+	select {
+	case <-q.started:
+		return false, q.renewErr
+	case <-ctx.Done():
+		return false, ctx.Err()
+	}
+}
+
+func TestWorkerCancelsAndDropsExpiredLease(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		renewErr error
+	}{
+		{"reclaimed or expired renewal", nil},
+		{"renewals unavailable until expiry", errors.New("unavailable")},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+			defer cancel()
+			q := &lostJudgeQueue{
+				memQueue: memQueue{jobs: []domain.Job{{JobID: "j", Attempt: 1, Kind: domain.KindJudge}}},
+				started:  make(chan struct{}),
+				renewErr: tc.renewErr,
+			}
+			worker := &Worker{
+				Queue:    q,
+				ID:       "w-lost",
+				LeaseFor: 120 * time.Millisecond,
+				Exec: &blockingExec{onStart: func() {
+					close(q.started)
+				}},
+			}
+			n, err := worker.Process(ctx)
+			if n != 1 || err != nil || ctx.Err() != nil || len(q.commits) != 0 || len(q.failures) != 0 {
+				t.Fatalf("lease loss: jobs=%d err=%v parent=%v commits=%d failures=%d",
+					n, err, ctx.Err(), len(q.commits), len(q.failures))
+			}
+		})
+	}
+}
+
+type blockingExec struct {
+	onStart func()
+}
+
+func (b *blockingExec) Execute(ctx context.Context, _ domain.Job) (Result, error) {
+	if b.onStart != nil {
+		b.onStart()
+	}
+	<-ctx.Done()
+	return Result{}, ctx.Err()
 }

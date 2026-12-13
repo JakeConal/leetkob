@@ -143,6 +143,14 @@ test("appeal writes carry the required CSRF token and replay key or revision", a
   );
 });
 
+test("resolveAppeal rejects a response whose status disagrees with the requested outcome", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => Response.json(accepted));
+  await assert.rejects(
+    resolveAppeal(pending, "rejected", "Expected rejection.", "synthetic-csrf"),
+    ContractError,
+  );
+});
+
 test("judge polls recover from temporary errors and stop on final or permanent outcomes", () => {
   const queued = { id: "submission-1", labId, receivedAt: createdAt, state: "queued" } as const;
   const problem = (status: number, retryAfter?: number) =>

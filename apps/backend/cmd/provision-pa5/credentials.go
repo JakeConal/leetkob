@@ -16,7 +16,8 @@ import (
 
 const (
 	privateFileName   = ".env.pa5-access.json"
-	privateTempPrefix = ".env.pa5-access-"
+	privateTempPrefix = ".env.pa5-access.json.tmp-"
+	privateTempSuffix = ".tmp"
 	privateFileSize   = 32 * 1024
 )
 
@@ -61,11 +62,15 @@ func removeAbandonedAccessTemps(directory *os.File) error {
 		return err
 	}
 	for _, entry := range entries {
-		suffix, ok := strings.CutPrefix(entry.Name(), privateTempPrefix)
+		rest, ok := strings.CutPrefix(entry.Name(), privateTempPrefix)
 		if !ok || !entry.Type().IsRegular() {
 			continue
 		}
-		// os.CreateTemp appends a decimal uint32. Leave named backups alone.
+		suffix, ok := strings.CutSuffix(rest, privateTempSuffix)
+		if !ok {
+			continue
+		}
+		// os.CreateTemp replaces "*" with a decimal uint32. Leave backups alone.
 		if _, err := strconv.ParseUint(suffix, 10, 32); err != nil {
 			continue
 		}
@@ -115,7 +120,7 @@ func readAccessFile(path string) (access.PA5AccessFile, error) {
 }
 
 func createAccessFile(path string, data access.PA5AccessFile) error {
-	file, err := os.CreateTemp(filepath.Dir(path), privateTempPrefix+"*")
+	file, err := os.CreateTemp(filepath.Dir(path), privateTempPrefix+"*"+privateTempSuffix)
 	if err != nil {
 		return err
 	}

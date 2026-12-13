@@ -19,7 +19,7 @@ var ErrLeaseLost = errors.New("checking: check lease lost")
 
 // LeaseRenewer optionally extends an active lease while checking continues.
 type LeaseRenewer interface {
-	RenewJobLease(ctx context.Context, job domain.Job, workerID string, expires time.Time) (bool, error)
+	RenewJobLease(ctx context.Context, job domain.Job, workerID string, now, expires time.Time) (bool, error)
 }
 
 // JobQueue leases check jobs created after an Accepted verdict.
@@ -150,7 +150,7 @@ func (r *Runner) startHeartbeat(ctx context.Context, job domain.Job, expires tim
 				timeout := min(remaining, 5*time.Second, max(time.Second, interval))
 				renewCtx, renewCancel := context.WithTimeout(hbCtx, timeout)
 				next := now.Add(lease)
-				renewed, err := renewer.RenewJobLease(renewCtx, job, r.ID, next)
+				renewed, err := renewer.RenewJobLease(renewCtx, job, r.ID, now, next)
 				renewCancel()
 				if err == nil && renewed {
 					expires = next

@@ -344,7 +344,11 @@ export async function resolveAppeal(
       expect: 200,
     }),
   );
-  if (result.id !== appeal.id || result.deductionId !== appeal.deductionId) {
+  if (
+    result.id !== appeal.id ||
+    result.deductionId !== appeal.deductionId ||
+    result.status !== outcome
+  ) {
     throw new ContractError();
   }
   return result;

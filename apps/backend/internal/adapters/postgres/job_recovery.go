@@ -38,11 +38,11 @@ type RecoveredJob struct {
 	ReceivedAt      time.Time      `json:"receivedAt"`
 }
 
-// RenewJobLease extends the active lease for the exact job ID, attempt fence,
-// and worker ID. It never shortens a lease and returns false once ownership is
-// lost or the job leaves the leased state.
-func (s *Store) RenewJobLease(ctx context.Context, job domain.Job, workerID string, expires time.Time) (bool, error) {
-	if job.JobID == "" || job.Attempt < 1 || workerID == "" || expires.IsZero() {
+// RenewJobLease extends an active, unexpired lease for the exact job ID,
+// attempt fence, and worker ID. It never revives an expired lease, never
+// shortens a lease, and returns false once ownership is lost or expired.
+func (s *Store) RenewJobLease(ctx context.Context, job domain.Job, workerID string, now, expires time.Time) (bool, error) {
+	if job.JobID == "" || job.Attempt < 1 || workerID == "" || now.IsZero() || !expires.After(now) {
 		return false, errors.New("postgres: invalid lease renewal")
 	}
 	tag, err := s.pool.Exec(ctx, `
@@ -52,8 +52,9 @@ func (s *Store) RenewJobLease(ctx context.Context, job domain.Job, workerID stri
 		  AND attempt = $3
 		  AND state = 'leased'
 		  AND worker_id = $4
+		  AND lease_expires_at > $5
 		  AND lease_expires_at < $1`,
-		expires.UTC(), job.JobID, job.Attempt, workerID)
+		expires.UTC(), job.JobID, job.Attempt, workerID, now.UTC())
 	if err != nil {
 		return false, fmt.Errorf("postgres: renew lease: %w", err)
 	}

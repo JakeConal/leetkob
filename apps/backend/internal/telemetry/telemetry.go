@@ -148,6 +148,9 @@ func BindHTTP(ctx context.Context, labID, submissionID string) {
 
 // SubmissionID returns a submission ID for a model budget hold in the same lab.
 func SubmissionID(ctx context.Context, labID string) string {
+	if labID == "" {
+		return ""
+	}
 	if t := current(ctx); t != nil && t.labID == labID {
 		return t.submissionID
 	}
@@ -250,8 +253,11 @@ func (s *ActiveSpan) finish(ctx context.Context, ended time.Time, status string,
 		if span.CostMicros != nil {
 			attrs = append(attrs, "costMicros", *span.CostMicros)
 		}
-		if span.InputTokens != nil && span.OutputTokens != nil {
-			attrs = append(attrs, "inputTokens", *span.InputTokens, "outputTokens", *span.OutputTokens)
+		if span.InputTokens != nil {
+			attrs = append(attrs, "inputTokens", *span.InputTokens)
+		}
+		if span.OutputTokens != nil {
+			attrs = append(attrs, "outputTokens", *span.OutputTokens)
 		}
 		if span.Verdict != "" {
 			attrs = append(attrs, "verdict", span.Verdict)
