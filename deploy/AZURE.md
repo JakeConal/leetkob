@@ -215,6 +215,9 @@ both Compose files as shown above.
 Preserve the PostgreSQL and Caddy volumes. To roll back an application image,
 check out the preceding tested revision and rebuild/up; do not run `down -v` or
 roll back database migrations automatically. No destructive migration was used.
+For worker crash lease recovery and operator requeuing of retry-exhausted jobs
+without altering `received_at` or bypassing Publish gates, see
+[RECOVERY.md](RECOVERY.md).
 
 Keep the service running until PA#4 marks, while monitoring the owner’s real
 credit expiry and the USD 50 budget notifications. No future uptime or credit
