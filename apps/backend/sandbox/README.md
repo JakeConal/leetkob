@@ -77,7 +77,23 @@ The wall deadline is not a Docker flag. When it fires, the controller runs
 collection cap is discarded and the same kill runs. Source and compiler
 output cross the boundary only through `docker cp` into the container
 filesystem. Nothing from the host workspace is mounted, and the copied binary
-is never executed on the host.
+is never executed on the host. The worker streams regular files into
+`docker cp -` with explicit modes so a restrictive host umask cannot block
+the sandbox user from reading the source or executing the binary.
+
+With a local Unix Docker context, the worker pins the CLI to the same
+endpoint and reuses a Unix connection for container inspection, forced
+removal and the final absence check. Only generated sandbox names are
+eligible. Explicit host, context, TLS or API version overrides retain the
+CLI path. Creation, attachment, limits and kill remain on the original CLI
+path. A failure to confirm cleanup is an infrastructure error.
+
+Each judge attempt that reaches compilation emits one `judge sandbox timings`
+worker log joined by `traceId` and `spanId` to `judge.sandbox`. The `compileUs`
+and `executeUs` objects contain wall times in microseconds for creation,
+input copy, start and wait, inspection, artifact copy and cleanup. Execution
+times sum all attempted tests. The worker emits no case names or program
+data in this event. The database still receives one sandbox span per attempt.
 
 Attack fixtures live in `attacks/`: `network.cpp`, `cpu.cpp`, `wall.cpp`,
 `memory.cpp`, `processes.cpp`, `output.cpp`, `nonroot.cpp`, `mounts.cpp`,

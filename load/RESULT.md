@@ -32,6 +32,8 @@ At `14:08:53Z`, the observer saw 16 completed judges, 64 active judge jobs (olde
 
 Client p95 fell by 3.361 s from Run 2, but total elapsed time rose by 23.957 s. The checker finished 29.001 s after the judge, up from 2.788 s. Both queues were empty at cutoff. Alert #33 fired at the `14:09:00Z` evaluation, appeared in the API log at `14:09:58Z` and was still firing at the final observation at `14:14:25Z`. Draining within 15 minutes does not change how many verdicts met the 60-second target.
 
+[Azure Monitor samples](../docs/evidence/pa5-azure/ba11d28-vm-metrics.json) for the minutes covering Run 3 show OS disk IOPS consumption reaching 100% in the last three buckets. The highest available one-minute CPU average was 43.585%, with at least 902.5 CPU credits remaining. Disk pressure warrants investigation. The VM metrics cannot attribute individual operations to Docker or PostgreSQL. [Phase 1 measurements](../docs/evidence/pa5-local/phase1.md) cover the subsequent local worker changes.
+
 ### Model results and cost
 
 C1 passed for all 80 submissions. C2 passed for 34 and required TA review for all 46 HTTP 429 responses (`unsure`, `provider-failure`). That is 57.5% of model calls and 28.75% of the 160 findings. There were no timeouts or cap blocks.

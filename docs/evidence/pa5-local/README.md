@@ -2,6 +2,10 @@
 
 These runs used synthetic accounts, a local PostgreSQL database, isolated compilation and analysis, and `MODEL_OFF=1`. The configured release provider remains NVIDIA NIM. The offline adapter exercises the review path without calling that provider. For the separate deployment report see [load/RESULT.md](../../../load/RESULT.md).
 
+## Phase 1 performance checks
+
+See the [worker comparison and Azure Monitor baseline](phase1.md) for the local 80-submission runs after `ba11d28`.
+
 ## Recheck of b0f3b64 on 2026-12-13
 
 The local production Next.js build returned `b0f3b64374ccb3f895c700f250d3554c54dcbae3` at both ends of the run. One Go 1.27.5 worker used its default two judge pollers and one checker. The unmounted load image reached the loopback web server through a temporary TCP forwarder on Docker Desktop-compatible networking. The API and worker used separate database roles.

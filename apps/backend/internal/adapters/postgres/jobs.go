@@ -17,6 +17,7 @@ import (
 	"github.com/JakeConal/leetkob/backend/internal/checking"
 	"github.com/JakeConal/leetkob/backend/internal/domain"
 	"github.com/JakeConal/leetkob/backend/internal/judge"
+	"github.com/JakeConal/leetkob/backend/internal/operations"
 	"github.com/JakeConal/leetkob/backend/internal/submit"
 	"github.com/JakeConal/leetkob/backend/internal/telemetry"
 )
@@ -726,6 +727,11 @@ func (s *Store) FailJudge(ctx context.Context, job domain.Job, reason string) er
 	})
 }
 
+// Prioritize four waves at the default two slots only when those jobs
+// have already spent half their SLO budget waiting. This keeps short
+// bursts concurrent with the checker.
+const judgeBurstThreshold = 8
+
 // LeaseCheckJobs claims pending or expired check jobs. It does not change
 // the student-visible submission state.
 func (s *Store) LeaseCheckJobs(ctx context.Context, workerID string, max int, now, expires time.Time) ([]domain.Job, error) {
@@ -737,15 +743,25 @@ func (s *Store) LeaseCheckJobs(ctx context.Context, workerID string, max int, no
 		if err := settleExhaustedChecks(ctx, tx, now); err != nil {
 			return err
 		}
+		// Defer only new checks before taking a lease. Existing retries, expired
+		// leases and checks already waiting a full window must keep progressing.
+		// The uncorrelated subquery stops at the threshold and locks no judges.
 		rows, err := tx.pg.Query(ctx, `
 			SELECT id::text, COALESCE(lease_expires_at, available_at, created_at)
 			FROM jobs
 			WHERE kind = 'check'
 			  AND attempt < $3
 			  AND (state = 'pending' OR (state = 'leased' AND lease_expires_at <= $1))
+			  AND (attempt > 0 OR state = 'leased' OR created_at <= $4 OR NOT EXISTS (
+			        SELECT 1 FROM jobs AS j
+			        WHERE j.kind = 'judge' AND j.state = 'pending'
+			          AND j.created_at > $4 AND j.created_at <= $5 AND j.attempt < $6
+			        LIMIT 1 OFFSET $7
+			  ))
 			ORDER BY created_at, id
 			FOR UPDATE SKIP LOCKED
-			LIMIT $2`, now, max, checkMaxAttempts)
+			LIMIT $2`, now, max, checkMaxAttempts, now.Add(-operations.SLOThreshold),
+			now.Add(-operations.SLOThreshold/2), judge.MaxAttempts, judgeBurstThreshold-1)
 		if err != nil {
 			return fmt.Errorf("postgres: pick check jobs: %w", err)
 		}

@@ -1,13 +1,14 @@
 package sandbox
 
 import (
+	"archive/tar"
 	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
-	"errors"
 	"fmt"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -21,11 +22,14 @@ import (
 type Controller struct {
 	Docker string
 	Image  string
+	engine *localEngine
 }
 
 // New returns a controller for the fixed C++17 image.
 func New() *Controller {
-	return &Controller{Docker: "docker", Image: ImageRef}
+	c := &Controller{Docker: "docker", Image: ImageRef}
+	c.connectLocal(context.Background())
+	return c
 }
 
 func (c *Controller) dockerBin() string {
@@ -199,7 +203,7 @@ type runRequest struct {
 	stdin       []byte
 }
 
-func (c *Controller) run(ctx context.Context, req runRequest) (Observation, []byte, error) {
+func (c *Controller) run(ctx context.Context, req runRequest) (obs Observation, binary []byte, err error) {
 	if req.wall <= 0 || req.outputLimit < 1 {
 		return Observation{}, nil, fmt.Errorf("%w: wall and output limit are required", ErrPolicy)
 	}
@@ -214,70 +218,60 @@ func (c *Controller) run(ctx context.Context, req runRequest) (Observation, []by
 	if err != nil {
 		return Observation{}, nil, err
 	}
-	if _, _, err := c.exec(ctx, args...); err != nil {
-		return Observation{Name: name, Invocation: args}, nil, err
+	obs.Name, obs.Invocation = name, args
+	started := time.Now()
+	_, _, err = c.exec(ctx, args...)
+	obs.Timings.Create = time.Since(started).Microseconds()
+	if err != nil {
+		return obs, nil, err
 	}
-	removed := false
+	// Run even on cancellation and partial setup. Use independent cleanup
+	// contexts and keep the original error if the job already failed.
 	defer func() {
-		if !removed {
+		start := time.Now()
+		removeErr := c.remove(name)
+		if removeErr != nil {
+			if err == nil {
+				err = removeErr
+			}
 			_ = c.remove(name)
 		}
-	}()
-	if err := c.copyFiles(ctx, name, req.files); err != nil {
-		return Observation{Name: name, Invocation: args}, nil, err
-	}
-	stdout, stderr, wallHit, outputHit, attachErr := c.attach(ctx, name, req.wall, req.outputLimit, req.stdin)
-	obs := Observation{
-		Name:          name,
-		Stdout:        stdout,
-		Stderr:        stderr,
-		OutputLimited: outputHit,
-		WallTimedOut:  wallHit,
-		Invocation:    args,
-	}
-	if errors.Is(attachErr, context.Canceled) || errors.Is(attachErr, context.DeadlineExceeded) {
-		_ = c.remove(name)
-		removed = true
 		obs.ContainerRemoved = c.gone(name)
-		return obs, nil, attachErr
+		if !obs.ContainerRemoved && err == nil {
+			err = fmt.Errorf("sandbox: removal unconfirmed")
+		}
+		obs.Timings.Cleanup = time.Since(start).Microseconds()
+	}()
+	started = time.Now()
+	err = c.copyFiles(ctx, name, req.files)
+	obs.Timings.CopyIn = time.Since(started).Microseconds()
+	if err != nil {
+		return obs, nil, err
+	}
+	started = time.Now()
+	obs.Stdout, obs.Stderr, obs.WallTimedOut, obs.OutputLimited, err = c.attach(ctx, name, req.wall, req.outputLimit, req.stdin)
+	obs.Timings.Start = time.Since(started).Microseconds()
+	if err != nil {
+		return obs, nil, err
 	}
 	cleanCtx, cancel := cleanupContext()
 	defer cancel()
-	raw, _, inspectErr := c.exec(cleanCtx, "inspect", name)
-	if inspectErr != nil {
-		_ = c.remove(name)
-		removed = true
-		return obs, nil, inspectErr
-	}
-	doc, err := parseInspect(raw)
+	started = time.Now()
+	doc, err := c.inspect(cleanCtx, name)
+	obs.Timings.Inspect = time.Since(started).Microseconds()
 	if err != nil {
-		_ = c.remove(name)
-		removed = true
 		return obs, nil, err
 	}
 	fillObservation(&obs, doc)
 	if doc.State.Status != "exited" || doc.State.Error != "" {
-		_ = c.remove(name)
-		removed = true
-		obs.ContainerRemoved = c.gone(name)
 		return obs, nil, fmt.Errorf("sandbox: container did not exit cleanly (status=%q error=%q)", doc.State.Status, doc.State.Error)
 	}
-	var binary []byte
-	if req.extract != "" && doc.State.ExitCode == 0 && !wallHit && !outputHit {
+	if req.extract != "" && doc.State.ExitCode == 0 && !obs.WallTimedOut && !obs.OutputLimited {
+		started = time.Now()
 		binary, err = c.extract(cleanCtx, name, req.extract)
-		if err != nil {
-			_ = c.remove(name)
-			removed = true
-			obs.ContainerRemoved = c.gone(name)
-			return obs, nil, err
-		}
+		obs.Timings.CopyOut = time.Since(started).Microseconds()
 	}
-	if err := c.remove(name); err != nil {
-		return obs, binary, err
-	}
-	removed = true
-	obs.ContainerRemoved = c.gone(name)
-	return obs, binary, nil
+	return obs, binary, err
 }
 
 func fillObservation(obs *Observation, doc inspectDoc) {
@@ -312,7 +306,7 @@ func (c *Controller) attach(ctx context.Context, name string, wall time.Duration
 		startArgs = append(startArgs, "-i")
 	}
 	startArgs = append(startArgs, name)
-	cmd := exec.Command(c.dockerBin(), startArgs...)
+	cmd := exec.Command(c.dockerBin(), c.cliArgs(startArgs)...)
 	if stdin != nil {
 		// os/exec copies this in the background. The wall kill unblocks a
 		// program that never reads it. The bytes are the test input only.
@@ -372,30 +366,31 @@ func (c *Controller) copyFiles(ctx context.Context, name string, files map[strin
 	if len(files) == 0 {
 		return nil
 	}
-	dir, err := os.MkdirTemp("", "leetkob-stage-")
-	if err != nil {
-		return err
-	}
-	defer os.RemoveAll(dir)
+	// Send an archive directly to Docker. The worker's umask must not
+	// make the files unreadable by the unprivileged container user.
+	var archive bytes.Buffer
+	w := tar.NewWriter(&archive)
 	for filename, body := range files {
 		if err := safeWorkFile(filename); err != nil {
 			return err
 		}
-		path := filepath.Join(dir, filename)
-		mode := os.FileMode(0o644)
+		mode := int64(0o644)
 		if filename == "prog" {
 			mode = 0o755
 		}
-		if err := os.WriteFile(path, body, mode); err != nil {
+		if err := w.WriteHeader(&tar.Header{Name: filename, Mode: mode, Size: int64(len(body)), Typeflag: tar.TypeReg}); err != nil {
 			return err
 		}
-		// docker cp copies bytes into the container filesystem. It is not a
-		// bind mount, and this process never executes the staged file.
-		if _, _, err := c.exec(ctx, "cp", path, name+":/work/"+filename); err != nil {
+		if _, err := w.Write(body); err != nil {
 			return err
 		}
 	}
-	return nil
+	if err := w.Close(); err != nil {
+		return err
+	}
+	cmd := exec.CommandContext(ctx, c.dockerBin(), c.cliArgs([]string{"cp", "-", name + ":/work/"})...)
+	cmd.Stdin = &archive
+	return cmd.Run()
 }
 
 func (c *Controller) extract(ctx context.Context, name, containerPath string) ([]byte, error) {
@@ -432,16 +427,34 @@ func (c *Controller) kill(name string) {
 func (c *Controller) remove(name string) error {
 	ctx, cancel := cleanupContext()
 	defer cancel()
+	if c.useEngine() {
+		_, status, err := c.engine.container(ctx, name, http.MethodDelete)
+		if err == nil && status == http.StatusNoContent {
+			return nil
+		}
+	}
 	_, _, err := c.exec(ctx, "rm", "-f", name)
 	return err
 }
 
 func (c *Controller) gone(name string) bool {
-	for attempt := 0; attempt < 10; attempt++ {
-		ctx, cancel := cleanupContext()
-		_, _, err := c.exec(ctx, "inspect", name)
-		cancel()
-		if err != nil {
+	ctx, cancel := cleanupContext()
+	defer cancel()
+	for attempt := 0; attempt < 10 && ctx.Err() == nil; attempt++ {
+		if c.useEngine() {
+			_, status, err := c.engine.container(ctx, name, http.MethodGet)
+			if err == nil && status == http.StatusNotFound {
+				return true
+			}
+			if err == nil && status == http.StatusOK {
+				time.Sleep(50 * time.Millisecond)
+				continue
+			}
+		}
+		// Require a successful lookup. CLI errors vary by version and may
+		// indicate a daemon outage rather than a missing container.
+		ids, _, err := c.exec(ctx, "container", "ls", "--all", "--quiet", "--filter", "name=^/"+regexp.QuoteMeta(name)+"$")
+		if err == nil && len(bytes.TrimSpace(ids)) == 0 {
 			return true
 		}
 		time.Sleep(50 * time.Millisecond)
@@ -449,11 +462,19 @@ func (c *Controller) gone(name string) bool {
 	return false
 }
 
+// Pin all lifecycle commands to the same daemon as the Unix client.
+func (c *Controller) cliArgs(args []string) []string {
+	if !c.useEngine() {
+		return args
+	}
+	return append([]string{"--host", c.engine.host}, args...)
+}
+
 func (c *Controller) exec(ctx context.Context, args ...string) ([]byte, []byte, error) {
 	if len(args) == 0 {
 		return nil, nil, fmt.Errorf("sandbox: empty docker argv")
 	}
-	cmd := exec.CommandContext(ctx, c.dockerBin(), args...)
+	cmd := exec.CommandContext(ctx, c.dockerBin(), c.cliArgs(args)...)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr

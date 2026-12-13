@@ -78,6 +78,7 @@ func run(ctx context.Context, logger *slog.Logger, getenv func(string) string) e
 			Queue: store,
 			Exec: &judge.SandboxJudge{
 				Runtime: sandbox.New(),
+				Log:     logger,
 				Loader:  store,
 			},
 			ID:        fmt.Sprintf("%s-j%d", id, i+1),
