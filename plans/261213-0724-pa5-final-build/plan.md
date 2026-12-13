@@ -11,7 +11,7 @@ created: 2026-12-13
 
 # LeeTKOB PA5 · Kế hoạch cho một người
 
-**Hạn nộp 22h thứ Tư 16/12/2026, giờ Việt Nam.** Giữ đúng commit gắn tag **pa5** trên HTTPS đến **22h 23/12**. [Rubric chính thức](https://docs.google.com/document/d/1VrVA4Ksy6z22P6qB-91W0geb8LY9BIfDtw-LNU1vW8M/edit?usp=sharing) gồm 100 điểm, chiếm 3% môn học. Bản kế hoạch ngày 13/12 dựa trên main tại d495ad3. Đang triển khai và kiểm thử local, chưa tự chấm.
+**Hạn nộp 22h thứ Tư 16/12/2026, giờ Việt Nam.** Giữ đúng commit gắn tag **pa5** trên HTTPS đến **22h 23/12**. [Rubric chính thức](https://docs.google.com/document/d/1VrVA4Ksy6z22P6qB-91W0geb8LY9BIfDtw-LNU1vW8M/edit?usp=sharing) gồm 100 điểm, chiếm 3% môn học. Bản kế hoạch ngày 13/12 dựa trên main tại d495ad3. Đã hoàn thiện mã nguồn và kiểm thử local (5 commit `7f55c0a..401458a`), chờ duyệt mở PR/CI và triển khai Azure, chưa tự chấm.
 
 ## Lịch cho một người
 
@@ -27,13 +27,13 @@ created: 2026-12-13
 
 ## Phases
 
-| #   | Phase                                                                         | Status  |
-| --- | ----------------------------------------------------------------------------- | ------- |
-| 1   | [Máy, tài khoản, hợp đồng · 3h](./phase-01-start.md)                          | Pending |
-| 2   | [Phúc khảo và kịch bản sáu bước · 9h](./phase-02-publish-and-appeals.md)      | Pending |
-| 3   | [Log, trace, dashboard và SLO · 8h](./phase-03-realtime-and-observability.md) | Pending |
-| 4   | [Đo tải và post-mortem · 7h](./phase-04-load-and-recovery.md)                 | Pending |
-| 5   | [Tag, video, báo cáo và zip · 5h](./phase-05-release-and-evidence.md)         | Pending |
+| #   | Phase                                                                         | Status                      |
+| --- | ----------------------------------------------------------------------------- | --------------------------- |
+| 1   | [Máy, tài khoản, hợp đồng · 3h](./phase-01-start.md)                          | In Progress (local xong)    |
+| 2   | [Phúc khảo và kịch bản sáu bước · 9h](./phase-02-publish-and-appeals.md)      | In Progress (local xong)    |
+| 3   | [Log, trace, dashboard và SLO · 8h](./phase-03-realtime-and-observability.md) | In Progress (local xong)    |
+| 4   | [Đo tải và post-mortem · 7h](./phase-04-load-and-recovery.md)                 | In Progress (còn đo public) |
+| 5   | [Tag, video, báo cáo và zip · 5h](./phase-05-release-and-evidence.md)         | In Progress (chờ deploy)    |
 
 ## Đối chiếu 100 điểm
 

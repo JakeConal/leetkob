@@ -1,7 +1,7 @@
 ---
 phase: 5
 title: "Phát hành pa5, video và gói nộp"
-status: pending
+status: in-progress
 priority: P1
 effort: 5h
 dependencies: [2, 4]
@@ -11,11 +11,11 @@ dependencies: [2, 4]
 
 ## Trước tag
 
-- [ ] Chuẩn bị từ ngày 13/12. Tạo trang hoặc endpoint hiển thị SHA thật từ bản build. Kiểm tra web, API và worker đồng bộ revision. Dựa trên [runbook Azure](../../deploy/AZURE.md), ghi cách deploy, vị trí cấu hình từng môi trường theo tên, health, sao lưu, kiểm tra restore trên DB riêng và quay về image trước. Không ghi giá trị bí mật. Sau khi được duyệt, thử trên môi trường được phép và kiểm tra HTTPS từ mạng ngoài.
-- [ ] **AI-LOG.md** ghi trong lúc làm cả bốn phần deploy, dashboard và alert, script tải, post-mortem. Mỗi phần có công cụ, Changed / Rejected cụ thể và bằng chứng. Ví dụ có thật từ lúc lập kế hoạch là đề xuất đặt script ở scripts/e2e được sửa theo mục 4 yêu cầu load/Dockerfile. Ghi thêm một lỗi triển khai của trợ lý nếu có và test hoặc dòng log phát hiện. Ghi model production thực tế và chi phí một lab từ metrics, không ước lượng theo PA4.
+- [ ] Chuẩn bị từ ngày 13/12. Tạo trang hoặc endpoint hiển thị SHA thật từ bản build. Kiểm tra web, API và worker đồng bộ revision. Dựa trên [runbook Azure](../../deploy/AZURE.md), ghi cách deploy, vị trí cấu hình từng môi trường theo tên, health, sao lưu, kiểm tra restore trên DB riêng và quay về image trước. Không ghi giá trị bí mật. Sau khi được duyệt, thử trên môi trường được phép và kiểm tra HTTPS từ mạng ngoài. _(Đã triển khai endpoint `/version` gắn `LEETKOB_COMMIT` tại build time + unit test; còn cấu hình deploy Azure, kiểm tra restore/rollback và xác minh HTTPS từ mạng ngoài.)_
+- [ ] **AI-LOG.md** ghi trong lúc làm cả bốn phần deploy, dashboard và alert, script tải, post-mortem. Mỗi phần có công cụ, Changed / Rejected cụ thể và bằng chứng. Ví dụ có thật từ lúc lập kế hoạch là đề xuất đặt script ở scripts/e2e được sửa theo mục 4 yêu cầu load/Dockerfile. Ghi thêm một lỗi triển khai của trợ lý nếu có và test hoặc dòng log phát hiện. Ghi model production thực tế và chi phí một lab từ metrics, không ước lượng theo PA4. _(Đã ghi phần triển khai, rà soát, lỗi đã sửa và kiểm thử local trong `AI-LOG.md`; còn bổ sung phần deploy Azure, alert thật và chi phí model production thực tế sau đợt đo public.)_
 - [ ] **PA5.md ở root** có URL public, cách xem phiên bản, deploy, cấu hình, rollback, link FAQ đã dùng, cách chạy sáu bước, link công cụ chỉ đọc, SLO và lịch sử alert, lệnh container, link load/RESULT.md, post-mortem và đường dẫn ổn định tới video. Chuẩn bị URL cố định trỏ đến bản ghi có thể cập nhật sau tag. Không tự tham chiếu SHA của commit đang viết. Ghi SHA thật của lần đo, phân biệt với SHA phát hành nếu sau đó chỉ thêm tài liệu.
 - [ ] Cập nhật **SELF_ASSESSMENT_REPORT.md** theo mẫu Classroom cho PA5. Giữ bằng chứng PA4 trong lịch sử/tag. Sáu hàng đúng trọng số, mỗi hàng có điểm tự chấm và liên kết cụ thể, tổng /100 và phần chưa làm được. Không tự nhận điểm thiếu bằng chứng. Thiếu báo cáo bị trừ 10. Chênh +11–20, +21–30, trên +30 lần lượt trừ 3, 6, 10. Tự chấm thấp hơn từ 21 điểm bị trừ 3.
-- [ ] Dùng PR từ sớm, chuẩn bị bản cuối trước trưa 16/12. Chạy lệnh dưới trên Linux hỗ trợ sandbox với PostgreSQL thử nghiệm riêng. Kiểm tra CI bắt buộc đúng SHA, job đánh giá tin cậy có timeout 90 phút. Không sửa nhãn, bỏ kiểm tra hay thay đổi bảo vệ nhánh. Xin phép trước chi phí model hoặc deploy ngoài máy.
+- [ ] Dùng PR từ sớm, chuẩn bị bản cuối trước trưa 16/12. Chạy lệnh dưới trên Linux hỗ trợ sandbox với PostgreSQL thử nghiệm riêng. Kiểm tra CI bắt buộc đúng SHA, job đánh giá tin cậy có timeout 90 phút. Không sửa nhãn, bỏ kiểm tra hay thay đổi bảo vệ nhánh. Xin phép trước chi phí model hoặc deploy ngoài máy. _(Đã vượt qua toàn bộ bộ lệnh kiểm tra local với Go `1.27.5` và PostgreSQL sạch; còn mở PR và xác minh toàn bộ CI trên Linux.)_
 
 ```sh
 npm ci --ignore-scripts
