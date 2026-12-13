@@ -1,0 +1,7 @@
+*
+!Dockerfile
+!api.mjs
+!report.mjs
+!run.mjs
+!lab.json
+!solution.cpp
