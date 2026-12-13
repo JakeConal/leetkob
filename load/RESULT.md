@@ -1,6 +1,151 @@
 # PA#5 Load Test Results
 
-All three public runs executed the self-contained [`load/Dockerfile`](Dockerfile) image with no bind mounts and only `BASE_URL` and `LOAD_CREDENTIALS` supplied at runtime against the live Azure deployment (`Standard_B2als_v2`: 2 vCPU, 4 GiB RAM, 0 B swap, Ubuntu 24.04 with Landlock enabled). Full container sandbox isolation (`WORKER_ISOLATED_ANALYZER=1`, no network, CPU/memory/PID/output/non-root controls) and live NVIDIA NIM (`minimaxai/minimax-m3.1-flash`, USD 0.25 per-lab cap, 160 calls/lab, 1,000 calls/UTC day) remained enabled throughout all three runs.
+All four public runs executed the self-contained [`load/Dockerfile`](Dockerfile) image with no bind mounts and only `BASE_URL` and `LOAD_CREDENTIALS` supplied at runtime against the live Azure deployment (`Standard_B2als_v2`: 2 vCPU, 4 GiB RAM, 0 B swap, Ubuntu 24.04 with Landlock enabled). Full container sandbox isolation (`WORKER_ISOLATED_ANALYZER=1`, no network, CPU/memory/PID/output/non-root controls) and live NVIDIA NIM (`minimaxai/minimax-m3.1-flash`, USD 0.25 per-lab cap, 160 calls/lab, 1,000 calls/UTC day) remained enabled throughout all four runs.
+
+## Run 4 on Azure
+
+**80 students submitted once each in 22 ms. All 80 received HTTP 202 on their first attempt and finished with AC.** The container exited with code 0 after 7 min 22.914 s. There were no duplicate submissions, failed admissions, unfinished jobs or HTTP 5xx responses. The 15-minute load test passed. Only 14 verdicts met our separate 60-second objective.
+
+The generator ran on the Azure application VM against [the public HTTPS origin](https://leetkob-pa3-21ae08a0.southeastasia.cloudapp.azure.com) from `2026-12-13T14:45:13.601Z` to `14:52:36.515Z` (21:45–21:52 UTC+7). The lab ID was `701ab9a0-578f-40b5-8bad-aadd7cabedf7`. Both version checks returned [`b8d19eac89801e1ebb3f6ee67aeda95bad46f115`](https://github.com/JakeConal/leetkob/commit/b8d19eac89801e1ebb3f6ee67aeda95bad46f115). This measurement predates the release tag.
+
+| Metric                                     |     Run 3 (`ba11d28`) |     Run 4 (`b8d19ea`) |
+| ------------------------------------------ | --------------------: | --------------------: |
+| Initial dispatch / server receipt spread   |      22 ms / 2,105 ms |      22 ms / 1,792 ms |
+| Accepted / final AC / duplicate / HTTP 5xx |       80 / 80 / 0 / 0 |       80 / 80 / 0 / 0 |
+| Stored within 60 seconds (goal 76/80)      |           12/80 (15%) |         14/80 (17.5%) |
+| Receipt to stored verdict, p95             |             335.255 s |             303.101 s |
+| Send to observed verdict, p50 / p95        | 184.819 s / 338.765 s | 159.693 s / 307.929 s |
+| Mean judge queue / sandbox time            |   173.783 s / 8.767 s |   153.689 s / 7.883 s |
+| Judge drained from first receipt           |             355.007 s |             317.858 s |
+| Checker drained from first receipt         |             384.008 s |             437.311 s |
+| Whole run                                  |             388.845 s |             442.914 s |
+| Model success / HTTP 429                   |               34 / 46 |               30 / 50 |
+| Complete traces                            |                 80/80 |                 80/80 |
+
+### What limited throughput
+
+The judge queue was the first visible bottleneck. The [observer snapshot at 14:45:45 UTC](../docs/evidence/pa5-azure/b8d19ea-load-telemetry.json) showed 74 judge jobs, the oldest waiting 27.49 s, alongside five checker jobs. The 80 judge jobs each succeeded on attempt one. Waiting for a judge took 153.689 s on average and reached 309.554 s. The dashboard sandbox p95 was 9.491 s. The client percentiles include queueing and three-second polling. The stored p95 uses PostgreSQL `percentile_disc(0.95)` over receipt-to-completion intervals.
+
+After Run 3, [the worker change](https://github.com/JakeConal/leetkob/commit/b8d19eac89801e1ebb3f6ee67aeda95bad46f115) reused local Docker connections for inspection and cleanup, streamed files into each fresh container, timed each sandbox phase and gave priority to judges waiting 30 to under 60 seconds in bursts of at least eight. Retries and expired checker leases remain eligible. [Local comparisons](../docs/evidence/pa5-local/phase1.md) informed the threshold. No VM resize or sandbox relaxation was used.
+
+The judge drained **37.149 s earlier**, but the whole run took **54.069 s longer**. The checker finished 119.453 s after the judge, up from 29.001 s. Mean checker queue time increased from 6.443 s to 110.228 s. All 80 checker jobs finished on their first attempt. Both queues and all open reservations drained. The timing data cannot isolate scheduling effects from provider variability.
+
+Azure Monitor recorded 100% OS disk IOPS consumption for three consecutive one-minute samples (14:49–14:51 UTC), a peak queue depth of 14.77 and a peak one-minute CPU average of 39.62%. At least 899.41 CPU credits remained. The disk limit was reached during the burst. These VM-wide measurements cannot attribute the I/O to a single service.
+
+### Traces, alerts and model spend
+
+- The [Run 4 evidence](../docs/evidence/pa5-azure/b8d19ea-load-telemetry.json) contains the load output, observer snapshots, database aggregates and Azure Monitor samples. The observer found 80 complete traces, 800 structured log entries and 720 valid parent links. Neither service reported telemetry persistence failures. The [dashboard screenshot](../docs/evidence/pa5-azure/load-dashboard.png) was captured during Run 2. Run 4 has JSON snapshots only.
+- At 14:53 UTC, both the observer and database counted 14/80 stored verdicts within 60 s. Alert #33 was still open. Its original 12/80 sample belongs to Run 3. The current evaluation was 17.5%, below the 95% target.
+- All 80 C1 checks passed. NVIDIA NIM received one C2 call per submission. The 30 successful calls reported 28,050 input and 3,152 output tokens. All 50 HTTP 429 responses produced `unsure` with cause `provider-failure` and mandatory review. One additional C2 pass was flagged for review. Overall, 50 of 160 findings were unsure (31.25%).
+- No call timed out or was blocked by the cap. The application charged `$0.00` against the `$0.25` lab cap under the configured developer-tier rate. The 50 rate-limited responses supplied no usage data. The ledger retained 50 unknown-cost records at zero reserved micro-USD.
+
+<details>
+<summary>Run 4 load_result on b8d19ea (student ledger omitted)</summary>
+
+```json
+{
+  "event": "load_result",
+  "status": "passed",
+  "startedAt": "2026-12-13T14:45:13.601Z",
+  "finishedAt": "2026-12-13T14:52:36.515Z",
+  "elapsedMs": 442914,
+  "baseUrl": "https://leetkob-pa3-21ae08a0.southeastasia.cloudapp.azure.com",
+  "startCommit": "b8d19eac89801e1ebb3f6ee67aeda95bad46f115",
+  "endCommit": "b8d19eac89801e1ebb3f6ee67aeda95bad46f115",
+  "versionChanged": false,
+  "labId": "701ab9a0-578f-40b5-8bad-aadd7cabedf7",
+  "expectedStudents": 80,
+  "initialSent": 80,
+  "initialSendSpreadMs": 22,
+  "storageReceiptSpreadMs": 1792,
+  "acknowledged": 80,
+  "accepted": 80,
+  "finalJudgeResults": 80,
+  "judgeVerdicts": {
+    "AC": 80
+  },
+  "failed": 0,
+  "failedByStatus": {},
+  "unfinished": 0,
+  "unresolvedAdmissions": 0,
+  "auditedStudents": 80,
+  "historiesReconciled": true,
+  "duplicateSubmissions": 0,
+  "confirmedDuplicateSubmissions": 0,
+  "accountsWithDuplicates": 0,
+  "labSubmissionsObserved": 80,
+  "latencyMs": {
+    "samples": 80,
+    "p50": 159693,
+    "p95": 307929
+  },
+  "model": {
+    "calls": 80,
+    "submissions": 80,
+    "errors": 50,
+    "timeouts": 0,
+    "capBlockedSubmissions": 0,
+    "costMicros": 0,
+    "reservedMicros": 0,
+    "pendingReservations": 0,
+    "unknownCostReservations": 50,
+    "unknownCostMicros": 0,
+    "chargedMicros": 0,
+    "capMicros": 250000
+  },
+  "queue": {
+    "judge": {
+      "depth": 0,
+      "oldestAgeSeconds": null,
+      "drainedAt": "2026-12-13T14:50:35.335838Z",
+      "drainMsFromFirstReceipt": 317858
+    },
+    "check": {
+      "depth": 0,
+      "oldestAgeSeconds": null,
+      "drainedAt": "2026-12-13T14:52:34.788144Z",
+      "drainMsFromFirstReceipt": 437311
+    }
+  },
+  "metricsObservedAt": "2026-12-13T14:52:36.502703935Z",
+  "metricsAfterSubmissions": true,
+  "queueAndOpenModelReservationsDrained": true,
+  "attemptsByStatus": {
+    "202": 80
+  },
+  "requestStatuses": {
+    "version": {
+      "200": 2
+    },
+    "login": {
+      "200": 82
+    },
+    "membership": {
+      "200": 82
+    },
+    "createLab": {
+      "201": 1
+    },
+    "labMetrics": {
+      "200": 144
+    },
+    "submit": {
+      "202": 80
+    },
+    "judgeStatus": {
+      "200": 143
+    },
+    "studentHistory": {
+      "200": 80
+    }
+  },
+  "http5xx": 0,
+  "stoppedAt": "complete",
+  "error": null
+}
+```
+
+</details>
 
 ## Run 3 on Azure
 
@@ -204,7 +349,7 @@ Captured at `2026-12-13T11:11:39 UTC` (47 seconds after Run 2 started) on `/live
    - Per-minute `telemetry_spans` counts during Run 1 showed NVIDIA NIM (`minimaxai/minimax-m3.1-flash`) accepted an initial burst (~14 calls across minutes `10:51–10:52`) and then throttled sustained throughput to **~4–6 `200 OK` calls/minute**, returning fast `HTTP 429` responses (`avg 242–245 ms`) on `45/80` calls in Run 1 and `52/80` calls in Run 2.
    - Each `429` safely resolved constraint `C2` to **`unsure`** (for TA review) with **zero wrongful deductions**, zero open budget holds at cutoff, and `$0.00` spent against the `$0.25` per-lab cap.
    - We intentionally **rejected** adding aggressive worker-side `429` retries or heavy pacing in `cmd/worker`: retrying 80 semantic calls at ~5 sustained RPM would require `>16 minutes`, exceeding the 15-minute load-test cutoff and leaving the `check` queue undrained.
-   - **Rerun variability.** The three bursts finished in 6–7 minutes. VM load, network path and provider throttling may change the elapsed time and C2 review count on another run.
+   - **Rerun variability.** The four bursts finished in 6–8 minutes. VM load, network path and provider throttling may change the elapsed time and C2 review count on another run.
 
 ## Load Script Output (`load_result`, Run 2 on `b0f3b64`)
 

@@ -1,12 +1,14 @@
 # PA#5 — Final Build, Running and Observed
 
-> **Status:** All three 80-submission runs passed the 15-minute load test over public Azure HTTPS. [Run 3](load/RESULT.md#run-3-on-azure) on `ba11d28` captured 80 complete traces, but only 12/80 verdicts were stored within 60 seconds (15% vs. the 95% target). The six-step walkthrough was verified on `b0f3b64`. Final merge to `main`, pushing tag `pa5`, redeploying the exact `pa5` commit SHA, recording the continuous post-tag walkthrough video, and packaging the final hand-in zip remain before submission.
+> **Release for marking** · [`pa5`](https://github.com/JakeConal/leetkob/tree/pa5) · [Public application](https://leetkob-pa3-21ae08a0.southeastasia.cloudapp.azure.com/live) · [Version](https://leetkob-pa3-21ae08a0.southeastasia.cloudapp.azure.com/version) · [Operations](https://leetkob-pa3-21ae08a0.southeastasia.cloudapp.azure.com/live/operations)
+>
+> All four public 80-submission tests passed the 15-minute cutoff. [Run 4](load/RESULT.md#run-4-on-azure) on `b8d19ea` produced 80 complete traces, but only 14/80 verdicts met the 60-second target. The six-step walkthrough was verified on `b0f3b64`. These dates and SHAs identify the measured builds. Use the tag and live endpoint below to verify the release.
 
 ## 1. Public Deployment and Version Endpoint
 
 - **Public URL:** <https://leetkob-pa3-21ae08a0.southeastasia.cloudapp.azure.com/live> (HTTPS over Caddy with Let's Encrypt certificate valid through `2027-02-26`, HSTS enabled; hosted on `vm-leetkob-pa3`, `Standard_B2als_v2` 2 vCPU / 4 GiB RAM, Ubuntu 24.04 with Landlock enabled, Southeast Asia).
 - **Version endpoint:** <https://leetkob-pa3-21ae08a0.southeastasia.cloudapp.azure.com/version> (implementation: [`apps/web/app/version/route.ts`](apps/web/app/version/route.ts)). Returns `{"commit":"<40-hex-sha>"}` with `Cache-Control: no-store` from the build-time `LEETKOB_COMMIT` argument (or `{"commit":null}` on unversioned local builds).
-- **Release tag verification (after tagging `pa5`):** Compare `git rev-parse 'pa5^{commit}'` against `curl -fsS https://leetkob-pa3-21ae08a0.southeastasia.cloudapp.azure.com/version`. Before tagging, both Run 3 version checks returned [`ba11d28`](https://github.com/JakeConal/leetkob/commit/ba11d2830c2242cb720958de3042a334bf05201a) (`ba11d2830c2242cb720958de3042a334bf05201a`).
+- **Release check.** Run `git rev-parse 'pa5^{commit}'` in the submitted checkout and compare it with the full `commit` reported by [`/version`](https://leetkob-pa3-21ae08a0.southeastasia.cloudapp.azure.com/version). Keep that revision running through 22:00 UTC+7 on 23 December 2026.
 - **Marking accounts:** Provisioned in Azure PostgreSQL with `cmd/provision-pa5` ([`deploy/PA5-ACCOUNTS.md`](deploy/PA5-ACCOUNTS.md)) for the walkthrough class (TA, Student 1, Student 2), the separate load class (TA + 80 students), and the dedicated classless read-only telemetry observer (`24cf4bd5-aab4-4a3e-af1e-97038f1b0105`). Credentials are delivered exclusively in the private `ACCESS.md` inside the hand-in zip (`ACCESS.md` is listed in `.gitignore` and never committed).
 
 ### How the deployment is made
@@ -14,43 +16,49 @@
 Releases use immutable checkouts and image tags under `/opt/leetkob-releases/<full-sha>` on `vm-leetkob-pa3` via Azure VM Run Command (see [`deploy/AZURE.md`](deploy/AZURE.md), [`deploy/NIM.md`](deploy/NIM.md), and [`deploy/PA5-ACCOUNTS.md`](deploy/PA5-ACCOUNTS.md)):
 
 ```bash
-set -eu
-SHA="<full-40-hex-commit-sha>"
-SHORT="${SHA:0:7}"
-REL_DIR="/opt/leetkob-releases/$SHA"
-ENV_FILE="/etc/leetkob/deploy.env"
-REL_YML="/opt/leetkob-releases/release-$SHORT.yml"
-
-# 1. Check out the exact reviewed commit
-git clone --no-checkout https://github.com/JakeConal/leetkob.git "$REL_DIR"
+set -euo pipefail
+BASE=/opt/leetkob-releases
+REPO=https://github.com/JakeConal/leetkob.git
+SHA=$(git ls-remote --exit-code "$REPO" 'refs/tags/pa5^{}' | cut -f1)
+[[ "$SHA" =~ ^[0-9a-f]{40}$ ]]
+SHORT=${SHA:0:7}
+REL_DIR="$BASE/$SHA"
+REL_YML="$BASE/release-$SHORT.yml"
+test ! -e "$REL_DIR"
+test ! -e "$REL_YML"
+git clone --depth 1 --branch pa5 --single-branch "$REPO" "$REL_DIR"
 cd "$REL_DIR"
-git fetch --depth 1 origin "$SHA"
-git checkout --detach "$SHA"
 test "$(git rev-parse HEAD)" = "$SHA"
+test "$(git rev-parse 'pa5^{commit}')" = "$SHA"
 
-# 2. Build isolated checker, analyzer, and release application images sequentially
-docker build -f apps/backend/checker/Dockerfile \
-  -t "leetkob-local-checker:pa5-$SHORT" -t leetkob-local-checker:pa3 apps/backend
-docker build -f scripts/local-analyzer.Dockerfile \
-  -t "leetkob-local-analyzer:pa5-$SHORT" -t leetkob-local-analyzer:pa3 apps/backend
-docker build -f deploy/Dockerfile.backend -t "leetkob-pa5-api:$SHORT" .
-docker build -f deploy/Dockerfile.worker -t "leetkob-pa5-worker:$SHORT" .
-docker build -f deploy/Dockerfile.web \
-  --build-arg PA3_API_ORIGIN=http://api:8080 \
-  --build-arg "LEETKOB_COMMIT=$SHA" \
-  -t "leetkob-pa5-web:$SHORT" .
+# Existing PA5 host with the qualified sandbox and analyzer images.
+# Reuse only if their build inputs and the database schema are unchanged.
+PREV=b8d19eac89801e1ebb3f6ee67aeda95bad46f115
+for part in apps/backend/db apps/backend/checker apps/backend/sandbox/cpp17 scripts/local-analyzer.Dockerfile deploy/docker-compose.yml deploy/docker-compose.model.yml; do
+  diff -qr "$BASE/$PREV/$part" "$part" >/dev/null
+done
+sed "s/:b8d19ea$/:$SHORT/" "$BASE/release-b8d19ea.yml" > "$REL_YML"
+DC=(docker compose -p leetkob --env-file /etc/leetkob/deploy.env -f deploy/docker-compose.yml -f deploy/docker-compose.model.yml -f "$REL_YML")
+"${DC[@]}" config --quiet
+LABEL="org.opencontainers.image.revision=$SHA"
+docker build --label "$LABEL" -f deploy/Dockerfile.backend -t "leetkob-pa5-api:$SHORT" .
+docker build --label "$LABEL" -f deploy/Dockerfile.worker -t "leetkob-pa5-worker:$SHORT" .
+docker build --label "$LABEL" -f deploy/Dockerfile.web --build-arg PA3_API_ORIGIN=http://api:8080 \
+  --build-arg "LEETKOB_COMMIT=$SHA" -t "leetkob-pa5-web:$SHORT" .
 
-# 3. Cut over API (applies additive migrations 004-006), reapply worker grants, then cut over worker + web
-COMPOSE="docker compose --env-file $ENV_FILE -f deploy/docker-compose.yml -f deploy/docker-compose.model.yml -f $REL_YML"
-$COMPOSE up -d --no-deps --wait api
-docker exec -i leetkob-postgres-1 sh -eu -c \
-  'psql -v ON_ERROR_STOP=1 -U "${POSTGRES_USER:-leetkob}" -d "${POSTGRES_DB:-leetkob}"' \
-  < apps/backend/db/002_worker_permissions.sql
-$COMPOSE up -d --no-deps --wait worker web
-
-# 4. Verify health and release commit
+# Verify the backup and wait for an idle queue before switching versions.
+umask 077
+BACKUP="/etc/leetkob/backups/pre-$SHORT-$(date -u +%Y%m%dT%H%M%SZ).sql.gz"
+docker exec leetkob-postgres-1 sh -ec 'pg_dump --clean --if-exists -U "${POSTGRES_USER:-leetkob}" -d "${POSTGRES_DB:-leetkob}"' | gzip -6 > "$BACKUP"
+gzip -t "$BACKUP"
+ACTIVE=$(docker exec -i leetkob-postgres-1 sh -ec 'psql -XAt -v ON_ERROR_STOP=1 -U "${POSTGRES_USER:-leetkob}" -d "${POSTGRES_DB:-leetkob}"' <<'SQL'
+SELECT count(*) FROM jobs WHERE state IN ('pending','leased');
+SQL
+)
+test "$ACTIVE" = 0
+"${DC[@]}" up -d --no-build --pull never --no-deps --wait --wait-timeout 150 api worker web
 curl -fsS http://127.0.0.1:8080/healthz
-curl -fsS http://127.0.0.1:3000/version
+test "$(curl -fsS https://leetkob-pa3-21ae08a0.southeastasia.cloudapp.azure.com/version | jq -r .commit)" = "$SHA"
 ```
 
 Always retain both `deploy/docker-compose.yml` and `deploy/docker-compose.model.yml` on every `up`/recreate so the worker keeps its bounded NVIDIA NIM configuration (`minimaxai/minimax-m3.1-flash`, USD 0.25 per-lab cap, 160 calls/lab, 1,000 calls/UTC day). For one-off `cmd/provision-pa5` batch Argon2id hashing of 85 accounts on a swapless VM, run the one-off container with `--memory 512m` mounting `/etc/leetkob/pa5-private:/private-pa5` (mode `0700`, uid/gid `65534`).
@@ -68,13 +76,13 @@ No live secret value is stored in Git, container images, or logs.
 ### Backup, recovery, and rollback
 
 - **Database backup & isolated restore verification:** Verified on `2026-12-13T10:27:38Z` prior to PA#5 cutover: `pg_dump --clean --if-exists | gzip -9` wrote `/etc/leetkob/backups/pre-pa5-20261213T102738Z.sql.gz` (`41 KiB`, mode `0600`) and restored cleanly (`psql -v ON_ERROR_STOP=1`) into an isolated disposable `postgres` container (`26` public tables, `5` pre-PA5 users, `2` classes, `13` labs, `26` submissions) without touching live `pgdata`.
-- **Rollback to previous release:** The release immediately before `ba11d28` was `b0f3b64374ccb3f895c700f250d3554c54dcbae3` with overlay `/opt/leetkob-releases/release-b0f3b64.yml`. To roll back without rebuilding, use that checkout and overlay.
+- **Rollback.** The Azure revision before the tagged release was [`b8d19ea`](https://github.com/JakeConal/leetkob/commit/b8d19eac89801e1ebb3f6ee67aeda95bad46f115). If the service fails during cutover, restore the previous application images and recheck health. The grading endpoint must serve the tagged SHA during the marking window.
   ```bash
-  cd /opt/leetkob-releases/<previous-full-sha>
+  cd /opt/leetkob-releases/b8d19eac89801e1ebb3f6ee67aeda95bad46f115
   docker compose --env-file /etc/leetkob/deploy.env \
     -f deploy/docker-compose.yml -f deploy/docker-compose.model.yml \
-    -f /opt/leetkob-releases/release-<prev-short>.yml \
-    up -d --no-deps --wait api worker web
+    -f /opt/leetkob-releases/release-b8d19ea.yml \
+    up -d --no-build --pull never --no-deps --wait api worker web
   ```
   Keep `pgdata` and Caddy volumes intact; never run `down -v` or reverse schema migrations automatically (migrations `001`–`006` are additive and non-destructive). See [`deploy/AZURE.md`](deploy/AZURE.md).
 - **Worker crash and retry-exhausted job recovery:** See [`deploy/RECOVERY.md`](deploy/RECOVERY.md) for bounded `60s`/`90s` leases with `lease/3` heartbeat renewal, attempt fencing, and the DB-owner-only `recover-job` CLI that requeues retry-exhausted jobs without altering `submissions.received_at` or bypassing Publish gates.
@@ -115,11 +123,12 @@ API specification: [`docs/contract/pa5-operations.md`](docs/contract/pa5-operati
   - **Alert ID 1 (controlled worker-pause rehearsal, 0 model calls):** Fired `2026-12-13T10:42:00Z` (`good=0, total=1`, log line 1 at `10:42:12Z`) after pausing `leetkob-worker-1` for submission `b065b5e9-d1dc-48d3-9daf-96722b2952db`; resolved `2026-12-13T10:44:00Z` (`good=20, total=21`, `95.24%`, log line 2 at `10:44:12Z`).
   - **Alert ID 3 (organic 80-submission load-test breach):** Fired `2026-12-13T10:53:00Z` (`good=35, total=103`, `33.98%`, log line 3 at `10:53:12Z`) during Run 1's 80-submission queue saturation; resolved `2026-12-13T11:29:00Z` (`good=1, total=1`, `100%`, log line 4 at `11:29:12Z`) once the burst rolled out of the 15-minute window.
   - **Alert ID 33 (Run 3)** fired at the `2026-12-13T14:09:00Z` evaluation. Only `12/80` results (15%) were stored within 60 seconds against the 95% target. The [API log and observer snapshot](docs/evidence/pa5-azure/ba11d28-load-telemetry.json) agree. The alert was still firing at the last observation (`14:14:25Z`).
+  - **Run 4** recorded 14/80 (17.5%) at the `2026-12-13T14:53:00Z` evaluation. The [observer snapshot](docs/evidence/pa5-azure/b8d19ea-load-telemetry.json) showed alert #33 still open. Its original 12/80 firing sample belongs to Run 3. No new alert transition occurred during Run 4.
 
 ## 4. Load Test: 80 Submissions at Once
 
 - **Container & instructions:** [`load/Dockerfile`](load/Dockerfile) · [`load/README.md`](load/README.md)
-- [Results for all three runs](load/RESULT.md) · [Run 3 load output, observer snapshots and database checks](docs/evidence/pa5-azure/ba11d28-load-telemetry.json) · [Run 2 dashboard screenshot](docs/evidence/pa5-azure/load-dashboard.png)
+- [Comparison of all four runs](load/RESULT.md) · [Run 4 load output, observer, SQL and VM metrics](docs/evidence/pa5-azure/b8d19ea-load-telemetry.json) · [Run 2 dashboard screenshot](docs/evidence/pa5-azure/load-dashboard.png)
 
 Exact commands from the repository root (self-contained image, no bind mounts, network-only access to the public HTTPS deployment; sandbox controls stay enabled):
 
@@ -130,9 +139,9 @@ docker run --rm -e BASE_URL -e LOAD_CREDENTIALS leetkob-load
 
 Set `BASE_URL=https://leetkob-pa3-21ae08a0.southeastasia.cloudapp.azure.com` and `LOAD_CREDENTIALS` to the JSON object supplied in private `ACCESS.md` (`classId`, `ta`, `observer`, and 80 distinct `students`).
 
-**Run 3 on `ba11d28` (2026-12-13, 14:07–14:14 UTC)** passed in **388.845 s**. The load container on the Azure VM sent 80 submissions over public HTTPS within 22 ms. All 80 received HTTP 202 on the first attempt and finished with AC. There were no duplicates or HTTP 5xx responses. Median time from send to observed verdict was 184.819 s and p95 was 338.765 s. Both queues drained.
+**[Run 4 on `b8d19ea`](load/RESULT.md#run-4-on-azure)** ran on 13 December 2026 from 14:45 to 14:52 UTC. The Docker container on the application VM sent 80 submissions over public HTTPS in 22 ms. All 80 were accepted on their first attempt and earned AC. Both queues drained. There were no duplicates or HTTP 5xx responses. Total elapsed time was 442.914 s. The client observed p50 of 159.693 s and p95 of 307.929 s.
 
-The observer and PostgreSQL confirmed **80/80 complete traces** from submission to `check.store`. The previous run had 56/80 linked HTTP roots. NVIDIA NIM returned 34 successful responses and 46 HTTP 429s. All 46 affected C2 checks were marked `unsure` and require TA review. The lab recorded `$0.00` against its `$0.25` cap at the configured developer-tier rate.
+The [worker optimization](https://github.com/JakeConal/leetkob/commit/b8d19eac89801e1ebb3f6ee67aeda95bad46f115) reduced judge drain time by 37.149 s versus Run 3. Total elapsed time increased by 54.069 s as the checker finished later. PostgreSQL and the observer confirmed 80 complete traces. NVIDIA NIM returned 30 successes and 50 HTTP 429 responses. All affected C2 checks required review. The application ledger charged `$0.00` against the `$0.25` cap at the configured developer-tier rate.
 
 ## 5. Incident Post-Mortem
 
@@ -141,6 +150,6 @@ The observer and PostgreSQL confirmed **80/80 complete traces** from submission 
 
 ## 6. Walkthrough Recording, AI Log, and Self-Assessment
 
-- **Walkthrough recording (≤10 min continuous, recorded after tagging `pa5` on the public HTTPS URL):** _Pending — stable unlisted video link to be inserted before tagging `pa5`._
+- **Walkthrough recording.** [Reserved location for walkthrough.mp4](https://github.com/JakeConal/leetkob/releases/download/pa5/walkthrough.mp4) — pending at tag creation. The recording must show the six steps on the public URL in one continuous take of at most ten minutes after tagging. The link becomes available once the asset is uploaded.
 - **AI log:** [`AI-LOG.md`](AI-LOG.md) _(includes local implementation/review and live Azure deployment, SLO alerts, load test, caught assistant mistakes, and measured per-lab production model cost)._
-- **Self-assessment report:** [`SELF_ASSESSMENT_REPORT.md`](SELF_ASSESSMENT_REPORT.md) _(to be updated with final PA#5 rubric rows and evidence before packaging the submission archive)._
+- [PA5 self-assessment and evidence by criterion](SELF_ASSESSMENT_REPORT.md)
