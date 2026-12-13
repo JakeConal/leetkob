@@ -30,7 +30,7 @@ The public application is
 <https://leetkob-pa3-21ae08a0.southeastasia.cloudapp.azure.com/live>.
 The original PA#2 documentation below describes the preserved compatibility app.
 
-For a clean PA#3 checkout, install Node.js 22.13+ and Go **1.27.4**, then prepare
+For a clean PA#3 checkout, install Node.js 22.13+ and Go **1.27.5**, then prepare
 both dependency caches before an offline check:
 
 ```bash
@@ -128,7 +128,7 @@ The repository is an npm-workspace modular monolith:
 
 - Node.js 22.13 or newer
 - npm 10 or newer
-- Go 1.27.4 (snap: `snap install go`; the checks fail on any other version)
+- Go 1.27.5 (snap: `snap install go`; the checks fail on any other version)
 - Git
 
 ## Run the PA#2 compatibility app

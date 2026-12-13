@@ -33,12 +33,12 @@ node -e 'const [a,b]=process.versions.node.split(".").map(Number);if(a<22||(a===
   echo 'Node.js 22.13 or later is required.' >&2; exit 1;
 }
 GO_COMMAND="${LOCAL_GO_BIN:-$(command -v go || true)}"
-if [[ ( -z "$GO_COMMAND" || "$("$GO_COMMAND" version 2>/dev/null || true)" != 'go version go1.27.4 '* ) &&
+if [[ ( -z "$GO_COMMAND" || "$("$GO_COMMAND" version 2>/dev/null || true)" != 'go version go1.27.5 '* ) &&
       -z "${LOCAL_GO_BIN:-}" && -x /snap/go/current/bin/go ]]; then
   GO_COMMAND=/snap/go/current/bin/go
 fi
-if [[ -z "$GO_COMMAND" || "$("$GO_COMMAND" version 2>/dev/null || true)" != 'go version go1.27.4 '* ]]; then
-  echo 'Go 1.27.4 is required. Set LOCAL_GO_BIN to its executable.' >&2
+if [[ -z "$GO_COMMAND" || "$("$GO_COMMAND" version 2>/dev/null || true)" != 'go version go1.27.5 '* ]]; then
+  echo 'Go 1.27.5 is required. Set LOCAL_GO_BIN to its executable.' >&2
   exit 1
 fi
 

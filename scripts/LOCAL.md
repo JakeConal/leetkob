@@ -33,7 +33,7 @@ Open **http://127.0.0.1:3000/live**. The script runs the Go API on port
 machine. Docker supplies PostgreSQL on port 5545 and the existing isolated
 C++ execution/analyzer images. It does not build application Docker images.
 
-Prerequisites: Linux/WSL, Bash, Node.js 22.13+, npm, Go 1.27.4, and a running
+Prerequisites: Linux/WSL, Bash, Node.js 22.13+, npm, Go 1.27.5, and a running
 Docker Engine with Compose. The launcher detects the snap Go installation if
 the default `go` is older; `LOCAL_GO_BIN` can select another installation.
 It runs `npm ci --ignore-scripts` only if workspace dependencies are missing
