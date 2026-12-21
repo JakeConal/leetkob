@@ -20,7 +20,7 @@
 
 ## What we did not manage
 
-Only 14 of 80 Run 4 verdicts were stored within 60 seconds against our target of 76. The alert remained open. NVIDIA NIM rate-limited 50 calls. All affected C2 findings went to review. The checker drained 119.453 seconds after the judge. The Run 4 dashboard evidence is JSON. Our live screenshot is from Run 2.
+Only 14 of 80 Run 4 verdicts were stored within 60 seconds against our target of 76. The alert remained open. NVIDIA NIM rate-limited 50 calls. All affected C2 findings went to review. The checker drained 119.453 seconds after the judge. The Run 4 dashboard evidence is JSON. Our live screenshot is from Run 2. No alert watches the checker path yet: model errors and the `unsure` share appear on the dashboard, but only the judge-latency SLO alerts. The [post-mortem](docs/postmortem/2026-12-01-pa4-model-provider-rate-limit.md#follow-up) tracks this as a proposed follow-up.
 
 ## What we would do differently
 
