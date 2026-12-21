@@ -67,36 +67,52 @@ def run_remote(command, script, directory):
         raise RuntimeError("Azure returned an unexpected response.") from None
 
 
-def read_token(env_file):
+PROVIDERS = {
+    "nvidia": {
+        "label": "NVIDIA NIM",
+        "names": "NVIDIA_NIM_API_KEY|NVIDIA_API_KEY|NIM_API_KEY",
+        "pattern": r"nvapi-[A-Za-z0-9_-]{20,250}",
+    },
+    "deepseek": {
+        "label": "DeepSeek",
+        "names": "DEEPSEEK_API_KEY",
+        "pattern": r"sk-[A-Za-z0-9_-]{20,250}",
+    },
+}
+
+
+def read_token(env_file, provider="nvidia"):
+    spec = PROVIDERS[provider]
     if not env_file:
         if not sys.stdin.isatty():
             raise RuntimeError("Use an interactive trusted terminal to enter the replacement token.")
-        value = getpass.getpass("Replacement NVIDIA NIM token (hidden): ").strip()
+        value = getpass.getpass(f"Replacement {spec['label']} token (hidden): ").strip()
     else:
         values = []
         for line in Path(env_file).read_text().splitlines():
-            match = re.fullmatch(r"\s*(?:export\s+)?(?:NVIDIA_NIM_API_KEY|NVIDIA_API_KEY|NIM_API_KEY)\s*=(.*)", line)
+            match = re.fullmatch(rf"\s*(?:export\s+)?(?:{spec['names']})\s*=(.*)", line)
             if match:
                 parts = shlex.split(match[1], comments=True)
                 if len(parts) == 1:
                     values.append(parts[0])
         if len(set(values)) != 1:
-            raise RuntimeError("The env file must contain one unambiguous NVIDIA NIM token.")
+            raise RuntimeError(f"The env file must contain one unambiguous {spec['label']} token.")
         value = values[0]
-    if not re.fullmatch(r"nvapi-[A-Za-z0-9_-]{20,250}", value):
-        raise RuntimeError("The NVIDIA NIM token has an unexpected format.")
+    if not re.fullmatch(spec["pattern"], value):
+        raise RuntimeError(f"The {spec['label']} token has an unexpected format.")
     return value.encode()
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--env-file", help="Optional private local .env; otherwise prompt without echo")
+    parser.add_argument("--provider", choices=sorted(PROVIDERS), default="nvidia", help="Model provider whose token is installed")
     arguments = parser.parse_args()
     command = az_command()
     verify_az(command)
     if not shutil.which("openssl"):
         raise RuntimeError("OpenSSL is required on this trusted computer.")
-    token = read_token(arguments.env_file)
+    token = read_token(arguments.env_file, arguments.provider)
     with tempfile.TemporaryDirectory(prefix="leetkob-nim-") as temporary:
         directory = Path(temporary)
         response = run_remote(command, """set -eu

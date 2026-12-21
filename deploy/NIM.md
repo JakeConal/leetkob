@@ -12,6 +12,11 @@ Prerequisites: Python 3, OpenSSL and Azure CLI signed in with access to
 python3 deploy/configure-nim.py
 ```
 
+For a DeepSeek key, run `python3 deploy/configure-nim.py --provider deepseek`.
+The env-file variable is then `DEEPSEEK_API_KEY`. The worker reads the provider
+settings from `/opt/leetkob-releases/model-deepseek.yml`; see
+[PA5.md](../PA5.md#how-the-deployment-is-made).
+
 On the prepared WSL workstation, the helper invokes the relocated Azure CLI
 through its bundled Python interpreter. Its `az` launcher has a stale absolute
 shebang; adding that launcher to `PATH` does not fix it. The helper checks CLI
