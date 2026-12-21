@@ -1,5 +1,7 @@
 # PA#5 release decision and bounded verification plan
 
+> **21 December update.** The hand-in retains `pa5` at `7786b4d`. See the [release checks and recording](../evidence/pa5-acceptance/2026-12-21.md). The December 15 document below records the earlier assessment and alternatives.
+
 Prepared December 15, 2026 for [issue #94](https://github.com/JakeConal/leetkob/issues/94), tasks 4.3–4.4 and 6.2–6.6. This is a concrete proposal, not authorization or execution evidence. Local pinned-toolchain/container verification remains incomplete after network failures. Do not execute the live phase before that gap and the owner gates are resolved.
 
 ## Exact revisions and requested decision
