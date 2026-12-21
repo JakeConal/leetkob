@@ -1,6 +1,43 @@
 # PA#5 Load Test Results
 
-All four public runs executed the self-contained [`load/Dockerfile`](Dockerfile) image with no bind mounts and only `BASE_URL` and `LOAD_CREDENTIALS` supplied at runtime against the live Azure deployment (`Standard_B2als_v2`: 2 vCPU, 4 GiB RAM, 0 B swap, Ubuntu 24.04 with Landlock enabled). Full container sandbox isolation (`WORKER_ISOLATED_ANALYZER=1`, no network, CPU/memory/PID/output/non-root controls) and live NVIDIA NIM (`minimaxai/minimax-m3.1-flash`, USD 0.25 per-lab cap, 160 calls/lab, 1,000 calls/UTC day) remained enabled throughout all four runs.
+All six public runs executed the self-contained [`load/Dockerfile`](Dockerfile) image with no bind mounts and only `BASE_URL` and `LOAD_CREDENTIALS` supplied at runtime against the live Azure deployment (`Standard_B2als_v2`: 2 vCPU, 4 GiB RAM, 0 B swap, Ubuntu 24.04 with Landlock enabled). Full container sandbox isolation (`WORKER_ISOLATED_ANALYZER=1`, no network, CPU/memory/PID/output/non-root controls) and the live model checker remained enabled in every run, with a USD 0.25 per-lab cap, 160 calls/lab and 1,000 calls/UTC day. Runs 1–5 used NVIDIA NIM (`minimaxai/minimax-m3.1-flash`). Run 6 used DeepSeek (`deepseek-flash`) after the provider switch described below.
+
+## Run 6 on Azure
+
+**Run 6 is the result for the tagged release.** It ran against `pa5` ([`7786b4d`](https://github.com/JakeConal/leetkob/commit/7786b4dc0fe3719bfe101d5fc580969223755315)) on 21 December 2026 from `16:19:56.653Z` to `16:25:49.704Z` (23:19–23:25 UTC+7). Both version checks returned the tagged commit. The container ran on a team member's computer, outside Azure, against [the public HTTPS origin](https://leetkob-pa3-21ae08a0.southeastasia.cloudapp.azure.com). The lab ID was `116b2286-d0c8-4b26-a30b-4e9759df1e02`.
+
+**80 students submitted once each in 17 ms. All 80 received HTTP 202 on their first attempt and finished with AC. The script reported `passed` after 5 min 53.051 s.** There were no duplicates, failed admissions, unfinished jobs or HTTP 5xx responses. Both queues and all model reservations drained.
+
+| Metric                                      | Run 5 (`7786b4d`, NIM) | Run 6 (`7786b4d`, DeepSeek) |
+| ------------------------------------------- | ---------------------: | --------------------------: |
+| Status                                      |     `failed` (cut off) |                    `passed` |
+| Initial dispatch / server receipt spread    |       20 ms / 1,532 ms |            17 ms / 1,721 ms |
+| Accepted / final AC / duplicate / HTTP 5xx  |        80 / 80 / 0 / 0 |             80 / 80 / 0 / 0 |
+| Send to observed verdict, p50 / p95         |  145.188 s / 275.944 s |       173.097 s / 330.798 s |
+| Judge drained from first receipt            |              288.369 s |                   343.586 s |
+| Checker drained from first receipt          |  not drained (71 left) |                   346.774 s |
+| Model calls / errors / timeouts             |              9 / 9 / 9 |                  80 / 0 / 0 |
+| Model cost charged against the USD 0.25 cap |               USD 0.00 |                USD 0.069132 |
+
+- **What saturated first.** The judge queue again. The [screenshot at 16:23](../docs/evidence/pa5-azure/run6-dashboard-1623.png) shows 30 judge jobs waiting, the oldest for 215.58 s, while the checker held 3 jobs, the oldest at 12 s. Judge p95 per run was 9,459 ms. The judge, not the model, sets the p95. Run 6's p95 is 7% above Run 4's 307.929 s.
+- **Model calls.** Worker logs for the lab show 80 successful `deepseek-flash` calls, 64,000 input and 5,132 output tokens, and a slowest call of 1,788 ms. The dashboard p95 at 16:23 was 1,052.4 ms. No finding was `unsure`.
+- **Cost.** The ledger charged 69,132 micro-USD, which is USD 0.069132 or 28% of the cap. The worker prices every token at 1 micro-USD because the price setting accepts whole micro-USD only. That is above DeepSeek's list price, so the provider bill is lower than the ledger.
+- **SLO.** Only 14/80 judge results arrived within 60 seconds. The dashboard showed the alert still firing at the 16:23 evaluation (17.5%). The 60-second objective is still missed under an 80-submission burst on this two-vCPU VM.
+
+![Operations dashboard during Run 6, 16:23 UTC](../docs/evidence/pa5-azure/run6-dashboard-1623.png)
+
+[Run 6 load result](../docs/evidence/pa5-azure/7786b4d-run6-load-result.json) · [Dashboard at 16:20](../docs/evidence/pa5-azure/run6-dashboard-1620.png)
+
+## Run 5 on Azure
+
+Run 5 ran against `pa5` on 21 December 2026 from `15:43:35.678Z` to `15:58:05.794Z`, from the same computer outside Azure, on lab `fcc2f3e3-41b9-4947-a77d-3c6e35e8336d`. **The judge side passed: 80/80 accepted, 80 AC, no duplicates and no HTTP 5xx. The script reported `failed` because the checker queue still held 71 jobs at its 14.5-minute cutoff.**
+
+- **Model timeouts.** NVIDIA NIM stopped answering. All 9 calls that started ran to the 90-second `MODEL_TIMEOUT_SECONDS` limit and became `unsure`. In Runs 1–4 the same provider had refused excess calls with fast HTTP 429 responses, about 245 ms on average in Runs 1–2. The checker processes one job at a time, so each timeout held the queue for 90 s. At that rate 80 jobs would need about two hours. The [15:46 screenshot](../docs/evidence/pa5-azure/run5-dashboard-1546.png) shows the first timeout, and the [15:56 screenshot](../docs/evidence/pa5-azure/run5-dashboard-1556.png) shows 8 calls, 8 timeouts and 72 checker jobs waiting, the oldest for 710.99 s.
+- **Alert.** SLO alert #63 fired at the `15:45:00Z` evaluation with 16/80 judge results within 60 seconds.
+- **Change made because of it.** At about 16:16 UTC the team installed a DeepSeek key and restarted the worker with a configuration overlay (`MODEL_URL=https://api.deepseek.com/chat/completions`, `MODEL_NAME=deepseek-flash`, `MODEL_TIMEOUT_SECONDS=30`). The application code and `/version` stayed at `7786b4d`. The 71 waiting checker jobs then drained by 16:18:05 UTC ([screenshot](../docs/evidence/pa5-azure/deepseek-switch-1618.png)). The overlay and rollback are in [PA5.md](../PA5.md#how-the-deployment-is-made).
+- **Packaging fault found first.** The first Run 5 attempt never sent a request. The hand-in archive stored every file at mode `0600`, so the image copied `run.mjs` as root-only and the `node` user could not read it (`EACCES: permission denied, open '/load/run.mjs'`). The archive was rebuilt with mode `0644` files and `0755` directories, and its image was rebuilt and checked before Run 5.
+
+[Run 5 load result](../docs/evidence/pa5-azure/7786b4d-run5-load-result.json)
 
 ## Run 4 on Azure
 

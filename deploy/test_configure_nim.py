@@ -111,6 +111,19 @@ class ConfigureNimTest(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "unambiguous"):
                 setup.read_token(str(env))
 
+    def test_deepseek_provider_reads_its_own_name_and_format(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            env = Path(temporary) / ".env"
+            expected = "sk-" + "synthetic_fixture_" * 2
+            env.write_text("DEEPSEEK_API_KEY='" + expected + "'\nNVIDIA_NIM_API_KEY='" + "nvapi-" + "ignored_fixture_value'\n")
+            self.assertEqual(setup.read_token(str(env), "deepseek"), expected.encode())
+            env.write_text("DEEPSEEK_API_KEY='nvapi-" + "synthetic_fixture_" * 2 + "'\n")
+            with self.assertRaisesRegex(RuntimeError, "DeepSeek token has an unexpected format"):
+                setup.read_token(str(env), "deepseek")
+            env.write_text("NVIDIA_NIM_API_KEY='" + expected + "'\n")
+            with self.assertRaisesRegex(RuntimeError, "unambiguous DeepSeek"):
+                setup.read_token(str(env), "deepseek")
+
     def test_noninteractive_prompt_and_invalid_token_do_not_leak_input(self):
         with patch("sys.stdin.isatty", return_value=False):
             with self.assertRaisesRegex(RuntimeError, "interactive"):
