@@ -2,13 +2,15 @@
 
 > **Release for marking** · [`pa5`](https://github.com/JakeConal/leetkob/tree/pa5) · [Public application](https://leetkob-pa3-21ae08a0.southeastasia.cloudapp.azure.com/live) · [Version](https://leetkob-pa3-21ae08a0.southeastasia.cloudapp.azure.com/version) · [Operations](https://leetkob-pa3-21ae08a0.southeastasia.cloudapp.azure.com/live/operations)
 >
-> All four public 80-submission tests passed the 15-minute cutoff. [Run 4](load/RESULT.md#run-4-on-azure) on `b8d19ea` produced 80 complete traces, but only 14/80 verdicts met the 60-second target. The six-step walkthrough was verified on `b0f3b64`. These dates and SHAs identify the measured builds. Use the tag and live endpoint below to verify the release.
+> The [5:14 walkthrough](https://youtu.be/JFJ8ssHpuXg) shows all six steps on `pa5` (`7786b4d`). The earlier rehearsal used `b0f3b64`. All four public 80-submission tests passed the 15-minute cutoff. [Run 4](load/RESULT.md#run-4-on-azure) on `b8d19ea` produced 80 complete traces, but only 14/80 verdicts met the 60-second target.
+
+**Submission is due 23 December 2026 at 22:00 UTC+7.** Keep the tagged build online throughout marking, from 24 December through **30 December 2026 at 22:00 UTC+7**, and through the PA#6 demo if it falls later. See the [assignment](https://classroom.google.com/c/ODg2MTU1OTQ4NDc0/a/OTAzMzMxODY3ODY1/details), [14 December amendment](https://classroom.google.com/c/ODg2MTU1OTQ4NDc0/p/ODI3MDA1ODY5ODAx) and [six criteria](docs/requirements/acceptance-matrix.md#pa5-published-rubric-and-release-acceptance).
 
 ## 1. Public Deployment and Version Endpoint
 
 - **Public URL:** <https://leetkob-pa3-21ae08a0.southeastasia.cloudapp.azure.com/live> (HTTPS over Caddy with Let's Encrypt certificate valid through `2027-02-26`, HSTS enabled; hosted on `vm-leetkob-pa3`, `Standard_B2als_v2` 2 vCPU / 4 GiB RAM, Ubuntu 24.04 with Landlock enabled, Southeast Asia).
 - **Version endpoint:** <https://leetkob-pa3-21ae08a0.southeastasia.cloudapp.azure.com/version> (implementation: [`apps/web/app/version/route.ts`](apps/web/app/version/route.ts)). Returns `{"commit":"<40-hex-sha>"}` with `Cache-Control: no-store` from the build-time `LEETKOB_COMMIT` argument (or `{"commit":null}` on unversioned local builds).
-- **Release check.** Run `git rev-parse 'pa5^{commit}'` in the submitted checkout and compare it with the full `commit` reported by [`/version`](https://leetkob-pa3-21ae08a0.southeastasia.cloudapp.azure.com/version). Keep that revision running through 22:00 UTC+7 on 23 December 2026.
+- **Release check.** Compare `git rev-parse 'pa5^{commit}'` with the full `commit` from [`/version`](https://leetkob-pa3-21ae08a0.southeastasia.cloudapp.azure.com/version). On 21 December the two matched at `7786b4dc0fe3719bfe101d5fc580969223755315`. The [verification report](docs/evidence/pa5-acceptance/2026-12-21.md) covers all 85 marking accounts and the recorded trace. The archive keeps the tagged application code with updated documentation. Later changes on `main` in `6afbd45` and `dce5534` are outside this release.
 - **Marking accounts:** Provisioned in Azure PostgreSQL with `cmd/provision-pa5` ([`deploy/PA5-ACCOUNTS.md`](deploy/PA5-ACCOUNTS.md)) for the walkthrough class (TA, Student 1, Student 2), the separate load class (TA + 80 students), and the dedicated classless read-only telemetry observer (`24cf4bd5-aab4-4a3e-af1e-97038f1b0105`). Credentials are delivered exclusively in the private `ACCESS.md` inside the hand-in zip (`ACCESS.md` is listed in `.gitignore` and never committed).
 
 ### How the deployment is made
@@ -150,6 +152,18 @@ The [worker optimization](https://github.com/JakeConal/leetkob/commit/b8d19eac89
 
 ## 6. Walkthrough Recording, AI Log, and Self-Assessment
 
-- **Walkthrough recording.** [Reserved location for walkthrough.mp4](https://github.com/JakeConal/leetkob/releases/download/pa5/walkthrough.mp4) — pending at tag creation. The recording must show the six steps on the public URL in one continuous take of at most ten minutes after tagging. The link becomes available once the asset is uploaded.
+[Watch the continuous walkthrough on YouTube (5:14)](https://youtu.be/JFJ8ssHpuXg). Recorded on the public deployment on 18 December 2026, after tagging `pa5` on 13 December. The opening version check shows `7786b4dc0fe3719bfe101d5fc580969223755315`.
+
+| Step | Start                                        | What to check                                                                                                                                             |
+| ---- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | [00:13](https://youtu.be/JFJ8ssHpuXg?t=13s)  | The TA creates a lab with tests, a hard rule and a model-assisted constraint.                                                                             |
+| 2    | [00:52](https://youtu.be/JFJ8ssHpuXg?t=52s)  | Both submissions update without reloading. The [early appeal](https://youtu.be/JFJ8ssHpuXg?t=93s) returns HTTP 404.                                       |
+| 3    | [01:50](https://youtu.be/JFJ8ssHpuXg?t=110s) | The TA reviews both submissions, deliberately simulates a grading error on C2 and publishes after the deadline.                                           |
+| 4    | [02:41](https://youtu.be/JFJ8ssHpuXg?t=161s) | Student 1 sees 10/10. Student 2 sees 3/10 and both deductions.                                                                                            |
+| 5    | [02:59](https://youtu.be/JFJ8ssHpuXg?t=179s) | The TA rejects the C1 appeal with a reason. Accepting the [separate C2 appeal](https://youtu.be/JFJ8ssHpuXg?t=205s) raises the mark to 7/10 in version 2. |
+| 6    | [04:05](https://youtu.be/JFJ8ssHpuXg?t=245s) | Student 1 attempts to appeal Student 2's deduction and receives HTTP 404.                                                                                 |
+
+At [04:24](https://youtu.be/JFJ8ssHpuXg?t=264s), the read-only observer looks up Student 2's submission (`62d3564f-6aed-43e7-b360-b0de3ccc923e`) to inspect its trace, logs and service metrics. [SLO and alert history](https://youtu.be/JFJ8ssHpuXg?t=293s) start at 04:53.
+
 - **AI log:** [`AI-LOG.md`](AI-LOG.md) _(includes local implementation/review and live Azure deployment, SLO alerts, load test, caught assistant mistakes, and measured per-lab production model cost)._
 - [PA5 self-assessment and evidence by criterion](SELF_ASSESSMENT_REPORT.md)
