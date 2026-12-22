@@ -42,6 +42,18 @@ The service SHALL enqueue each accepted submission and judge it in a separate wo
 - **WHEN** a student submits while the worker is stopped and the worker resumes
 - **THEN** the submission is judged exactly once and the page reflects the stored result
 
+#### Scenario: A committed receipt is lost in transit
+
+- **WHEN** the student retries unchanged code in the same open lab after losing the acceptance response
+- **THEN** the client reuses the request key and receives the original submission ID without another judge job
+- **AND** an edited submission or a new submission after confirmation uses a fresh key
+
+#### Scenario: Two students follow their results
+
+- **WHEN** the worker resumes and judges two queued programs against sample and hidden TA tests
+- **THEN** each open result and submission history reaches its own stored verdict without a reload or a second submission
+- **AND** a transient read failure can recover automatically and a mismatched lab or inconsistent verdict is rejected
+
 ### Requirement: F4 Sandbox qualification
 
 Compilation and execution SHALL remain isolated. The repository SHALL retain and run an attack submission in CI for each of M1 network denial, M2 CPU time, M3 wall-clock termination, M4 memory including swap, M5 process count, M6 output size, M7 non-root execution, M8 no host mounts or Docker socket and M9 no secrets.

@@ -128,6 +128,17 @@ func TestSubmissionAcceptanceAndJudgeRecovery(t *testing.T) {
 	}
 }
 
+// Observe the leased job before the executor returns and the verdict commits.
+type observedJudge struct {
+	judge.Executor
+	onExecute func(domain.Job)
+}
+
+func (j observedJudge) Execute(ctx context.Context, job domain.Job) (judge.Result, error) {
+	j.onExecute(job)
+	return j.Executor.Execute(ctx, job)
+}
+
 func TestStopSubmitRestartStoresOneVerdict(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	t.Cleanup(cancel)
@@ -142,7 +153,9 @@ func TestStopSubmitRestartStoresOneVerdict(t *testing.T) {
 	handler := newHandler(store, clock, world)
 
 	// The worker is stopped. The queued submission survives a new connection.
-	rec := postSubmission(t, handler, "student", world.labID, "submit-0010-aaaa", `{"source":"COMPLIANT\n"}`)
+	const key = "submit-0010-aaaa"
+	const payload = `{"source":"COMPLIANT\n"}`
+	rec := postSubmission(t, handler, "student", world.labID, key, payload)
 	if rec.Code != http.StatusAccepted {
 		t.Fatalf("status = %d %s", rec.Code, rec.Body.String())
 	}
@@ -156,12 +169,53 @@ func TestStopSubmitRestartStoresOneVerdict(t *testing.T) {
 		t.Fatalf("durable queued rows = %d", got)
 	}
 
+	expectPending := func(state string) {
+		t.Helper()
+		res := getSubmission(t, handler, "student", accepted.ID)
+		var view struct {
+			ID, LabID, State string
+			Judge            json.RawMessage
+		}
+		if err := json.Unmarshal(res.Body.Bytes(), &view); err != nil {
+			t.Fatal(err)
+		}
+		if res.Code != http.StatusOK || view.ID != accepted.ID || view.LabID != world.labID || view.State != state || view.Judge != nil {
+			t.Fatalf("expected %s without a verdict, got %d %s", state, res.Code, res.Body.String())
+		}
+	}
+	expectPending("queued")
+	if accepted.State != "queued" || countRows(t, ctx, restarted, "SELECT count(*) FROM jobs WHERE submission_id=$1 AND kind='judge' AND state='pending' AND attempt=0", accepted.ID) != 1 {
+		t.Fatal("stopped worker must leave one unleased judge job")
+	}
+	if countRows(t, ctx, restarted, "SELECT count(*) FROM judge_verdicts WHERE submission_id=$1", accepted.ID) != 0 {
+		t.Fatal("verdict exists before worker restart")
+	}
+	replay := func() {
+		t.Helper()
+		retry := postSubmission(t, handler, "student", world.labID, key, payload)
+		if retry.Code != http.StatusAccepted || decodeAccept(t, retry.Body.Bytes()) != accepted {
+			t.Fatalf("lost response retry changed the receipt: %d %s", retry.Code, retry.Body.String())
+		}
+	}
+	replay()
+	executions := 0
+	started := opens.Add(2 * time.Minute)
 	worker := &judge.Worker{
-		Queue:    restarted,
-		Exec:     sourceJudge{store: restarted},
+		Queue: restarted,
+		Exec: observedJudge{Executor: sourceJudge{store: restarted}, onExecute: func(job domain.Job) {
+			executions++
+			if job.SubmissionID != accepted.ID || job.Attempt != 1 {
+				t.Errorf("unexpected lease: %s attempt %d", job.SubmissionID, job.Attempt)
+			}
+			expectPending("judging")
+			competing, err := store.LeaseJudgeJobs(ctx, "other-worker", 1, started, started.Add(time.Minute))
+			if err != nil || len(competing) != 0 {
+				t.Errorf("competing worker leased %d jobs: %v", len(competing), err)
+			}
+		}},
 		ID:       "worker-restart",
 		LeaseFor: time.Minute,
-		Now:      func() time.Time { return opens.Add(2 * time.Minute) },
+		Now:      func() time.Time { return started },
 	}
 	n, err := worker.Process(ctx)
 	if err != nil || n != 1 {
@@ -170,8 +224,9 @@ func TestStopSubmitRestartStoresOneVerdict(t *testing.T) {
 	if got := countRows(t, ctx, store, `SELECT count(*) FROM judge_verdicts WHERE submission_id = $1`, accepted.ID); got != 1 {
 		t.Fatalf("verdict sets = %d", got)
 	}
-	// Restarting the worker delivers the finished job again and must not
-	// insert a second verdict set.
+	// Even a replay after completion must not requeue the finished submission.
+	replay()
+	worker.ID = "worker-after-restart"
 	n, err = worker.Process(ctx)
 	if err != nil || n != 0 {
 		t.Fatalf("second process = %d, %v", n, err)
@@ -183,6 +238,12 @@ func TestStopSubmitRestartStoresOneVerdict(t *testing.T) {
 		t.Fatalf("test rows = %d", got)
 	}
 
+	if executions != 1 || countRows(t, ctx, restarted, "SELECT count(*) FROM jobs WHERE submission_id=$1 AND kind='judge' AND state='done' AND attempt=1", accepted.ID) != 1 {
+		t.Fatalf("expected one completed judge attempt, got %d executions", executions)
+	}
+	if got := countRows(t, ctx, restarted, "SELECT count(*) FROM jobs WHERE submission_id=$1 AND kind='check'", accepted.ID); got != 1 {
+		t.Fatalf("downstream checker jobs = %d", got)
+	}
 	view := getSubmission(t, handler, "student", accepted.ID)
 	if view.Code != http.StatusOK {
 		t.Fatalf("get = %d %s", view.Code, view.Body.String())

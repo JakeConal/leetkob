@@ -29,6 +29,12 @@ dependencies: [1, 2]
 | 4:30–5:45              | Từng SV xem điểm, tải lại. SV2 phúc khảo. TA chấp nhận hoặc bác có lý do.                                 | F9. Thấy điểm mới hoặc lý do. FAQ-14 cấm mở lại, PA#6 chỉ cần một kết quả xử lý.                  |
 | 5:45–7:00              | Observer dùng ID vừa lưu để mở logs, trace, dashboard, SLO và alert.                                      | F11. Theo từ HTTP qua queue đến verdict. Sẵn sàng mở F10 và các ca giám khảo yêu cầu thêm.        |
 
+### F3
+
+1. TA chuẩn bị lab còn hạn với test mẫu và test ẩn. Dùng hai phiên sinh viên tách biệt. Mỗi người gửi C++ một lần, mở **Submissions** và giữ ID riêng. Theo dõi kết quả ngay trong lab, không bấm Refresh. Đối chiếu từng test rồi mở **Open submission details** và tải lại để kiểm tra kết quả đã lưu.
+2. **Q1** · Chỉ trên môi trường được phép điều khiển worker, dừng toàn bộ worker chấm của hàng đợi riêng **trước** khi nộp bài mới. Giữ API và PostgreSQL hoạt động. Đối chiếu 202, một job queued chưa có lần chạy và chưa có verdict. Khởi động lại worker, theo dõi đến kết quả cuối. Bước judging có thể ngắn hơn chu kỳ đọc 2 giây.
+3. Đối chiếu ID trong trace và số lần chạy của job. Mỗi bài Q1 có một lần chấm, một verdict và đủ kết quả từng test. Khởi động lại lần nữa để kiểm tra số lượng giữ nguyên. Nếu mất phản hồi, dùng **Retry submission** khi chưa sửa mã hoặc rời trang. Nếu đã tải lại, kiểm tra lịch sử trước khi gửi mới.
+
 **Khi được hỏi F4** · Mở [báo cáo M1–M9](../../docs/evidence/pa6-sandbox/2026-12-22-main/README.md) và chọn test giám khảo yêu cầu. Với M1, chỉ ra listener vẫn hoạt động ở hai lần đối chứng. Với M9, dùng chuỗi giả lập của test. Nếu phải chạy lại, dùng [bộ test sandbox](../../apps/backend/sandbox/README.md#f4-sandbox-checks-in-ci) trên máy đủ điều kiện, không biên dịch bài thử trực tiếp trên máy cá nhân.
 
 ### F7

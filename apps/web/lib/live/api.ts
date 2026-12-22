@@ -638,7 +638,7 @@ export async function submitSource(
   csrfToken: string,
   idempotencyKey: string,
 ): Promise<SubmissionAccept> {
-  return parseSubmissionAccept(
+  const accepted = parseSubmissionAccept(
     await liveFetch({
       method: "POST",
       path: liveApi.submissions(labId),
@@ -648,6 +648,8 @@ export async function submitSource(
       expect: 202,
     }),
   );
+  if (accepted.labId !== labId) throw new ContractError();
+  return accepted;
 }
 
 export async function readSubmission(submissionId: string, signal?: AbortSignal): Promise<unknown> {
@@ -681,7 +683,7 @@ export async function listSubmissions(labId: string, cursor: string | null, sign
   const items = page["items"].map((item): SubmissionSummary => {
     try {
       const { id, labId: actualLabId, receivedAt, state, judge } = projectStudentStatus(item);
-      if (actualLabId !== labId || (state === "judged") !== (judge !== undefined)) {
+      if (actualLabId !== labId) {
         throw new ContractError();
       }
       return { id, receivedAt, state, ...(judge && { verdict: judge.verdict }) };

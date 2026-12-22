@@ -180,3 +180,18 @@ Từ `apps/backend` với `POSTGRES_URL` trỏ tới PostgreSQL thử nghiệm, 
 - [Cảnh báo](../../apps/backend/internal/adapters/postgres/operations_integration_test.go) · Mẫu 1/4 mở một cảnh báo. Khởi động lại và mẫu rỗng không xóa cảnh báo. Mẫu phục hồi đóng đúng cảnh báo cũ. [Test ngưỡng](../../apps/backend/internal/operations/slo_test.go) xác nhận 19/20 đạt mục tiêu.
 - 75 test web và 12 test Chromium với HTTP giả lập đạt. Kiểm tra riêng bằng Chromium, API Go và PostgreSQL cục bộ ở chiều rộng 375 px cho thấy cùng 10 log sau tải lại và mở được cửa sổ của cảnh báo thử.
 - Sau merge [PR #109](https://github.com/JakeConal/leetkob/pull/109), [13 test Go, 8 test con, 75 test web và 12 test Chromium](../../docs/evidence/pa6-operations/2026-12-22-main/README.md) đạt trên `dd4c07ab23388eeca2657c590764ccd2c11753df`. [Job Test trên main](https://github.com/JakeConal/leetkob/actions/runs/51101081306/job/157796114233) cùng SHA. Còn [diễn tập trên hệ thống triển khai](phase-04-demo-rehearsal.md#f11). Không gọi model thật hay thay đổi VM.
+
+### F3
+
+**Kế hoạch kiểm tra từ `768b4c3` ngày 22/12/2026**
+
+- Q1 · Dừng worker trước khi nộp. Phải có một biên nhận 202, một job queued chưa chạy và chưa có kết quả. Sau khởi động lại, kiểm tra bước judging, số lần chạy, kết quả từng test và số bản ghi sau lần lấy việc tiếp theo. Phát hiện mất job hoặc chấm trùng.
+- Giả lập mất phản hồi sau POST. Thử lại cùng nội dung trong cùng phiên phải dùng lại khóa. Sau khi có biên nhận hoặc khi gửi mã mới, phải tạo yêu cầu mới. Kiểm tra API trả cùng ID khi gửi lại cùng khóa và từ chối nội dung xung đột.
+- Hai màn hình SV tự cập nhật trạng thái và lịch sử khi worker hoạt động trở lại. Không làm mới trang, không lộ dữ liệu test ẩn. Kiểm tra cả lỗi tạm thời, phản hồi sai lab, trạng thái mâu thuẫn với verdict và trạng thái cuối.
+
+**Đã kiểm tra trên nhánh F3**
+
+- [Test PostgreSQL](../../apps/backend/internal/adapters/postgres/jobs_integration_test.go) đọc được queued rồi judging qua HTTP. Worker cạnh tranh không lấy được job đang chấm. Gửi lại cùng khóa khi chờ và sau khi hoàn tất trả đúng biên nhận. Chỉ có một lượt thực thi, một bộ kết quả và một job kiểm tra tiếp theo cho bài AC. Ba gói submit, judge và adapters/postgres đạt với Go race detector.
+- 77 test web và 11 [test Chromium dùng phản hồi giả lập](../../scripts/browser/student-lab.test.mjs) đạt. Đã thử mất biên nhận, sửa mã, gửi mới sau khi xác nhận, lỗi 429 có thời gian chờ và tự phục hồi sau 503. Lint, định dạng, typecheck và build web đạt.
+- Chạy riêng Chromium 375 và 1280 px với Next.js, Go handlers, phiên thử nghiệm riêng trên PostgreSQL và tiến trình worker dùng Docker sandbox, tắt model. Ngắt phản hồi sau khi API trả 202 cho SV1. Lần thử lại giữ cùng khóa và ID. Khi worker dừng có hai job chưa chạy. Sau khi chạy lại, bài nhân đôi đúng nhận AC, bài luôn in 6 nhận WA ở test ẩn. Cả hai lịch sử và kết quả tự đổi, không tải lại. Hai job xong ở lần đầu, hai verdict, bốn dòng test, hai span sandbox và hai lần lưu thành công. Khởi động lại không tăng các số này. Tải lại trang chi tiết vẫn đúng.
+- Kết luận một lần chạy chỉ áp dụng khi dừng trước lúc nhận job. Nếu mất lease giữa chừng thì có thể chạy lại, nhưng lần cũ không thể ghi đè kết quả. Chưa diễn tập trên VM.

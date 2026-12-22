@@ -1326,3 +1326,8 @@ want 10`).
 
 - **Verified** — Codex confirmed identical trees for the PR head and `dd4c07ab23388eeca2657c590764ccd2c11753df`. On the merge commit 13 Go tests, 8 subtests, 75 web tests and 12 Chromium tests passed. The [local events](docs/evidence/pa6-operations/2026-12-22-main/local-tests.json) and [main Test job](https://github.com/JakeConal/leetkob/actions/runs/51101081306/job/157796114233) are separate records.
 - **Limits** — The separate observer session used local Go handlers and PostgreSQL with fixture judge and analyzer results. Provider calls used a fake transport in worker tests. A deployed submission and live trace walkthrough remain open.
+
+### 2026-12-22 – PA#6 F3 submission recovery
+
+- **Decision** — Codex kept an uncertain receipt key in the mounted student lab. A lost 202 can otherwise create a second job. An edit or a confirmed resubmission starts a new request. History now follows pending work and the client rejects mismatched labs or inconsistent verdict states.
+- **Verification** — [Q1](plans/pa6-final-demo/phase-01-build-audit.md#f3) used a deterministic PostgreSQL worker test and a separate local run with two Chromium sessions, a real worker process and Docker isolation. Each queued program ran once after restart. Lease expiry mid-execution can still cause a retry. No API, provider, VM or deployment change.

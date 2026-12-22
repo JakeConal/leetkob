@@ -448,3 +448,81 @@ test("administrator can still inspect a dedicated submission status", async (t) 
   await expect(page.getByRole("button", { name: "Submit for judging" })).toHaveCount(0);
   assert.deepEqual(submissions, []);
 });
+
+test("a lost receipt reuses its key only for a retry of the same submission", async (t) => {
+  const { page } = await openLab(t, { width: 375, height: 812 });
+  const editor = page.getByLabel("C++17 source");
+  const submit = page.getByRole("button", { name: "Submit for judging" });
+  const keys = [];
+  await page.route("**/v2/labs/*/submissions", async (route) => {
+    const request = route.request();
+    assert.equal(request.method(), "POST");
+    keys.push(request.headers()["idempotency-key"]);
+    if (keys.length === 1) return route.abort("failed");
+    if (keys.length === 3) {
+      return route.fulfill({
+        status: 429,
+        headers: { "Retry-After": "5" },
+        json: { status: 429, detail: "Slow down." },
+      });
+    }
+    return route.fulfill({ status: 202, json: { ...verdict, state: "queued" } });
+  });
+  await editor.fill(source);
+  await submit.click();
+  await expect(page.getByText(/We could not confirm your submission/)).toBeVisible();
+  await page.getByRole("button", { name: "Retry submission" }).click();
+  await expect(page.getByRole("table")).toContainText("AC");
+  assert.ok(keys[0]);
+  assert.equal(keys[0], keys[1]);
+  await submit.click();
+  await expect(page.getByRole("button", { name: "Retry submission" })).toBeVisible();
+  await expect(page.getByText(/Try again in 5 seconds/)).toBeVisible();
+  assert.notEqual(keys[2], keys[1]);
+  await editor.fill(source + "\n");
+  await submit.click();
+  await expect(submit).toBeEnabled();
+  assert.equal(keys.length, 4);
+  assert.notEqual(keys[3], keys[2]);
+});
+
+test("queued work reaches the result and open history after a transient read failure without reload", async (t) => {
+  const { page } = await openLab(t, { width: 1280, height: 900 });
+  let reads = 0;
+  let writes = 0;
+  let navigations = 0;
+  page.on("framenavigated", (frame) => {
+    if (frame === page.mainFrame()) navigations++;
+  });
+  const queued = { ...verdict, state: "queued" };
+  const final = {
+    ...verdict,
+    state: "judged",
+    judge: { verdict: "WA", tests: [{ id: "sample", verdict: "WA", timeMs: 8 }] },
+  };
+  await page.route("**/v2/labs/*/submissions*", (route) => {
+    if (route.request().method() === "POST") {
+      writes++;
+      return route.fulfill({ status: 202, json: queued });
+    }
+    return route.fulfill({ json: { items: [reads >= 3 ? final : queued], nextCursor: null } });
+  });
+  await page.route("**/v2/submissions/" + verdict.id, (route) => {
+    reads++;
+    if (reads === 1)
+      return route.fulfill({ status: 503, json: { status: 503, detail: "Unavailable" } });
+    return route.fulfill({ json: reads === 2 ? { ...queued, state: "judging" } : final });
+  });
+  await page.getByLabel("C++17 source").fill(source);
+  await page.getByRole("button", { name: "Submit for judging" }).click();
+  await expect(page.getByText("Waiting for a judge.")).toBeVisible();
+  await expect(page.getByText(/Retrying automatically/)).toBeVisible();
+  await page.getByRole("tab", { name: "Submissions" }).click();
+  const history = page.getByRole("list", { name: "Your submissions" });
+  await expect(history).toContainText("Queued");
+  await expect(page.getByText("The judge is checking your submission.")).toBeVisible();
+  await expect(page.getByRole("table")).toContainText("WA");
+  await expect(history).toContainText("Wrong answer");
+  assert.equal(writes, 1);
+  assert.equal(navigations, 0);
+});

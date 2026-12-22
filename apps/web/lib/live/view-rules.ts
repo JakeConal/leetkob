@@ -120,13 +120,14 @@ export function projectStudentStatus(payload: unknown): StudentStatus {
   };
   const judgeRaw = payload["judge"];
   if (judgeRaw === undefined || judgeRaw === null) {
+    if (status.state === "judged") throw new Error("judged submission has no verdict");
     if (ownKeys(status).some((key) => FINDING_KEYS.has(key))) {
       throw new Error("student payload includes finding fields");
     }
     return status;
   }
-  if (status.state === "infrastructure-failed") {
-    throw new Error("infrastructure-failed submission must not include a judge verdict");
+  if (status.state !== "judged") {
+    throw new Error("only judged submissions may include a verdict");
   }
   if (!isRecord(judgeRaw)) throw new Error("student payload judge is not an object");
   const verdict = judgeRaw["verdict"];

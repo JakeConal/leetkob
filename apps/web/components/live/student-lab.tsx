@@ -6,7 +6,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
 
-import { getCurrentUser, readLab, submitSource } from "../../lib/live/api";
+import {
+  ApiConnectionError,
+  ApiProblem,
+  getCurrentUser,
+  readLab,
+  submitSource,
+} from "../../lib/live/api";
 import type { User } from "../../lib/live/api";
 import { readDraft, writeDraft } from "../../lib/live/drafts";
 import { submissionStatusKey } from "../../lib/live/submission-polling";
@@ -107,6 +113,11 @@ function LabBody({
   const problemTabs = useRef<HTMLDivElement>(null);
   const [formError, setFormError] = useState<unknown>(null);
   const [pending, setPending] = useState(false);
+  const submitting = useRef(false);
+  // This component is keyed by session, student and lab. Keep an uncertain
+  // receipt private to that scope and never persist its key with the draft.
+  const [unconfirmed, setUnconfirmed] = useState<{ source: string; key: string } | null>(null);
+  const retry = unconfirmed?.source === source ? unconfirmed : null;
   useEffect(() => {
     if (!isStudent) return;
     try {
@@ -193,18 +204,29 @@ function LabBody({
       setFormError(new Error("Enter the C++ source to submit."));
       return;
     }
-    if (pending || draftLoading || !isStudent || tooLarge) return;
+    if (submitting.current || draftLoading || !isStudent || tooLarge) return;
+    const attempt = retry ?? { source, key: crypto.randomUUID() };
+    submitting.current = true;
     setPending(true);
     try {
-      const accepted = await submitSource(lab.id, source, session.csrfToken, crypto.randomUUID());
+      const accepted = await submitSource(lab.id, source, session.csrfToken, attempt.key);
+      setUnconfirmed(null);
       queryClient.setQueryData(submissionStatusKey(accepted.id, session.cacheScope), accepted);
       setSubmissionId(accepted.id);
       void queryClient.invalidateQueries({
         queryKey: submissionHistoryKey(labId, userId, session.cacheScope),
       });
     } catch (error) {
-      setFormError(error);
+      const refused =
+        error instanceof ApiProblem &&
+        error.status >= 400 &&
+        error.status < 500 &&
+        error.status !== 408 &&
+        error.status !== 429;
+      setUnconfirmed(refused ? null : attempt);
+      setFormError(error instanceof ApiConnectionError ? null : error);
     } finally {
+      submitting.current = false;
       setPending(false);
     }
   }
@@ -490,6 +512,14 @@ function LabBody({
                       </div>
                     ) : null}
                     {formError ? <LiveError error={formError} /> : null}
+                    {unconfirmed && !pending ? (
+                      <p className="live-alert" role="alert">
+                        We could not confirm your submission. Check Submissions for a receipt.{" "}
+                        {retry
+                          ? "Retrying this code uses the same request ID."
+                          : "Submitting edited code creates a new attempt."}
+                      </p>
+                    ) : null}
                     <div className="editor-submit-bar">
                       <p className="field-hint" id="submission-source-hint">
                         You can resubmit while the lab is open.
@@ -505,7 +535,11 @@ function LabBody({
                           tooLarge
                         }
                       >
-                        {pending ? "Submitting…" : "Submit for judging"}
+                        {pending
+                          ? "Submitting…"
+                          : retry
+                            ? "Retry submission"
+                            : "Submit for judging"}
                         <Icon name="arrow" size={16} />
                       </button>
                     </div>
@@ -528,7 +562,7 @@ function LabBody({
                     </p>
                   ) : (
                     <div className="submission-result" aria-live="polite">
-                      <SubmissionScreen submissionId={submissionId} embedded />
+                      <SubmissionScreen submissionId={submissionId} labId={labId} embedded />
                       <Link className="inline-action" href={`/live/submissions/${submissionId}`}>
                         Open submission details
                       </Link>

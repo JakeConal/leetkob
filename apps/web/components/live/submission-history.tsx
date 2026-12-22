@@ -6,6 +6,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { listSubmissions } from "../../lib/live/api";
 import type { SubmissionSummary } from "../../lib/live/api";
 import { formatDateTime } from "../../lib/live/format";
+import { submissionPollInterval } from "../../lib/live/submission-polling";
 import { verdictLabels } from "../../lib/live/view-rules";
 import { LiveError } from "./live-status";
 
@@ -48,10 +49,18 @@ export function SubmissionHistory({
     initialPageParam: null as string | null,
     getNextPageParam: (page, _pages, _last, cursors) =>
       cursors.includes(page.nextCursor) ? null : page.nextCursor,
+    refetchInterval: (query) => {
+      const active = query.state.data?.pages.some((page) =>
+        page.items.some((item) => item.state === "queued" || item.state === "judging"),
+      );
+      return active || query.state.error
+        ? submissionPollInterval(undefined, query.state.error)
+        : false;
+    },
     retry: false,
     gcTime: 0,
   });
-  const rows = history.data?.pages.flatMap((page) => page.items) ?? [];
+  const rows = history.isSuccess ? history.data.pages.flatMap((page) => page.items) : [];
   return (
     <>
       <div className="panel-heading">
