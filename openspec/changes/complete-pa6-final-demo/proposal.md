@@ -11,6 +11,7 @@ The PA#6 final demo assesses the integrated LeeTKOB deployment (60 points) and t
 - Plan the four-section report, a timed Google Meet rehearsal, individual questions and the fallback procedure.
 - Link the [Vietnamese evidence map](../../PA6.md) to the [five preparation phases](../../../plans/pa6-final-demo/plan.md).
 - Allow an approved, SHA-confirmed F10 run on main while automatic calls remain paused.
+- Run the dedicated F4 sandbox job on PRs and main as well as the PA#3 tag. Require individual M1–M9 results and retain a report tied to the tested commit.
 - Extend the F10 required assessment to score the team cases offline and the complete official dev set independently, with evidence for each.
 
 ## Capabilities

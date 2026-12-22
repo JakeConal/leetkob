@@ -27,17 +27,30 @@ dependencies: []
 | H1, H2 | Kiểm tra [mẫu theo lab](../../apps/backend/internal/review/sample.go). Thử API Publish sau hạn khi đã xử lý xong bài nhưng còn review.     | Server chọn ngẫu nhiên ổn định, làm tròn lên 10% pass. Yêu cầu bị chặn vì review, không nhầm với lỗi chưa hết hạn.                 |
 | A1–A3  | Thử trước Publish, sai chủ rồi đúng chủ. Kiểm tra sau khi TA xử lý.                                                                        | Hai lần đầu 404. Ghi nhận TA, thời gian, lý do và điểm theo quyết định.                                                            |
 
-### F4 · Đối chiếu tên test
+### F4
 
-Trong [live_test.go](../../apps/backend/internal/sandbox/live_test.go), mỗi tên dưới đây có tiền tố `Test`.
+**Cục bộ ngày 22/12/2026** · Docker Linux, cgroup v2 và Go 1.27.5. [Lệnh chạy](../../apps/backend/sandbox/README.md#f4-sandbox-checks-in-ci) đã kiểm tra chương trình mẫu và đủ chín ca, không skip. Dùng [báo cáo](../../scripts/evaluation/sandbox-report.mjs) để xác minh CI trên PR và trên commit merge. Thời lượng của test bao gồm cả đối chứng.
 
-| Kiểm soát                  | Test                                  | Kiểm soát                                | Test                               |
-| -------------------------- | ------------------------------------- | ---------------------------------------- | ---------------------------------- |
-| M1 · Không mạng            | NetworkIsolation                      | M2 · CPU                                 | CPULimit                           |
-| M3 · Hết giờ hủy container | WallDeadlineRemovesTheContainer       | M4 · RAM và swap                         | MemoryLimitIncludesSwapAndReadback |
-| M5 · Số tiến trình         | ProcessCeilingDoesNotAffectAnotherRun | M6 · Đầu ra                              | OutputCollectionStaysBounded       |
-| M7 · Không root            | NonRootIdentity                       | M8 · Không mount host hoặc Docker socket | NoHostMountOrDockerSocket          |
-| M9 · Không có bí mật       | SecretsStayOutOfEnvFilesAndIncludes   |                                          |                                    |
+| Mục | Bài thử                                                           | Test trong [live_test.go](../../apps/backend/internal/sandbox/live_test.go) | Điều phải chứng minh                                                                          |
+| --- | ----------------------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| M1  | [network.cpp](../../apps/backend/sandbox/attacks/network.cpp)     | TestNetworkIsolation                                                        | Không kết nối được dù listener vẫn hoạt động trước và sau ca thử.                             |
+| M2  | [cpu.cpp](../../apps/backend/sandbox/attacks/cpu.cpp)             | TestCPULimit                                                                | Giới hạn CPU 1 giây, không nhầm với wall timeout hoặc OOM.                                    |
+| M3  | [wall.cpp](../../apps/backend/sandbox/attacks/wall.cpp)           | TestWallDeadlineRemovesTheContainer                                         | Hết 3 giây, dừng và xác minh container biến mất.                                              |
+| M4  | [memory.cpp](../../apps/backend/sandbox/attacks/memory.cpp)       | TestMemoryLimitIncludesSwapAndReadback                                      | Kiểm tra cgroup, giới hạn RAM 64 MiB, swap và không đọc lại được vùng cấp phát vượt trần.     |
+| M5  | [processes.cpp](../../apps/backend/sandbox/attacks/processes.cpp) | TestProcessCeilingDoesNotAffectAnotherRun                                   | Tối đa 16 tiến trình kể cả tiến trình chính. Bài khác vẫn chạy được.                          |
+| M6  | [output.cpp](../../apps/backend/sandbox/attacks/output.cpp)       | TestOutputCollectionStaysBounded                                            | Tổng stdout và stderr không quá 2.048 byte trong ca thử. Trần mặc định của hệ thống là 1 MiB. |
+| M7  | [nonroot.cpp](../../apps/backend/sandbox/attacks/nonroot.cpp)     | TestNonRootIdentity                                                         | Chạy bằng UID 10001 và không nâng được quyền.                                                 |
+| M8  | [mounts.cpp](../../apps/backend/sandbox/attacks/mounts.cpp)       | TestNoHostMountOrDockerSocket                                               | Không đọc được file thử trên host và không mở được Docker socket.                             |
+| M9  | [secrets.cpp](../../apps/backend/sandbox/attacks/secrets.cpp)     | TestSecretsStayOutOfEnvFilesAndIncludes                                     | Chuỗi thử giả lập không lộ qua môi trường, file hoặc include lúc biên dịch.                   |
+
+#### F4 · Kiểm thử trước khi mở PR
+
+- Đối chiếu M1–M9 với trang 3 và 5 của rubric. Giữ cả chín bài thử, test đối chứng, Docker và các giới hạn hiện hành.
+- Chạy toàn bộ package sandbox không dùng cache trên Docker Linux. Đòi hỏi test biên dịch và thực thi mẫu cùng từng bài M1–M9 đều bắt đầu và kết thúc thành công.
+- Kiểm tra bộ đọc sự kiện bằng dữ liệu thiếu một ca, trùng, skip, fail, sai package, mất kết quả package và chuỗi PASS giả trong stdout. Không đưa stdout, canary hoặc biến môi trường vào báo cáo.
+- Đối chiếu job riêng trên PR và main. Giữ kiểm tra tag PA#3, quyền chỉ đọc và cấm khóa model. Phân biệt SHA merge dùng để kiểm chứng với commit bổ sung tài liệu sau này.
+
+Test hợp đồng đã phát hiện cấu hình cũ chỉ xét tag PA#3. Bộ kiểm tra từ chối bản sao log có M1 bị skip hoặc thiếu M2. Sau khi sửa, 29 test Node liên quan đều đạt. Chưa tính kết quả cục bộ là bằng chứng CI.
 
 ### F10
 
