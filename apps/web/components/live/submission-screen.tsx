@@ -13,9 +13,11 @@ import { StudentSubmissionStatus } from "./student-submission-status";
 
 export function SubmissionScreen({
   submissionId,
+  labId,
   embedded = false,
 }: {
   readonly submissionId: string;
+  readonly labId?: string;
   readonly embedded?: boolean;
 }) {
   const session = useLiveSession();
@@ -33,7 +35,8 @@ export function SubmissionScreen({
       const result = await readSubmission(submissionId, signal);
       try {
         const status = projectStudentStatus(result);
-        if (status.id !== submissionId) throw new ContractError();
+        if (status.id !== submissionId || (labId !== undefined && status.labId !== labId))
+          throw new ContractError();
         return status;
       } catch {
         throw new ContractError();

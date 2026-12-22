@@ -32,6 +32,14 @@ The driver rejects logs without a completed broker response for this run, lab an
 
 The [verified main run](../../../docs/evidence/pa6-gemini/2026-12-22-main/README.md) used `ecb638088d9fb0ce0440e504cc97ed9e7a9cdd18` after PR #99. Both scores passed independently. The manual assessment is the live evidence. The automatic PR and push runs kept their existing pause.
 
+### F3 · Recover one submission and follow its verdict
+
+Keep the unconfirmed source and idempotency key in memory within the mounted session, student and lab. A lost response can follow a successful commit. Retry identical code with its original key. Use a fresh key for changed code or an intentional submission after confirmation. After a reload, check history before submitting again. Drafts never carry request keys.
+
+Check the receipt against the lab and the status against the submission and embedded lab. Require a verdict only in the judged state. Poll the result and open history while work remains, honor Retry-After on throttled reads and stop on terminal results. A short judging interval can fall between polls. Observe it inside the [PostgreSQL test](../../../apps/backend/internal/adapters/postgres/jobs_integration_test.go).
+
+For Q1, stop the worker **before** enqueueing. Count attempts, executions and stored results after restart. If a lease expires during execution, another worker can retry. The stale attempt cannot commit a second verdict. Keep that recovery case distinct from Q1.
+
 ### F4 · Verify each sandbox control
 
 Run the existing full Go sandbox suite without test caching in a separate Linux Docker job on PRs, main and the pa3 tag. The job runs in parallel with Test. Keep the original controller, attack fixtures, negative controls, checker image tests and parser canaries. Model credentials are absent. No branch protection setting changes.
