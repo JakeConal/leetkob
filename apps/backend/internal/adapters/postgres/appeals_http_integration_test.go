@@ -95,6 +95,9 @@ func TestPA5AppealsHTTPFlow(t *testing.T) {
 	check(request(fx.Student, "GET", source, "", ""), 404, "submission-not-found")
 	check(request(fx.TA, "GET", appeals, "", ""), 409, "grades-not-published")
 	check(request(fx.Student, "POST", appealPath("ded00000-0000-4000-8000-000000000001"), "appeal-http-1", explanation), 404, "deduction-not-found")
+	t.Run("A1_before_publish", func(t *testing.T) {
+		fx.AssertNoAppealWrites(t)
+	})
 	now = publishedAt
 	publishPath := lab + "/publish"
 	publishResponse := request(fx.TA, "POST", publishPath, "publish-http-1", "")
@@ -128,6 +131,9 @@ func TestPA5AppealsHTTPFlow(t *testing.T) {
 	first := appealPath(detail.Deductions[0].ID)
 	second := appealPath(detail.Deductions[1].ID)
 	check(request(fx.OtherStudent, "POST", first, "appeal-http-1", explanation), 404, "deduction-not-found")
+	t.Run("A2_wrong_student", func(t *testing.T) {
+		fx.AssertNoAppealWrites(t)
+	})
 	check(request(fx.Student, "POST", first, "appeal-http-1", `{"explanation":"   "}`), 400, "invalid-request")
 	check(request(fx.OtherTA, "GET", appeals, "", ""), 404, "lab-not-found")
 	check(request(fx.Student, "GET", appeals, "", ""), 403, "ta-role-required")
@@ -138,11 +144,14 @@ func TestPA5AppealsHTTPFlow(t *testing.T) {
 	if firstLocation != first+"/"+created["id"].(string) || created["status"] != "pending" || created["revision"] != float64(1) {
 		t.Fatalf("unexpected create response %s", initial.Body.String())
 	}
+	check(request(fx.OtherStudent, "GET", firstLocation, "", ""), 404, "deduction-not-found")
 	check(request(fx.Student, "POST", first, "appeal-http-1", `{"explanation":"Different wording."}`), 409, "idempotency-key-reused")
 	stale := `{"expectedRevision":2,"outcome":"accepted","reason":"The student is correct."}`
 	check(request(fx.TA, "POST", firstLocation+"/resolution", "", stale), 409, "revision-conflict")
 	accept := `{"expectedRevision":1,"outcome":"accepted","reason":"The student is correct."}`
 	check(request(fx.OtherTA, "POST", firstLocation+"/resolution", "", accept), 404, "deduction-not-found")
+	acceptedAt := publishedAt.Add(time.Minute)
+	now = acceptedAt
 	decision := check(request(fx.TA, "POST", firstLocation+"/resolution", "", accept), 200, "")
 	if outcome := decision["resolution"].(map[string]any); outcome["resolvedBy"] != fx.TA || outcome["gradeVersion"] != float64(2) {
 		t.Fatalf("unexpected decision: %v", outcome)
@@ -189,6 +198,56 @@ func TestPA5AppealsHTTPFlow(t *testing.T) {
 		t.Fatalf("unexpected rejection: %+v", outcome)
 	}
 	check(request(fx.SecondTA, "POST", secondLocation+"/resolution", "", accept), 409, "appeal-already-resolved")
+	fresh, err := postgres.New(ctx, databaseURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer fresh.Close()
+	register(fresh)
+	owner := check(request(fx.Student, "GET", grade, "", ""), 200, "")
+	staff := check(request(fx.TA, "GET", appeals, "", ""), 200, "")["items"].([]any)
+	other := check(request(fx.OtherStudent, "GET", grade, "", ""), 200, "")
+	t.Run("A3_persisted_decisions", func(t *testing.T) {
+		if other["studentId"] != fx.OtherStudent || other["grade"] != "0.00" || len(other["deductions"].([]any)) != 0 {
+			t.Fatalf("another student's result changed: %+v", other)
+		}
+		deductions := owner["deductions"].([]any)
+		if owner["studentId"] != fx.Student || owner["grade"] != "4.00" || owner["gradeVersion"] != float64(2) || len(deductions) != 2 {
+			t.Fatalf("unexpected owner result: %+v", owner)
+		}
+		if len(staff) != 2 {
+			t.Fatalf("unexpected staff results: %+v", staff)
+		}
+		for i, want := range []struct {
+			state, outcome, actor, reason string
+			at                            time.Time
+		}{
+			{"removed", "accepted", fx.TA, "The student is correct.", acceptedAt},
+			{"confirmed", "rejected", fx.SecondTA, "The original reasoning still applies.", now},
+		} {
+			row := deductions[i].(map[string]any)
+			appeal := row["appeal"].(map[string]any)
+			resolution := appeal["resolution"].(map[string]any)
+			if row["id"] != detail.Deductions[i].ID || row["status"] != want.state ||
+				appeal["deductionId"] != row["id"] || appeal["status"] != want.outcome ||
+				resolution["outcome"] != want.outcome || resolution["reason"] != want.reason ||
+				resolution["resolvedBy"] != want.actor || resolution["gradeVersion"] != float64(2) ||
+				resolution["resolvedAt"] != want.at.UTC().Format("2006-01-02T15:04:05.000Z") {
+				t.Fatalf("unexpected decision after reconnect: %+v", row)
+			}
+			matched := false
+			for _, item := range staff {
+				other := item.(map[string]any)
+				if other["id"] == appeal["id"] && other["studentId"] == fx.Student &&
+					other["deduction"].(map[string]any)["status"] == want.state && reflect.DeepEqual(other["resolution"], resolution) {
+					matched = true
+				}
+			}
+			if !matched {
+				t.Fatalf("TA view disagrees for %v: %+v", appeal["id"], staff)
+			}
+		}
+	})
 	grades := check(request(fx.TA, "GET", lab+"/grades?limit=1", "", ""), 200, "")
 	check(request(fx.TA, "GET", lab+"/grades?cursor="+grades["nextCursor"].(string), "", ""), 200, "")
 	staffGrade := check(request(fx.TA, "GET", lab+"/grades/"+fx.Student, "", ""), 200, "")

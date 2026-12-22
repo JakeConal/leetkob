@@ -4,6 +4,7 @@ import test from "node:test";
 import { ApiConnectionError, ApiProblem, ContractError } from "../lib/live/api.js";
 import {
   createAppeal,
+  listLabAppeals,
   parseGradeDetail,
   readMyGradeDetail,
   readPublishedSource,
@@ -135,6 +136,7 @@ test("appeal writes carry the required CSRF token and replay key or revision", a
     pending.explanation,
     "synthetic-csrf",
     "synthetic-replay-key",
+    { labId, studentId },
   );
   assert.deepEqual(created, pending);
   assert.deepEqual(
@@ -174,4 +176,91 @@ test("judge polls recover from temporary errors and stop on final or permanent o
     submissionPollInterval({ ...queued, state: "infrastructure-failed" }, problem(503)),
     false,
   );
+});
+
+test("the student result rejects inconsistent appeal outcomes and incomplete audit data", () => {
+  const invalid = [
+    { ...deduction, status: "confirmed" },
+    { ...deduction, appeal: null },
+    { ...deduction, appeal: pending },
+    ...[{ reason: " " }, { resolvedBy: " " }, { gradeVersion: 3 }].map((change) => ({
+      ...deduction,
+      appeal: { ...accepted, resolution: { ...accepted.resolution, ...change } },
+    })),
+  ];
+  for (const row of invalid) {
+    assert.throws(() => parseGradeDetail({ ...published, deductions: [row] }), ContractError);
+  }
+});
+
+test("TA decisions must belong to the requested student and lab and advance the revision", async (t) => {
+  let response: unknown;
+  t.mock.method(globalThis, "fetch", async () => Response.json(response));
+  for (const change of [
+    { studentId: "another-student" },
+    { labId: "another-lab" },
+    { revision: 1 },
+  ]) {
+    response = { ...accepted, ...change };
+    await assert.rejects(
+      resolveAppeal(pending, "accepted", accepted.resolution.reason, "synthetic-csrf"),
+      ContractError,
+    );
+  }
+});
+
+test("an appeal creation response cannot settle an appeal or change owner or lab", async (t) => {
+  let response: unknown;
+  t.mock.method(globalThis, "fetch", async () => Response.json(response, { status: 201 }));
+  for (const reply of [
+    accepted,
+    { ...pending, studentId: "another-student" },
+    { ...pending, labId: "another-lab" },
+  ]) {
+    response = reply;
+    await assert.rejects(
+      createAppeal(
+        pending.deductionId,
+        pending.explanation,
+        "synthetic-csrf",
+        "synthetic-replay-key",
+        { labId, studentId },
+      ),
+      ContractError,
+    );
+  }
+});
+
+test("a rejected deduction stays effective across subsequent grade versions", () => {
+  const rejected = {
+    ...accepted,
+    status: "rejected",
+    resolution: {
+      ...accepted.resolution,
+      outcome: "rejected",
+      reason: "The line violates the restriction.",
+      gradeVersion: 1,
+    },
+  };
+  const detail = {
+    ...published,
+    grade: "7.00",
+    formulaGrade: "7.00",
+    deductions: [{ ...deduction, status: "confirmed", appeal: rejected }],
+  };
+  assert.deepEqual(parseGradeDetail(detail), detail);
+  assert.throws(
+    () => parseGradeDetail({ ...detail, deductions: [{ ...deduction, appeal: rejected }] }),
+    ContractError,
+  );
+});
+
+test("the TA queue rejects an accepted appeal with a deduction still in effect", async (t) => {
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({
+      items: [{ ...accepted, deduction: { ...deduction, status: "confirmed" } }],
+      nextCursor: null,
+    }),
+  );
+  await assert.rejects(listLabAppeals(labId, null, new AbortController().signal), ContractError);
 });

@@ -14,6 +14,7 @@ The PA#6 final demo assesses the integrated LeeTKOB deployment (60 points) and t
 - Run the dedicated F4 sandbox job on PRs and main as well as the PA#3 tag. Require individual M1–M9 results and retain a report tied to the tested commit.
 - Let the assigned TA set a smaller per-lab budget at creation and see the saved amount and review reasons. Exercise G1–G5 offline with PostgreSQL.
 - Focus the F8 review screen on required findings, refresh every loaded page after decisions and verify current TA membership through the Publish transaction and replay.
+- Check F9 appeal ownership and decision history across student and TA views, including refusals and grade recalculation after reload.
 - Extend the F10 required assessment to score the team cases offline and the complete official dev set independently, with evidence for each.
 
 ## Capabilities
@@ -32,4 +33,4 @@ None. Existing publication, grading, operations and quality rules remain in forc
 
 Source of record is the 13-page **PA#6 — Final demo and individual oral** rubric supplied on 22 December 2026. The report commit link is due 5 January 2027 at 22:00. The online session starts 7 January at 08:00, with individual slots on Classroom. Times use Vietnam local time.
 
-F10 changes the evaluation scripts, their tests and the quality workflow. F7 adds the approved optional lab limit to the Go API contract and the TA screens. It uses the existing database column. F8 changes the TA queue and the PostgreSQL publication transaction while preserving the API and grading policy. PA#5 evidence, original datasets, scoring thresholds, CI permissions, branch protection, the paid pause switch, tags and deployment remain unchanged. The team retains ownership of contribution shares and coursework submission. No GitHub issue is created in this repository-only pass.
+F10 changes the evaluation scripts, their tests and the quality workflow. F7 adds the approved optional lab limit to the Go API contract and the TA screens. It uses the existing database column. F8 changes the TA queue and the PostgreSQL publication transaction while preserving the API and grading policy. F9 changes the web client and regression tests with the existing appeals API. PA#5 evidence, original datasets, scoring thresholds, CI permissions, branch protection, the paid pause switch, tags and deployment remain unchanged. The team retains ownership of contribution shares and coursework submission. No GitHub issue is created in this repository-only pass.

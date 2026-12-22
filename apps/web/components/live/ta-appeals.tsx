@@ -25,7 +25,7 @@ import { useLabAppeals } from "./use-lab-appeals";
 export function TaAppeals({ labId }: { readonly labId: string }) {
   const appeals = useLabAppeals(labId);
   if (isGradesNotPublished(appeals.error)) return null;
-  const items = appeals.data?.pages.flatMap((page) => page.items) ?? [];
+  const items = appeals.isSuccess ? appeals.data.pages.flatMap((page) => page.items) : [];
 
   return (
     <>
@@ -57,7 +57,11 @@ export function TaAppeals({ labId }: { readonly labId: string }) {
                 <dd>{appeal.studentId}</dd>
               </div>
               <div>
-                <dt>Original deduction</dt>
+                <dt>
+                  {appeal.deduction.status === "removed"
+                    ? "Removed deduction"
+                    : "Applied deduction"}
+                </dt>
                 <dd>−{appeal.deduction.amount}</dd>
               </div>
               <div>
@@ -77,7 +81,7 @@ export function TaAppeals({ labId }: { readonly labId: string }) {
             {appeal.status === "pending" ? <AppealDecision appeal={appeal} /> : null}
           </article>
         ))}
-        {appeals.hasNextPage ? (
+        {appeals.isSuccess && appeals.hasNextPage ? (
           <button
             type="button"
             className="live-button live-button-secondary"
@@ -88,7 +92,7 @@ export function TaAppeals({ labId }: { readonly labId: string }) {
           </button>
         ) : null}
       </section>
-      {appeals.data ? <TaGradeAdjustments labId={labId} /> : null}
+      {appeals.isSuccess ? <TaGradeAdjustments labId={labId} /> : null}
     </>
   );
 }
@@ -125,7 +129,15 @@ function AppealDecision({ appeal }: { readonly appeal: AppealItem }) {
             pages: current.pages.map((page) => ({
               ...page,
               items: page.items.map((item) =>
-                item.id === resolved.id ? { ...resolved, deduction: item.deduction } : item,
+                item.id === resolved.id
+                  ? {
+                      ...resolved,
+                      deduction: {
+                        ...item.deduction,
+                        status: resolved.status === "accepted" ? "removed" : "confirmed",
+                      },
+                    }
+                  : item,
               ),
             })),
           },
@@ -141,6 +153,9 @@ function AppealDecision({ appeal }: { readonly appeal: AppealItem }) {
       setError(failure);
       if (failure instanceof ApiProblem && failure.status === 409) {
         void queryClient.invalidateQueries({ queryKey });
+        void queryClient.invalidateQueries({
+          queryKey: labGradesKey(appeal.labId, session.cacheScope),
+        });
       }
     } finally {
       locked.current = false;
@@ -176,6 +191,14 @@ function AppealDecision({ appeal }: { readonly appeal: AppealItem }) {
           disabled={busy}
         />
       </label>
+      <p className="live-muted" role="status">
+        {outcome === "accepted"
+          ? "Accepting removes this deduction and recalculates the published grade. "
+          : outcome === "rejected"
+            ? "Rejecting keeps this deduction and the current grade. "
+            : null}
+        Your decision is final. The student will see your reason.
+      </p>
       {error ? <LiveError error={error} /> : null}
       <button className="live-button" type="submit" disabled={busy || !outcome || !reason.trim()}>
         {busy ? "Recording…" : "Record final decision"}

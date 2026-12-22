@@ -52,6 +52,12 @@ The [server](../../../apps/backend/internal/adapters/postgres/findings.go) persi
 
 The Publish handler authenticates before calling storage. After acquiring the lab lock, the [transaction](../../../apps/backend/internal/adapters/postgres/publication.go) checks and locks the actor role and current membership before any replay or new publication. The server checks the deadline, counted work, final sample and explicit decisions before committing grades. The [HTTP test](../../../apps/backend/internal/adapters/postgres/review_gate_route_integration_test.go) checks that the student's grade remains concealed after the last decision until the assigned TA publishes.
 
+### F9 · Keep the decision and effective grade consistent
+
+Read the effective grade from the server. An accepted appeal removes only its deduction. Recomputing from the remaining deductions, applying the manual adjustment and clamping can give a different result from adding the disputed amount to the previous grade. A rejection preserves the grade version. Keep both decisions in the owner’s history even after later adjustments.
+
+Validate lab, student, deduction and revision before updating the cache. A resolved appeal needs a reason, actor, timestamp and grade version. An accepted appeal and a removed deduction must occur together. Invalidate the TA grade list on a conflicting decision as well as a successful one. The [HTTP test](../../../apps/backend/internal/adapters/postgres/appeals_http_integration_test.go) checks refused writes and compares both views through a fresh PostgreSQL connection.
+
 ### 4. Reconstruct decisions only from evidence
 
 Use the [worker comparison](../../../docs/evidence/pa5-local/phase1.md) to explain why the first priority policy was discarded. A parent SHA cannot establish who wrote a patch. Locate the original brief and handoff before claiming full W1 credit. Keep the human approval, instruction chronology and unaided task independently verifiable.

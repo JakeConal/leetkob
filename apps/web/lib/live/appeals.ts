@@ -126,6 +126,7 @@ function parseAppeal(value: unknown): Appeal {
       resolvedBy: expectString(resolved, "resolvedBy"),
       gradeVersion: positiveInteger(resolved["gradeVersion"]),
     };
+    if (!resolution.reason.trim() || !resolution.resolvedBy.trim()) throw new ContractError();
   } else {
     throw new ContractError();
   }
@@ -159,6 +160,15 @@ function parseDeduction(value: unknown): DeductionDetail {
   };
 }
 
+function checkDeductionAppeal(deduction: DeductionDetail, appeal: Appeal | null) {
+  if (
+    (deduction.status === "removed") !== (appeal?.status === "accepted") ||
+    (appeal && appeal.deductionId !== deduction.id)
+  ) {
+    throw new ContractError();
+  }
+}
+
 function parseManualAdjustment(value: unknown): ManualAdjustment | null {
   if (value === null) return null;
   const record = expectRecord(value);
@@ -184,13 +194,15 @@ export function parseGradeDetail(value: unknown): GradeDetail {
   const record = expectRecord(value);
   const { labId } = parseMyGrade(record);
   const studentId = expectString(record, "studentId");
+  const finalGrade = parseFinalGrade(record);
   const deductions = expectList(record["deductions"]).map((value): PublishedDeduction => {
     const item = expectRecord(value);
     const deduction = parseDeduction(item);
     const appeal = item["appeal"] === null ? null : parseAppeal(item["appeal"]);
+    checkDeductionAppeal(deduction, appeal);
     if (
       appeal &&
-      (appeal.deductionId !== deduction.id ||
+      ((appeal.resolution && appeal.resolution.gradeVersion > finalGrade.gradeVersion) ||
         appeal.labId !== labId ||
         appeal.studentId !== studentId)
     ) {
@@ -201,7 +213,7 @@ export function parseGradeDetail(value: unknown): GradeDetail {
   return {
     labId,
     studentId,
-    ...parseFinalGrade(record),
+    ...finalGrade,
     publishedAt: timestamp(record, "publishedAt"),
     appealDeadline: timestamp(record, "appealDeadline"),
     countedSubmissionId:
@@ -294,6 +306,7 @@ export async function createAppeal(
   explanation: string,
   csrfToken: string,
   idempotencyKey: string,
+  owner: Pick<Appeal, "labId" | "studentId">,
 ): Promise<Appeal> {
   const appeal = parseAppeal(
     await liveFetch({
@@ -305,7 +318,15 @@ export async function createAppeal(
       expect: 201,
     }),
   );
-  if (appeal.deductionId !== deductionId) throw new ContractError();
+  if (
+    appeal.deductionId !== deductionId ||
+    appeal.labId !== owner.labId ||
+    appeal.studentId !== owner.studentId ||
+    appeal.status !== "pending" ||
+    appeal.revision !== 1
+  ) {
+    throw new ContractError();
+  }
   return appeal;
 }
 
@@ -322,7 +343,8 @@ export async function listLabAppeals(labId: string, cursor: string | null, signa
     items: expectList(page["items"]).map((value): AppealItem => {
       const appeal = parseAppeal(value);
       const deduction = parseDeduction(expectRecord(value)["deduction"]);
-      if (appeal.labId !== labId || appeal.deductionId !== deduction.id) throw new ContractError();
+      checkDeductionAppeal(deduction, appeal);
+      if (appeal.labId !== labId) throw new ContractError();
       return { ...appeal, deduction };
     }),
     nextCursor: parseCursor(page["nextCursor"]),
@@ -330,7 +352,7 @@ export async function listLabAppeals(labId: string, cursor: string | null, signa
 }
 
 export async function resolveAppeal(
-  appeal: Pick<Appeal, "id" | "deductionId" | "revision">,
+  appeal: Pick<Appeal, "id" | "deductionId" | "revision" | "labId" | "studentId">,
   outcome: AppealOutcome,
   reason: string,
   csrfToken: string,
@@ -347,6 +369,9 @@ export async function resolveAppeal(
   if (
     result.id !== appeal.id ||
     result.deductionId !== appeal.deductionId ||
+    result.studentId !== appeal.studentId ||
+    result.labId !== appeal.labId ||
+    result.revision !== appeal.revision + 1 ||
     result.status !== outcome
   ) {
     throw new ContractError();

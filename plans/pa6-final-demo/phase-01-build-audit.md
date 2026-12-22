@@ -149,3 +149,18 @@ Từ `apps/backend` với `POSTGRES_URL` trỏ tới PostgreSQL thử nghiệm, 
 | H3  | Lab đã sẵn sàng. SV nhận 403 và TA khác lớp nhận 404. Không có bản ghi công bố, điểm hoặc khoản trừ. Hàng đợi không đổi. TA đúng lớp Publish thành công, SV nhận 7,00 và một khoản trừ 3,00.              |
 
 [Test quyền khi ghi](../../apps/backend/internal/adapters/postgres/review_gate_integration_test.go) phát hiện tầng lưu trữ ban đầu tin vào bước kiểm tra trước giao dịch. Sau sửa, TA bị gỡ khỏi lớp không thể công bố hoặc nhận lại kết quả yêu cầu cũ. [Kiểm thử giao diện](../../apps/web/test/review-scope.test.ts) tách số đã tải khỏi số còn chờ toàn lab. Chromium với API giả lập xác nhận duyệt ở trang hai, tải lại quyết định và chuyển sang chỉ đọc sau Publish. Còn [diễn tập trực tiếp](phase-04-demo-rehearsal.md#f8) trên bản demo.
+
+### F9
+
+**Kế hoạch kiểm thử từ `e74d07e` ngày 22/12/2026**
+
+- A1 thử gửi phúc khảo trước Publish bằng UUID giả đúng định dạng. A2 dùng sinh viên cùng lớp nhưng không sở hữu khoản trừ. Cả hai phải nhận 404 và không tạo phúc khảo, bản ghi gửi lại, sự kiện hay lịch sử xử lý.
+- A3 kiểm tra đúng chủ, đúng lab, người quyết định, thời điểm, lý do và phiên bản điểm sau khi đọc lại. Chấp nhận một khoản, bác khoản khác, đối chiếu điểm và thử xử lý lại theo FAQ-14.
+- Kiểm tra giao diện không ghi phản hồi sai người hoặc sai lab vào bộ nhớ đệm, phân biệt khoản trừ còn hiệu lực với khoản đã gỡ, hiển thị kết quả sau khi tải lại bằng các phiên riêng.
+
+**Đã kiểm tra trên nhánh F9**
+
+- [HTTP và PostgreSQL](../../apps/backend/internal/adapters/postgres/appeals_http_integration_test.go) · A1 và A2 đều trả 404 `deduction-not-found`. Mỗi lần từ chối để lại 0 phúc khảo, quyết định, bản ghi idempotency, bản ghi kiểm toán và sự kiện phúc khảo. SV khác cũng không đọc được phúc khảo đã tạo.
+- A3 · Kết nối mới đọc cùng người, thời điểm, lý do và phiên bản ở hai phía. Gỡ khoản 7,00 làm điểm tăng từ 0,00 lên 4,00 vì còn trừ 6,00. Bác khoản còn lại giữ phiên bản 2. Lần quyết định thứ hai bị từ chối với 409 `appeal-already-resolved`. Điều chỉnh thủ công về 3,25 được kiểm tra riêng sau đó.
+- [Web](../../apps/web/test/appeals.test.ts) · 72 test đạt. Chromium chạy bản build production cục bộ với ba phiên tạm, API Go và PostgreSQL thật, kết quả checker dựng sẵn. SV gửi hai yêu cầu từ màn hình rộng 390 px. TA xử lý cả hai. Sau khi tải lại, lịch sử có đủ hai quyết định và bảng trừ điểm chỉ còn một dòng. SV kia vẫn thấy 0,00 và không thấy quyết định của bạn.
+- Còn chờ SHA đã merge, CI và [diễn tập trên bản demo](phase-04-demo-rehearsal.md#f9). Không gọi model hoặc triển khai VM.

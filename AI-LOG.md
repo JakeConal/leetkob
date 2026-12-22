@@ -1304,3 +1304,9 @@ want 10`).
 
 - **Verified** — Codex checked that the PR head tree matched `3ab562d23fb3d12936926db6ef117983f71e513a` and reran 16 focused Go tests with 17 subtests plus 67 web tests on the clean merge commit. The [named pass events](docs/evidence/pa6-review/2026-12-22-main/local-tests.json) come from that local run. The [main Test job](https://github.com/JakeConal/leetkob/actions/runs/51087647320/job/157748979298) is linked separately.
 - **Limits** — HTTP tests used disposable PostgreSQL sessions and fixture checker output. Browser testing used a mock API. The team still needs to rehearse the direct requests on the selected demo build.
+
+### 2026-12-22 – PA#6 F9 published deductions and appeals
+
+- **Observed** — The API already enforced the publication window and ownership. The web client could cache a write response for the wrong lab or student and temporarily show a removed deduction as confirmed.
+- **Changed** — Codex added response validation, explicit deduction states and a finality notice. The regression tests cover refused writes and both parties' decision history after reconnecting. The API and grading formula are unchanged.
+- **Verification** — [A1–A3](plans/pa6-final-demo/phase-01-build-audit.md#f9) passed using temporary sessions, PostgreSQL and fixture checker results. Three Go packages passed with the race detector and 72 web tests passed. Local Chromium used a production web build and Go handlers. The deployed rehearsal remains open.
