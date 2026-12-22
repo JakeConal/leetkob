@@ -183,6 +183,8 @@ Từ `apps/backend` với `POSTGRES_URL` trỏ tới PostgreSQL thử nghiệm, 
 
 ### F3
 
+**Đã chạy lại trên main** · Sau [PR #111](https://github.com/JakeConal/leetkob/pull/111), [bằng chứng tại `3915f3e8536e9f7b48887185b34d5c7aef7a5109`](../../docs/evidence/pa6-judging/2026-12-22-main/README.md) ghi nhận 16 test Go, 3 test con, 77 test web và 11 test Chromium đạt. [Hai phiên kết nối Go và PostgreSQL](../../docs/evidence/pa6-judging/2026-12-22-main/local-browser.json) xác nhận cùng biên nhận sau khi mất phản hồi, mỗi bài chấm một lần và lịch sử tự đổi. Xem riêng [job Test trên main](https://github.com/JakeConal/leetkob/actions/runs/51107935799/job/157820242337). Còn diễn tập với lab mới trên bản triển khai.
+
 **Kế hoạch kiểm tra từ `768b4c3` ngày 22/12/2026**
 
 - Q1 · Dừng worker trước khi nộp. Phải có một biên nhận 202, một job queued chưa chạy và chưa có kết quả. Sau khởi động lại, kiểm tra bước judging, số lần chạy, kết quả từng test và số bản ghi sau lần lấy việc tiếp theo. Phát hiện mất job hoặc chấm trùng.
