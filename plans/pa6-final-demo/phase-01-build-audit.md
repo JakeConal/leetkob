@@ -29,6 +29,8 @@ dependencies: []
 
 ### F4
 
+**Đạt trên main ngày 22/12/2026** · [Job Sandbox attacks](https://github.com/JakeConal/leetkob/actions/runs/51025021247/job/157534337669) xác nhận chương trình mẫu và M1–M9 đều đạt tại `c763f870f0c458906bd7f32ab22f618b01cb2b5e`. [Hai báo cáo đã lưu](../../docs/evidence/pa6-sandbox/2026-12-22-main/README.md) phân biệt SHA tạm của PR #101 với SHA sau merge. Khi chốt bản demo, so sánh `git diff --stat c763f87 HEAD -- apps/backend/internal/sandbox apps/backend/sandbox scripts/evaluation/sandbox-report.mjs .github/workflows/quality.yml` và mở kết quả CI của đúng bản cần trình bày.
+
 **Cục bộ ngày 22/12/2026** · Docker Linux, cgroup v2 và Go 1.27.5. [Lệnh chạy](../../apps/backend/sandbox/README.md#f4-sandbox-checks-in-ci) đã kiểm tra chương trình mẫu và đủ chín ca, không skip. Dùng [báo cáo](../../scripts/evaluation/sandbox-report.mjs) để xác minh CI trên PR và trên commit merge. Thời lượng của test bao gồm cả đối chứng.
 
 | Mục | Bài thử                                                           | Test trong [live_test.go](../../apps/backend/internal/sandbox/live_test.go) | Điều phải chứng minh                                                                          |

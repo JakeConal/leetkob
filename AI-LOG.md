@@ -1277,3 +1277,8 @@ want 10`).
 - **Scope** — Codex inspected the PA6 rubric and repository fixtures. The dedicated job previously ran only on the pa3 tag. A plain package success can include skipped Docker tests.
 - **Change** — Run Sandbox attacks on PRs and main too, retain the existing tag path and parser checks, and require structured Go events for isolated hello and each M1–M9 case. Keep the controller, limits, fixtures, workflow permissions and model pause unchanged.
 - **Evidence before CI** — The new workflow assertion failed against the tag-only configuration. On local Linux Docker the full package passed without skips. Log copies with M1 skipped or M2 removed were rejected. All 29 focused Node tests passed. A local pass alone cannot prove CI coverage.
+
+### 2026-12-22 – PA#6 F4 verified on main
+
+- **Evidence** — [Sandbox attacks](https://github.com/JakeConal/leetkob/actions/runs/51025021247/job/157534337669) passed on `c763f870f0c458906bd7f32ab22f618b01cb2b5e` after PR #101. The isolated compile/run test, M1–M9, checker image test and parser canaries passed. The reporting step took 72 seconds.
+- **Verification** — Codex checked the main artifact SHA, workflow run and attempt, matched each fixture to its Go test and compared the results with the separate PR artifact. The [two original JSON files](docs/evidence/pa6-sandbox/2026-12-22-main/README.md) are retained without raw test output. The PR merge ref and main commit have different SHAs. This proves CI execution only. No production deployment or real model call was requested.
