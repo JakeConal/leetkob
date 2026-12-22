@@ -138,7 +138,10 @@ const (
 	// Each retry is a separate reserved dispatch, so the ledger's call
 	// ceilings and the run window still apply.
 	maxProviderRetries = 4
-	maxRetryDelay      = 30 * time.Second
+	// Long requests can recover from one stalled first dispatch. Short
+	// requests and later attempts retain their original shared deadline.
+	firstAttemptLimit = 35 * time.Second
+	maxRetryDelay     = 30 * time.Second
 )
 
 // retryableProviderStatus reports whether the provider's HTTP status is a
@@ -220,9 +223,15 @@ func (b *Broker) Complete(ctx context.Context, capability string, req Request) (
 		if err := ctx.Err(); err != nil {
 			return Response{}, requestContextRejection(err)
 		}
-		response, status, err := b.completeAttempt(ctx, grant, system, userJSON, digest)
+		response, status, err := b.completeAttempt(ctx, grant, system, userJSON, digest, attempt == 0)
 		if err == nil {
 			return response, nil
+		}
+		// The broker pacer still applies between dispatches. The previous
+		// reservation remains charged and the retry must reserve afresh.
+		if attempt == 0 && errors.Is(err, ErrTimeout) && ctx.Err() == nil &&
+			remainingTime(ctx) >= firstAttemptLimit+b.cfg.MinRequestInterval {
+			continue
 		}
 		if !retryableProviderStatus(status) || attempt == maxProviderRetries {
 			return Response{}, err
@@ -239,7 +248,16 @@ func (b *Broker) Complete(ctx context.Context, capability string, req Request) (
 	return Response{}, rejection("provider-failed", http.StatusBadGateway, ErrProvider)
 }
 
-func (b *Broker) completeAttempt(ctx context.Context, grant Grant, system, userJSON string, digest [32]byte) (Response, semantic.ProviderStatusError, error) {
+// Complete always installs a shared deadline. Without one, do not split the request.
+func remainingTime(ctx context.Context) time.Duration {
+	deadline, ok := ctx.Deadline()
+	if !ok {
+		return 0
+	}
+	return time.Until(deadline)
+}
+
+func (b *Broker) completeAttempt(ctx context.Context, grant Grant, system, userJSON string, digest [32]byte, first bool) (Response, semantic.ProviderStatusError, error) {
 	release, err := b.pacing.acquire(ctx)
 	if err != nil {
 		return Response{}, semantic.ProviderStatusError{}, requestContextRejection(err)
@@ -266,7 +284,13 @@ func (b *Broker) completeAttempt(ctx context.Context, grant Grant, system, userJ
 
 	started := time.Now()
 	delay = b.cfg.MinRequestInterval
-	callCtx, cancel := context.WithTimeout(ctx, b.cfg.Timeout)
+	// Account for time already spent waiting for a previous dispatch.
+	// Leave room for another full attempt and the mandatory pacing delay.
+	limit := b.cfg.Timeout
+	if first && remainingTime(ctx) >= 2*firstAttemptLimit+b.cfg.MinRequestInterval {
+		limit = firstAttemptLimit
+	}
+	callCtx, cancel := context.WithTimeout(ctx, limit)
 	response, callErr := b.adapter.Complete(callCtx, semantic.CompletionRequest{
 		System:          system,
 		UserJSON:        userJSON,

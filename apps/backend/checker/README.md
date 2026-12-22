@@ -37,8 +37,38 @@ node scripts/evaluation/sources.mjs verify evaluation/official
 
 Scorer exit 0 passes thresholds; exit 1 is a valid run below a threshold; exit 2
 means invalid input. Keep the official scorer and all 128 input files unchanged.
-The model-off 102-pair check decides all 55 ban-list pairs and leaves all 47
-semantic pairs `unsure`, with zero wrongful deductions and zero provider calls.
+On the PA#6 baseline `b1e3f37`, the offline dev run produced 102 predictions
+(22 pass, 9 violation, 71 unsure). This fails recall and unsure thresholds.
+Use the approved trusted broker for full dev scoring.
+
+## PA#6 team and dev evaluation
+
+From the repository root, after the Docker build above, run the offline team
+check with a fresh output path. The command exits nonzero on any error.
+
+```bash
+evidence=$(mktemp -d)
+node scripts/evaluation/team-eval.mjs leetkob-checker:pa3 "$evidence/team"
+cat "$evidence/team/summary.json"
+```
+
+The driver copies only prediction inputs, renames solutions in sorted filename
+order within each problem (`s01`, `s02`, …), and maps the original verdicts to
+the scorer format in temporary storage. Evidence lines for C1 come from the
+team sources. They are line 10 in sum-array/sorted, line 9 in sort-chars/using-sort,
+line 12 in median/macro (the expansion) and line 9 in upper-line/alloc.
+Only the second, label-free staging directory is mounted read-only. The
+network-disabled checker writes to a separate directory. The trusted process
+runs the pinned scorer and retains predictions and the summary.
+
+The required **Test** job runs team scoring even during a paid pause.
+**Real model assessment (trusted)** runs the same candidate image first on
+trusted team inputs with `MODEL_OFF=1`, then on all official inputs using the
+broker. Each score must independently pass the original thresholds with zero
+missing predictions. The artifact has `team/{predictions.jsonl,summary.json}`
+and the corresponding dev files at its root. A skipped job supplies no combined
+result. On PRs the trusted scripts and datasets come from the base commit.
+The base must contain the team driver before enabling the paid job on PRs.
 
 ## Parser isolation
 

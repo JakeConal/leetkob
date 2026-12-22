@@ -39,8 +39,51 @@ Trong [live_test.go](../../apps/backend/internal/sandbox/live_test.go), mỗi t�
 | M7 · Không root            | NonRootIdentity                       | M8 · Không mount host hoặc Docker socket | NoHostMountOrDockerSocket          |
 | M9 · Không có bí mật       | SecretsStayOutOfEnvFilesAndIncludes   |                                          |                                    |
 
-### F10 · Đường chạy cần kiểm tra
+### F10
 
-- Dùng nguyên [lệnh checker đã cô lập](../../apps/backend/checker/README.md) với `MODEL_OFF=1`, đầu vào chỉ chứa dữ liệu dự đoán. Kiểm tra JSONL và chạy scorer ở môi trường tin cậy. Không đưa label, scorer hoặc credential vào sandbox. Không biên dịch hay phân tích bài nộp trên host.
-- Mở log CI theo SHA. Xác định bước chạy checker cho [dev](../../evaluation/official/) và [bộ nhóm](../../evaluation/team-cases/README.md), bước gọi `eval.mjs` và tên check bắt buộc trên main. Phân biệt kiểm tra nhãn với chấm điểm. Ghi thiếu nếu một trong các bước không có bằng chứng.
-- Nếu cần thay đổi workflow, tách thành đề xuất riêng để nhóm duyệt. Không tự đổi cấu hình, mở lại job tính phí hay giảm yêu cầu bảo vệ nhánh.
+**Đã chạy cục bộ ngày 22/12/2026** trên mã checker của `b1e3f37` cùng thay đổi F10 ở nhánh `codex/complete-pa6-final-demo`. Dùng image Docker xây từ [Dockerfile](../../apps/backend/checker/Dockerfile), không có mạng hay khóa model. Đã xác minh 128 file official. [Lệnh để chạy lại](../../apps/backend/checker/README.md#pa6-team-and-dev-evaluation) · [Test F10](../../scripts/evaluation/f10.test.mjs).
+
+| Bộ dữ liệu            | Dự đoán | Bắt đúng vi phạm | Trừ sai | Unsure | Thiếu | Kết quả của scorer |
+| --------------------- | ------: | ---------------: | ------: | -----: | ----: | ------------------ |
+| Team, offline         |      10 |              4/4 |       0 |      0 |     0 | Đạt, mã 0          |
+| Official dev, offline |     102 |             9/37 |       0 |     71 |     0 | Không đạt, mã 1    |
+
+Hai test kiểm tra workflow ban đầu đều đỏ vì chưa gọi scorer cho bộ nhóm. Sau khi sửa, 21 test trong bốn file `f10`, `sources`, `workflow-contract` và `reliability` đều qua. Trường hợp thiếu một dự đoán pass vẫn có thể đạt ngưỡng của scorer nên cả hai driver kiểm tra thêm `missing === 0`. Scorer gốc vẫn yêu cầu không trừ sai, recall từ 90% và unsure tối đa 20%.
+
+Đã thử bỏ điều kiện kiểm tra `missing` trên bản sao tạm. Một test F10 thất bại đúng tại ca thiếu dự đoán. Khi khôi phục điều kiện, 5/5 test F10 qua. Lint tại thư mục làm việc ban đầu báo lỗi từ công cụ cục bộ. Trên bản sao chỉ gồm file repo và thay đổi F10, lint, format và typecheck đều đạt.
+
+**Đổi model riêng cho CI** · [Cấu hình Gemini](../../evaluation/README.md#gemini-configuration-for-ci-only) dùng `gemini-3.1-flash-lite`. VM giữ DeepSeek. Sau khi đổi, 22/22 test Node qua. Đã thử adapter bằng phản hồi giả và xác nhận bước chấm dừng nếu thiếu `GEMINI_API_KEY`. Ngày 22/12, GitHub đã liệt kê secret `GEMINI_API_KEY` và biến `REAL_EVAL_ENABLED=false`. Chỉ kiểm tra tên secret khi cấu hình. Chưa xác nhận hạn mức của project Gemini.
+
+**Thử kết nối Gemini trên GitHub Actions ngày 22/12** · Sau khi push [thay đổi F10](https://github.com/JakeConal/leetkob/commit/b161f8637147b1d69034b5bf4e748595d9b6f0a4), [một yêu cầu qua broker](https://github.com/JakeConal/leetkob/actions/runs/51005652150/job/157469139917) trên nhánh kiểm tra riêng dùng ví dụ giả lập, giới hạn một lượt gọi. Google trả HTTP 400 và broker trả HTTP 502. [Kiểm tra metadata](https://github.com/JakeConal/leetkob/actions/runs/51006035603/job/157470370468) xác nhận `API_KEY_INVALID`. Lần đầu không có verdict hay thông tin token và chi phí.
+
+**Thử lại sau khi chủ khóa cập nhật secret** · [GitHub Actions ngày 22/12](https://github.com/JakeConal/leetkob/actions/runs/51006904563/job/157473263260) trả HTTP 200 ở cả bước đọc metadata và bước gọi broker. Với một ví dụ giả lập, Gemini trả đúng C1 `pass`, C2 `violation` và trích đúng dòng 1. Broker ghi nhận 822 ms, 375 token đầu vào và 112 token đầu ra cho một lần gọi. Chưa xác nhận phí thực tế. Lần thử này chỉ xác nhận kết nối và phản hồi mẫu. Job đánh giá đầy đủ vẫn tạm dừng.
+
+**Thử đủ 102 cặp với Gemini ngày 22/12** · [Kết quả và file chấm lại](../../docs/evidence/pa6-gemini/2026-12-22/README.md) có 2 lần trừ oan, recall 32/37 và 8 unsure. Hai ca trừ oan thuộc C3 của dynamic-array/s05 và C2 của reverse-words/s04.
+
+**Chấm lại trên `c7b226f` ngày 22/12** · [Lượt thử riêng trên GitHub Actions](../../docs/evidence/pa6-gemini/2026-12-22-retest/README.md) đạt 10/10 cặp nhóm offline và 102/102 cặp dev. Đã kiểm tra lại bằng scorer gốc. Cả hai ca trừ oan chuyển sang pass, cả năm vi phạm từng bỏ sót có bằng chứng đúng. Không còn unsure hay thiếu dự đoán. Một lần gọi bị ngắt sau 35 giây và lần kế tiếp hoàn tất trong 903 ms. Bước dự đoán giảm từ 13 phút 32 giây xuống 6 phút 50 giây.
+
+[Prompt và timeout](../../evaluation/README.md#what-the-model-can-assess) đã thay đổi cùng lúc. Lượt thử hạ giới hạn dự phòng đầu vào xuống 8.192 và không gặp HTTP 503. Chưa thể quy toàn bộ cải thiện cho prompt. Không thay đổi nhãn, ngưỡng hay cài đặt CI. Giữ bước TA xem lại kết luận trên bài mới.
+
+**Nghiệm thu trên main và đối chiếu với commit demo**
+
+1. Xác nhận job bắt buộc `Test` chạy [team-eval.mjs](../../scripts/evaluation/team-eval.mjs). Bước này vẫn chạy khi đánh giá có phí bị tạm dừng.
+2. Đưa cả hai driver lên main qua PR theo quy định bảo vệ nhánh. Xác nhận SHA sau merge. Khi được duyệt, [chạy thủ công đúng SHA main](../../evaluation/README.md#one-approved-f10-run-on-main) một lần, giữ tạm dừng tự động cho PR. Kiểm tra dự phòng chi phí và quyền dùng dữ liệu trước khi gọi model.
+3. Ghi SHA và link đến một run `Real model assessment (trusted)` thực sự chạy cả hai bước trên cùng image. Đối chiếu `team/summary.json` và `summary.json` với hai file dự đoán trong artifact. Kiểm tra từng bộ đạt độc lập, đủ 10 và 102 cặp. Lưu bằng chứng trước khi artifact hết hạn sau 14 ngày. Job bị skip chưa đủ để nhận trọn F10.
+
+#### F10 · Phạm vi và kiểm thử trước khi sửa (22/12/2026)
+
+Yêu cầu của nhóm là “làm phần F10 trước đi, nhớ cập nhật openspec và plans luôn”. Mốc trước khi sửa là `b1e3f37`. Codex đề xuất phạm vi dưới đây theo quy tắc trong AGENTS.md. Đây là kế hoạch kỹ thuật, không phải bằng chứng đã được người duyệt.
+
+- Sửa driver đánh giá, workflow, test mới và tài liệu liên quan. Giữ nguyên dữ liệu hai bộ, nhãn, scorer, ngưỡng, test cũ và cơ chế cách ly. Giữ nguyên quyền CI, bảo vệ nhánh và trạng thái tạm dừng model.
+- Với dữ liệu nhóm gốc, scorer trả mã 2 vì thiếu `labels.jsonl` ở thư mục gốc. Chuyển đổi trên bản sao tạm. Kiểm tra đủ 10 cặp, đúng tên, nội dung và dòng vi phạm. Thiếu nhãn, trùng nhãn hay lệch thông tin chứng cứ phải bị chặn.
+- Thử đầu ra đúng, sai dòng, thiếu dự đoán và JSONL hỏng. Bước chấm phải từ chối lỗi dữ liệu, không đạt ngưỡng hoặc thiếu bất kỳ cặp nào. Chỉ mount đầu vào dự đoán vào checker.
+- Điều kiện nghiệm thu cuối cùng là một run bắt buộc trên SHA demo có hai kết quả độc lập đều đạt. Kết quả offline của bộ nhóm chỉ chứng minh phần đó.
+
+#### F10 · Kiểm tra trước khi chạy trên main
+
+- Khi tạm dừng tự động, PR vẫn chấm bộ nhóm. Kiểm tra mã gốc của PR có cả hai driver trước khi dùng model. Không lấy script tin cậy từ nhánh đề xuất.
+- Lệnh thủ công chỉ chấp nhận SHA đầy đủ của main, lần chạy đầu tiên và cấu hình đã duyệt. Thử sai nhánh, SHA rút gọn, SHA cũ, chạy lại và thiếu duyệt. Từng ca phải bị từ chối trước khi cấp khóa.
+- Thử đơn giá cấu hình bằng 0, giới hạn đầu vào cao và giới hạn chặt hơn mức thử riêng. Dùng dự phòng ít nhất 1 micro-USD mỗi token vào và 2 micro-USD mỗi token ra, không nâng giới hạn chặt hơn. Kiểm tra 100 lần gọi và tối đa 0,25 USD.
+- Dùng log giả để kiểm tra sai model, sai mã lượt và timeout đơn lẻ. Chỉ log broker có phản hồi hoàn tất của đúng lượt mới chứng minh gọi thật. Chấm lại cả hai bộ từ artifact bằng scorer gốc.
+
+**Đã kiểm tra trước PR** · 25/25 test Node và 9 tình huống chạy trực tiếp bước kiểm tra quyền bằng Bash đều đạt. Trên bản sao tạm, khi bỏ đối chiếu SHA, bỏ đối chiếu mã lượt broker và cho phép đơn giá đầu vào bằng 0, cả ba test mới đều thất bại. Khôi phục mã và chạy lại đạt 25/25. Chưa dùng kết quả test này thay cho lượt chạy thật.
