@@ -1,0 +1,38 @@
+---
+phase: 4
+title: "Diễn tập Google Meet"
+status: pending
+dependencies: [1, 2]
+---
+
+# 04 · Diễn tập từ lúc khởi động
+
+[Kế hoạch](plan.md) · [Bảng bằng chứng](../../openspec/PA6.md) · [Đặc tả demo](../../openspec/changes/complete-pa6-final-demo/specs/final-build/spec.md)
+
+## Trước khi vào Meet
+
+- Xem lịch trên Classroom và vào đúng phòng sớm ít nhất 15 phút. Mỗi người có máy riêng, sạc, mạng ổn định, camera, micro và thẻ sinh viên để trình đầu buổi. Mở repo cùng SHA trên tất cả máy. Chuẩn bị máy thay thế.
+- Chia sẻ **toàn màn hình**. Đóng AI assistant, tắt thông báo riêng tư, dọn file chứa bí mật. Đăng nhập trước vào các phiên trình duyệt độc lập để tránh ghi đè cookie. Mở admin, TA lớp demo, hai SV cùng lớp và TA lớp khác. Riêng LeeTKOB cần thêm observer không thuộc lớp để xem dashboard.
+- Chỉ seed tài khoản, lớp và lab khác. Chuẩn bị hai lời giải C++ chạy được, một tuân thủ và một qua test nhưng vi phạm constraint. Có thể dùng bài sort-merge. Tạo lab và nộp bài trực tiếp. Tập chọn deadline ngắn hợp lệ để hết hạn trước lúc thử H2.
+- Mở sẵn [FAQ đang dùng](../../PA5.md#product-owners-faq-entries-relied-upon), test, checker, eval, log, dashboard, CI, AI-LOG và file hướng dẫn. Chỉ trình bày request đã lọc, tránh hiển thị cookie, header xác thực hay khóa.
+
+## Kịch bản gợi ý
+
+**1 phút đầu** · Trình thẻ, mở `/version` hoặc footer và `git log -1`, xác nhận commit đã push. Nêu các dòng báo cáo đã thay đổi nếu có.
+
+| Phút trong 7 phút demo | Hành động                                                                                                 | Điểm cần thấy                                                                                     |
+| ---------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| 0:00–1:15              | TA tạo lab, test, deadline, hai constraint và mức trừ.                                                    | F1–F2. Xác nhận đúng lớp, tài khoản và quyền.                                                     |
+| 1:15–2:35              | SV1 nộp bài đúng, SV2 nộp bài vi phạm. Giữ ID của SV2.                                                    | F3–F7. Xem queued → verdict trên cả hai trang. Chỉ ra hard rule và lần gọi model theo constraint. |
+| 2:35–3:05              | SV2 thử phúc khảo sớm theo [hợp đồng](../../docs/contract/pa5-appeals.md#timing-ownership-and-decisions). | A1 trả 404, chưa lộ điểm hay khoản trừ.                                                           |
+| 3:05–4:30              | TA mở queue, kiểm tra bằng chứng và mức trừ. Sau hạn, thử Publish khi còn review, xử lý hết rồi Publish.  | F8. Lần đầu bị chặn đúng lý do, lần sau thành công.                                               |
+| 4:30–5:45              | Từng SV xem điểm, tải lại. SV2 phúc khảo. TA chấp nhận hoặc bác có lý do.                                 | F9. Thấy điểm mới hoặc lý do. FAQ-14 cấm mở lại, PA#6 chỉ cần một kết quả xử lý.                  |
+| 5:45–7:00              | Observer dùng ID vừa lưu để mở logs, trace, dashboard, SLO và alert.                                      | F11. Theo từ HTTP qua queue đến verdict. Sẵn sàng mở F10 và các ca giám khảo yêu cầu thêm.        |
+
+Sau demo dành **4 phút** cho [quy trình AI](phase-02-llm-workflow.md) và khoảng **2 phút/người** cho [vấn đáp](phase-05-oral-preparation.md). Nhóm 3 người khoảng 18 phút, 2 người 16 phút, 1 người 14 phút. Giám khảo có thể hỏi ngay trong lúc demo, yêu cầu thêm input hoặc [ca lỗi](phase-01-build-audit.md).
+
+## Khi gặp sự cố
+
+- Máy hoặc mạng lỗi thì đổi người chia sẻ. Nếu nhóm chưa sẵn sàng khi được gọi, nhóm được chuyển xuống cuối danh sách một lần.
+- Deployment không phản hồi trong 3 phút kể cả khởi động nguội thì chuyển sang workflow và vấn đáp đúng lịch. Được thử lại một lần cuối buổi trên deployment hoặc máy thành viên.
+- Nếu lần thử lại vẫn lỗi, dùng [video PA#5](https://youtu.be/JFJ8ssHpuXg). Tính năng có trong video tối đa Partial, tính năng vắng mặt bằng 0. Workflow chấm từ repo như thường lệ.

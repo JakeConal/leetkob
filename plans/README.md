@@ -1,5 +1,11 @@
 # Kế hoạch triển khai LeeTKOB
 
+## PA#6 · Demo cuối kỳ và vấn đáp
+
+Mở [kế hoạch 5 giai đoạn](pa6-final-demo/plan.md) để chuẩn bị báo cáo, tập demo và ôn vấn đáp. [Bản đồ PA#6](../openspec/PA6.md) nối từng dòng F và W với code, CI, bằng chứng và phần cần kiểm tra. [Đặc tả PA#6](../openspec/changes/complete-pa6-final-demo/proposal.md) ghi phạm vi của kỳ đánh giá.
+
+## PA#5 · Bản phát hành và vận hành
+
 Bắt đầu từ [tiến độ PA#5](261213-0724-pa5-final-build/plan.md) để xem nhóm đã làm gì và phần nào còn cần xác nhận. Khi viết báo cáo, mở [bản đồ bằng chứng OpenSpec](../openspec/PA5.md) để tra mã nguồn, test, commit và số liệu theo từng tiêu chí.
 
 | Cần tìm hoặc cập nhật                                            | Nơi lưu                                                                                                                |
