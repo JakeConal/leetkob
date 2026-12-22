@@ -64,7 +64,7 @@ Sau demo dành **4 phút** cho [quy trình AI](phase-02-llm-workflow.md) và kho
 
 ### F11
 
-Dùng bài AC của SV2 vừa nộp ở F3–F7. Không dùng ID trong video PA#5. Đăng nhập trước bằng tài khoản observer riêng có trong danh sách cho phép, vai trò sinh viên và không thuộc lớp nào.
+Đối chiếu phiên bản với [kết quả tại `dd4c07a`](../../docs/evidence/pa6-operations/2026-12-22-main/README.md). Dùng bài AC của SV2 vừa nộp ở F3–F7. Không dùng ID trong video PA#5. Đăng nhập trước bằng tài khoản observer riêng có trong danh sách cho phép, vai trò sinh viên và không thuộc lớp nào.
 
 1. **Lấy ID** · Chọn toàn bộ Submission ID trên màn hình kết quả của SV2. Trong phiên observer mở `/live/operations`, dán ID rồi chọn Find submission. Nếu 404, đối chiếu ID và dùng Refresh trace sau khi HTTP đã ghi span.
 2. **Theo trace** · Mở HTTP request, Judge queue, Sandbox judge và Store judge result. Đối chiếu AC với màn hình SV2. Tiếp tục qua Checker queue, Checker run, Static analysis, Hard rules và Store checker verdict. Mở từng Model call nếu có, chỉ ra số lần thử, trạng thái, token và chi phí nếu đã đo. Không suy ra chi phí bằng 0 khi thiếu dữ liệu. Nếu muốn minh họa gọi model, dùng lab có ràng buộc ngữ nghĩa và đủ ngân sách được phép. Ca bị chặn của F7 không chứng minh đã gọi model.

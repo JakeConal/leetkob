@@ -1321,3 +1321,8 @@ want 10`).
 - **Observed** — The student status screen omitted the lookup ID. Worker audit failures logged the trace without the submission or call span. A lookup during processing required a manual refresh that closed expanded spans.
 - **Changed** — Codex added selectable submission IDs, correlated audit failures, bounded refresh and a summary of stored results and recorded calls. No API, pricing, SLO or deployment change.
 - **Verification** — [F11 checks](plans/pa6-final-demo/phase-01-build-audit.md#f11) compared process logs and the observer projection after reconnecting to PostgreSQL. Chromium covered both simulated responses and a local Go dashboard with fixture results. The provider transport was simulated. A fresh deployed submission is still required.
+
+### 2026-12-22 – PA#6 F11 evidence after PR #109
+
+- **Verified** — Codex confirmed identical trees for the PR head and `dd4c07ab23388eeca2657c590764ccd2c11753df`. On the merge commit 13 Go tests, 8 subtests, 75 web tests and 12 Chromium tests passed. The [local events](docs/evidence/pa6-operations/2026-12-22-main/local-tests.json) and [main Test job](https://github.com/JakeConal/leetkob/actions/runs/51101081306/job/157796114233) are separate records.
+- **Limits** — The separate observer session used local Go handlers and PostgreSQL with fixture judge and analyzer results. Provider calls used a fake transport in worker tests. A deployed submission and live trace walkthrough remain open.

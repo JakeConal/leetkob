@@ -1,0 +1,152 @@
+{
+  "commit": "dd4c07ab23388eeca2657c590764ccd2c11753df",
+  "events": [
+    {
+      "Time": "2026-12-22T22:50:44.1874+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/operations",
+      "Test": "TestSLOWindowAndThreshold",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T22:50:44.204037+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/telemetry",
+      "Test": "TestSubmissionIDRejectsEmptyLabID",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T22:50:44.205369+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/telemetry",
+      "Test": "TestSpanLogsPartialModelTokenCounts",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T22:50:44.408799+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/cmd/worker",
+      "Test": "TestWorkerTracesProviderAttemptsWithoutProviderPayloads",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T22:50:44.408845+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/cmd/worker",
+      "Test": "TestAuditFailureIdentifiesModelSpanWithoutPayload",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T22:50:44.408871+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/cmd/worker",
+      "Test": "TestOfflineWorkerNeverReadsProviderSettingsOrCredential",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T22:50:44.42751+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/httpapi",
+      "Test": "TestOperationsRequireDedicatedObserverSession/no_session",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T22:50:44.427927+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/httpapi",
+      "Test": "TestOperationsRequireDedicatedObserverSession/invalid_session",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T22:50:44.42832+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/httpapi",
+      "Test": "TestOperationsRequireDedicatedObserverSession/ordinary_student",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T22:50:44.428742+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/httpapi",
+      "Test": "TestOperationsRequireDedicatedObserverSession/observer_with_class",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T22:50:44.42914+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/httpapi",
+      "Test": "TestOperationsRequireDedicatedObserverSession/allowlisted_TA",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T22:50:44.429509+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/httpapi",
+      "Test": "TestOperationsRequireDedicatedObserverSession/allowlisted_administrator",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T22:50:44.430309+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/httpapi",
+      "Test": "TestOperationsRequireDedicatedObserverSession/dedicated_observer",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T22:50:44.430325+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/httpapi",
+      "Test": "TestOperationsRequireDedicatedObserverSession",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T22:50:44.431311+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/httpapi",
+      "Test": "TestOperationsMetricsContract",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T22:50:44.431704+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/httpapi",
+      "Test": "TestOperationsTraceProblemsDoNotExposeRepositoryError",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T22:50:44.554488+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/adapters/postgres",
+      "Test": "TestHTTPSpanSurvivesBusyApplicationPool",
+      "Elapsed": 0.12
+    },
+    {
+      "Time": "2026-12-22T22:50:44.626357+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/adapters/postgres",
+      "Test": "TestOperationsMetricsAndTraceUseScopedDiagnosticData",
+      "Elapsed": 0.07
+    },
+    {
+      "Time": "2026-12-22T22:50:44.708381+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/adapters/postgres",
+      "Test": "TestOperationsSLORecordsOneDurableAlertAndResolvesAfterRecovery",
+      "Elapsed": 0.08
+    },
+    {
+      "Time": "2026-12-22T22:50:44.919544+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/adapters/postgres",
+      "Test": "TestOperationalTraceAcrossDurableJudgeAndCheckJobs/observer_matches_structured_logs_after_reconnect",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T22:50:45.032651+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/adapters/postgres",
+      "Test": "TestOperationalTraceAcrossDurableJudgeAndCheckJobs",
+      "Elapsed": 0.32
+    }
+  ]
+}
