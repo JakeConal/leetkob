@@ -51,6 +51,17 @@ Compilation and execution SHALL remain isolated. The repository SHALL retain and
 - **WHEN** an examiner chooses a minimum and its corresponding repository case
 - **THEN** the isolated run enforces the limit and the team can identify actual CI coverage for that control
 
+#### Scenario: CI certifies the inspected revision
+
+- **WHEN** a pull request targets main, main is built or the pa3 tag is tested
+- **THEN** Sandbox attacks SHALL run the uncached package with Docker and without model credentials, verify isolated compilation and execution plus M1–M9, and retain a control-by-control report tied to the checked SHA and run attempt
+- **AND** the report SHALL exclude raw program output and synthetic canaries
+
+#### Scenario: A case is missing or skipped
+
+- **WHEN** Docker is unavailable, any sandbox test fails or skips, or the expected run and pass events are missing, duplicated or incomplete
+- **THEN** the sandbox job SHALL fail even if the Go package alone would exit successfully
+
 ### Requirement: F5 Syntax-aware decisions
 
 Hard rules SHALL decide ban-list constraints before semantic evaluation and avoid model calls for constraints already decided.

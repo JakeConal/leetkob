@@ -125,10 +125,15 @@ jobs:
 
   sandbox-attacks:
     name: Sandbox attacks
-    if: startsWith(github.ref, 'refs/tags/pa3')
+    if: >-
+      github.event_name == 'pull_request' ||
+      github.ref == 'refs/heads/main' ||
+      startsWith(github.ref, 'refs/tags/pa3')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v5
         with:
           node-version: 22.13.0
@@ -146,14 +151,19 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Docker must be available
         run: docker info >/dev/null
-      - name: Sandbox attack suite on the submitted tag
-        run: |
-          go test -count=1 -v ./internal/sandbox/ 2>&1 | tee /tmp/sandbox.log
-          if grep -q -- "--- SKIP" /tmp/sandbox.log; then
-            echo "::error::sandbox attacks must not skip on the pa3 tag"
-            exit 1
-          fi
+      - name: Verify F4 sandbox controls M1 through M9
         working-directory: apps/backend
+        run: |
+          set -eo pipefail
+          go test -count=1 -json ./internal/sandbox/ |
+            node ../../scripts/evaluation/sandbox-report.mjs "$RUNNER_TEMP/sandbox-f4.json"
+      - name: Preserve verified sandbox results
+        uses: actions/upload-artifact@v4
+        with:
+          name: sandbox-f4-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/sandbox-f4.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Checker image reproduces labelled team cases
         run: go test -count=1 -v -run TestImageMatchesTeamCaseLabels ./internal/checker/
         working-directory: apps/backend

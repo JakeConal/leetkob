@@ -32,6 +32,12 @@ The driver rejects logs without a completed broker response for this run, lab an
 
 The [verified main run](../../../docs/evidence/pa6-gemini/2026-12-22-main/README.md) used `ecb638088d9fb0ce0440e504cc97ed9e7a9cdd18` after PR #99. Both scores passed independently. The manual assessment is the live evidence. The automatic PR and push runs kept their existing pause.
 
+### F4 · Verify each sandbox control
+
+Run the existing full Go sandbox suite without test caching in a separate Linux Docker job on PRs, main and the pa3 tag. The job runs in parallel with Test. Keep the original controller, attack fixtures, negative controls, checker image tests and parser canaries. Model credentials are absent. No branch protection setting changes.
+
+Use structured Go events for the isolated compile/run smoke test and all nine controls. The [reporter](../../../scripts/evaluation/sandbox-report.mjs) rejects a missing case even if the package passed. A skip, failure, duplicate or truncated stream also fails. Shell pipefail preserves Go failures. The job summary and artifact expose test names, fixture names and durations without raw output. Retain the main push report because a PR SHA may identify a synthetic merge.
+
 ### 4. Reconstruct decisions only from evidence
 
 Use the [worker comparison](../../../docs/evidence/pa5-local/phase1.md) to explain why the first priority policy was discarded. A parent SHA cannot establish who wrote a patch. Locate the original brief and handoff before claiming full W1 credit. Keep the human approval, instruction chronology and unaided task independently verifiable.

@@ -1271,3 +1271,9 @@ want 10`).
 - **Tool** — Codex and GitHub Actions. The [approved manual assessment](https://github.com/JakeConal/leetkob/actions/runs/51018972387/job/157513834756) ran once on merge commit `ecb638088d9fb0ce0440e504cc97ed9e7a9cdd18` after PR #99.
 - **Observed** — The same checker passed 10 team pairs offline and 102 official pairs with the broker. It caught 4/4 and 37/37 violations with zero wrongful, unsure or missing pairs. Both scorer summaries matched independent replays of the [retained predictions](docs/evidence/pa6-gemini/2026-12-22-main/README.md).
 - **Limits** — 48 completions and three retried HTTP 503 responses consumed 101,371 micro-USD in conservative accounting including retained holds. Actual billing is unknown. Automated calls stayed paused. The evidence update is documentation only and has no new Gemini result.
+
+### 2026-12-22 – PA#6 F4 sandbox reporting
+
+- **Scope** — Codex inspected the PA6 rubric and repository fixtures. The dedicated job previously ran only on the pa3 tag. A plain package success can include skipped Docker tests.
+- **Change** — Run Sandbox attacks on PRs and main too, retain the existing tag path and parser checks, and require structured Go events for isolated hello and each M1–M9 case. Keep the controller, limits, fixtures, workflow permissions and model pause unchanged.
+- **Evidence before CI** — The new workflow assertion failed against the tag-only configuration. On local Linux Docker the full package passed without skips. Log copies with M1 skipped or M2 removed were rejected. All 29 focused Node tests passed. A local pass alone cannot prove CI coverage.
