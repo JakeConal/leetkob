@@ -210,6 +210,14 @@ func Status(err error) string {
 	}
 }
 
+// LogAttrs links a diagnostic to the same sanitized identifiers as the span.
+func (s *ActiveSpan) LogAttrs() []any {
+	if s == nil {
+		return nil
+	}
+	return []any{"traceId", s.trace.link.TraceID, "spanId", s.trace.link.SpanID, "submissionId", s.trace.submissionID}
+}
+
 func (s *ActiveSpan) End(ctx context.Context, status string, fields Fields) {
 	if s != nil {
 		s.finish(ctx, time.Now(), status, fields)
@@ -269,8 +277,7 @@ func (s *ActiveSpan) finish(ctx context.Context, ended time.Time, status string,
 		writeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 500*time.Millisecond)
 		defer cancel()
 		if err := t.recorder.Sink.RecordSpan(writeCtx, span); err != nil && log != nil {
-			log.Error("telemetry persistence failed", "service", span.Service, "traceId", span.TraceID,
-				"spanId", span.SpanID, "submissionId", span.SubmissionID, "operation", span.Operation)
+			log.With(s.LogAttrs()...).Error("telemetry persistence failed", "service", span.Service, "operation", span.Operation)
 		}
 	}
 }

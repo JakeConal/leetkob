@@ -39,7 +39,7 @@ after(async () => {
   await browser?.close();
 });
 
-async function openOperations(t, role) {
+async function openOperations(t, role, partial = false) {
   const context = await browser.newContext({
     baseURL: origin.origin,
     viewport: { width: 1440, height: 950 },
@@ -146,6 +146,10 @@ async function openOperations(t, role) {
         "model.call",
         "check.store",
       ];
+      if (partial) {
+        partial = false;
+        steps.splice(4);
+      }
       const spans = steps.map((name, index) => ({
         traceId,
         spanId: `58000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`,
@@ -158,6 +162,7 @@ async function openOperations(t, role) {
         durationMs: 100,
         status: "ok",
         attempt: index === 0 ? null : 1,
+        ...(name === "judge.store" ? { verdict: "AC" } : {}),
         ...(name === "model.call"
           ? {
               modelAttempt: 1,
@@ -278,4 +283,19 @@ test("signed-out visitors and other roles cannot open the dashboard controls", a
     await expect(main.getByLabel("Submission ID")).toHaveCount(0);
     await expect(main.getByText(/PRIVATE_/)).toHaveCount(0);
   }
+});
+
+test("a fresh lookup follows the checker without closing expanded spans", async (t) => {
+  const { page, requests } = await openOperations(t, "observer", true);
+  const main = page.getByRole("main");
+  await main.getByLabel("Submission ID", { exact: true }).fill(submissionId);
+  await main.getByRole("button", { name: "Find submission" }).click();
+  const summary = main.getByLabel("Primary trace summary");
+  await expect(summary).toContainText("Not recorded");
+  await main.getByText("Store judge result", { exact: true }).click();
+  await expect(main.getByText("Verdict", { exact: true })).toBeVisible();
+  await expect(summary).toContainText("1 · 0 timed out", { timeout: 8000 });
+  await expect(summary).not.toContainText("Not recorded");
+  await expect(main.getByText("Verdict", { exact: true })).toBeVisible();
+  assert.equal(requests.filter(({ url }) => url.pathname.startsWith(submissionPath)).length, 2);
 });

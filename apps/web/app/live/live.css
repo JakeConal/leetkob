@@ -281,6 +281,11 @@
   gap: var(--s-4);
 }
 
+.live-submission-id {
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
 .live-heading-group {
   display: flex;
   flex-direction: column;

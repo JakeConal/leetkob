@@ -58,6 +58,12 @@ Read the effective grade from the server. An accepted appeal removes only its de
 
 Validate lab, student, deduction and revision before updating the cache. A resolved appeal needs a reason, actor, timestamp and grade version. An accepted appeal and a removed deduction must occur together. Invalidate the TA grade list on a conflicting decision as well as a successful one. The [HTTP test](../../../apps/backend/internal/adapters/postgres/appeals_http_integration_test.go) checks refused writes and compares both views through a fresh PostgreSQL connection.
 
+### F11 · Follow one submission across requests and workers
+
+Use the submission UUID from the student status screen for the observer lookup. Select the trace containing `judge.queue` ahead of other HTTP roots, such as polls and replays. Keep the complete log list for this ID. Compare process logs with persisted spans by their IDs and verify the dashboard projection again after reconnecting. Worker audit failures carry the submission, trace and model span IDs without including provider data.
+
+The dashboard reads completed spans. While the trace is partial it refreshes every three seconds for at most 30 successful reads, preserving expanded rows. A successful `judge.store` provides the verdict. A non-AC result needs no checker. For AC, wait for a successful `check.store`. Flag missing parents and keep manual refresh available. Count each `model.call` including repairs and timeouts, excluding `model.offline` and rejected budget reservations. Use the existing [global SLO and alert history](../../../docs/contract/pa5-operations.md#judge-result-slo) independently of dashboard lab filters.
+
 ### 4. Reconstruct decisions only from evidence
 
 Use the [worker comparison](../../../docs/evidence/pa5-local/phase1.md) to explain why the first priority policy was discarded. A parent SHA cannot establish who wrote a patch. Locate the original brief and handoff before claiming full W1 credit. Keep the human approval, instruction chronology and unaided task independently verifiable.

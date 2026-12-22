@@ -86,6 +86,8 @@ test("student status payload does not keep finding fields", () => {
     }),
   );
   assert.match(html, /judged/);
+  assert.match(html, /Submission ID/);
+  assert.ok(html.includes(submissionId));
   assert.match(html, />12</);
   assert.equal(html.includes(secret), false);
   assert.equal(html.includes("deduction"), false);
@@ -125,6 +127,7 @@ test("embedded status uses the result heading without leaking private review dat
     }),
   );
   assert.match(html, /aria-labelledby="lab-result-heading"/);
+  assert.ok(html.includes(submissionId));
   assert.match(html, /Test timing/);
   assert.doesNotMatch(html, /<h1|PRIVATE_REVIEW_SOURCE|PRIVATE_FINDING_EVIDENCE|deduction/);
 });

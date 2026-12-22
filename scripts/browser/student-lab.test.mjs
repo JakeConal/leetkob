@@ -293,6 +293,7 @@ test("student can navigate tabs, edit highlighted C++, undo clear and submit", a
   await submit.click();
   await expect(page.getByRole("heading", { name: "Submission result" })).toBeFocused();
   await expect(page.getByRole("table")).toContainText("AC");
+  await expect(page.getByText(verdict.id, { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Open submission details" })).toHaveAttribute(
     "href",
     `/live/submissions/${verdict.id}`,

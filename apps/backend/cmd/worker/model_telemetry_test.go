@@ -3,10 +3,13 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -76,5 +79,32 @@ func TestWorkerTracesProviderAttemptsWithoutProviderPayloads(t *testing.T) {
 		if strings.Contains(logs.String(), value) {
 			t.Fatalf("private data %q entered logs", value)
 		}
+	}
+}
+
+func TestAuditFailureIdentifiesModelSpanWithoutPayload(t *testing.T) {
+	const submissionID = "00112233-4455-4677-8899-aabbccddeefa"
+	var logs bytes.Buffer
+	var spans spanCollector
+	model := fixtureSettings(t, liveFixture(), &logs).model.(*auditedModel)
+	model.auditDir = filepath.Join(t.TempDir(), "audit-file-canary")
+	if err := os.WriteFile(model.auditDir, nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	model.inner.(*semantic.HTTPAdapter).Client = &http.Client{Transport: workerTransport(func(*http.Request) (*http.Response, error) {
+		return nil, fmt.Errorf("transport-canary")
+	})}
+	recorder := telemetry.Recorder{Service: "worker", Sink: &spans}
+	ctx := recorder.Claim(t.Context(), telemetry.CheckQueue, telemetry.Link{}, submissionID, "00112233-4455-4677-8899-aabbccddeeff", "00112233-4455-4677-8899-aabbccddeefb", 1, time.Now(), time.Now())
+	_, err := model.Complete(ctx, semantic.CompletionRequest{System: "prompt-canary", UserJSON: "{}"})
+	if err == nil || len(spans) != 2 || spans[1].Operation != telemetry.ModelCall {
+		t.Fatalf("expected audit failure and a model span, got %v, %d spans", err, len(spans))
+	}
+	var event map[string]any
+	if err := json.Unmarshal(logs.Bytes(), &event); err != nil {
+		t.Fatal(err)
+	}
+	if event["msg"] != "semantic audit could not be persisted" || event["submissionId"] != submissionID || event["traceId"] != spans[1].TraceID || event["spanId"] != spans[1].SpanID || strings.Contains(logs.String(), "canary") {
+		t.Fatal("audit failure must identify only the affected submission, trace and model span")
 	}
 }

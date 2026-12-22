@@ -3,6 +3,8 @@ package postgres
 import (
 	"bytes"
 	"context"
+	"encoding/json"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -12,6 +14,7 @@ import (
 
 	"github.com/JakeConal/leetkob/backend/internal/checking"
 	"github.com/JakeConal/leetkob/backend/internal/judge"
+	"github.com/JakeConal/leetkob/backend/internal/operations"
 	"github.com/JakeConal/leetkob/backend/internal/telemetry"
 )
 
@@ -142,6 +145,54 @@ func TestOperationalTraceAcrossDurableJudgeAndCheckJobs(t *testing.T) {
 			t.Fatalf("broken trace link from %s to %s", expectedParent, operation)
 		}
 	}
+	t.Run("observer_matches_structured_logs_after_reconnect", func(t *testing.T) {
+		trace, err := (&OperationsRepo{Store: reader}).Trace(ctx, submissionID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if trace.SubmissionID != submissionID || len(trace.Spans) != len(parents)+httpRows || len(trace.Logs) != len(trace.Spans) {
+			t.Fatalf("observer saw %d spans and %d logs", len(trace.Spans), len(trace.Logs))
+		}
+		type logKey struct {
+			traceID, event, status, service string
+			at                              time.Time
+		}
+		expected := make(map[logKey]int)
+		remaining := make(map[string]operations.Span)
+		for _, span := range trace.Spans {
+			remaining[span.SpanID] = span
+			expected[logKey{span.TraceID, span.Name, span.Status, span.Service, span.EndedAt}]++
+		}
+		decoder := json.NewDecoder(bytes.NewReader(logs.Bytes()))
+		for {
+			var event struct{ SubmissionID, TraceID, SpanID, Operation, Status, Service string }
+			err := decoder.Decode(&event)
+			if err == io.EOF {
+				break
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			span, found := remaining[event.SpanID]
+			if !found || event.SubmissionID != submissionID || event.TraceID != span.TraceID || event.Operation != span.Name || event.Status != span.Status || event.Service != span.Service {
+				t.Fatalf("uncorrelated process log for %s", event.Operation)
+			}
+			delete(remaining, event.SpanID)
+		}
+		if len(remaining) != 0 {
+			t.Fatalf("%d spans have no process log", len(remaining))
+		}
+		for i, entry := range trace.Logs {
+			if entry.SubmissionID != submissionID || i > 0 && entry.Time.Before(trace.Logs[i-1].Time) {
+				t.Fatalf("wrong submission or time order at observer log %d", i)
+			}
+			key := logKey{entry.TraceID, entry.Event, entry.Status, entry.Service, entry.Time}
+			if expected[key] == 0 {
+				t.Fatalf("observer log without a matching span: %s", entry.Event)
+			}
+			expected[key]--
+		}
+	})
 	for _, secret := range []string{"SOURCE-CANARY", "TRACE-CANARY", "QUERY-CANARY", "REQUEST-KEY-CANARY", csrfToken, world.studentID, hiddenInput, hiddenExpected} {
 		if strings.Contains(logs.String(), secret) {
 			t.Fatalf("private data entered structured logs: %q", secret)

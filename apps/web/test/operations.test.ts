@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { ContractError } from "../lib/live/api.js";
+import { summarizeTrace, traceRefreshInterval } from "../lib/live/operations-trace.js";
 import { parseOperationsTrace } from "../lib/live/operations-api.js";
 import {
   defaultOperationsFilters,
@@ -110,6 +111,83 @@ test("submission lookup encodes the ID and keeps only structured telemetry field
   assert.throws(
     () =>
       parseOperationsTrace({ submissionId, spans: [], logs: [{ ...log, submissionId: spanId }] }),
+    ContractError,
+  );
+});
+
+function operation(name: string, n: number, extra: Record<string, unknown> = {}) {
+  return {
+    traceId,
+    spanId: "57000000-0000-4000-8000-" + String(n).padStart(12, "0"),
+    parentSpanId: null,
+    service: "worker",
+    name,
+    startedAt: time,
+    endedAt: time,
+    durationMs: 0,
+    status: "ok",
+    attempt: 1,
+    ...extra,
+  };
+}
+function traceWith(...spans: ReturnType<typeof operation>[]) {
+  return parseOperationsTrace({ submissionId, spans, logs: [] });
+}
+
+test("trace summary keeps the queue lineage separate from polling, repairs and refused calls", () => {
+  const trace = traceWith(
+    operation("http.request", 1, { traceId: labId, service: "api" }),
+    operation("judge.queue", 2),
+    operation("judge.store", 3, { verdict: "AC" }),
+    operation("model.call", 4, { modelAttempt: 1 }),
+    operation("model.call", 5, { modelAttempt: 2, status: "timeout" }),
+    operation("model.offline", 6),
+    operation("model.budget", 7, { status: "rejected" }),
+    operation("check.store", 8, { status: "stale" }),
+  );
+  assert.deepEqual(summarizeTrace(trace), {
+    primaryId: traceId,
+    verdict: "AC",
+    stored: false,
+    missingParents: false,
+    calls: 2,
+    timeouts: 1,
+    offline: true,
+    blocked: true,
+  });
+  assert.equal(traceRefreshInterval(trace, 1), 3000);
+});
+test("follow a fresh submission until a successful store or the read limit", () => {
+  const ac = operation("judge.store", 1, { verdict: "AC" });
+  const stored = operation("check.store", 2);
+  assert.equal(traceRefreshInterval(undefined, 0), false);
+  assert.equal(traceRefreshInterval(traceWith(ac), 1), 3000);
+  assert.equal(traceRefreshInterval(traceWith(ac), 30), false);
+  assert.equal(traceRefreshInterval(traceWith(ac, stored), 2), false);
+  assert.equal(
+    traceRefreshInterval(traceWith(operation("judge.store", 1, { verdict: "WA" })), 1),
+    false,
+  );
+  assert.equal(traceRefreshInterval(traceWith({ ...ac, status: "error" }, stored), 1), 3000);
+  const partial = traceWith(ac, operation("check.store", 2, { parentSpanId: spanId }));
+  assert.equal(summarizeTrace(partial).missingParents, true);
+  assert.equal(traceRefreshInterval(partial, 2), 3000);
+});
+test("a trace cannot alias span IDs or include a log from another trace", () => {
+  const span = operation("check.store", 1);
+  assert.throws(() => traceWith(span, span), ContractError);
+  const log = {
+    time,
+    level: "info",
+    service: "worker",
+    submissionId,
+    traceId: labId,
+    event: "check.store",
+    status: "ok",
+    attempt: 1,
+  };
+  assert.throws(
+    () => parseOperationsTrace({ submissionId, spans: [span], logs: [log] }),
     ContractError,
   );
 });
