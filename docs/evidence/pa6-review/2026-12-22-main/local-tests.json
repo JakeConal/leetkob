@@ -1,0 +1,236 @@
+{
+  "commit": "3ab562d23fb3d12936926db6ef117983f71e513a",
+  "events": [
+    {
+      "Time": "2026-12-22T21:51:54.13234+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/review",
+      "Test": "TestSampleFixedSeedCeilTenPercent",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T21:51:54.13255+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/review",
+      "Test": "TestSampleCeilTenPercentBoundaries/0_passes",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T21:51:54.132702+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/review",
+      "Test": "TestSampleCeilTenPercentBoundaries/1_passes",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T21:51:54.133051+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/review",
+      "Test": "TestSampleCeilTenPercentBoundaries/9_passes",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T21:51:54.133376+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/review",
+      "Test": "TestSampleCeilTenPercentBoundaries/10_passes",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T21:51:54.133947+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/review",
+      "Test": "TestSampleCeilTenPercentBoundaries/11_passes",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T21:51:54.134393+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/review",
+      "Test": "TestSampleCeilTenPercentBoundaries/20_passes",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T21:51:54.134795+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/review",
+      "Test": "TestSampleCeilTenPercentBoundaries/21_passes",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T21:51:54.134842+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/review",
+      "Test": "TestSampleCeilTenPercentBoundaries",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T21:51:54.135478+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/review",
+      "Test": "TestSampleIsIndependentOfArrivalOrder",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T21:51:54.328628+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/httpapi",
+      "Test": "TestPublishMapsAuthorizationChangesDuringCommit",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T21:51:54.48898+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/adapters/postgres",
+      "Test": "TestPublishReplaysExactlyAndServesOnlyTheOwnerGrade",
+      "Elapsed": 0.16
+    },
+    {
+      "Time": "2026-12-22T21:51:54.588086+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/adapters/postgres",
+      "Test": "TestConcurrentPublishKeysCreateOneSnapshot",
+      "Elapsed": 0.1
+    },
+    {
+      "Time": "2026-12-22T21:51:54.673577+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/adapters/postgres",
+      "Test": "TestPublishedLabRejectsFurtherDecisions/new_key_after_publication",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T21:51:54.674564+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/adapters/postgres",
+      "Test": "TestPublishedLabRejectsFurtherDecisions/pre-publication_key_replay",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T21:51:54.680991+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/adapters/postgres",
+      "Test": "TestPublishedLabRejectsFurtherDecisions",
+      "Elapsed": 0.09
+    },
+    {
+      "Time": "2026-12-22T21:51:54.768017+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/adapters/postgres",
+      "Test": "TestPublishedLabFreezesFindingsAndSampleMembership",
+      "Elapsed": 0.09
+    },
+    {
+      "Time": "2026-12-22T21:51:54.866278+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/adapters/postgres",
+      "Test": "TestPublishBlocksReviewAndCommitsSnapshot",
+      "Elapsed": 0.1
+    },
+    {
+      "Time": "2026-12-22T21:51:54.947514+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/adapters/postgres",
+      "Test": "TestPublishBlocksUnfinishedFailedAndStaleWork/pending_check_job",
+      "Elapsed": 0.08
+    },
+    {
+      "Time": "2026-12-22T21:51:55.029411+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/adapters/postgres",
+      "Test": "TestPublishBlocksUnfinishedFailedAndStaleWork/leased_check_job",
+      "Elapsed": 0.08
+    },
+    {
+      "Time": "2026-12-22T21:51:55.110758+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/adapters/postgres",
+      "Test": "TestPublishBlocksUnfinishedFailedAndStaleWork/failed_check_job",
+      "Elapsed": 0.08
+    },
+    {
+      "Time": "2026-12-22T21:51:55.193609+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/adapters/postgres",
+      "Test": "TestPublishBlocksUnfinishedFailedAndStaleWork/stale_counted_generation",
+      "Elapsed": 0.08
+    },
+    {
+      "Time": "2026-12-22T21:51:55.275947+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/adapters/postgres",
+      "Test": "TestPublishBlocksUnfinishedFailedAndStaleWork/partial_current_findings",
+      "Elapsed": 0.08
+    },
+    {
+      "Time": "2026-12-22T21:51:55.275965+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/adapters/postgres",
+      "Test": "TestPublishBlocksUnfinishedFailedAndStaleWork",
+      "Elapsed": 0.41
+    },
+    {
+      "Time": "2026-12-22T21:51:55.362712+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/adapters/postgres",
+      "Test": "TestPublishFailureLeavesNoSnapshot",
+      "Elapsed": 0.09
+    },
+    {
+      "Time": "2026-12-22T21:51:55.447332+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/adapters/postgres",
+      "Test": "TestPublishRechecksAssignmentBeforeCommitAndReplay",
+      "Elapsed": 0.08
+    },
+    {
+      "Time": "2026-12-22T21:51:55.542706+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/adapters/postgres",
+      "Test": "TestLabWideSeedSampleFinalizesAndReconciles",
+      "Elapsed": 0.1
+    },
+    {
+      "Time": "2026-12-22T21:51:55.611972+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/adapters/postgres",
+      "Test": "TestDirectPublishRefusesPendingReviewsAndUnassignedRoles/assigned-ta",
+      "Elapsed": 0.01
+    },
+    {
+      "Time": "2026-12-22T21:51:55.612328+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/adapters/postgres",
+      "Test": "TestDirectPublishRefusesPendingReviewsAndUnassignedRoles/other-ta",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T21:51:55.61265+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/adapters/postgres",
+      "Test": "TestDirectPublishRefusesPendingReviewsAndUnassignedRoles/student",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T21:51:55.619896+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/adapters/postgres",
+      "Test": "TestDirectPublishRefusesPendingReviewsAndUnassignedRoles",
+      "Elapsed": 0.08
+    },
+    {
+      "Time": "2026-12-22T21:51:55.712801+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/adapters/postgres",
+      "Test": "TestPublishedResultFollowsCurrentSessionAndClass",
+      "Elapsed": 0.09
+    },
+    {
+      "Time": "2026-12-22T21:51:55.863506+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/adapters/postgres",
+      "Test": "TestReviewGateFromSampleToStudentGrade",
+      "Elapsed": 0.15
+    }
+  ]
+}

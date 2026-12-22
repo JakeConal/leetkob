@@ -131,6 +131,8 @@ Từ `apps/backend` với `POSTGRES_URL` trỏ tới PostgreSQL thử nghiệm, 
 
 ### F8
 
+**Đạt offline trên main sau PR #105** · [Bằng chứng và lệnh chạy lại](../../docs/evidence/pa6-review/2026-12-22-main/README.md) tại `3ab562d23fb3d12936926db6ef117983f71e513a`. [Kết quả cục bộ](../../docs/evidence/pa6-review/2026-12-22-main/local-tests.json) có đủ 16 test Go và 17 test con. 67/67 test web đạt. [CI trên main](https://github.com/JakeConal/leetkob/actions/runs/51087647320/job/157748979298) chạy cùng SHA.
+
 **Kế hoạch kiểm thử từ `4769615` ngày 22/12/2026**
 
 - H1 dùng PostgreSQL tạm với 11 pass, 1 violation và 1 unsure. Đọc từng trang và tải lại. Kỳ vọng 2 pass được máy chủ chọn, 4 mục bắt buộc, không đổi mẫu khi tập bài giữ nguyên. Kiểm tra dòng chứng cứ, lý do và mức trừ.
