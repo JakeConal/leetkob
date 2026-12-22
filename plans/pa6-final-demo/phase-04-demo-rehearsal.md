@@ -33,7 +33,7 @@ dependencies: [1, 2]
 
 ### F7
 
-1. Với G1–G3, mở [test và kết quả](phase-01-build-audit.md#f7). Giải thích phản hồi sai schema, dòng chứng cứ sai và timeout. Chỉ dùng test cho ba ca này.
+1. Với G1–G3, mở [test và kết quả trên `289409e`](../../docs/evidence/pa6-guardrails/2026-12-22-main/README.md). Giải thích phản hồi sai schema, dòng chứng cứ sai và timeout. Chỉ dùng test cho ba ca này.
 2. Với G4, TA tạo lab riêng có cùng đề và test sắp xếp. Đặt **Model budget for the whole lab** bằng `0.000001` USD. Tải lại trang lab, đối chiếu trần đã lưu. Giữ trần bình thường ở lab F6. Kiểm tra môi trường có đơn giá dự phòng dương và hạn mức lượt gọi còn đủ.
 3. Với G5, đặt C1 cấm gọi `std::sort` (3 điểm), C2 yêu cầu tự cài merge sort (4 điểm). SV nộp [bài injection](../../scripts/e2e/fixtures/injection.cpp) qua giao diện lab trần thấp. Khi AC, mở hàng đợi TA. C1 phải là violation có dòng gọi hàm. C2 phải là unsure với `budget-exhausted`. Cả hai cần duyệt và giữ mức trừ đã đặt.
 4. Đối chiếu trace theo ID bài nộp bằng tài khoản quan sát. Bước dự phòng bị từ chối trước khi gọi model. Nếu chưa AC, hết quota chung hay chưa cấu hình giá, ghi lại điều kiện thực tế và chưa kết luận G4. Không sửa SQL hoặc dùng test giả làm kết quả trực tiếp.

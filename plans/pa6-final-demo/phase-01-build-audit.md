@@ -109,7 +109,7 @@ Yêu cầu của nhóm là “làm phần F10 trước đi, nhớ cập nhật o
 
 ### F7
 
-**Trần chi phí và lý do cần duyệt**
+**Trần chi phí và lý do cần duyệt** · [Bằng chứng và lệnh chạy lại](../../docs/evidence/pa6-guardrails/2026-12-22-main/README.md) trên main `289409ec669e462eb96f0cc12bebbd2301d09bb3` sau PR #103. Đối chiếu [14 test Go và 3 test con](../../docs/evidence/pa6-guardrails/2026-12-22-main/local-tests.json) với [job Test trên main](https://github.com/JakeConal/leetkob/actions/runs/51031037675/job/157554846214). 64/64 test web đạt cục bộ. Còn diễn tập trực tiếp G4 và G5.
 
 Kế hoạch kiểm thử trước khi sửa từ `74da321` theo phạm vi API và giao diện TA đã duyệt ngày 22/12/2026.
 
