@@ -13,13 +13,13 @@ created: 2026-12-22
 
 [Bản đồ F1–F11 và W1.1–W4.3](../../openspec/PA6.md) · [OpenSpec](../../openspec/changes/complete-pa6-final-demo/proposal.md) · [Quyết định kỹ thuật](../../openspec/changes/complete-pa6-final-demo/design.md)
 
-| Giai đoạn                                          | Lịch đề xuất                | Trạng thái ngày 22/12                                                  | Điều kiện hoàn tất                                                                |
-| -------------------------------------------------- | --------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| [01 · Kiểm tra sản phẩm](phase-01-build-audit.md)  | 22/12–03/01                 | [F10](phase-01-build-audit.md#f10) thử đạt cả hai bộ, chờ job bắt buộc | Xác định SHA, bằng chứng và mức đạt cho 11 tính năng. Ưu tiên F4, F10.            |
-| [02 · Quy trình dùng AI](phase-02-llm-workflow.md) | 22/12–04/01                 | Đã có ví dụ và liên kết                                                | Mỗi dòng W có bằng chứng mở được hoặc ghi rõ thiếu. Tập trong 4 phút.             |
-| [03 · Báo cáo](phase-03-self-assessment.md)        | Lấy mẫu ngay, chốt 04–05/01 | Chưa thấy mẫu PA#6 trong repo                                          | Nhóm thống nhất tỷ lệ, kiểm tra 25 dòng, xuất PDF và nộp link commit.             |
-| [04 · Diễn tập](phase-04-demo-rehearsal.md)        | 31/12–06/01                 | Chưa diễn tập PA#6                                                     | Thử từ lúc khởi động, đủ vai trò, có máy thay thế và video PA#5.                  |
-| [05 · Vấn đáp](phase-05-oral-preparation.md)       | 22/12–07/01                 | Chưa đánh giá cá nhân                                                  | Mỗi người tự tra được commit, test, quyết định, incident và giải thích input mới. |
+| Giai đoạn                                          | Lịch đề xuất                | Trạng thái ngày 22/12                                                           | Điều kiện hoàn tất                                                                |
+| -------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| [01 · Kiểm tra sản phẩm](phase-01-build-audit.md)  | 22/12–03/01                 | [F10](phase-01-build-audit.md#f10) thử đạt cả hai bộ, chờ kết quả job trên main | Xác định SHA, bằng chứng và mức đạt cho 11 tính năng. Ưu tiên F4, F10.            |
+| [02 · Quy trình dùng AI](phase-02-llm-workflow.md) | 22/12–04/01                 | Đã có ví dụ và liên kết                                                         | Mỗi dòng W có bằng chứng mở được hoặc ghi rõ thiếu. Tập trong 4 phút.             |
+| [03 · Báo cáo](phase-03-self-assessment.md)        | Lấy mẫu ngay, chốt 04–05/01 | Chưa thấy mẫu PA#6 trong repo                                                   | Nhóm thống nhất tỷ lệ, kiểm tra 25 dòng, xuất PDF và nộp link commit.             |
+| [04 · Diễn tập](phase-04-demo-rehearsal.md)        | 31/12–06/01                 | Chưa diễn tập PA#6                                                              | Thử từ lúc khởi động, đủ vai trò, có máy thay thế và video PA#5.                  |
+| [05 · Vấn đáp](phase-05-oral-preparation.md)       | 22/12–07/01                 | Chưa đánh giá cá nhân                                                           | Mỗi người tự tra được commit, test, quyết định, incident và giải thích input mới. |
 
 ## Thứ tự ưu tiên
 

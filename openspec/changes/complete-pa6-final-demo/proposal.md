@@ -10,6 +10,7 @@ The PA#6 final demo assesses the integrated LeeTKOB deployment (60 points) and t
 - Map the fourteen workflow rows to Git history, tests and real decisions. Flag evidence that is missing, historical or tied to a different build.
 - Plan the four-section report, a timed Google Meet rehearsal, individual questions and the fallback procedure.
 - Link the [Vietnamese evidence map](../../PA6.md) to the [five preparation phases](../../../plans/pa6-final-demo/plan.md).
+- Allow an approved, SHA-confirmed F10 run on main while automatic calls remain paused.
 - Extend the F10 required assessment to score the team cases offline and the complete official dev set independently, with evidence for each.
 
 ## Capabilities

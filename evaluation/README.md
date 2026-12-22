@@ -79,7 +79,7 @@ execution boundary independently.
 
 [Quality Gate](../.github/workflows/quality.yml) keeps the required **Real model assessment
 (trusted)** job for PRs targeting main, pushes to main and the pa4 tag.
-`REAL_EVAL_ENABLED=false` pauses it. A skipped job has no live score. The required
+`REAL_EVAL_ENABLED=false` pauses automatic live runs. A skipped job has no live score. The required
 **Test** job still scores the team cases with the network disabled.
 
 When the trusted job runs, it rejects forks and missing maintainer approval before
@@ -96,6 +96,31 @@ The same candidate runs on two separate datasets.
    Only the broker container mounts the provider credential. Each dataset must
    pass the original scorer independently with no missing rows.
 
+### One approved F10 run on main
+
+Land both reviewed drivers on main through a PR while the existing automatic
+pause is in place. Never load a missing trusted script from the candidate.
+For a separately authorized live assessment, open **Actions → Quality Gate →
+Run workflow**. Select main and confirm the exact 40-character main SHA.
+The CLI equivalent below triggers **one potentially billable evaluation**.
+Use it only after confirming the commit matches the reviewed merge and the
+provider project is authorized for these inputs. Do not also use the UI.
+
+```bash
+sha=$(gh api repos/JakeConal/leetkob/commits/main --jq .sha)
+gh workflow run quality.yml --repo JakeConal/leetkob --ref main -f confirm_sha="$sha"
+```
+
+The first step rejects other refs, mismatched SHAs, reruns and missing
+maintainer approval before checkout. The trusted driver independently checks
+the dispatch. A new dispatch is a new spending decision. This does not turn
+on automatic charges for PRs. A manual run on main only proves that commit.
+Check the job conclusion and the broker log for a completed response matching
+the run, lab and model. Download `real-eval-<run-id>-1` within 14 days.
+Replay both prediction files with the pinned scorer using the
+[offline commands](../docs/evidence/pa6-gemini/2026-12-22-retest/README.md#chấm-lại-cả-hai-bộ-từ-thư-mục-gốc)
+with `d` set to the extracted artifact directory.
+
 ### Gemini configuration for CI only
 
 The trusted step pins `gemini-3.1-flash-lite` and Google's
@@ -110,14 +135,16 @@ The Azure worker retains its separate [DeepSeek configuration](../PA5.md).
 | `GEMINI_API_KEY`                                                                                   | GitHub Actions repository secret | Bound to the driver's `MODEL_API_KEY` only in the trusted live step. Missing key stops the step. |
 | `REAL_EVAL_PROVIDER_URL`, `REAL_EVAL_MODEL`, `REAL_EVAL_ALLOWED_HOSTS`, `REAL_EVAL_ALLOWED_MODELS` | Literal step environment         | Change the provider and secret binding together in a reviewed workflow revision.                 |
 | `REAL_EVAL_APPROVED`                                                                               | Repository variable              | Must equal `true` for the trust gate.                                                            |
-| `REAL_EVAL_INPUT_MICRO_USD_PER_TOKEN`, `REAL_EVAL_OUTPUT_MICRO_USD_PER_TOKEN`                      | Repository variables             | Use zero only for a verified free project. Missing rates fail closed.                            |
+| `REAL_EVAL_INPUT_MICRO_USD_PER_TOKEN`, `REAL_EVAL_OUTPUT_MICRO_USD_PER_TOKEN`                      | Repository variables             | Missing rates fail closed. Gemini reserves at least 1 and 2 micro-USD per token.                 |
 | `REAL_EVAL_MAX_INPUT_TOKENS`, `REAL_EVAL_MAX_OUTPUT_TOKENS`, `REAL_EVAL_RUN_CAP_MICRO_USD`         | Repository variables             | Preserve token limits and the run ceiling. The lab ceiling is USD 0.25.                          |
 
 Before resuming, verify the project's [pricing and data use](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.1-flash-lite)
-and [quota](https://aistudio.google.com/rate-limit). The zero price settings do
-not prevent provider billing. Use a free project with billing disabled for this
-configuration. The broker serializes requests and applies a shared cooldown on
-HTTP 429. Check the observed duration and scores before claiming a live pass.
+and [quota](https://aistudio.google.com/rate-limit). The [Gemini policy](../scripts/evaluation/real-eval-policy.mjs) limits
+each run to USD 0.25 in reservations and 100 attempts, with at most 8,192 input
+and 2,048 output tokens per request. Lower limits and higher rates take
+precedence. The broker rejects oversized input without truncation, spaces calls
+by 6.5 seconds and applies a shared cooldown on HTTP 429. The ledger measures
+reserved spend. Only provider billing can establish the actual charge.
 
 ### What the model can assess
 

@@ -1259,3 +1259,9 @@ want 10`).
 - **Change** — The shared C++ prompt asks for independent rule checks, data flow, ownership and counterevidence. The broker reserves time for a retry after an initial stall within the existing deadline. Failed attempts retain their spend holds. Virtual-clock tests cover recovery, short deadlines and exhausted budget. No model traffic occurred in unit or contract tests.
 - **Result** — The [isolated retest](docs/evidence/pa6-gemini/2026-12-22-retest/README.md) on `c7b226f` scored 37/37 violations, zero wrongful, zero unsure and zero missing. The team set passed offline on the same checker. One timeout recovered on retry. Replaying both scorers confirmed the summaries.
 - **Limits** — The trial reduced the input reservation bound to 8,192 while retaining the USD 0.25 ceiling. Actual billing is unknown. The provider returned fewer errors, and the prompt was revised after examining dev failures. This single dev result cannot establish reliability on unseen submissions. Labels, scorer, thresholds, CI pause and VM deployment stayed unchanged.
+
+### 2026-12-22 – PA#6 F10 assessment on a reviewed main revision
+
+- **Tool** — Codex and GitHub CLI. The user authorized a PR, normal merge when eligible and one Gemini run on main with a USD 0.25 reservation ceiling. The existing automatic pause stays in place.
+- **Decision** — The current PR base lacks the new team driver. Keep trusted files on the base, land both drivers through review, then explicitly dispatch the existing Quality Gate job on the exact merged SHA. Reject a mismatched SHA, another ref, repeat attempts or missing approval before checkout. Keep the VM unchanged.
+- **Evidence before merge** — 25 focused Node tests and nine shell trust cases passed. Removing the SHA check, broker run ID comparison and input price floor in a temporary copy failed three tests. Restoring them passed all 25. No provider calls were made in those tests. The live job must produce its own evidence.

@@ -64,10 +64,10 @@ Hai test kiểm tra workflow ban đầu đều đỏ vì chưa gọi scorer cho 
 
 [Prompt và timeout](../../evaluation/README.md#what-the-model-can-assess) đã thay đổi cùng lúc. Lượt thử hạ giới hạn dự phòng đầu vào xuống 8.192 và không gặp HTTP 503. Chưa thể quy toàn bộ cải thiện cho prompt. Không thay đổi nhãn, ngưỡng hay cài đặt CI. Giữ bước TA xem lại kết luận trên bài mới.
 
-**Còn chờ CI trên commit demo**
+**Nghiệm thu trên main và đối chiếu với commit demo**
 
 1. Xác nhận job bắt buộc `Test` chạy [team-eval.mjs](../../scripts/evaluation/team-eval.mjs). Bước này vẫn chạy khi đánh giá có phí bị tạm dừng.
-2. Trước khi bật lại, xác nhận nhánh đích đã có driver mới và xác minh project của `GEMINI_API_KEY` dùng gói miễn phí, tắt thanh toán, đủ hạn mức và được phép dùng dữ liệu dev. Workflow PR dùng script tin cậy từ SHA của nhánh đích. Giữ nguyên điều kiện duyệt, ngân sách, quyền và bảo vệ nhánh.
+2. Đưa cả hai driver lên main qua PR theo quy định bảo vệ nhánh. Xác nhận SHA sau merge. Khi được duyệt, [chạy thủ công đúng SHA main](../../evaluation/README.md#one-approved-f10-run-on-main) một lần, giữ tạm dừng tự động cho PR. Kiểm tra dự phòng chi phí và quyền dùng dữ liệu trước khi gọi model.
 3. Ghi SHA và link đến một run `Real model assessment (trusted)` thực sự chạy cả hai bước trên cùng image. Đối chiếu `team/summary.json` và `summary.json` với hai file dự đoán trong artifact. Kiểm tra từng bộ đạt độc lập, đủ 10 và 102 cặp. Lưu bằng chứng trước khi artifact hết hạn sau 14 ngày. Job bị skip chưa đủ để nhận trọn F10.
 
 #### F10 · Phạm vi và kiểm thử trước khi sửa (22/12/2026)
@@ -78,3 +78,12 @@ Yêu cầu của nhóm là “làm phần F10 trước đi, nhớ cập nhật o
 - Với dữ liệu nhóm gốc, scorer trả mã 2 vì thiếu `labels.jsonl` ở thư mục gốc. Chuyển đổi trên bản sao tạm. Kiểm tra đủ 10 cặp, đúng tên, nội dung và dòng vi phạm. Thiếu nhãn, trùng nhãn hay lệch thông tin chứng cứ phải bị chặn.
 - Thử đầu ra đúng, sai dòng, thiếu dự đoán và JSONL hỏng. Bước chấm phải từ chối lỗi dữ liệu, không đạt ngưỡng hoặc thiếu bất kỳ cặp nào. Chỉ mount đầu vào dự đoán vào checker.
 - Điều kiện nghiệm thu cuối cùng là một run bắt buộc trên SHA demo có hai kết quả độc lập đều đạt. Kết quả offline của bộ nhóm chỉ chứng minh phần đó.
+
+#### F10 · Kiểm tra trước khi chạy trên main
+
+- Khi tạm dừng tự động, PR vẫn chấm bộ nhóm. Kiểm tra mã gốc của PR có cả hai driver trước khi dùng model. Không lấy script tin cậy từ nhánh đề xuất.
+- Lệnh thủ công chỉ chấp nhận SHA đầy đủ của main, lần chạy đầu tiên và cấu hình đã duyệt. Thử sai nhánh, SHA rút gọn, SHA cũ, chạy lại và thiếu duyệt. Từng ca phải bị từ chối trước khi cấp khóa.
+- Thử đơn giá cấu hình bằng 0, giới hạn đầu vào cao và giới hạn chặt hơn mức thử riêng. Dùng dự phòng ít nhất 1 micro-USD mỗi token vào và 2 micro-USD mỗi token ra, không nâng giới hạn chặt hơn. Kiểm tra 100 lần gọi và tối đa 0,25 USD.
+- Dùng log giả để kiểm tra sai model, sai mã lượt và timeout đơn lẻ. Chỉ log broker có phản hồi hoàn tất của đúng lượt mới chứng minh gọi thật. Chấm lại cả hai bộ từ artifact bằng scorer gốc.
+
+**Đã kiểm tra trước PR** · 25/25 test Node và 9 tình huống chạy trực tiếp bước kiểm tra quyền bằng Bash đều đạt. Trên bản sao tạm, khi bỏ đối chiếu SHA, bỏ đối chiếu mã lượt broker và cho phép đơn giá đầu vào bằng 0, cả ba test mới đều thất bại. Khôi phục mã và chạy lại đạt 25/25. Chưa dùng kết quả test này thay cho lượt chạy thật.
