@@ -1,6 +1,12 @@
 name: Quality Gate
 
 on:
+  workflow_dispatch:
+    inputs:
+      confirm_sha:
+        description: "Authorize one Gemini assessment of this full main SHA (up to USD 0.25)"
+        required: true
+        type: string
   pull_request:
     branches: [main]
   push:
@@ -11,7 +17,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: quality-${{ github.workflow }}-${{ github.ref }}
+  group: quality-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -179,15 +185,17 @@ jobs:
     # PR, main, and the pa4 release tag. Forks run ordinary no-secret checks
     # only; the first step fails closed before any candidate checkout.
     #
-    # Temporary pause switch: set the repository variable REAL_EVAL_ENABLED to
+    # Automatic runs only. A separate, explicit main dispatch requires the full
+    # commit SHA and approval below. Set the repository variable REAL_EVAL_ENABLED to
     # 'false' to skip this paid job, then delete it or set it back to 'true' to
     # resume. An unset variable keeps the gate enabled, so the default is
     # unchanged. Taking the switch off is a team decision, not a way to clear a
     # failing run: a paused gate records no evaluation evidence at all.
     if: >-
-      vars.REAL_EVAL_ENABLED != 'false' &&
+      github.event_name == 'workflow_dispatch' ||
+      (vars.REAL_EVAL_ENABLED != 'false' &&
       (github.event_name == 'pull_request' ||
-      (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/tags/pa4')))
+      (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/tags/pa4'))))
     runs-on: ubuntu-latest
     # The provider is the slow step. The candidate run itself is bounded by
     # REAL_EVAL_RUN_TIMEOUT_SECONDS; this outer ceiling only prevents a hung
@@ -203,11 +211,18 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           EVENT_REF: ${{ github.ref }}
+          CONFIRMED_SHA: ${{ inputs.confirm_sha }}
           HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
           BASE_REPOSITORY: ${{ github.repository }}
           APPROVED: ${{ vars.REAL_EVAL_APPROVED }}
         run: |
           set -eu
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            if [ "$EVENT_REF" != "refs/heads/main" ] || [ "$GITHUB_RUN_ATTEMPT" != "1" ] || [ "$CONFIRMED_SHA" != "$GITHUB_SHA" ]; then
+              echo "::error::trusted evaluation required: confirm the exact main SHA in a new dispatch"
+              exit 1
+            fi
+          fi
           if [ "$EVENT_NAME" = "pull_request" ] && [ "$HEAD_REPOSITORY" != "$BASE_REPOSITORY" ]; then
             echo "::error::trusted evaluation required: fork pull request ${HEAD_REPOSITORY:-unknown} is not assessed with a provider secret. Ordinary no-secret checks still run. A maintainer must promote the change to a same-repository branch in $BASE_REPOSITORY and open a same-repository pull request."
             exit 1
@@ -244,7 +259,14 @@ jobs:
           docker build -f trusted/apps/backend/broker/Dockerfile -t "leetkob-broker:${{ github.sha }}" trusted/apps/backend
 
       - name: Verify pinned official evaluation source
-        run: node trusted/scripts/evaluation/sources.mjs verify trusted/evaluation/official
+        run: |
+          for driver in team-eval real-eval; do
+            if [ ! -f "trusted/scripts/evaluation/$driver.mjs" ]; then
+              echo "::error::Trusted base lacks $driver.mjs. Land the reviewed driver on main before enabling automatic assessment."
+              exit 1
+            fi
+          done
+          node trusted/scripts/evaluation/sources.mjs verify trusted/evaluation/official
 
       # Score the same candidate against trusted, deterministic cases before
       # starting the paid broker. Either dataset can fail this required check.
@@ -261,6 +283,7 @@ jobs:
           REAL_EVAL_APPROVED: ${{ vars.REAL_EVAL_APPROVED }}
           REAL_EVAL_EVENT_NAME: ${{ github.event_name }}
           REAL_EVAL_REF: ${{ github.ref }}
+          REAL_EVAL_CONFIRMED_SHA: ${{ inputs.confirm_sha }}
           REAL_EVAL_HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
           REAL_EVAL_BASE_REPOSITORY: ${{ github.repository }}
           REAL_EVAL_PROVIDER_URL: https://generativelanguage.googleapis.com/v1beta/openai/chat/completions
@@ -305,5 +328,5 @@ jobs:
             ${{ runner.temp }}/real-eval/broker.log
             ${{ runner.temp }}/real-eval/candidate.log
             ${{ runner.temp }}/real-eval/summary.json
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 14

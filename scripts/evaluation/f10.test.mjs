@@ -134,3 +134,57 @@ test("the pinned scorer requires correct source evidence and the gate also rejec
   writeFileSync(predictions, "{bad-json");
   assert.throws(score, { status: 2 });
 });
+
+test("F10 enforces conservative Gemini limits even with legacy zero rates", async () => {
+  const { geminiLimits } = await import("./real-eval-policy.mjs");
+  const settings = {
+    inputPrice: 0,
+    outputPrice: 0,
+    maxInputTokens: 120000,
+    maxOutputTokens: 2048,
+    maxCallsPerLab: 200,
+    maxCallsPerRun: 200,
+    runCapMicroUsd: 250000,
+  };
+  assert.deepEqual(geminiLimits(settings), {
+    inputPrice: 1,
+    outputPrice: 2,
+    maxInputTokens: 8192,
+    maxOutputTokens: 2048,
+    maxCallsPerLab: 100,
+    maxCallsPerRun: 100,
+    runCapMicroUsd: 250000,
+  });
+  const tighter = {
+    inputPrice: 3,
+    outputPrice: 4,
+    maxInputTokens: 4096,
+    maxOutputTokens: 1024,
+    maxCallsPerLab: 25,
+    maxCallsPerRun: 33,
+    runCapMicroUsd: 100000,
+  };
+  assert.deepEqual(geminiLimits(tighter), tighter);
+  assert.equal(geminiLimits({ ...settings, runCapMicroUsd: 250001 }).runCapMicroUsd, 250000);
+});
+
+test("F10 requires a completed broker dispatch matching this run, lab and model", async () => {
+  const { requireCompletion } = await import("./real-eval-policy.mjs");
+  const identity = { runId: "run", labId: "lab", model: "fixture" };
+  const record = { ...identity, msg: "trusted broker provider attempt", outcome: "completed" };
+  const log = (change) => JSON.stringify({ ...record, ...change });
+  for (const input of [
+    "",
+    "malformed",
+    log({ msg: "candidate" }),
+    log({ outcome: "timeout" }),
+    log({ runId: "other" }),
+    log({ model: "other" }),
+    log({ labId: "other" }),
+  ]) {
+    assert.throws(() => requireCompletion(input, identity), /no completed broker attempt/);
+  }
+  assert.doesNotThrow(() =>
+    requireCompletion([log({ outcome: "timeout" }), log({})].join("\n"), identity),
+  );
+});

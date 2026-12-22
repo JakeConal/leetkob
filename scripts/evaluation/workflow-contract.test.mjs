@@ -331,3 +331,44 @@ test("the workflow contract test is part of npm test without weakening existing 
   assert.match(packageJson.scripts.test, /npm run test --workspaces --if-present/);
   assert.match(packageJson.scripts.test, /scripts\/go-check\.mjs test/);
 });
+
+test("manual F10 requires the confirmed main commit and a fresh approved dispatch", () => {
+  const event = {
+    eventName: "workflow_dispatch",
+    ref: "refs/heads/main",
+    approved: "true",
+    sha: "a".repeat(40),
+    confirmedSha: "a".repeat(40),
+    runAttempt: "1",
+  };
+  assert.deepEqual(classifyEvaluationEvent(event), { trusted: true });
+  for (const change of [
+    { ref: "refs/heads/feature" },
+    { ref: "refs/tags/pa4" },
+    { confirmedSha: "" },
+    { confirmedSha: "b".repeat(40) },
+    { confirmedSha: "abc1234", sha: "abc1234" },
+    { runAttempt: "2" },
+    { approved: "false" },
+  ]) {
+    assert.throws(
+      () => classifyEvaluationEvent({ ...event, ...change }),
+      /trusted evaluation required/,
+    );
+  }
+  const job = jobBlock("real-model-assessment");
+  assert.match(
+    workflow,
+    /workflow_dispatch:\s+inputs:\s+confirm_sha:\s+description:.*\s+required: true/,
+  );
+  assert.match(job, /github.event_name == 'workflow_dispatch'/);
+  const gate = stepsOf(job)[0];
+  assert.match(gate, /inputs.confirm_sha/);
+  assert.match(gate, /GITHUB_RUN_ATTEMPT/);
+  assert.match(gate, /GITHUB_SHA/);
+  assert.match(gate, /refs\/heads\/main/);
+  assert.match(
+    stepNamed("Run trusted broker, candidate prediction, and scoring"),
+    /REAL_EVAL_CONFIRMED_SHA: .*inputs.confirm_sha/,
+  );
+});
