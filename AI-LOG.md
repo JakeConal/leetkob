@@ -1240,3 +1240,9 @@ want 10`).
 - **Changed** — Pin Google's chat endpoint, model and allowlists in the trusted workflow step and bind only the dedicated `GEMINI_API_KEY` secret. Updated the secret-placement assertions and added provider isolation coverage.
 - **Rejected** — Repointing shared NVIDIA variables could send the old credential to a different provider on a rerun. The new step has no fallback. The pause switch, VM and previous credentials are untouched.
 - **Evidence** — Two workflow assertions failed on the earlier wiring. All 22 focused Node tests passed after the change. A local shell check with no credential failed before broker startup as intended. A temporary Go test used an injected transport for the Gemini request and response. No live request or cost measurement was made.
+
+### 2026-12-22 – PA#6 Gemini access check
+
+- **Tool** — Codex and GitHub Actions. The user authorized a live trial after the offline checks. A separate probe used the trusted broker from `b1e3f37`, the provider settings from `b161f86` and a fixed synthetic input. The broker allowed one provider attempt.
+- **Observed** — [Google returned HTTP 400](https://github.com/JakeConal/leetkob/actions/runs/51005652150/job/157469139917). The broker returned 502. A [native model metadata lookup](https://github.com/JakeConal/leetkob/actions/runs/51006035603/job/157470370468) identified `API_KEY_INVALID`. No completion, token usage or cost was established.
+- **Decision** — Stop inference pending valid authentication. Leave the repository pause, required checks and VM unchanged. The connection probe provides no F10 dataset score.

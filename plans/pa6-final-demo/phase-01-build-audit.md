@@ -54,6 +54,8 @@ Hai test kiểm tra workflow ban đầu đều đỏ vì chưa gọi scorer cho 
 
 **Đổi model riêng cho CI** · [Cấu hình Gemini](../../evaluation/README.md#gemini-configuration-for-ci-only) dùng `gemini-3.1-flash-lite`. VM giữ DeepSeek. Sau khi đổi, 22/22 test Node qua. Đã thử adapter bằng phản hồi giả và xác nhận bước chấm dừng nếu thiếu `GEMINI_API_KEY`. Ngày 22/12, GitHub đã liệt kê secret `GEMINI_API_KEY` và biến `REAL_EVAL_ENABLED=false`. Chỉ kiểm tra tên secret. Chưa có số đo tốc độ, hạn mức hay điểm thực tế của Gemini.
 
+**Thử kết nối Gemini trên GitHub Actions ngày 22/12** · Sau khi push [thay đổi F10](https://github.com/JakeConal/leetkob/commit/b161f8637147b1d69034b5bf4e748595d9b6f0a4), [một yêu cầu qua broker](https://github.com/JakeConal/leetkob/actions/runs/51005652150/job/157469139917) trên nhánh kiểm tra riêng dùng ví dụ giả lập, giới hạn một lượt gọi. Google trả HTTP 400 và broker trả HTTP 502. [Kiểm tra metadata](https://github.com/JakeConal/leetkob/actions/runs/51006035603/job/157470370468) xác nhận `API_KEY_INVALID`. Chưa có verdict hay thông tin token và chi phí. Xác nhận khóa hoạt động qua API đọc thông tin model trước khi thử lại. Giữ nguyên trạng thái tạm dừng của job đánh giá.
+
 **Còn chờ CI trên commit demo**
 
 1. Xác nhận job bắt buộc `Test` chạy [team-eval.mjs](../../scripts/evaluation/team-eval.mjs). Bước này vẫn chạy khi đánh giá có phí bị tạm dừng.
