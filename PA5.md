@@ -98,6 +98,7 @@ No live secret value is stored in Git, container images, or logs.
   docker compose --env-file /etc/leetkob/deploy.env \
     -f deploy/docker-compose.yml -f deploy/docker-compose.model.yml \
     -f /opt/leetkob-releases/release-b8d19ea.yml \
+    -f /opt/leetkob-releases/model-deepseek.yml \
     up -d --no-build --pull never --no-deps --wait api worker web
   ```
   Keep `pgdata` and Caddy volumes intact; never run `down -v` or reverse schema migrations automatically (migrations `001`–`006` are additive and non-destructive). See [`deploy/AZURE.md`](deploy/AZURE.md).

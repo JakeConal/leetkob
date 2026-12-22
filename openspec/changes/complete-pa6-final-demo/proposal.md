@@ -1,0 +1,30 @@
+# Proposal
+
+## Why
+
+The PA#6 final demo assesses the integrated LeeTKOB deployment (60 points) and the team's documented use of an assistant (40 points). Individual explanations limit each member's mark, so the team needs a way to trace every claim to the version shown on screen.
+
+## What Changes
+
+- Define acceptance scenarios for the eleven features, their failure cases and the release used in the live slot.
+- Map the fourteen workflow rows to Git history, tests and real decisions. Flag evidence that is missing, historical or tied to a different build.
+- Plan the four-section report, a timed Google Meet rehearsal, individual questions and the fallback procedure.
+- Link the [Vietnamese evidence map](../../PA6.md) to the [five preparation phases](../../../plans/pa6-final-demo/plan.md).
+
+## Capabilities
+
+### New Capabilities
+
+- `final-build` covers integrated demonstration, release identity and F1–F11.
+- `llm-workflow` covers repository evidence for W1.1–W4.3.
+- `individual-oral` covers contribution reporting, individual explanation and supervised assessment.
+
+### Modified Capabilities
+
+None. Existing publication, grading, operations and quality rules remain in force. The three additions describe PA#6 assessment conditions.
+
+## Impact
+
+Source of record is the 13-page **PA#6 — Final demo and individual oral** rubric supplied on 22 December 2026. The report commit link is due 5 January 2027 at 22:00. The online session starts 7 January at 08:00, with individual slots on Classroom. Times use Vietnam local time.
+
+This change contains planning documents only. It leaves PA#5 evidence, code, contracts, CI settings, tags and deployment intact. The team retains ownership of contribution shares and coursework submission. No GitHub issue is created in this repository-only pass.

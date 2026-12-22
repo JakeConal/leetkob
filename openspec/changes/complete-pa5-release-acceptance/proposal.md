@@ -1,5 +1,9 @@
 # Proposal
 
+> **22 December 2026** · [PA#5 evidence map](../../PA5.md) · [Release decisions](design.md#release-decisions-on-21-december) · [Issue #94](https://github.com/JakeConal/leetkob/issues/94)
+>
+> The team retained `pa5` at `7786b4d`. All four capability deltas are now reflected in the main specs. The change stays open for verification and handoff. The proposal below records the scope as of 15 December.
+
 ## Why
 
 PA#5 assesses a finished public LeeTKOB service and verifiable operational evidence, worth 100 points and 3% of the course. Current `main` already contains the core implementation, but its release dates, tagged revision and remaining evidence need reconciliation against the published rubric before the **December 23, 2026, 22:00 Asia/Saigon** deadline and **December 24–30 marking window, ending at 22:00**.
@@ -31,7 +35,7 @@ Task authority: [issue #94](https://github.com/JakeConal/leetkob/issues/94). Its
 - `grading-and-appeals`: Private/live student results, owned published deductions, single-decision appeals and atomic audited grade corrections.
 - `service-operations`: Observer-only telemetry, SLO/alert evidence, reproducible 80-student workloads, recovery and evidenced incident analysis.
 
-These paths already occur in the unarchived `complete-leetkob-product-workflow` roadmap; they are new relative to main specs. This change owns the PA#5 acceptance slice. Broader roadmap features and historical PA#3/PA#4 obligations remain separate.
+These paths already occur in the unarchived `complete-leetkob-product-workflow` roadmap. PA#5 introduced both [grading and appeals](../../specs/grading-and-appeals/spec.md) and [service operations](../../specs/service-operations/spec.md) to the main specs. Broader roadmap features and historical PA#3/PA#4 obligations remain separate.
 
 ### Modified Capabilities
 

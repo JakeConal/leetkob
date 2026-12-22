@@ -2,6 +2,7 @@
 phase: 5
 title: "Phát hành pa5, video và gói nộp"
 status: in-progress
+updated: 2026-12-22
 priority: P1
 effort: 5h
 dependencies: [2, 4]
@@ -9,13 +10,33 @@ dependencies: [2, 4]
 
 # 05 · Chốt phiên bản và gói nộp
 
-## Trước tag
+[Kế hoạch PA#5](plan.md) · [OpenSpec về phát hành](../../openspec/specs/quality-gate/spec.md#requirement-pa5-public-release-identity-and-availability) · [Bằng chứng theo tiêu chí](../../openspec/PA5.md) · [Checklist #94](https://github.com/JakeConal/leetkob/issues/94)
 
-- [x] Chuẩn bị từ ngày 13/12. Tạo trang hoặc endpoint hiển thị SHA thật từ bản build. Kiểm tra web, API và worker đồng bộ revision. Dựa trên [runbook Azure](../../deploy/AZURE.md), ghi cách deploy, vị trí cấu hình từng môi trường theo tên, health, sao lưu, kiểm tra restore trên DB riêng và quay về image trước. Không ghi giá trị bí mật. Sau khi được duyệt, thử trên môi trường được phép và kiểm tra HTTPS từ mạng ngoài. _(Đã deploy PA#5 lên Azure VM `b0f3b64`, xác minh HTTPS `/version`, kiểm thử sao lưu + restore cô lập `RESTORE_DRILL_OK` và giữ nguyên image rollback PA#4 `a103dab`.)_
-- [x] **AI-LOG.md** ghi trong lúc làm cả bốn phần deploy, dashboard và alert, script tải, post-mortem. Mỗi phần có công cụ, Changed / Rejected cụ thể và bằng chứng. Ví dụ có thật từ lúc lập kế hoạch là đề xuất đặt script ở scripts/e2e được sửa theo mục 4 yêu cầu load/Dockerfile. Ghi thêm một lỗi triển khai của trợ lý nếu có và test hoặc dòng log phát hiện. Ghi model production thực tế và chi phí một lab từ metrics, không ước lượng theo PA4. _(Đã ghi đầy đủ cả phần triển khai local lẫn deploy Azure, cảnh báo SLO thật, 2 đợt đo tải 80 bài, 3 lỗi thực tế phát hiện được và chi phí/token production thực tế đọc từ metrics.)_
-- [ ] **PA5.md ở root** có URL public, cách xem phiên bản, deploy, cấu hình, rollback, link FAQ đã dùng, cách chạy sáu bước, link công cụ chỉ đọc, SLO và lịch sử alert, lệnh container, link load/RESULT.md, post-mortem và đường dẫn ổn định tới video. Chuẩn bị URL cố định trỏ đến bản ghi có thể cập nhật sau tag. Không tự tham chiếu SHA của commit đang viết. Ghi SHA thật của lần đo, phân biệt với SHA phát hành nếu sau đó chỉ thêm tài liệu. _(Đã điền toàn bộ URL, bằng chứng Azure, cảnh báo SLO, kết quả tải 80 bài và post-mortem; chỉ còn chèn đường dẫn video ổn định trước khi tag `pa5`.)_
-- [ ] Cập nhật **SELF_ASSESSMENT_REPORT.md** theo mẫu Classroom cho PA5. Giữ bằng chứng PA4 trong lịch sử/tag. Sáu hàng đúng trọng số, mỗi hàng có điểm tự chấm và liên kết cụ thể, tổng /100 và phần chưa làm được. Không tự nhận điểm thiếu bằng chứng. Thiếu báo cáo bị trừ 10. Chênh +11–20, +21–30, trên +30 lần lượt trừ 3, 6, 10. Tự chấm thấp hơn từ 21 điểm bị trừ 3.
-- [ ] Dùng PR từ sớm, chuẩn bị bản cuối trước trưa 16/12. Chạy lệnh dưới trên Linux hỗ trợ sandbox với PostgreSQL thử nghiệm riêng. Kiểm tra CI bắt buộc đúng SHA, job đánh giá tin cậy có timeout 90 phút. Không sửa nhãn, bỏ kiểm tra hay thay đổi bảo vệ nhánh. Xin phép trước chi phí model hoặc deploy ngoài máy. _(PR #93 đã xanh 7/7 CI checks trên `b0f3b64`; còn cập nhật `SELF_ASSESSMENT_REPORT.md`, chốt URL video, xác nhận bật/tắt `REAL_EVAL_ENABLED` trước khi merge vào `main`.)_
+**Đang theo dõi đến hết kỳ chấm.** Hạn nộp **22:00 ngày 23/12/2026**. Giữ nguyên bản `pa5` trên HTTPS từ ngày 24/12 đến **22:00 ngày 30/12/2026** (UTC+7).
+
+## Đã có bằng chứng
+
+| Mục           | Kết quả và nơi kiểm tra                                                                                                                                                                                                                              |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bản phát hành | [Kiểm tra ngày 21/12](../../docs/evidence/pa5-acceptance/2026-12-21.md#public-deployment) xác nhận `/version` khớp `git rev-parse 'pa5^{commit}'` và 85 phiên đăng nhập thành công. Giữ tag `7786b4d`.                                               |
+| Video         | [Bản quay ngày 18/12](../../PA5.md#6-walkthrough-recording-ai-log-and-self-assessment) dài 5 phút 14 giây, sau ngày gắn tag 13/12. [Đã kiểm tra phát lại khi đăng xuất](../../docs/evidence/pa5-acceptance/2026-12-21.md#video-and-observer-lookup). |
+| Vận hành      | [PA5.md](../../PA5.md) có URL, cấu hình, FAQ, các bước demo, dashboard, SLO, lệnh tải và báo cáo sự cố. [Rollback](../../PA5.md#backup-recovery-and-rollback) tách khôi phục image ứng dụng và cấu hình nhà cung cấp model.                          |
+| Báo cáo       | [Tự chấm 94/100](../../SELF_ASSESSMENT_REPORT.md) gồm sáu tiêu chí và giới hạn. [AI-LOG.md](../../AI-LOG.md#2026-12-21---pa5-load-reruns-on-the-tag-and-deepseek-provider-switch) ghi lỗi quyền đọc file, đổi model và chi phí đo được.              |
+
+## Còn cần xác nhận
+
+| Phạm vi                | Bằng chứng còn thiếu hoặc cần theo dõi                                                                                                                                                                                                                                                                      |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kiểm thử trên đúng SHA | Xem [phạm vi kiểm tra trong OpenSpec](../../openspec/PA5.md) cho các mục 2.4, 3.1–3.2 và 6.1. Khi đối chiếu CI, ghi SHA và phạm vi thực thi. Job bị bỏ qua không được tính là đạt.                                                                                                                          |
+| Gói riêng · 6.5        | Người đóng gói kiểm tra `23120045-23120124-23120175_94.zip` sau giải nén. Cần có `.git`, tag, `PA5.md`, `SELF_ASSESSMENT_REPORT.md`, `AI-LOG.md`, `load/`, post-mortem và `ACCESS.md` riêng. Kiểm tra lại quyền đọc của user trong container sau [lỗi đóng gói Run 5](../../load/RESULT.md#run-5-on-azure). |
+| Nộp bài                | Một thành viên nộp một lần bằng tài khoản sinh viên. Chưa có bằng chứng xác nhận nộp trong repo. Không ghi thông tin đăng nhập vào Git, ảnh, video hay log.                                                                                                                                                 |
+| Duy trì · 6.6          | Theo dõi HTTPS, SHA, quyền observer, dung lượng và quota đến hết kỳ chấm. Khi có gián đoạn, ghi thời gian và kết quả [phục hồi](../../deploy/RECOVERY.md). Hai lần truy cập của giảng viên và lần chạy tải lại vẫn chưa có kết quả.                                                                         |
+
+[Quy định đóng gói, nộp trễ và phương án dự phòng](../../docs/requirements/acceptance-matrix.md#pa5-published-rubric-and-release-acceptance) áp dụng cho PA#5. Chỉ dùng `ACCESS.md` trong gói riêng. Có thể kiểm tra bằng `git check-ignore ACCESS.md` và `git ls-files -- ACCESS.md` mà không đọc nội dung. Lệnh đầu cần in tên file, lệnh sau phải không có kết quả.
+
+## Cách kiểm tra lại bản phát hành
+
+Dùng bản sao sạch của tag, Go 1.27.5, PostgreSQL dùng riêng cho test và môi trường Linux hỗ trợ sandbox. Giữ `MODEL_OFF=1` khi kiểm tra cục bộ. Không thay đổi tag, cấu hình CI hay quyền bảo vệ nhánh. Xem [kết quả đã lưu ngày 21/12](../../docs/evidence/pa5-acceptance/2026-12-21.md#local-checks-on-the-tag).
 
 ```sh
 npm ci --ignore-scripts
@@ -27,14 +48,3 @@ npm test
 npm run build
 npm run security
 ```
-
-## Sau khi bản cuối qua kiểm tra
-
-- [ ] Khi được phép phát hành, tạo và push tag **pa5** trên commit chốt, giữ repo public. Đối chiếu `git rev-parse 'pa5^{commit}'` với phiên bản HTTPS. Kiểm tra tài khoản từng vai trò, quyền chỉ đọc và sáu bước trên đúng bản. Không di chuyển tag để thay bằng bản sửa sau hạn.
-- [ ] **Sau khi tag** quay một video liên tục ≤10 phút trên URL public, đủ sáu bước ở 02. Chuẩn bị trước các phiên riêng, mã C++ và lab có hạn ngắn hợp lệ. Không quay mật khẩu, token hay dữ liệu thật. Dùng đường dẫn đã đặt trong PA5.md, kiểm tra bằng phiên người chấm. Video là phương án dự phòng khi dịch vụ không truy cập được.
-- [ ] Chuẩn bị bản sao sạch có .git và tag, loại file môi trường, log riêng, cache, node_modules và cấu hình nhạy cảm. Người dùng cung cấp ACCESS.md riêng vào bản zip, tuyệt đối không commit hoặc in nội dung. Kiểm tra có đủ tài khoản chấm, SV2, quyền quan sát chỉ đọc và cách chạy tải. Xác minh git ls-files không có ACCESS.md và git check-ignore nhận tệp.
-- [ ] Zip theo **MSSV1-MSSV2-...\_tổng.zip** với MSSV nhóm đăng ký xếp tăng dần, nếu đăng ký cá nhân dùng **MSSV_tổng.zip**. Kiểm tra sau giải nén có .git, tag, PA5.md, ACCESS.md, báo cáo tự chấm khớp tên zip, load/ và post-mortem. Một thành viên nộp một lần bằng tài khoản MSSV@student.hcmus.edu.vn. Không tự gửi bài thay người dùng.
-
-## Tuần chấm
-
-Giữ đúng bản pa5 và quyền truy cập từ 17/12 đến **22h ngày 23/12/2026**. Theo dõi HTTPS, thời gian khởi động dưới 60 giây, phiên bản, quota và dung lượng. Nếu lỗi, khôi phục đúng bản đã tag. Hai lần kiểm tra khác ngày, cách ≥6 giờ. Nếu cả hai thất bại, mục 1 bằng 0, ba mục 2–4 tối đa 17 mỗi mục dựa trên video và RESULT.md. Sau kỳ chấm, lên lịch thu hồi tài khoản thử và dọn dữ liệu theo quyền được cấp, giữ bằng chứng đã lọc.

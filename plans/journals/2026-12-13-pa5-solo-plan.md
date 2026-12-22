@@ -6,6 +6,8 @@ summary: "Kế hoạch dự kiến cho một người từ 13 đến 16/12, đã
 
 # PA5 solo plan
 
+> **Ghi chú ngày 22/12/2026.** Nhật ký bên dưới giữ nguyên các giả định ngày 13/12, trước khi có thông báo đổi hạn. Xem [kế hoạch hiện hành](../261213-0724-pa5-final-build/plan.md) và [bằng chứng OpenSpec](../../openspec/PA5.md) để tra lịch và kết quả mới.
+
 ## Căn cứ
 
 Đã đối chiếu brief lớp với main d495ad3. Người dùng xác nhận làm một mình. Sau hai lần cần đăng nhập, link chia sẻ Google Docs mới mở được rubric chính thức. Dịch vụ cần chạy đúng tag đến 22h ngày 23/12.

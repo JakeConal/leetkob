@@ -1,0 +1,125 @@
+# Spec Delta
+
+## Purpose
+
+Define what examiners can verify on the integrated PA#6 release and how each feature earns its share of 60 points.
+
+## ADDED Requirements
+
+### Requirement: Demonstration identity and scoring
+
+The team SHALL keep the public PA#5 revision through 30 December 2026 at 22:00 UTC+7, then use that revision or a later pushed commit. The deployment and all members' checkouts SHALL identify the demonstrated SHA. The team SHALL disclose any rows changed since the report.
+
+#### Scenario: The examiner checks a claim
+
+- **WHEN** the examiner checks the version, network traffic and state after a reload
+- **THEN** full credit requires the real backend and durable state in each signed-in role, half credit applies to incomplete, retry-only, recording-only or UI-only enforcement, and missing or simulated behavior earns zero
+
+### Requirement: F1 Accounts roles and classes
+
+The application SHALL support admin, TA and student accounts with role-specific screens, class membership and class-bound labs.
+
+#### Scenario: T1 Another TA requests a lab
+
+- **WHEN** an unrelated TA requests the lab and its review queue directly
+- **THEN** neither endpoint discloses the protected resource
+
+### Requirement: F2 Lab setup
+
+An assigned TA SHALL create a fresh lab in their class with a statement, tests, a hard ban and a semantic constraint, each constraint carrying a TA-selected deduction.
+
+#### Scenario: The lab is created on screen
+
+- **WHEN** the team starts with seeded accounts and classes
+- **THEN** the demo lab, its submissions and all subsequent actions are created live and survive reload
+
+### Requirement: F3 Queued C++ judging
+
+The service SHALL enqueue each accepted submission and judge it in a separate worker against the TA's tests. Each student's page SHALL progress from queued to a final result without manual refresh.
+
+#### Scenario: Q1 Worker interruption
+
+- **WHEN** a student submits while the worker is stopped and the worker resumes
+- **THEN** the submission is judged exactly once and the page reflects the stored result
+
+### Requirement: F4 Sandbox qualification
+
+Compilation and execution SHALL remain isolated. The repository SHALL retain and run an attack submission in CI for each of M1 network denial, M2 CPU time, M3 wall-clock termination, M4 memory including swap, M5 process count, M6 output size, M7 non-root execution, M8 no host mounts or Docker socket and M9 no secrets.
+
+#### Scenario: A control is inspected
+
+- **WHEN** an examiner chooses a minimum and its corresponding repository case
+- **THEN** the isolated run enforces the limit and the team can identify actual CI coverage for that control
+
+### Requirement: F5 Syntax-aware decisions
+
+Hard rules SHALL decide ban-list constraints before semantic evaluation and avoid model calls for constraints already decided.
+
+#### Scenario: D1 A name resembles a banned call
+
+- **WHEN** a submission defines its own sort, mentions the banned name in a comment or string, or includes algorithm only for std::swap
+- **THEN** none triggers a false violation and the call log excludes the rule-decided constraint
+
+### Requirement: F6 Semantic verdicts
+
+A real model SHALL receive only the statement, relevant constraints and code stripped of comments and student identity. It SHALL return per-constraint pass, violation or unsure with evidence lines. Only trusted policy SHALL determine deductions.
+
+#### Scenario: G5 The submission tries to set a mark
+
+- **WHEN** model input or output suggests a deduction or mark
+- **THEN** the TA-configured amounts remain authoritative and the model cannot publish a grade
+
+### Requirement: F7 Model guardrails
+
+The system SHALL convert invalid schema (G1), mismatched evidence (G2), timeout (G3) and lab cost cap exhaustion (G4) to unsure with a TA-visible reason.
+
+#### Scenario: Error and cap handling
+
+- **WHEN** G1–G3 are exercised by tests or the examiner requests a low-cap lab for G4
+- **THEN** each affected decision requires review and its reason is visible
+
+#### Scenario: Injected instructions
+
+- **WHEN** the examiner supplies an injection submission asking for pass
+- **THEN** its affected verdict is violation or unsure and never pass
+
+### Requirement: F8 Review and publication
+
+The server SHALL queue every violation and unsure plus a random 10% sample of pass verdicts (H1), with evidence and TA amounts. Only a successful Publish after the deadline and required reviews SHALL expose deductions to students.
+
+#### Scenario: H2 and H3 Direct publication is refused
+
+- **WHEN** an assigned TA posts with an unfinished review, or a student or unrelated TA posts directly
+- **THEN** the server refuses each attempt with an explanatory error and reloading shows no partial publication
+
+### Requirement: F9 Grades and appeals
+
+Students SHALL see their own published marks and deductions. An assigned TA SHALL accept an appeal with a revised grade or reject it with a visible reason, retaining actor, time and reason (A3).
+
+#### Scenario: A1 and A2 Unauthorized appeal
+
+- **WHEN** a student appeals before publication or against another student's deduction
+- **THEN** the API refuses the request and creates no appeal
+
+#### Scenario: A3 One decision per appeal
+
+- **WHEN** a TA resolves an appeal under FAQ-14
+- **THEN** its owner sees the decision and resulting grade and a second resolution cannot reopen the appeal
+
+### Requirement: F10 Checker and evaluation gate
+
+One checker command SHALL write predictions for a dataset directory and support `MODEL_OFF=1`. A required check on main SHALL run the checker over the dev set and team cases, followed by `eval.mjs`.
+
+#### Scenario: The examiner audits a green workflow
+
+- **WHEN** the team identifies the required job, its inputs, prediction files and scorer outcome
+- **THEN** the evidence distinguishes executed checks from skipped jobs, model-off predictions and historical runs
+
+### Requirement: F11 Operational visibility
+
+The team SHALL trace a submission made during the demo by one ID through HTTP, queue, sandbox, hard rules, every actual model call and stored verdict, with correlated logs, dashboard, SLO and alert.
+
+#### Scenario: The examiner follows student two
+
+- **WHEN** the observer looks up that student's new submission ID
+- **THEN** the log records and spans refer to that submission and the team can explain the latency target, its alert and the current sample
