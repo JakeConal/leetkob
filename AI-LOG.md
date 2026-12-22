@@ -1310,3 +1310,8 @@ want 10`).
 - **Observed** — The API already enforced the publication window and ownership. The web client could cache a write response for the wrong lab or student and temporarily show a removed deduction as confirmed.
 - **Changed** — Codex added response validation, explicit deduction states and a finality notice. The regression tests cover refused writes and both parties' decision history after reconnecting. The API and grading formula are unchanged.
 - **Verification** — [A1–A3](plans/pa6-final-demo/phase-01-build-audit.md#f9) passed using temporary sessions, PostgreSQL and fixture checker results. Three Go packages passed with the race detector and 72 web tests passed. Local Chromium used a production web build and Go handlers. The deployed rehearsal remains open.
+
+### 2026-12-22 – PA#6 F9 evidence after PR #107
+
+- **Verified** — Codex confirmed that the PR head and `1290670329abfbeb5ccb4cbd54ca03c5c97babee` have identical trees. On this clean merge commit 8 focused Go tests, 3 subtests and all 72 web tests passed. The [local events](docs/evidence/pa6-appeals/2026-12-22-main/local-tests.json) and [main Test job](https://github.com/JakeConal/leetkob/actions/runs/51095668528/job/157777044498) are separate records.
+- **Limits** — Chromium used local Go handlers and temporary sessions with fixture checker findings. A rehearsal on the selected deployment remains open.
