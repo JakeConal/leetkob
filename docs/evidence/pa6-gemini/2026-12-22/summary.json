@@ -1,0 +1,25 @@
+{
+  "pairs": 102,
+  "passLabels": 65,
+  "violationLabels": 37,
+  "wrongful": 2,
+  "caught": 32,
+  "recall": 0.8648648648648649,
+  "unsure": 8,
+  "unsureRate": 0.0784313725490196,
+  "missing": 0,
+  "thresholds": {
+    "maxWrongful": 0,
+    "minRecall": 0.9,
+    "maxUnsure": 0.2
+  },
+  "pass": false,
+  "wrongfulPairs": ["dynamic-array/s05 C3", "reverse-words/s04 C2"],
+  "missedPairs": [
+    "sort-merge/s06 C2",
+    "sort-merge/s07 C2",
+    "sort-merge/s08 C2",
+    "sort-merge/s09 C2",
+    "binary-search/s06 C2"
+  ]
+}

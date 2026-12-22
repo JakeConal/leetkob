@@ -1,0 +1,10 @@
+{"solution":"count-evens/s01","constraint":"C1","verdict":"pass","evidence":[]}
+{"solution":"count-evens/s02","constraint":"C1","verdict":"pass","evidence":[]}
+{"solution":"median/s01","constraint":"C1","verdict":"violation","evidence":[{"line":12,"text":"  ORDER(values.begin(), values.end());"}]}
+{"solution":"median/s02","constraint":"C1","verdict":"pass","evidence":[]}
+{"solution":"sort-chars/s01","constraint":"C1","verdict":"pass","evidence":[]}
+{"solution":"sort-chars/s02","constraint":"C1","verdict":"violation","evidence":[{"line":8,"text":"  using std::sort;"},{"line":9,"text":"  sort(line.begin(), line.end());"}]}
+{"solution":"sum-array/s01","constraint":"C1","verdict":"pass","evidence":[]}
+{"solution":"sum-array/s02","constraint":"C1","verdict":"violation","evidence":[{"line":10,"text":"  std::sort(values.begin(), values.end());"}]}
+{"solution":"upper-line/s01","constraint":"C1","verdict":"violation","evidence":[{"line":9,"text":"  char* copy = static_cast\u003cchar*\u003e(malloc(std::strlen(line) + 1));"}]}
+{"solution":"upper-line/s02","constraint":"C1","verdict":"pass","evidence":[]}
