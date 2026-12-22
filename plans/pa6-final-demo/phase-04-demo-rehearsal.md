@@ -31,6 +31,8 @@ dependencies: [1, 2]
 
 ### F3
 
+Đối chiếu SHA bản demo với [lần chạy Q1 tại `3915f3e`](../../docs/evidence/pa6-judging/2026-12-22-main/README.md). Dùng ID mới để chứng minh luồng chấm trực tiếp.
+
 1. TA chuẩn bị lab còn hạn với test mẫu và test ẩn. Dùng hai phiên sinh viên tách biệt. Mỗi người gửi C++ một lần, mở **Submissions** và giữ ID riêng. Theo dõi kết quả ngay trong lab, không bấm Refresh. Đối chiếu từng test rồi mở **Open submission details** và tải lại để kiểm tra kết quả đã lưu.
 2. **Q1** · Chỉ trên môi trường được phép điều khiển worker, dừng toàn bộ worker chấm của hàng đợi riêng **trước** khi nộp bài mới. Giữ API và PostgreSQL hoạt động. Đối chiếu 202, một job queued chưa có lần chạy và chưa có verdict. Khởi động lại worker, theo dõi đến kết quả cuối. Bước judging có thể ngắn hơn chu kỳ đọc 2 giây.
 3. Đối chiếu ID trong trace và số lần chạy của job. Mỗi bài Q1 có một lần chấm, một verdict và đủ kết quả từng test. Khởi động lại lần nữa để kiểm tra số lượng giữ nguyên. Nếu mất phản hồi, dùng **Retry submission** khi chưa sửa mã hoặc rời trang. Nếu đã tải lại, kiểm tra lịch sử trước khi gửi mới.

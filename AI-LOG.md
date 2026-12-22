@@ -1331,3 +1331,8 @@ want 10`).
 
 - **Decision** — Codex kept an uncertain receipt key in the mounted student lab. A lost 202 can otherwise create a second job. An edit or a confirmed resubmission starts a new request. History now follows pending work and the client rejects mismatched labs or inconsistent verdict states.
 - **Verification** — [Q1](plans/pa6-final-demo/phase-01-build-audit.md#f3) used a deterministic PostgreSQL worker test and a separate local run with two Chromium sessions, a real worker process and Docker isolation. Each queued program ran once after restart. Lease expiry mid-execution can still cause a retry. No API, provider, VM or deployment change.
+
+### 2026-12-22 – PA#6 F3 evidence after PR #111
+
+- **Verified** — Codex checked tree equality and reran the [F3 checks](docs/evidence/pa6-judging/2026-12-22-main/README.md) at `3915f3e8536e9f7b48887185b34d5c7aef7a5109`. All 16 Go tests, 3 subtests, 77 web tests and 11 Chromium cases passed. The [main Test job](https://github.com/JakeConal/leetkob/actions/runs/51107935799/job/157820242337) is separate from local execution.
+- **Scope** — [Two local sessions](docs/evidence/pa6-judging/2026-12-22-main/local-browser.json) reached AC and WA without reloading. The first student's lost response led to one distinct receipt. Each job finished on attempt one and a further worker restart left the counts unchanged. This used fixture sessions, local Go handlers, PostgreSQL and a separate Docker-backed worker with the model disabled. The deployed walkthrough remains open.
