@@ -372,3 +372,28 @@ test("manual F10 requires the confirmed main commit and a fresh approved dispatc
     /REAL_EVAL_CONFIRMED_SHA: .*inputs.confirm_sha/,
   );
 });
+
+test("F4 verifies fresh sandbox results on PRs, main and the original pa3 tag", () => {
+  const job = jobBlock("sandbox-attacks");
+  const condition = job.split("\n    runs-on:")[0];
+  assert.match(condition, /github.event_name == 'pull_request'/);
+  assert.match(condition, /github.ref == 'refs\/heads\/main'/);
+  assert.match(condition, /refs\/tags\/pa3/);
+  assert.doesNotMatch(job, /secrets\.|REAL_EVAL_|--privileged/);
+  assert.match(job, /persist-credentials: false/);
+  const steps = stepsOf(job);
+  const run = steps.findIndex((step) =>
+    step.includes("go test -count=1 -json ./internal/sandbox/"),
+  );
+  for (const name of ["Provider keys must be absent", "Docker must be available"]) {
+    const preflight = steps.findIndex((step) => step.includes(name));
+    assert.ok(preflight >= 0 && preflight < run, name);
+  }
+  assert.match(steps[run], /set -eo pipefail/);
+  assert.match(steps[run], /\|\s+node .*sandbox-report\.mjs/);
+  assert.doesNotMatch(steps[run], /-skip|-run |\|\|/);
+  assert.match(job, /TestImageMatchesTeamCaseLabels/);
+  assert.match(job, /TestParserLauncherCanaries/);
+  assert.match(job, /actions\/upload-artifact@v4/);
+  assert.match(job, /if-no-files-found: error/);
+});
