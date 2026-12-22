@@ -30,6 +30,8 @@ The [CI provider configuration](../../../evaluation/README.md#gemini-configurati
 
 The driver rejects logs without a completed broker response for this run, lab and model. Gemini uses the conservative rates, bounds and pacing of the verified retest, preserves stricter limits and retains failed reservations. The accounting ceiling is independent of whether the provider project is on a free tier.
 
+The [verified main run](../../../docs/evidence/pa6-gemini/2026-12-22-main/README.md) used `ecb638088d9fb0ce0440e504cc97ed9e7a9cdd18` after PR #99. Both scores passed independently. The manual assessment is the live evidence. The automatic PR and push runs kept their existing pause.
+
 ### 4. Reconstruct decisions only from evidence
 
 Use the [worker comparison](../../../docs/evidence/pa5-local/phase1.md) to explain why the first priority policy was discarded. A parent SHA cannot establish who wrote a patch. Locate the original brief and handoff before claiming full W1 credit. Keep the human approval, instruction chronology and unaided task independently verifiable.

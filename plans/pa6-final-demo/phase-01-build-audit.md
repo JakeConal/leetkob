@@ -41,6 +41,10 @@ Trong [live_test.go](../../apps/backend/internal/sandbox/live_test.go), mỗi t�
 
 ### F10
 
+**Đạt trên main ngày 22/12/2026** · Sau khi [PR #99](https://github.com/JakeConal/leetkob/pull/99) được merge, [Real model assessment (trusted)](https://github.com/JakeConal/leetkob/actions/runs/51018972387/job/157513834756) đã chạy một lần theo yêu cầu trên `ecb638088d9fb0ce0440e504cc97ed9e7a9cdd18`. Cùng một image đạt 10/10 cặp nhóm offline và 102/102 cặp dev. Không trừ oan, không unsure, không thiếu cặp. Đã xác minh hai kết quả bằng [lệnh chấm lại offline](../../docs/evidence/pa6-gemini/2026-12-22-main/README.md). Khi demo, mở lượt thủ công này. Các lượt tự động trên PR và push không gọi Gemini.
+
+#### Lịch sử kiểm thử
+
 **Đã chạy cục bộ ngày 22/12/2026** trên mã checker của `b1e3f37` cùng thay đổi F10 ở nhánh `codex/complete-pa6-final-demo`. Dùng image Docker xây từ [Dockerfile](../../apps/backend/checker/Dockerfile), không có mạng hay khóa model. Đã xác minh 128 file official. [Lệnh để chạy lại](../../apps/backend/checker/README.md#pa6-team-and-dev-evaluation) · [Test F10](../../scripts/evaluation/f10.test.mjs).
 
 | Bộ dữ liệu            | Dự đoán | Bắt đúng vi phạm | Trừ sai | Unsure | Thiếu | Kết quả của scorer |
@@ -64,11 +68,11 @@ Hai test kiểm tra workflow ban đầu đều đỏ vì chưa gọi scorer cho 
 
 [Prompt và timeout](../../evaluation/README.md#what-the-model-can-assess) đã thay đổi cùng lúc. Lượt thử hạ giới hạn dự phòng đầu vào xuống 8.192 và không gặp HTTP 503. Chưa thể quy toàn bộ cải thiện cho prompt. Không thay đổi nhãn, ngưỡng hay cài đặt CI. Giữ bước TA xem lại kết luận trên bài mới.
 
-**Nghiệm thu trên main và đối chiếu với commit demo**
+#### Đối chiếu với commit demo
 
-1. Xác nhận job bắt buộc `Test` chạy [team-eval.mjs](../../scripts/evaluation/team-eval.mjs). Bước này vẫn chạy khi đánh giá có phí bị tạm dừng.
-2. Đưa cả hai driver lên main qua PR theo quy định bảo vệ nhánh. Xác nhận SHA sau merge. Khi được duyệt, [chạy thủ công đúng SHA main](../../evaluation/README.md#one-approved-f10-run-on-main) một lần, giữ tạm dừng tự động cho PR. Kiểm tra dự phòng chi phí và quyền dùng dữ liệu trước khi gọi model.
-3. Ghi SHA và link đến một run `Real model assessment (trusted)` thực sự chạy cả hai bước trên cùng image. Đối chiếu `team/summary.json` và `summary.json` với hai file dự đoán trong artifact. Kiểm tra từng bộ đạt độc lập, đủ 10 và 102 cặp. Lưu bằng chứng trước khi artifact hết hạn sau 14 ngày. Job bị skip chưa đủ để nhận trọn F10.
+1. So sánh bản trình bày với SHA đã chấm bằng `git diff --stat ecb638088d9fb0ce0440e504cc97ed9e7a9cdd18 HEAD`. Ghi riêng thay đổi tài liệu. Không gán kết quả cũ cho SHA mới.
+2. Nếu checker, broker, dữ liệu hoặc workflow thay đổi, kiểm tra lại phạm vi ảnh hưởng và xin duyệt trước khi chạy model thật.
+3. Mở [bằng chứng đã lưu](../../docs/evidence/pa6-gemini/2026-12-22-main/README.md) vì artifact GitHub sẽ hết hạn trước buổi thi. Trình bày trạng thái tạm dừng tự động và phân biệt với lượt thủ công đã chạy.
 
 #### F10 · Phạm vi và kiểm thử trước khi sửa (22/12/2026)
 
