@@ -1,0 +1,82 @@
+{
+  "commit": "1290670329abfbeb5ccb4cbd54ca03c5c97babee",
+  "events": [
+    {
+      "Time": "2026-12-22T22:27:00.920415+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/publication",
+      "Test": "TestAppealWindow",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T22:27:00.920447+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/publication",
+      "Test": "TestResolveAppealGradeFromAllRemainingDeductions",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T22:27:01.248993+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/httpapi",
+      "Test": "TestAppealTextMatchesOpenAPIMaxLength",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T22:27:01.339243+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/adapters/postgres",
+      "Test": "TestPA5AppealsConcurrentChangesAndRollback",
+      "Elapsed": 0.15
+    },
+    {
+      "Time": "2026-12-22T22:27:01.447728+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/adapters/postgres",
+      "Test": "TestPA5AppealsBackfillRequiresMatchingOriginalDecision",
+      "Elapsed": 0.11
+    },
+    {
+      "Time": "2026-12-22T22:27:01.526031+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/adapters/postgres",
+      "Test": "TestPublishReplaysExactlyAndServesOnlyTheOwnerGrade",
+      "Elapsed": 0.08
+    },
+    {
+      "Time": "2026-12-22T22:27:01.59776+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/adapters/postgres",
+      "Test": "TestPA5AppealsHTTPFlow/A1_before_publish",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T22:27:01.616723+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/adapters/postgres",
+      "Test": "TestPA5AppealsHTTPFlow/A2_wrong_student",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T22:27:01.688541+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/adapters/postgres",
+      "Test": "TestPA5AppealsHTTPFlow/A3_persisted_decisions",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T22:27:01.711994+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/adapters/postgres",
+      "Test": "TestPA5AppealsHTTPFlow",
+      "Elapsed": 0.19
+    },
+    {
+      "Time": "2026-12-22T22:27:01.802317+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/adapters/postgres",
+      "Test": "TestPublishedResultFollowsCurrentSessionAndClass",
+      "Elapsed": 0.09
+    }
+  ]
+}

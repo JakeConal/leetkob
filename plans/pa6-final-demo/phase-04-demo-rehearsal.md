@@ -49,7 +49,7 @@ dependencies: [1, 2]
 
 ### F9
 
-Chuẩn bị hai phiên sinh viên cùng lớp và một phiên TA. Dùng lab diễn tập có ít nhất một khoản trừ đã xác nhận cho SV2. Che cookie, CSRF và thông tin cá nhân. Đối chiếu [hợp đồng](../../docs/contract/pa5-appeals.md) và [kiểm thử A1–A3](phase-01-build-audit.md#f9).
+Đối chiếu bản demo với [kết quả tại `1290670`](../../docs/evidence/pa6-appeals/2026-12-22-main/README.md). Chuẩn bị hai phiên sinh viên cùng lớp và một phiên TA. Dùng lab diễn tập có ít nhất một khoản trừ đã xác nhận cho SV2. Che cookie, CSRF và thông tin cá nhân. Đối chiếu [hợp đồng](../../docs/contract/pa5-appeals.md) và [kiểm thử A1–A3](phase-01-build-audit.md#f9).
 
 1. **A1 trước bước Publish của F8** · SV2 mở Published result, xác nhận chưa có điểm. Gửi `POST /v2/deductions/{deductionId}/appeals` với UUID hợp lệ chưa tồn tại vì lúc này chưa cấp ID khoản trừ. Dùng phiên SV2, CSRF hợp lệ, khóa idempotency mới và thân JSON `{"explanation":"Please check line 2."}`. Kiểm tra 404 `deduction-not-found`.
 2. **A2 sau Publish** · Tải lại cả hai kết quả. Dùng ID khoản trừ thật của SV2 từ `GET /v2/labs/{labId}/grades/me/detail` trong lab thử. Gửi cùng yêu cầu bằng phiên và CSRF của SV1, khóa mới. Đối chiếu cùng lỗi 404. TA chọn Refresh appeals và kiểm tra chưa có yêu cầu nào từ hai lần thử.
