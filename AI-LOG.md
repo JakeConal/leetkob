@@ -1246,3 +1246,9 @@ want 10`).
 - **Tool** — Codex and GitHub Actions. The user authorized a live trial after the offline checks. A separate probe used the trusted broker from `b1e3f37`, the provider settings from `b161f86` and a fixed synthetic input. The broker allowed one provider attempt.
 - **Observed** — [Google returned HTTP 400](https://github.com/JakeConal/leetkob/actions/runs/51005652150/job/157469139917). The broker returned 502. A [native model metadata lookup](https://github.com/JakeConal/leetkob/actions/runs/51006035603/job/157470370468) identified `API_KEY_INVALID`. No completion, token usage or cost was established.
 - **Decision** — Stop inference pending valid authentication. Leave the repository pause, required checks and VM unchanged. The connection probe provides no F10 dataset score.
+
+### 2026-12-22 – PA#6 Gemini access restored
+
+- **Tool** — Codex and GitHub Actions. The user updated the secret and requested a retest. The [isolated probe](https://github.com/JakeConal/leetkob/actions/runs/51006904563/job/157473263260) verified model metadata before sending one synthetic example through the same pinned broker.
+- **Observed** — Both checks returned HTTP 200. Gemini 3.1 Flash-Lite returned C1 pass and C2 violation with exact evidence on line 1. The broker recorded 822 ms, 375 input tokens and 112 output tokens. Actual billing was not verified.
+- **Scope** — The probe confirms one response only. The full F10 job remains paused, and the Azure VM is unchanged.
