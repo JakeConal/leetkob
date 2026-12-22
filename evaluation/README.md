@@ -75,86 +75,59 @@ real first run is in [`dev-run/`](dev-run/README.md). The input preparation test
 verify separation and integrity; the image and actual-host tests verify the
 execution boundary independently.
 
-## CI real-model assessment (PA#4 task 8.2)
+## CI real-model assessment (PA#6 F10)
 
-`.github/workflows/quality.yml` adds one separate job, **Real model assessment
-(trusted)**, for pull requests, `main`, and the `pa4` tag. Existing job and check
-names are unchanged. The job is dormant until the approvals and secret below are
-configured; a missing approval or secret fails closed with an explicit
-`trusted evaluation required` error, never a green skip.
+[Quality Gate](../.github/workflows/quality.yml) keeps the required **Real model assessment
+(trusted)** job for PRs targeting main, pushes to main and the pa4 tag.
+`REAL_EVAL_ENABLED=false` pauses it. A skipped job has no live score. The required
+**Test** job still scores the team cases with the network disabled.
 
-For a same-repository pull request, `main`, or `pa4`, the job:
+When the trusted job runs, it rejects forks and missing maintainer approval before
+checkout. The candidate checker and trusted broker build without provider secrets.
+The trusted scripts, labels and pinned scorer come from the PR base revision
+(or the pushed commit). The base must contain both evaluation drivers.
+The same candidate runs on two separate datasets.
 
-1. runs a trust gate before checkout;
-2. checks out the candidate and the trusted base revision separately, then builds
-   the candidate checker image from the candidate tree and the trusted broker
-   image from the trusted base tree, both without any provider secret;
-3. verifies and stages the pinned official prediction inputs from the trusted
-   base tree;
-4. runs the non-root, read-only candidate container on an internal Docker network
-   with no provider key, only a signed run-scoped broker capability; and
-5. runs the trusted broker and the unchanged official scorer from the trusted
-   base tree; the provider key is in a read-only mounted file available only to
-   the broker, and scoring happens after the candidate prediction artifact is
-   produced.
+1. [Team](../scripts/evaluation/team-eval.mjs) uses `MODEL_OFF=1` without network
+   access. A failure stops the job before the live step.
+2. [Official dev](../scripts/evaluation/real-eval.mjs) uses Gemini 3.1 Flash-Lite
+   through the trusted broker. The non-root, read-only candidate receives only
+   prediction inputs and a signed run-scoped capability on an internal network.
+   Only the broker container mounts the provider credential. Each dataset must
+   pass the original scorer independently with no missing rows.
 
-The candidate process receives no labels, tests, scorer, source manifest or
-provider credential. The workflow does not use `pull_request_target`,
-`continue-on-error`, `|| true`, `--privileged`, a Docker socket, a privileged
-fork checkout, or a cached prior prediction.
+### Gemini configuration for CI only
 
-A fork pull request runs only the ordinary no-secret jobs. Its assessment job
-fails at the first step with `trusted evaluation required` and never checks out
-fork code. A maintainer must promote the reviewed change to a same-repository
-branch and open a same-repository pull request; the assessment then runs under
-the same-repository trust boundary.
+The trusted step pins `gemini-3.1-flash-lite` and Google's
+[OpenAI-compatible endpoint](https://ai.google.dev/gemini-api/docs/openai)
+`https://generativelanguage.googleapis.com/v1beta/openai/chat/completions`.
+The broker allows only that host and model. The legacy NVIDIA provider variables
+and secret stay available to old revisions. The new workflow ignores them.
+The Azure worker retains its separate [DeepSeek configuration](../PA5.md).
 
-Configuration for the trusted assessment (the non-secret variables and
-secret-name provisioning were verified on December 1; required-check
-activation and full owner approval evidence remain separate tasks):
+| Setting                                                                                            | Source                           | Purpose                                                                                          |
+| -------------------------------------------------------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `GEMINI_API_KEY`                                                                                   | GitHub Actions repository secret | Bound to the driver's `MODEL_API_KEY` only in the trusted live step. Missing key stops the step. |
+| `REAL_EVAL_PROVIDER_URL`, `REAL_EVAL_MODEL`, `REAL_EVAL_ALLOWED_HOSTS`, `REAL_EVAL_ALLOWED_MODELS` | Literal step environment         | Change the provider and secret binding together in a reviewed workflow revision.                 |
+| `REAL_EVAL_APPROVED`                                                                               | Repository variable              | Must equal `true` for the trust gate.                                                            |
+| `REAL_EVAL_INPUT_MICRO_USD_PER_TOKEN`, `REAL_EVAL_OUTPUT_MICRO_USD_PER_TOKEN`                      | Repository variables             | Use zero only for a verified free project. Missing rates fail closed.                            |
+| `REAL_EVAL_MAX_INPUT_TOKENS`, `REAL_EVAL_MAX_OUTPUT_TOKENS`, `REAL_EVAL_RUN_CAP_MICRO_USD`         | Repository variables             | Preserve token limits and the run ceiling. The lab ceiling is USD 0.25.                          |
 
-| Name                                                                                       | Kind                              | Purpose                                                        |
-| ------------------------------------------------------------------------------------------ | --------------------------------- | -------------------------------------------------------------- |
-| `REAL_EVAL_APPROVED`                                                                       | repository variable, value `true` | Maintainer approval gate.                                      |
-| `MODEL_API_KEY`                                                                            | Actions secret                    | Provider credential read only by the trusted broker container. |
-| `REAL_EVAL_PROVIDER_URL`, `REAL_EVAL_MODEL`                                                | repository variables              | HTTPS provider endpoint and allowlisted model.                 |
-| `REAL_EVAL_ALLOWED_HOSTS`, `REAL_EVAL_ALLOWED_MODELS`                                      | repository variables              | Broker allowlists.                                             |
-| `REAL_EVAL_INPUT_MICRO_USD_PER_TOKEN`, `REAL_EVAL_OUTPUT_MICRO_USD_PER_TOKEN`              | repository variables              | Explicit nonnegative prices; a missing price fails closed.     |
-| `REAL_EVAL_MAX_INPUT_TOKENS`, `REAL_EVAL_MAX_OUTPUT_TOKENS`, `REAL_EVAL_RUN_CAP_MICRO_USD` | optional repository variables     | Bounded request and run ceilings.                              |
+Before resuming, verify the project's [pricing and data use](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.1-flash-lite)
+and [quota](https://aistudio.google.com/rate-limit). The zero price settings do
+not prevent provider billing. Use a free project with billing disabled for this
+configuration. The broker serializes requests and applies a shared cooldown on
+HTTP 429. Check the observed duration and scores before claiming a live pass.
 
-For `minimaxai/minimax-m3.1-flash`, the repaired adapter uses fixed low reasoning
-effort and the driver requires `REAL_EVAL_MAX_OUTPUT_TOKENS >= 2048`.
-Reasoning tokens share this allowance with the answer. Other models keep their
-existing request shape and token limits. The USD 0.25 lab cap is not raised.
-Provider pacing is configured by `BROKER_MIN_REQUEST_INTERVAL_MS` (default
-5000ms) and `BROKER_RATE_LIMIT_COOLDOWN_MS` (default 30000ms, capped at 30s).
-The broker serializes dispatches and applies a shared cooldown after HTTP 429.
-These are non-secret broker settings, not candidate inputs; the published free
-tier allows 40 requests/minute, so 5s is conservative only when the key is not
-shared. The broker's configured timeout now covers all retries and backoff together;
-the candidate adds only five seconds of local transport headroom.
-
-See the [reliability follow-up](../docs/evidence/pa4-eval-reliability.md) for
-the passing baseline, failed confirmation, regression evidence and the required
-post-review main verification. A single old pass is not repeatability evidence.
-
-Because the trusted driver and broker image are checked out from the base
-revision, the job becomes runnable only after this wiring is present on the base
-branch. The first pull request that adds it still fails closed at the trust gate
-until the approval and secret exist.
-
-Tasks 8.1 and 8.3 remain the credential/approval setup tasks. Task 8.2 only
-wires the job and adds offline contract tests. The contract test parses the
-workflow text and asserts the trigger, job-name, fork-failure, secret-placement,
-isolation and no-swallow-error properties without contacting GitHub, Docker or a
-provider:
+Run the offline contract tests without a key or provider request.
 
 ```bash
-node --test scripts/evaluation/workflow-contract.test.mjs
+node --test scripts/evaluation/{workflow-contract,f10,reliability,sources}.test.mjs
 ```
 
-The root `npm test` already runs `scripts/evaluation/*.test.mjs`, so the contract
-is checked in the ordinary offline suite without weakening an existing check.
+[PA#4 reliability evidence](../docs/evidence/pa4-eval-reliability.md) describes
+the earlier provider. See [PA#6 observations](../plans/pa6-final-demo/phase-01-build-audit.md#f10)
+for the current verification status.
 
 ## Separate team dataset layout
 

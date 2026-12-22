@@ -39,8 +39,32 @@ Trong [live_test.go](../../apps/backend/internal/sandbox/live_test.go), mỗi t�
 | M7 · Không root            | NonRootIdentity                       | M8 · Không mount host hoặc Docker socket | NoHostMountOrDockerSocket          |
 | M9 · Không có bí mật       | SecretsStayOutOfEnvFilesAndIncludes   |                                          |                                    |
 
-### F10 · Đường chạy cần kiểm tra
+### F10
 
-- Dùng nguyên [lệnh checker đã cô lập](../../apps/backend/checker/README.md) với `MODEL_OFF=1`, đầu vào chỉ chứa dữ liệu dự đoán. Kiểm tra JSONL và chạy scorer ở môi trường tin cậy. Không đưa label, scorer hoặc credential vào sandbox. Không biên dịch hay phân tích bài nộp trên host.
-- Mở log CI theo SHA. Xác định bước chạy checker cho [dev](../../evaluation/official/) và [bộ nhóm](../../evaluation/team-cases/README.md), bước gọi `eval.mjs` và tên check bắt buộc trên main. Phân biệt kiểm tra nhãn với chấm điểm. Ghi thiếu nếu một trong các bước không có bằng chứng.
-- Nếu cần thay đổi workflow, tách thành đề xuất riêng để nhóm duyệt. Không tự đổi cấu hình, mở lại job tính phí hay giảm yêu cầu bảo vệ nhánh.
+**Đã chạy cục bộ ngày 22/12/2026** trên mã checker của `b1e3f37` cùng thay đổi F10 ở nhánh `codex/complete-pa6-final-demo`. Dùng image Docker xây từ [Dockerfile](../../apps/backend/checker/Dockerfile), không có mạng hay khóa model. Đã xác minh 128 file official. [Lệnh để chạy lại](../../apps/backend/checker/README.md#pa6-team-and-dev-evaluation) · [Test F10](../../scripts/evaluation/f10.test.mjs).
+
+| Bộ dữ liệu            | Dự đoán | Bắt đúng vi phạm | Trừ sai | Unsure | Thiếu | Kết quả của scorer |
+| --------------------- | ------: | ---------------: | ------: | -----: | ----: | ------------------ |
+| Team, offline         |      10 |              4/4 |       0 |      0 |     0 | Đạt, mã 0          |
+| Official dev, offline |     102 |             9/37 |       0 |     71 |     0 | Không đạt, mã 1    |
+
+Hai test kiểm tra workflow ban đầu đều đỏ vì chưa gọi scorer cho bộ nhóm. Sau khi sửa, 21 test trong bốn file `f10`, `sources`, `workflow-contract` và `reliability` đều qua. Trường hợp thiếu một dự đoán pass vẫn có thể đạt ngưỡng của scorer nên cả hai driver kiểm tra thêm `missing === 0`. Scorer gốc vẫn yêu cầu không trừ sai, recall từ 90% và unsure tối đa 20%.
+
+Đã thử bỏ điều kiện kiểm tra `missing` trên bản sao tạm. Một test F10 thất bại đúng tại ca thiếu dự đoán. Khi khôi phục điều kiện, 5/5 test F10 qua. Lint tại thư mục làm việc ban đầu báo lỗi từ công cụ cục bộ. Trên bản sao chỉ gồm file repo và thay đổi F10, lint, format và typecheck đều đạt.
+
+**Đổi model riêng cho CI** · [Cấu hình Gemini](../../evaluation/README.md#gemini-configuration-for-ci-only) dùng `gemini-3.1-flash-lite`. VM giữ DeepSeek. Sau khi đổi, 22/22 test Node qua. Đã thử adapter bằng phản hồi giả và xác nhận bước chấm dừng nếu thiếu `GEMINI_API_KEY`. Ngày 22/12, GitHub đã liệt kê secret `GEMINI_API_KEY` và biến `REAL_EVAL_ENABLED=false`. Chỉ kiểm tra tên secret. Chưa có số đo tốc độ, hạn mức hay điểm thực tế của Gemini.
+
+**Còn chờ CI trên commit demo**
+
+1. Xác nhận job bắt buộc `Test` chạy [team-eval.mjs](../../scripts/evaluation/team-eval.mjs). Bước này vẫn chạy khi đánh giá có phí bị tạm dừng.
+2. Trước khi bật lại, xác nhận nhánh đích đã có driver mới và xác minh project của `GEMINI_API_KEY` dùng gói miễn phí, tắt thanh toán, đủ hạn mức và được phép dùng dữ liệu dev. Workflow PR dùng script tin cậy từ SHA của nhánh đích. Giữ nguyên điều kiện duyệt, ngân sách, quyền và bảo vệ nhánh.
+3. Ghi SHA và link đến một run `Real model assessment (trusted)` thực sự chạy cả hai bước trên cùng image. Đối chiếu `team/summary.json` và `summary.json` với hai file dự đoán trong artifact. Kiểm tra từng bộ đạt độc lập, đủ 10 và 102 cặp. Lưu bằng chứng trước khi artifact hết hạn sau 14 ngày. Job bị skip chưa đủ để nhận trọn F10.
+
+#### F10 · Phạm vi và kiểm thử trước khi sửa (22/12/2026)
+
+Yêu cầu của nhóm là “làm phần F10 trước đi, nhớ cập nhật openspec và plans luôn”. Mốc trước khi sửa là `b1e3f37`. Codex đề xuất phạm vi dưới đây theo quy tắc trong AGENTS.md. Đây là kế hoạch kỹ thuật, không phải bằng chứng đã được người duyệt.
+
+- Sửa driver đánh giá, workflow, test mới và tài liệu liên quan. Giữ nguyên dữ liệu hai bộ, nhãn, scorer, ngưỡng, test cũ và cơ chế cách ly. Giữ nguyên quyền CI, bảo vệ nhánh và trạng thái tạm dừng model.
+- Với dữ liệu nhóm gốc, scorer trả mã 2 vì thiếu `labels.jsonl` ở thư mục gốc. Chuyển đổi trên bản sao tạm. Kiểm tra đủ 10 cặp, đúng tên, nội dung và dòng vi phạm. Thiếu nhãn, trùng nhãn hay lệch thông tin chứng cứ phải bị chặn.
+- Thử đầu ra đúng, sai dòng, thiếu dự đoán và JSONL hỏng. Bước chấm phải từ chối lỗi dữ liệu, không đạt ngưỡng hoặc thiếu bất kỳ cặp nào. Chỉ mount đầu vào dự đoán vào checker.
+- Điều kiện nghiệm thu cuối cùng là một run bắt buộc trên SHA demo có hai kết quả độc lập đều đạt. Kết quả offline của bộ nhóm chỉ chứng minh phần đó.

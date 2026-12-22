@@ -22,7 +22,11 @@ Compare the deployed version and each checkout against a pushed commit. Record t
 
 ### 3. Distinguish CI configuration from executed evidence
 
-The [workflow](../../../.github/workflows/quality.yml) includes a PA#3-tag sandbox job, ordinary Go tests and a trusted model assessment. [Main run 50850952324](https://github.com/JakeConal/leetkob/actions/runs/50850952324) passed Test while skipping both dedicated jobs. The [driver](../../../scripts/evaluation/real-eval.mjs) scores official data. [Team cases](../../../apps/backend/internal/checker/image_test.go) have a separate image check. The required combined dev and team scoring path needs evidence or a separately scoped fix. Do not turn a skipped run into an assessment result.
+[Main run 51001390333](https://github.com/JakeConal/leetkob/actions/runs/51001390333) on `b1e3f37` passed Test and skipped the dedicated sandbox and real-model jobs. The [F10 workflow](../../../.github/workflows/quality.yml) now runs [team scoring](../../../scripts/evaluation/team-eval.mjs) in Test and before [dev scoring](../../../scripts/evaluation/real-eval.mjs) in Real model assessment (trusted). The same candidate image runs twice in the latter job. A team failure prevents paid work. The team cases contain only hard rules, so running them offline adds no model calls. During the pause Test alone cannot establish full F10.
+
+Use the trusted base revision for both drivers, labels and scorer on PRs. The temporary adapter assigns sorted per-problem solution IDs, translates the original verdicts and adds independently identified evidence lines. It stages a second, label-free tree for the sandbox. Each dataset keeps separate predictions and a summary. The original scorer can count a missing prediction as unsure and still pass, so both drivers additionally require zero missing rows. See [local results and pending evidence](../../../plans/pa6-final-demo/phase-01-build-audit.md#f10).
+
+The [CI provider configuration](../../../evaluation/README.md#gemini-configuration-for-ci-only) binds the Gemini-specific Actions secret to Google's chat endpoint and `gemini-3.1-flash-lite` in the same trusted step. A missing secret fails before the broker starts. Earlier NVIDIA workflows retain their original variables. The deployed DeepSeek worker stays independent. Offline adapter checks establish request compatibility only. Confirm free-tier eligibility and quotas before resuming live evaluation.
 
 ### 4. Reconstruct decisions only from evidence
 

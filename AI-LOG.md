@@ -1226,3 +1226,17 @@ want 10`).
 - **Changed.** Added `--provider deepseek` to `deploy/configure-nim.py`, with a test. Backed up the NIM key on the VM as `/etc/leetkob/model-token.nim.bak`. Added `/opt/leetkob-releases/model-deepseek.yml` with `deepseek-flash`, a 30-second timeout, a 24,000-token input bound and 1 micro-USD per token. Recreated only the worker at about 16:16 UTC. `/version` stayed at `7786b4d`. The 71 waiting checker jobs drained by 16:18:05 UTC.
 - **Run 6 (`7786b4d`, DeepSeek).** Passed in 353.051 s: 80/80 AC, no duplicates, no HTTP 5xx, both queues drained. All 80 model calls succeeded, with 64,000 input and 5,132 output tokens and a slowest call of 1,788 ms. **Measured cost for one 80-submission lab: 69,132 micro-USD (USD 0.069132) in the application ledger**, at a configured price above DeepSeek's list price. The judge queue saturated first. p95 was 330.798 s and only 14/80 results met the 60-second SLO.
 - **Rejected.** Pasting the key into a Run Command script, because Azure keeps script text in its records. Only lowering `MODEL_TIMEOUT_SECONDS` while staying on NIM, because 80 serial calls would still approach the cutoff if every call timed out. Deploying application changes, because `/version` must keep serving `pa5`.
+
+### 2026-12-22 – PA#6 F10 team and official evaluation
+
+- **Tool** — Codex. Baseline `b1e3f37`. [Scope, tests and observations](plans/pa6-final-demo/phase-01-build-audit.md#f10).
+- **Changed** — The original team layout failed the pinned scorer with exit 2. Adapt a temporary copy before prediction, retain independent evidence lines, and score the isolated candidate offline before paid dev evaluation. Also run the team step in Test during the pause. Require complete prediction coverage for each dataset.
+- **Rejected** — Changing labels, pooling scores, or using the offline dev result as evidence of a passing model assessment. The Docker run gave 71 unsure out of 102, correcting the checker README's earlier count of 47. Team scoring passed with four violations caught, zero wrongful deductions and no missing rows.
+- **Limits** — These are local runs. The paid job remains paused. No live model request, branch protection change or deployment was made. Human review and the combined CI run are pending.
+
+### 2026-12-22 – PA#6 Gemini CI provider
+
+- **Tool** — Codex. The user requested Gemini 3.1 Flash-Lite for CI and retained DeepSeek on the VM.
+- **Changed** — Pin Google's chat endpoint, model and allowlists in the trusted workflow step and bind only the dedicated `GEMINI_API_KEY` secret. Updated the secret-placement assertions and added provider isolation coverage.
+- **Rejected** — Repointing shared NVIDIA variables could send the old credential to a different provider on a rerun. The new step has no fallback. The pause switch, VM and previous credentials are untouched.
+- **Evidence** — Two workflow assertions failed on the earlier wiring. All 22 focused Node tests passed after the change. A local shell check with no credential failed before broker startup as intended. A temporary Go test used an injected transport for the Gemini request and response. No live request or cost measurement was made.

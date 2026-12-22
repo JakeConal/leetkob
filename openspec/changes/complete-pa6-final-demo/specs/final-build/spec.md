@@ -110,6 +110,22 @@ Students SHALL see their own published marks and deductions. An assigned TA SHAL
 
 One checker command SHALL write predictions for a dataset directory and support `MODEL_OFF=1`. A required check on main SHALL run the checker over the dev set and team cases, followed by `eval.mjs`.
 
+#### Scenario: Both datasets pass independently
+
+- **WHEN** the approved trusted job evaluates a candidate
+- **THEN** the same image processes the team cases offline before the official dev set through the broker, and each dataset SHALL have separate predictions and a passing pinned scorer summary with zero missing pairs
+- **AND** the original inputs and labels SHALL remain unchanged and neither labels, the scorer nor provider credentials SHALL enter the candidate
+
+#### Scenario: Incomplete or invalid evaluation
+
+- **WHEN** a prediction is missing, a dataset or prediction is invalid, or either score falls below a fixed threshold
+- **THEN** the required assessment SHALL fail and a failing team step SHALL prevent paid dispatch
+
+#### Scenario: Paid assessment remains paused
+
+- **WHEN** the repository pause switch disables the trusted job
+- **THEN** Test SHALL still run isolated team prediction and scoring, and the team SHALL record combined assessment as unverified
+
 #### Scenario: The examiner audits a green workflow
 
 - **WHEN** the team identifies the required job, its inputs, prediction files and scorer outcome
