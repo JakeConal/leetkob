@@ -130,7 +130,7 @@ test("fork PRs fail closed before checkout with an explicit promotion path", () 
 
 test("the provider secret appears only in the trusted broker/eval step", () => {
   assert.equal((workflow.match(/secrets\./g) ?? []).length, 1);
-  assert.match(workflow, /MODEL_API_KEY: \$\{\{ secrets\.MODEL_API_KEY \}\}/);
+  assert.match(workflow, /MODEL_API_KEY: \$\{\{ secrets\.GEMINI_API_KEY \}\}/);
 
   const candidateBuild = stepNamed("Build candidate image without provider secrets");
   assert.doesNotMatch(candidateBuild, /secrets\.|MODEL_API_KEY|MODEL_TOKEN|--build-arg/);
@@ -141,11 +141,36 @@ test("the provider secret appears only in the trusted broker/eval step", () => {
   assert.match(brokerBuild, /trusted\/apps\/backend\/broker\/Dockerfile/);
 
   const trusted = stepNamed("Run trusted broker, candidate prediction, and scoring");
-  assert.match(trusted, /MODEL_API_KEY: \$\{\{ secrets\.MODEL_API_KEY \}\}/);
+  assert.match(trusted, /MODEL_API_KEY: \$\{\{ secrets\.GEMINI_API_KEY \}\}/);
   assert.match(trusted, /node trusted\/scripts\/evaluation\/real-eval\.mjs/);
   assert.match(trusted, /--official trusted\/evaluation\/official/);
   assert.match(trusted, /\$\{\{ github\.event\.pull_request\.head\.repo\.full_name \}\}/);
   assert.doesNotMatch(trusted, /actions\/checkout/);
+});
+
+test("F10 binds the Gemini secret exclusively to Flash-Lite on Google's chat endpoint", () => {
+  const step = stepNamed("Run trusted broker, candidate prediction, and scoring");
+  const expected = {
+    REAL_EVAL_PROVIDER_URL:
+      "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+    REAL_EVAL_MODEL: "gemini-3.1-flash-lite",
+    REAL_EVAL_ALLOWED_HOSTS: "generativelanguage.googleapis.com",
+    REAL_EVAL_ALLOWED_MODELS: "gemini-3.1-flash-lite",
+  };
+  for (const [name, value] of Object.entries(expected)) {
+    const lines = step
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line.startsWith(name + ":"));
+    assert.deepEqual(lines, [name + ": " + value]);
+  }
+  assert.doesNotMatch(workflow, /secrets\.MODEL_API_KEY/);
+  assert.match(step, /GEMINI_API_KEY is not configured/);
+  assert.match(jobBlock("real-model-assessment"), /vars\.REAL_EVAL_ENABLED != 'false'/);
+  assert.throws(
+    () => assertNoProviderSecret({ GEMINI_API_KEY: "synthetic" }),
+    /provider secret GEMINI_API_KEY/,
+  );
 });
 
 test("candidate build and prediction contexts have no provider credential", () => {

@@ -38,7 +38,7 @@ import {
   classifyEvaluationEvent,
   trustedEvaluationError,
 } from "./real-eval-policy.mjs";
-import { stagePredictionInputs, verifyOfficial } from "./sources.mjs";
+import { readCompleteScore, stagePredictionInputs, verifyOfficial } from "./sources.mjs";
 
 const repositoryRoot = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 
@@ -514,6 +514,7 @@ function main() {
       throw new Error(`trusted scorer rejected invalid input (exit ${scoring.status})`);
     }
     assertRegularOutput(join(out, "summary.json"), "trusted scorer summary");
+    readCompleteScore(join(out, "summary.json"));
     verifyOfficial(args.official);
     console.log(`Real-model assessment completed; trusted artifacts: ${out}`);
   } finally {

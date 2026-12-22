@@ -110,6 +110,10 @@ jobs:
           cache-dependency-path: apps/backend/go.sum
       - run: npm ci --ignore-scripts
       - run: npm test
+      - name: Score team cases offline with the pinned scorer
+        run: |
+          docker build -f apps/backend/checker/Dockerfile -t "leetkob-checker:${{ github.sha }}" apps/backend
+          node scripts/evaluation/team-eval.mjs "leetkob-checker:${{ github.sha }}" "$RUNNER_TEMP/team-eval"
       - name: Private NIM setup transport (synthetic token only)
         run: python3 -m unittest discover -s deploy -p test_configure_nim.py -v
 
@@ -242,18 +246,27 @@ jobs:
       - name: Verify pinned official evaluation source
         run: node trusted/scripts/evaluation/sources.mjs verify trusted/evaluation/official
 
+      # Score the same candidate against trusted, deterministic cases before
+      # starting the paid broker. Either dataset can fail this required check.
+      - name: Score trusted team cases offline
+        run: |
+          mkdir -p "$RUNNER_TEMP/real-eval"
+          node trusted/scripts/evaluation/team-eval.mjs "leetkob-candidate:${{ github.sha }}" "$RUNNER_TEMP/real-eval/team"
+
       - name: Run trusted broker, candidate prediction, and scoring
         env:
-          MODEL_API_KEY: ${{ secrets.MODEL_API_KEY }}
+          # Keep the CI key and destination together. Older revisions still
+          # use NVIDIA repository variables and the legacy MODEL_API_KEY secret.
+          MODEL_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           REAL_EVAL_APPROVED: ${{ vars.REAL_EVAL_APPROVED }}
           REAL_EVAL_EVENT_NAME: ${{ github.event_name }}
           REAL_EVAL_REF: ${{ github.ref }}
           REAL_EVAL_HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
           REAL_EVAL_BASE_REPOSITORY: ${{ github.repository }}
-          REAL_EVAL_PROVIDER_URL: ${{ vars.REAL_EVAL_PROVIDER_URL }}
-          REAL_EVAL_MODEL: ${{ vars.REAL_EVAL_MODEL }}
-          REAL_EVAL_ALLOWED_HOSTS: ${{ vars.REAL_EVAL_ALLOWED_HOSTS }}
-          REAL_EVAL_ALLOWED_MODELS: ${{ vars.REAL_EVAL_ALLOWED_MODELS }}
+          REAL_EVAL_PROVIDER_URL: https://generativelanguage.googleapis.com/v1beta/openai/chat/completions
+          REAL_EVAL_MODEL: gemini-3.1-flash-lite
+          REAL_EVAL_ALLOWED_HOSTS: generativelanguage.googleapis.com
+          REAL_EVAL_ALLOWED_MODELS: gemini-3.1-flash-lite
           REAL_EVAL_INPUT_MICRO_USD_PER_TOKEN: ${{ vars.REAL_EVAL_INPUT_MICRO_USD_PER_TOKEN }}
           REAL_EVAL_OUTPUT_MICRO_USD_PER_TOKEN: ${{ vars.REAL_EVAL_OUTPUT_MICRO_USD_PER_TOKEN }}
           REAL_EVAL_MAX_INPUT_TOKENS: ${{ vars.REAL_EVAL_MAX_INPUT_TOKENS }}
@@ -262,6 +275,10 @@ jobs:
           REAL_EVAL_RUN_TIMEOUT_SECONDS: ${{ vars.REAL_EVAL_RUN_TIMEOUT_SECONDS }}
           REAL_EVAL_RUN_CAP_MICRO_USD: ${{ vars.REAL_EVAL_RUN_CAP_MICRO_USD }}
         run: |
+          if [ -z "${MODEL_API_KEY:-}" ]; then
+            echo "::error::trusted evaluation required: GEMINI_API_KEY is not configured"
+            exit 1
+          fi
           if [ ! -f trusted/scripts/evaluation/real-eval.mjs ]; then
             echo "::error::trusted evaluation required: the trusted base revision does not contain the real-eval driver"
             exit 1
@@ -281,6 +298,8 @@ jobs:
         with:
           name: real-eval-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
+            ${{ runner.temp }}/real-eval/team/predictions.jsonl
+            ${{ runner.temp }}/real-eval/team/summary.json
             ${{ runner.temp }}/real-eval/predictions.jsonl
             ${{ runner.temp }}/real-eval/call-log.jsonl
             ${{ runner.temp }}/real-eval/broker.log
