@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 
+import { unsureReason } from "../../lib/live/guardrails";
 import { highlightCpp } from "../../lib/cpp-highlight";
 import {
   ApiProblem,
@@ -370,8 +371,16 @@ function FindingReview({
       </header>
       <div className="live-finding-body">
         <div className="live-finding-code">
-          {finding.unsureCause ? (
-            <p className="live-callout">Unsure cause: {finding.unsureCause}</p>
+          {finding.checkerVerdict === "unsure" ? (
+            <p className="live-callout">
+              {unsureReason(finding.unsureCause)}
+              {finding.unsureCause ? (
+                <>
+                  {" "}
+                  <code>{finding.unsureCause}</code>
+                </>
+              ) : null}
+            </p>
           ) : null}
           <section aria-label="Evidence lines">
             <h5>Evidence</h5>

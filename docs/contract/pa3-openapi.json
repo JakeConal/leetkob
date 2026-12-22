@@ -891,6 +891,13 @@
             "type": "integer",
             "minimum": 64,
             "maximum": 512
+          },
+          "budgetCapMicros": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 250000,
+            "default": 250000,
+            "description": "Aggregate model budget for this lab in millionths of one US dollar. Optional at creation. Only the assigned TA receives this field on creation and detail reads. Requests exceeding the remaining budget require review without a provider call."
           }
         },
         "description": "TA-declared policy; fixed limits are C++17 -O2, 10 s compilation, 3*CPU per-test wall time, 16 processes including threads, 1 MiB output and 65,536 source bytes. No compiler command or filesystem path is accepted."

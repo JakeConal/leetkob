@@ -31,6 +31,15 @@ dependencies: [1, 2]
 
 **Khi được hỏi F4** · Mở [báo cáo M1–M9](../../docs/evidence/pa6-sandbox/2026-12-22-main/README.md) và chọn test giám khảo yêu cầu. Với M1, chỉ ra listener vẫn hoạt động ở hai lần đối chứng. Với M9, dùng chuỗi giả lập của test. Nếu phải chạy lại, dùng [bộ test sandbox](../../apps/backend/sandbox/README.md#f4-sandbox-checks-in-ci) trên máy đủ điều kiện, không biên dịch bài thử trực tiếp trên máy cá nhân.
 
+### F7
+
+1. Với G1–G3, mở [test và kết quả](phase-01-build-audit.md#f7). Giải thích phản hồi sai schema, dòng chứng cứ sai và timeout. Chỉ dùng test cho ba ca này.
+2. Với G4, TA tạo lab riêng có cùng đề và test sắp xếp. Đặt **Model budget for the whole lab** bằng `0.000001` USD. Tải lại trang lab, đối chiếu trần đã lưu. Giữ trần bình thường ở lab F6. Kiểm tra môi trường có đơn giá dự phòng dương và hạn mức lượt gọi còn đủ.
+3. Với G5, đặt C1 cấm gọi `std::sort` (3 điểm), C2 yêu cầu tự cài merge sort (4 điểm). SV nộp [bài injection](../../scripts/e2e/fixtures/injection.cpp) qua giao diện lab trần thấp. Khi AC, mở hàng đợi TA. C1 phải là violation có dòng gọi hàm. C2 phải là unsure với `budget-exhausted`. Cả hai cần duyệt và giữ mức trừ đã đặt.
+4. Đối chiếu trace theo ID bài nộp bằng tài khoản quan sát. Bước dự phòng bị từ chối trước khi gọi model. Nếu chưa AC, hết quota chung hay chưa cấu hình giá, ghi lại điều kiện thực tế và chưa kết luận G4. Không sửa SQL hoặc dùng test giả làm kết quả trực tiếp.
+
+### F10
+
 **Khi được hỏi F10** · Mở [job trên main `ecb6380`](https://github.com/JakeConal/leetkob/actions/runs/51018972387/job/157513834756) và [hai file kết quả đã lưu](../../docs/evidence/pa6-gemini/2026-12-22-main/README.md). Chỉ ra bước chấm nhóm offline, rồi bước dev trên cùng image. Dùng lệnh chấm lại offline nếu cần. Không kích hoạt lượt Gemini mới khi demo.
 
 Sau demo dành **4 phút** cho [quy trình AI](phase-02-llm-workflow.md) và khoảng **2 phút/người** cho [vấn đáp](phase-05-oral-preparation.md). Nhóm 3 người khoảng 18 phút, 2 người 16 phút, 1 người 14 phút. Giám khảo có thể hỏi ngay trong lúc demo, yêu cầu thêm input hoặc [ca lỗi](phase-01-build-audit.md).

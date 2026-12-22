@@ -91,6 +91,13 @@ limits are C++17 `-O2`, compilation 10 seconds, per-test wall time 3*CPU, 16
 processes including threads, 1 MiB output and 65,536 source bytes. Store monetary
 and deduction quantities as fixed-precision integers internally.
 
+The optional `limits.budgetCapMicros` is an integer from 1 to 250000 inclusive
+in micro-USD. Omission defaults to 250000 (USD 0.25). This aggregate cap applies
+to all model attempts for the lab. The assigned TA sees it on creation and
+detail reads. Student and admin lab responses omit it. A first reservation
+above the remaining cap yields a required `budget-exhausted` unsure review
+before any provider call.
+
 Success is 201 `{id,classId,title,statement,opensAt,deadline,revision,
 constraints,limits,modelNotice}`. The revision is 1. Source tests are stored
 atomically with the lab. No partial lab is visible on failure. TA authoring must

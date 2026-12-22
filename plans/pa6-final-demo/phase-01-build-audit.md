@@ -106,3 +106,25 @@ Yêu cầu của nhóm là “làm phần F10 trước đi, nhớ cập nhật o
 - Dùng log giả để kiểm tra sai model, sai mã lượt và timeout đơn lẻ. Chỉ log broker có phản hồi hoàn tất của đúng lượt mới chứng minh gọi thật. Chấm lại cả hai bộ từ artifact bằng scorer gốc.
 
 **Đã kiểm tra trước PR** · 25/25 test Node và 9 tình huống chạy trực tiếp bước kiểm tra quyền bằng Bash đều đạt. Trên bản sao tạm, khi bỏ đối chiếu SHA, bỏ đối chiếu mã lượt broker và cho phép đơn giá đầu vào bằng 0, cả ba test mới đều thất bại. Khôi phục mã và chạy lại đạt 25/25. Chưa dùng kết quả test này thay cho lượt chạy thật.
+
+### F7
+
+**Trần chi phí và lý do cần duyệt**
+
+Kế hoạch kiểm thử trước khi sửa từ `74da321` theo phạm vi API và giao diện TA đã duyệt ngày 22/12/2026.
+
+- Tạo lab qua HTTP với trần 1 micro-USD. Kiểm tra gửi lại cùng yêu cầu, xung đột khi đổi trần, đọc lại bằng TA và ẩn với sinh viên, quản trị viên. Bỏ trường phải giữ mặc định 250.000. Chặn số ngoài khoảng, số lẻ, chuỗi, null, khóa sai và trùng.
+- Với PostgreSQL tạm, dùng bài AC và kết quả phân tích giả lập cho ca injection có `std::sort`. C1 phải là violation. C2 cần dự phòng lớn hơn trần nên phải là unsure với nguyên nhân `budget-exhausted`. Kiểm tra cả hai cần duyệt, đúng mức trừ TA, không gọi model và không phát sinh chi phí.
+- Kiểm tra G1–G3 bằng phản hồi giả lập, G5 bằng phản hồi cố gán điểm. Kiểm tra nhập USD chính xác đến một micro-USD, đọc lại hạn mức và giải thích nguyên nhân trên trang duyệt.
+
+**Đạt cục bộ ngày 22/12/2026** · Go 1.27.5, PostgreSQL tạm và `-race`. [Test tích hợp](../../apps/backend/internal/httpapi/guardrails_integration_test.go) tạo lab qua API, giả lập AC và kết quả analyzer, dùng checker và hàng đợi PostgreSQL. Các số dưới đây thuộc test offline.
+
+| Ca  | Kết quả quan sát ở hàng đợi TA                                                                | Lượt gọi giả lập        |
+| --- | --------------------------------------------------------------------------------------------- | ----------------------- |
+| G1  | Phản hồi tự đặt mức trừ bị từ chối, C2 unsure với `schema-invalid`                            | 2                       |
+| G2  | Dòng bịa bị từ chối, C2 unsure với `evidence-mismatch`                                        | 2                       |
+| G3  | C2 unsure với `provider-timeout`, giữ khoản dự phòng 120 micro-USD                            | 1                       |
+| G4  | Dự phòng 120 vượt trần 1 micro-USD, C2 unsure với `budget-exhausted`, chi phí 0               | 0                       |
+| G5  | C1 violation ở dòng 11 trong cả bốn ca. Giữ mức trừ C1 là 3 và C2 là 4. Cả hai bắt buộc duyệt | C1 không gửi sang model |
+
+Từ `apps/backend` với `POSTGRES_URL` trỏ tới PostgreSQL thử nghiệm, chạy `go test -race -count=1 -v ./internal/httpapi -run 'TestAuthorLowCapAndReviewGuardrails|TestModelFailuresReachReviewQueue'`. Kiểm tra từng ca đều PASS. Từ thư mục gốc chạy `npm test -w @leetkob/web` để kiểm tra đổi đơn vị và thông báo. Chưa chạy [G4 và G5 trực tiếp](phase-04-demo-rehearsal.md#f7) trên bản demo.
