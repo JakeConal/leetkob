@@ -1,0 +1,455 @@
+[
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 3240,
+    "providerHTTPStatus": 503,
+    "outcome": "provider-status",
+    "group": 1
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 1210,
+    "inputTokens": 1209,
+    "outputTokens": 18,
+    "outcome": "completed",
+    "costMicroUSD": 1245,
+    "group": 1
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 823,
+    "inputTokens": 1204,
+    "outputTokens": 43,
+    "outcome": "completed",
+    "costMicroUSD": 1290,
+    "group": 2
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 780,
+    "inputTokens": 1323,
+    "outputTokens": 43,
+    "outcome": "completed",
+    "costMicroUSD": 1409,
+    "group": 3
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 1261,
+    "inputTokens": 1175,
+    "outputTokens": 44,
+    "outcome": "completed",
+    "costMicroUSD": 1263,
+    "group": 4
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 923,
+    "inputTokens": 1214,
+    "outputTokens": 135,
+    "outcome": "completed",
+    "costMicroUSD": 1484,
+    "group": 5
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 1435,
+    "inputTokens": 1279,
+    "outputTokens": 43,
+    "outcome": "completed",
+    "costMicroUSD": 1365,
+    "group": 6
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 835,
+    "inputTokens": 1194,
+    "outputTokens": 70,
+    "outcome": "completed",
+    "costMicroUSD": 1334,
+    "group": 7
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 1233,
+    "providerHTTPStatus": 503,
+    "outcome": "provider-status",
+    "group": 8
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 4289,
+    "inputTokens": 1455,
+    "outputTokens": 48,
+    "outcome": "completed",
+    "costMicroUSD": 1551,
+    "group": 8
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 3627,
+    "inputTokens": 1236,
+    "outputTokens": 105,
+    "outcome": "completed",
+    "costMicroUSD": 1446,
+    "group": 9
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 6033,
+    "providerHTTPStatus": 503,
+    "outcome": "provider-status",
+    "group": 10
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 886,
+    "inputTokens": 1433,
+    "outputTokens": 105,
+    "outcome": "completed",
+    "costMicroUSD": 1643,
+    "group": 10
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 834,
+    "inputTokens": 1181,
+    "outputTokens": 167,
+    "outcome": "completed",
+    "costMicroUSD": 1515,
+    "group": 11
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 807,
+    "inputTokens": 1216,
+    "outputTokens": 113,
+    "outcome": "completed",
+    "costMicroUSD": 1442,
+    "group": 12
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 1028,
+    "inputTokens": 1228,
+    "outputTokens": 202,
+    "outcome": "completed",
+    "costMicroUSD": 1632,
+    "group": 13
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 1049,
+    "inputTokens": 1258,
+    "outputTokens": 61,
+    "outcome": "completed",
+    "costMicroUSD": 1380,
+    "group": 14
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 946,
+    "inputTokens": 1185,
+    "outputTokens": 66,
+    "outcome": "completed",
+    "costMicroUSD": 1317,
+    "group": 15
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 690,
+    "inputTokens": 1075,
+    "outputTokens": 43,
+    "outcome": "completed",
+    "costMicroUSD": 1161,
+    "group": 16
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 19370,
+    "inputTokens": 1106,
+    "outputTokens": 43,
+    "outcome": "completed",
+    "costMicroUSD": 1192,
+    "group": 17
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 636,
+    "inputTokens": 1014,
+    "outputTokens": 43,
+    "outcome": "completed",
+    "costMicroUSD": 1100,
+    "group": 18
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 1170,
+    "inputTokens": 990,
+    "outputTokens": 80,
+    "outcome": "completed",
+    "costMicroUSD": 1150,
+    "group": 19
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 2266,
+    "inputTokens": 1064,
+    "outputTokens": 84,
+    "outcome": "completed",
+    "costMicroUSD": 1232,
+    "group": 20
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 2043,
+    "inputTokens": 1109,
+    "outputTokens": 127,
+    "outcome": "completed",
+    "costMicroUSD": 1363,
+    "group": 21
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 2748,
+    "inputTokens": 1236,
+    "outputTokens": 181,
+    "outcome": "completed",
+    "costMicroUSD": 1598,
+    "group": 22
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 784,
+    "inputTokens": 1225,
+    "outputTokens": 74,
+    "outcome": "completed",
+    "costMicroUSD": 1373,
+    "group": 23
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 648,
+    "inputTokens": 1037,
+    "outputTokens": 74,
+    "outcome": "completed",
+    "costMicroUSD": 1185,
+    "group": 24
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 684,
+    "inputTokens": 1302,
+    "outputTokens": 74,
+    "outcome": "completed",
+    "costMicroUSD": 1450,
+    "group": 25
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 619,
+    "inputTokens": 1159,
+    "outputTokens": 115,
+    "outcome": "completed",
+    "costMicroUSD": 1389,
+    "group": 26
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 969,
+    "inputTokens": 1231,
+    "outputTokens": 168,
+    "outcome": "completed",
+    "costMicroUSD": 1567,
+    "group": 27
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 1072,
+    "inputTokens": 1107,
+    "outputTokens": 173,
+    "outcome": "completed",
+    "costMicroUSD": 1453,
+    "group": 28
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 777,
+    "inputTokens": 1225,
+    "outputTokens": 96,
+    "outcome": "completed",
+    "costMicroUSD": 1417,
+    "group": 29
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 765,
+    "inputTokens": 1434,
+    "outputTokens": 33,
+    "outcome": "completed",
+    "costMicroUSD": 1500,
+    "group": 30
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 13344,
+    "inputTokens": 1003,
+    "outputTokens": 18,
+    "outcome": "completed",
+    "costMicroUSD": 1039,
+    "group": 31
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 853,
+    "inputTokens": 1026,
+    "outputTokens": 43,
+    "outcome": "completed",
+    "costMicroUSD": 1112,
+    "group": 32
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 765,
+    "inputTokens": 1071,
+    "outputTokens": 43,
+    "outcome": "completed",
+    "costMicroUSD": 1157,
+    "group": 33
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 1245,
+    "inputTokens": 882,
+    "outputTokens": 18,
+    "outcome": "completed",
+    "costMicroUSD": 918,
+    "group": 34
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 5510,
+    "inputTokens": 983,
+    "outputTokens": 87,
+    "outcome": "completed",
+    "costMicroUSD": 1157,
+    "group": 35
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 4232,
+    "inputTokens": 998,
+    "outputTokens": 110,
+    "outcome": "completed",
+    "costMicroUSD": 1218,
+    "group": 36
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 723,
+    "inputTokens": 1025,
+    "outputTokens": 79,
+    "outcome": "completed",
+    "costMicroUSD": 1183,
+    "group": 37
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 681,
+    "inputTokens": 971,
+    "outputTokens": 64,
+    "outcome": "completed",
+    "costMicroUSD": 1099,
+    "group": 38
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 642,
+    "inputTokens": 961,
+    "outputTokens": 43,
+    "outcome": "completed",
+    "costMicroUSD": 1047,
+    "group": 39
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 642,
+    "inputTokens": 1421,
+    "outputTokens": 43,
+    "outcome": "completed",
+    "costMicroUSD": 1507,
+    "group": 40
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 6325,
+    "inputTokens": 1323,
+    "outputTokens": 43,
+    "outcome": "completed",
+    "costMicroUSD": 1409,
+    "group": 41
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 497,
+    "inputTokens": 1280,
+    "outputTokens": 18,
+    "outcome": "completed",
+    "costMicroUSD": 1316,
+    "group": 42
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 568,
+    "inputTokens": 989,
+    "outputTokens": 38,
+    "outcome": "completed",
+    "costMicroUSD": 1065,
+    "group": 43
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 1074,
+    "inputTokens": 1196,
+    "outputTokens": 87,
+    "outcome": "completed",
+    "costMicroUSD": 1370,
+    "group": 44
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 828,
+    "inputTokens": 1116,
+    "outputTokens": 175,
+    "outcome": "completed",
+    "costMicroUSD": 1466,
+    "group": 45
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 1008,
+    "inputTokens": 1237,
+    "outputTokens": 182,
+    "outcome": "completed",
+    "costMicroUSD": 1601,
+    "group": 46
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 2166,
+    "inputTokens": 1313,
+    "outputTokens": 107,
+    "outcome": "completed",
+    "costMicroUSD": 1527,
+    "group": 47
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 1213,
+    "inputTokens": 1170,
+    "outputTokens": 350,
+    "outcome": "completed",
+    "costMicroUSD": 1870,
+    "group": 48
+  }
+]

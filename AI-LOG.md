@@ -1265,3 +1265,9 @@ want 10`).
 - **Tool** — Codex and GitHub CLI. The user authorized a PR, normal merge when eligible and one Gemini run on main with a USD 0.25 reservation ceiling. The existing automatic pause stays in place.
 - **Decision** — The current PR base lacks the new team driver. Keep trusted files on the base, land both drivers through review, then explicitly dispatch the existing Quality Gate job on the exact merged SHA. Reject a mismatched SHA, another ref, repeat attempts or missing approval before checkout. Keep the VM unchanged.
 - **Evidence before merge** — 25 focused Node tests and nine shell trust cases passed. Removing the SHA check, broker run ID comparison and input price floor in a temporary copy failed three tests. Restoring them passed all 25. No provider calls were made in those tests. The live job must produce its own evidence.
+
+### 2026-12-22 – PA#6 F10 verified on main
+
+- **Tool** — Codex and GitHub Actions. The [approved manual assessment](https://github.com/JakeConal/leetkob/actions/runs/51018972387/job/157513834756) ran once on merge commit `ecb638088d9fb0ce0440e504cc97ed9e7a9cdd18` after PR #99.
+- **Observed** — The same checker passed 10 team pairs offline and 102 official pairs with the broker. It caught 4/4 and 37/37 violations with zero wrongful, unsure or missing pairs. Both scorer summaries matched independent replays of the [retained predictions](docs/evidence/pa6-gemini/2026-12-22-main/README.md).
+- **Limits** — 48 completions and three retried HTTP 503 responses consumed 101,371 micro-USD in conservative accounting including retained holds. Actual billing is unknown. Automated calls stayed paused. The evidence update is documentation only and has no new Gemini result.
