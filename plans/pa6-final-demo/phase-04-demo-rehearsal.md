@@ -47,6 +47,15 @@ dependencies: [1, 2]
 3. **H3** · Duyệt mục cuối, lưu lý do và chọn dòng chứng cứ nếu kết luận violation. SV vẫn nhận 404 `grade-not-found` từ `GET /v2/labs/{labId}/grades/me`. Trên lab diễn tập, thử Publish bằng phiên SV và TA khác lớp. Đối chiếu 403 `role-required` và 404 `resource-not-found`. Tải lại sau mỗi lần để xác nhận không có điểm.
 4. TA đúng lớp chọn Publish lab, xác nhận Publish final grades một lần rồi chuyển sang phiên SV để kiểm tra điểm và khoản trừ. Chỉ trình bày mã phản hồi và dữ liệu nghiệp vụ, che cookie và CSRF. Xem [test trực tiếp qua HTTP](../../apps/backend/internal/adapters/postgres/review_gate_route_integration_test.go) để tập trước với dữ liệu tạm.
 
+### F9
+
+Chuẩn bị hai phiên sinh viên cùng lớp và một phiên TA. Dùng lab diễn tập có ít nhất một khoản trừ đã xác nhận cho SV2. Che cookie, CSRF và thông tin cá nhân. Đối chiếu [hợp đồng](../../docs/contract/pa5-appeals.md) và [kiểm thử A1–A3](phase-01-build-audit.md#f9).
+
+1. **A1 trước bước Publish của F8** · SV2 mở Published result, xác nhận chưa có điểm. Gửi `POST /v2/deductions/{deductionId}/appeals` với UUID hợp lệ chưa tồn tại vì lúc này chưa cấp ID khoản trừ. Dùng phiên SV2, CSRF hợp lệ, khóa idempotency mới và thân JSON `{"explanation":"Please check line 2."}`. Kiểm tra 404 `deduction-not-found`.
+2. **A2 sau Publish** · Tải lại cả hai kết quả. Dùng ID khoản trừ thật của SV2 từ `GET /v2/labs/{labId}/grades/me/detail` trong lab thử. Gửi cùng yêu cầu bằng phiên và CSRF của SV1, khóa mới. Đối chiếu cùng lỗi 404. TA chọn Refresh appeals và kiểm tra chưa có yêu cầu nào từ hai lần thử.
+3. **A3** · SV2 đối chiếu mức trừ, lý do và dòng mã, chọn Appeal this deduction rồi Send appeal. TA chọn Refresh appeals, đọc giải trình, chọn Accept hoặc Reject, ghi lý do và chọn Record final decision. Tải lại cả hai phiên, chỉ ra người quyết định, thời gian, lý do và phiên bản điểm. Khoản đã gỡ chỉ còn trong lịch sử. Nếu bác, điểm giữ nguyên và SV2 thấy lý do. SV1 vẫn chỉ thấy điểm của mình.
+4. Khi tập cả hai nhánh, dùng hai khoản trừ riêng. FAQ-14 không cho mở lại. FAQ-13 đóng cửa sổ gửi đúng 7 ngày sau Publish. Trong buổi demo chỉ cần trình bày một nhánh theo thời lượng đã phân bổ.
+
 ### F10
 
 **Khi được hỏi F10** · Mở [job trên main `ecb6380`](https://github.com/JakeConal/leetkob/actions/runs/51018972387/job/157513834756) và [hai file kết quả đã lưu](../../docs/evidence/pa6-gemini/2026-12-22-main/README.md). Chỉ ra bước chấm nhóm offline, rồi bước dev trên cùng image. Dùng lệnh chấm lại offline nếu cần. Không kích hoạt lượt Gemini mới khi demo.

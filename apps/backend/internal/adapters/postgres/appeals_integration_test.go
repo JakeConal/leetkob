@@ -62,6 +62,21 @@ func SeedAppealRoute(t *testing.T, ctx context.Context) AppealRouteFixture {
 	}
 }
 
+func (fx AppealRouteFixture) AssertNoAppealWrites(t *testing.T) {
+	t.Helper()
+	for _, query := range []string{
+		"SELECT count(*) FROM deduction_appeals",
+		"SELECT count(*) FROM appeal_resolutions",
+		"SELECT count(*) FROM replays WHERE operation = 'createAppeal'",
+		"SELECT count(*) FROM publication_audit WHERE action LIKE 'appeal-%'",
+		"SELECT count(*) FROM publication_events WHERE event_type = 'appeal.updated'",
+	} {
+		if n := countRows(t, t.Context(), fx.Store, query); n != 0 {
+			t.Fatalf("refused appeal left %d rows for %s", n, query)
+		}
+	}
+}
+
 func TestPA5AppealsConcurrentChangesAndRollback(t *testing.T) {
 	store, ctx := openSchema(t)
 	fx, publishedAt := seedAppealableLab(t, ctx, store)

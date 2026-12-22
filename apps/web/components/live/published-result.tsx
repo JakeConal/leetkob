@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
-import { ApiProblem, getCurrentUser, isGradeNotFound } from "../../lib/live/api";
+import { ApiProblem, ContractError, getCurrentUser, isGradeNotFound } from "../../lib/live/api";
 import { myGradeDetailKey, readMyGradeDetail } from "../../lib/live/appeals";
 import { formatDateTime } from "../../lib/live/format";
 import { AdjustmentDetails } from "./appeal-details";
@@ -101,7 +101,11 @@ export function PublishedResult({ labId }: { readonly labId: string }) {
   if (isGradeNotFound(grade.error)) {
     return <PublishedResultView labId={labId} grade={null} refresh={refreshResult} />;
   }
-  if (!grade.data) {
+  if (
+    !grade.data ||
+    grade.error instanceof ContractError ||
+    (grade.error instanceof ApiProblem && grade.error.status === 403)
+  ) {
     return (
       <>
         <LiveError error={grade.error} />

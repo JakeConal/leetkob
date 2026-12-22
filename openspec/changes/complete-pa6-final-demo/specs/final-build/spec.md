@@ -135,10 +135,26 @@ Students SHALL see their own published marks and deductions. An assigned TA SHAL
 - **WHEN** a student appeals before publication or against another student's deduction
 - **THEN** the API refuses the request and creates no appeal
 
+#### Scenario: Refused writes leave no side effects
+
+- **WHEN** a student posts a well-formed deduction ID before publication or another student's published deduction ID
+- **THEN** both requests return 404 `deduction-not-found` without creating an appeal, resolution, replay, audit entry or appeal event
+
 #### Scenario: A3 One decision per appeal
 
 - **WHEN** a TA resolves an appeal under FAQ-14
 - **THEN** its owner sees the decision and resulting grade and a second resolution cannot reopen the appeal
+
+#### Scenario: A3 Decision history survives reload
+
+- **WHEN** the TA accepts one appeal and rejects another, then both parties reload
+- **THEN** both see the same decision, actor, time, reason and grade version for each appeal
+- **AND** only the rejected deduction still counts toward the grade, and another student cannot read the appeals
+
+#### Scenario: Inconsistent appeal response
+
+- **WHEN** a write response names a different student, lab or deduction, or a decision does not advance the expected revision
+- **THEN** the client refuses to cache the response as a successful write
 
 ### Requirement: F10 Checker and evaluation gate
 

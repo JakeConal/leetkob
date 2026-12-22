@@ -74,12 +74,12 @@ export function StudentAppeals({
             <h3>Constraint {deduction.constraintId}</h3>
             {deduction.appeal ? <AppealStatus appeal={deduction.appeal} /> : null}
           </header>
-          {deduction.status === "removed" ? (
-            <p>
-              Removed deduction of {deduction.amount} points.{" "}
-              <span className={styles["reason"]}>{deduction.reason}</span>
-            </p>
-          ) : null}
+          <p>
+            <strong>
+              {deduction.status === "removed" ? "Removed" : "Applied"} · {deduction.amount} points
+            </strong>{" "}
+            <span className={styles["reason"]}>{deduction.reason || "No reason recorded."}</span>
+          </p>
           {deduction.evidenceLines.length > 0 ? (
             <>
               <strong>Evidence from your counted submission</strong>
@@ -151,7 +151,10 @@ function AppealForm({
     setError(null);
     const queryKey = myGradeDetailKey(labId, session.cacheScope, studentId);
     try {
-      const appeal = await createAppeal(deduction.id, reason, session.csrfToken, key);
+      const appeal = await createAppeal(deduction.id, reason, session.csrfToken, key, {
+        labId,
+        studentId,
+      });
       await queryClient.cancelQueries({ queryKey });
       queryClient.setQueryData<GradeDetail>(
         queryKey,
