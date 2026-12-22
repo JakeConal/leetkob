@@ -29,6 +29,8 @@ dependencies: [1, 2]
 | 4:30–5:45              | Từng SV xem điểm, tải lại. SV2 phúc khảo. TA chấp nhận hoặc bác có lý do.                                 | F9. Thấy điểm mới hoặc lý do. FAQ-14 cấm mở lại, PA#6 chỉ cần một kết quả xử lý.                  |
 | 5:45–7:00              | Observer dùng ID vừa lưu để mở logs, trace, dashboard, SLO và alert.                                      | F11. Theo từ HTTP qua queue đến verdict. Sẵn sàng mở F10 và các ca giám khảo yêu cầu thêm.        |
 
+**Khi được hỏi F4** · Mở [báo cáo M1–M9](../../docs/evidence/pa6-sandbox/2026-12-22-main/README.md) và chọn test giám khảo yêu cầu. Với M1, chỉ ra listener vẫn hoạt động ở hai lần đối chứng. Với M9, dùng chuỗi giả lập của test. Nếu phải chạy lại, dùng [bộ test sandbox](../../apps/backend/sandbox/README.md#f4-sandbox-checks-in-ci) trên máy đủ điều kiện, không biên dịch bài thử trực tiếp trên máy cá nhân.
+
 **Khi được hỏi F10** · Mở [job trên main `ecb6380`](https://github.com/JakeConal/leetkob/actions/runs/51018972387/job/157513834756) và [hai file kết quả đã lưu](../../docs/evidence/pa6-gemini/2026-12-22-main/README.md). Chỉ ra bước chấm nhóm offline, rồi bước dev trên cùng image. Dùng lệnh chấm lại offline nếu cần. Không kích hoạt lượt Gemini mới khi demo.
 
 Sau demo dành **4 phút** cho [quy trình AI](phase-02-llm-workflow.md) và khoảng **2 phút/người** cho [vấn đáp](phase-05-oral-preparation.md). Nhóm 3 người khoảng 18 phút, 2 người 16 phút, 1 người 14 phút. Giám khảo có thể hỏi ngay trong lúc demo, yêu cầu thêm input hoặc [ca lỗi](phase-01-build-audit.md).

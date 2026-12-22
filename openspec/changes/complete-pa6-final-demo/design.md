@@ -38,6 +38,8 @@ Run the existing full Go sandbox suite without test caching in a separate Linux 
 
 Use structured Go events for the isolated compile/run smoke test and all nine controls. The [reporter](../../../scripts/evaluation/sandbox-report.mjs) rejects a missing case even if the package passed. A skip, failure, duplicate or truncated stream also fails. Shell pipefail preserves Go failures. The job summary and artifact expose test names, fixture names and durations without raw output. Retain the main push report because a PR SHA may identify a synthetic merge.
 
+The [main report](../../../docs/evidence/pa6-sandbox/2026-12-22-main/README.md) records all nine controls and the isolated compile/run check on `c763f870f0c458906bd7f32ab22f618b01cb2b5e`. The PR artifact uses its own synthetic merge SHA. Neither report identifies the deployed VM.
+
 ### 4. Reconstruct decisions only from evidence
 
 Use the [worker comparison](../../../docs/evidence/pa5-local/phase1.md) to explain why the first priority policy was discarded. A parent SHA cannot establish who wrote a patch. Locate the original brief and handoff before claiming full W1 credit. Keep the human approval, instruction chronology and unaided task independently verifiable.

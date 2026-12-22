@@ -16,7 +16,7 @@ dependencies: [1, 2]
 1. **Who did what** · Từng thành viên ghi phần đã làm, commit hoặc PR chính và tỷ lệ đóng góp. Cả nhóm thống nhất tổng 100%. Đối chiếu bằng `git log --author="Tên thành viên" --oneline`, diff, review và công việc kiểm thử. Không tự chia đều theo số commit. Ai không đồng ý gửi email cho giảng viên trước hạn kèm tỷ lệ đề xuất.
 2. **Final build** · Chấm lần lượt F1–F11 trên 60. Full khi có backend thật, phiên riêng và dữ liệu còn sau reload. Partial bằng một nửa nếu thiếu phần, phải thử lại, chỉ thấy trong video hoặc API không chặn. None nếu thiếu hoặc giả lập bằng mock, state frontend hay chỉnh DB.
 3. **LLM workflow** · Chấm từng dòng theo cột mức điểm trong OpenSpec, tối đa 40. W1.2 và W3.2 chỉ có 2 hoặc 0. Dẫn đến đúng file, dòng, commit, test hay CI có thể mở khi chia sẻ màn hình.
-4. **What does not work yet** · Ghi giới hạn thật sau diễn tập, nhất là log M1–M9 còn thiếu ở F4, khác biệt giữa SHA demo và [SHA đã chấm F10](../../docs/evidence/pa6-gemini/2026-12-22-main/README.md), brief, lịch sử chỉ dẫn và tác vụ tự làm nếu vẫn thiếu.
+4. **What does not work yet** · Ghi giới hạn thật sau diễn tập, nhất là khác biệt giữa SHA demo với [SHA đã kiểm tra F4](../../docs/evidence/pa6-sandbox/2026-12-22-main/README.md) và [SHA đã chấm F10](../../docs/evidence/pa6-gemini/2026-12-22-main/README.md), brief, lịch sử chỉ dẫn và tác vụ tự làm nếu vẫn thiếu.
 
 ## Kiểm tra trước khi nộp
 
