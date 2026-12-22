@@ -16,6 +16,11 @@ Production whole-lab publication SHALL use `POST /v2/labs/{labId}/publish` with 
 - **WHEN** that caller posts directly to the production route
 - **THEN** the server refuses the operation using the documented role or concealed-ownership error, irrespective of UI controls
 
+#### Scenario: A previously authorized TA retries after reassignment
+
+- **WHEN** a TA who no longer belongs to the class sends the original successful production Publish key
+- **THEN** current authorization conceals the lab before any stored response is returned
+
 ### Requirement: Production publication requires finalized admissions and reviews
 
 Production publication SHALL wait for the server deadline, finalized admissions, terminal current judge/check work and all required TA decisions, including violation, unsure and rounded-up random 10% pass-pair reviews. No model output or automatic retry SHALL bypass these conditions.
@@ -30,6 +35,11 @@ Production publication SHALL wait for the server deadline, finalized admissions,
 - **WHEN** a request received before the deadline is finalizing while a TA attempts Publish
 - **THEN** publication does not omit the eligible accepted submission or expose a partial grade set
 
+#### Scenario: Only superseded work remains queued
+
+- **WHEN** the deadline has passed, admissions are final, every counted submission is ready and only an older superseded submission is still queued
+- **THEN** the old job neither blocks publication nor contributes a grade or deduction to the published roster
+
 ### Requirement: Durable publication freezes the student feedback boundary
 
 A successful production Publish SHALL atomically freeze the counted roster, grade versions and confirmed deduction evidence with actor and UTC time. Students SHALL see only their own published projection. Retrying the same successful key SHALL replay the original publication response without resetting the appeal window or recalculating marks.
@@ -43,3 +53,8 @@ A successful production Publish SHALL atomically freeze the counted roster, grad
 
 - **WHEN** the same currently authorized TA retries a completed publication with the original key
 - **THEN** the original publication metadata is returned exactly once, with unchanged publication time and initial grade history
+
+#### Scenario: Two publication keys race
+
+- **WHEN** two authorized requests with different keys concurrently publish the same ready lab
+- **THEN** one creates the snapshot and the other returns `409 lab-already-published` without creating another grade version

@@ -1,13 +1,26 @@
 # Design
 
-## Context
+## Release decisions on 21 December
+
+The team kept [`pa5` at `7786b4d`](https://github.com/JakeConal/leetkob/tree/pa5). [PR #96](https://github.com/JakeConal/leetkob/pull/96) records the release checks and walkthrough. [PR #97](https://github.com/JakeConal/leetkob/pull/97) records the subsequent load runs and provider switch. Use the [evidence map](../../PA5.md) to trace the six criteria to code, tests and measurements. The December 15 baseline and migration plan below describe the original alternatives.
+
+| Decision | Evidence and consequence |
+| --- | --- |
+| Keep the tagged application | [Version and account checks](../../../docs/evidence/pa5-acceptance/2026-12-21.md#public-deployment) matched the tag. The [later runtime fixes](../../../docs/evidence/pa5-acceptance/2026-12-15.md#sources-and-revision-identity) are outside the measured build. |
+| Change only the worker's provider configuration | [Run 5](../../../load/RESULT.md#run-5-on-azure) left 71 checker jobs at cutoff. A worker restart with DeepSeek and a 30-second timeout drained the backlog. The [rollback instructions](../../../PA5.md#backup-recovery-and-rollback) distinguish provider recovery from application rollback. The [recording](../../../PA5.md#6-walkthrough-recording-ai-log-and-self-assessment) predates this switch. |
+| Keep the judge SLO unchanged | [Run 6](../../../load/RESULT.md#run-6-on-azure) passed the load runner, yet only 14/80 stored verdicts met the 60-second target. Provider errors appear in metrics. A dedicated checker alert remains [proposed](../../../docs/postmortem/2026-12-01-pa4-model-provider-rate-limit.md#follow-up). |
+| Check the extracted workload as the container user | The first archive gave the runner root-only read access. The [rebuild](../../../load/RESULT.md#run-5-on-azure) restored readable workload files. This observation alone cannot confirm the final private archive or its submission. |
+
+The main specs incorporate the PA#5 requirements under [grading and appeals](../../specs/grading-and-appeals/spec.md), [production publication](../../specs/lab-publishing/spec.md#requirement-production-publication-remains-isolated-from-compatibility-data), [service operations](../../specs/service-operations/spec.md) and [release quality](../../specs/quality-gate/spec.md#requirement-pa5-public-release-identity-and-availability). Preserve the [scope split](../../../docs/evidence/pa5-acceptance/2026-12-15.md#openspec-ownership-reconciliation) when reconciling the other changes. The [issue checklist](https://github.com/JakeConal/leetkob/issues/94) remains authoritative even when OpenSpec reports `no-tasks`.
+
+## Planning context on 15 December
 
 See [proposal.md](proposal.md) for the published sources and motivation. This is a release-acceptance change over an existing implementation, not a replacement backend.
 
 Observed on December 15, 2026 at `f2113cc01edc4afcfddfe9612fa758a12cc426eb`:
 
 - `apps/backend/cmd/api/main.go` mounts durable publication, appeals, read-only operations and telemetry. The current backend is Go; `apps/api` preserves PA#2 compatibility. Do not apply the stale assumption that all production routes live in NestJS.
-- `docs/contract/pa4-api.md`, `pa5-appeals.md` and `pa5-operations.md`, with their OpenAPI documents, define existing external behavior. PostgreSQL `db/004_appeals.sql`, `005_telemetry.sql` and `006_operations.sql` already exist.
+- The [production publication requirements](../implement-pa4-trust-gates/specs/lab-publishing/spec.md), [appeals contract](../../../docs/contract/pa5-appeals.md) and [operations contract](../../../docs/contract/pa5-operations.md) describe the relevant behavior. PostgreSQL `db/004_appeals.sql`, `005_telemetry.sql` and `006_operations.sql` already exist.
 - `internal/publication`, `adapters/postgres` and HTTP integration tests cover appeal ownership, replay, reasoned decisions, atomic grades and adjustments. `apps/web/components/live/` supplies the workflow, automatic polling and operations views.
 - `internal/telemetry`, `internal/operations`, judge/check workers and dedicated SQL projections implement correlated spans, metrics and durable SLO transitions. Later main fixes cover lease expiry, grade saves, lab-bound correlation and interrupted provisioning.
 - `load/Dockerfile`, `run.mjs`, `api.mjs`, `report.mjs` and offline tests provide the network-only runner. `load/RESULT.md` records four earlier Azure runs. Run 4 on `b8d19ea` reports 80/80 final AC, no duplicates/5xx and 442.914 seconds elapsed, but only 14/80 verdicts within the separate 60-second objective and 50 provider 429s. These are retained report claims, not measurements made during this planning session.

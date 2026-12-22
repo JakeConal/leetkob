@@ -16,6 +16,11 @@ The PA#5 release SHALL remain public over HTTPS and serve the exact pushed `pa5`
 - **WHEN** maintainers prepare the release handoff
 - **THEN** they record the difference and obtain an explicit release decision rather than claiming that main, the tag and previously measured revisions are identical
 
+#### Scenario: Availability evidence is incomplete
+
+- **WHEN** the team has verified the public hash and role accounts before the marking window
+- **THEN** the report identifies the observation time and leaves both examiner visits and the independent load rerun unconfirmed until their results are available
+
 ### Requirement: PA5 operational runbook
 
 Root `PA5.md` SHALL identify the public URL, version endpoint, deployment command or documented host steps, configuration locations, rollback, relied-on FAQ entries, observability tools, SLO and alert, exact container load command, `load/RESULT.md`, post-mortem and walkthrough recording. It SHALL distinguish retained historical evidence from current release verification.
@@ -24,6 +29,11 @@ Root `PA5.md` SHALL identify the public URL, version endpoint, deployment comman
 
 - **WHEN** the maintainer reviews setup and recovery using separately provisioned operator configuration
 - **THEN** the runbook identifies the expected revision, environment configuration boundaries and previous release without revealing live credential values
+
+#### Scenario: The worker uses a provider override
+
+- **WHEN** a maintainer checks the recovery steps for a worker with a model configuration overlay
+- **THEN** the runbook distinguishes the application revision from the active provider settings and identifies how to restore the previous configuration without exposing credentials
 
 ### Requirement: Continuous post-tag fallback recording
 
@@ -34,6 +44,11 @@ The release SHALL provide an accessible continuous recording of at most 10 minut
 - **WHEN** an examiner opens its link without a team member's private session
 - **THEN** the complete public six-step flow is viewable, its revision and post-tag timing are identifiable, and it does not disclose passwords, tokens or private credential files
 
+#### Scenario: The live revision differs from the submitted tag
+
+- **WHEN** the service shows a different commit during marking
+- **THEN** the team identifies the post-tag recording as the fallback for the walkthrough and observability criteria and excludes fixes deployed after the deadline from its claims
+
 ### Requirement: PA5 private archive handoff
 
 The owner-managed zip SHALL include `.git`, `PA5.md`, `AI-LOG.md`, `SELF_ASSESSMENT_REPORT.md` and marking-only `ACCESS.md`. The access file SHALL remain ignored and uncommitted and contain accounts for every required role, a second student, load accounts and read-only observability access. Live model credentials and real personal passwords SHALL NOT enter Git or the archive.
@@ -42,6 +57,11 @@ The owner-managed zip SHALL include `.git`, `PA5.md`, `AI-LOG.md`, `SELF_ASSESSM
 
 - **WHEN** one member packages the repository for submission from their student university account
 - **THEN** the zip is named `23120045-23120124-23120175_<total>.zip`, includes the private marking handoff and contains no committed access file or live model secret; the agent does not read or submit those credentials
+
+#### Scenario: The load image is built from extracted files
+
+- **WHEN** the examiner builds the supplied load container from the extracted archive
+- **THEN** its non-root user can read the runner and workload fixtures without host mounts or elevated privileges
 
 ### Requirement: PA5 six-criterion evidence and calibrated assessment
 

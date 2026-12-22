@@ -29,6 +29,16 @@ After whole-lab publication the student SHALL see their own current grade and ef
 - **WHEN** a student reads their counted submission's published result
 - **THEN** the result shows their grade and confirmed evidence against their frozen source without exposing internal checker proposals or other students' data
 
+#### Scenario: The owner follows an evidence line
+
+- **WHEN** a current student opens the source of their published counted submission
+- **THEN** the returned plain text matches the original submission and the one-based evidence lines refer to that version
+
+#### Scenario: A historical deduction lacks verifiable evidence
+
+- **WHEN** an older published deduction cannot be matched to its original decision and source
+- **THEN** the detail returns an empty `evidenceLines` array and the normal ownership and appeal window rules still apply
+
 ### Requirement: One owned appeal within the publication window
 
 A student SHALL appeal each owned published deduction at most once with a nonempty explanation, while server time is in `[publishedAt, publishedAt + 7 days)`. Judge verdicts and manually entered grades SHALL NOT be appealable through this flow. Corrections SHALL NOT restart the window.
@@ -56,6 +66,11 @@ Appeal writes SHALL verify current session, membership, ownership, Origin and CS
 
 - **WHEN** the caller retries an earlier appeal after losing the required membership
 - **THEN** current authorization prevents protected response disclosure even if a stored replay exists
+
+#### Scenario: A student retries after the appeal window closes
+
+- **WHEN** the authorized owner retries an existing appeal after expiry
+- **THEN** the original key and explanation replay the original creation response, changing the explanation under that key returns `409 idempotency-key-reused`, and a new key returns `409 appeal-already-exists` before the expiry check
 
 ### Requirement: Atomic reasoned appeal decisions
 

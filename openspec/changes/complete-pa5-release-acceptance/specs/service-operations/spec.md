@@ -20,6 +20,11 @@ Operational views SHALL require an authenticated dedicated observer authorized b
 - **WHEN** an authenticated non-observer student requests an operations endpoint
 - **THEN** the API refuses access with the existing authorization problem and discloses no telemetry
 
+#### Scenario: Observer eligibility changes
+
+- **WHEN** an allowlisted student gains a class membership, loses the student role or is removed from the allowlist
+- **THEN** the next authenticated metrics, trace or alert request returns HTTP 403 without revealing operational data
+
 ### Requirement: Submission-correlated safe logs and traces
 
 Structured logs SHALL include time, level, service and submission correlation. A submission's trace SHALL connect HTTP receipt across the queue to sandbox judging, hard rules, each dispatched model call and stored outcomes, with step durations and model plus known tokens or cost. Telemetry SHALL exclude credentials, submitted source, hidden tests, prompts, raw provider payloads and student identity.
@@ -43,6 +48,16 @@ The dashboard SHALL show request rate and errors, judge/check queue depth and ol
 - **WHEN** the observer filters the dashboard to that lab and time window
 - **THEN** failed physical calls, prevented dispatches, unsure outcomes and charged budget are distinguishable and missing provider token counts are not fabricated
 
+#### Scenario: An observer narrows a metrics window
+
+- **WHEN** the observer requests a lab over a valid half-open interval `[from, to)` of at most seven days
+- **THEN** request rates and model calls use that interval, queue depth reflects current work, cap usage includes cumulative holds, and zero findings yield a null unsure share
+
+#### Scenario: No trace is available
+
+- **WHEN** an authorized observer looks up a valid submission UUID with no recorded spans
+- **THEN** the trace endpoint returns HTTP 404 without disclosing submission contents
+
 ### Requirement: Durable judge latency SLO and alert evidence
 
 The service SHALL publish the SLO that at least 95% of durably accepted submissions reach a stored final judge result within 60 seconds. Each minute it SHALL evaluate receipt times in `[now - 16m, now - 1m)`, count each acceptance once and persist alert transitions with matching structured logs. Empty windows SHALL report no-data without resolving an open alert.
@@ -56,6 +71,11 @@ The service SHALL publish the SLO that at least 95% of durably accepted submissi
 
 - **WHEN** retained history is compared with the corresponding log and submission timestamps
 - **THEN** a real firing transition and its evaluation sample agree, survive restart and are not replaced by a configured-but-never-fired rule
+
+#### Scenario: An open alert survives an idle interval
+
+- **WHEN** a breach is followed by another failing sample and then an empty window
+- **THEN** the original alert remains open with its original sample, the empty window reports `no-data`, and only a subsequent non-empty sample at or above 95% resolves it
 
 ### Requirement: Self-contained eighty-student burst
 
@@ -80,6 +100,16 @@ The workload SHALL report accepted submissions, final judge results, failures by
 - **WHEN** the examiner stops the run at 15 minutes
 - **THEN** all 80 submissions have final judge results, none is duplicated and no HTTP 5xx occurred, with actual timings and costs retained
 
+#### Scenario: The judge finishes before the checker
+
+- **WHEN** all 80 judge results are final but checker jobs or open model reservations remain at the runner cutoff
+- **THEN** the run reports failure with the outstanding work and retains the 80 judge outcomes, their observed latencies and the separate queue timings
+
+#### Scenario: The deployment changes during the burst
+
+- **WHEN** the opening and closing version checks return different commits
+- **THEN** the report preserves both hashes, flags the change and cannot report a passing single-revision run
+
 ### Requirement: Revision-bound workload evidence
 
 `load/RESULT.md` SHALL identify run time with time zone, URL, observed commit, script output, a dashboard screenshot taken during that run, the first observed bottleneck and the resulting change commit. Earlier runs SHALL keep their original revisions; changed latency, SLO misses, unknown usage and cap-induced unsure outcomes SHALL be disclosed.
@@ -88,6 +118,11 @@ The workload SHALL report accepted submissions, final judge results, failures by
 
 - **WHEN** an earlier run is cited in a release assessment
 - **THEN** its measured SHA remains explicit and it is not represented as a new run of the tag; any new run has its own output and contemporaneous screenshot
+
+#### Scenario: A provider switch leaves the application revision unchanged
+
+- **WHEN** a second run uses a different model or timeout on the same commit
+- **THEN** the report distinguishes the configurations, shows the separate outcomes and identifies the change and its evidence without attributing earlier calls or costs to the new provider
 
 ### Requirement: Recoverable fenced processing
 

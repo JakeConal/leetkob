@@ -1,7 +1,9 @@
 # LeeTKOB
 
 See the [PA#5 report](PA5.md) for the marking walkthrough, appeals, operations dashboard
-and load results. For a local rehearsal, follow the [PA#5 account setup](deploy/PA5-ACCOUNTS.md).
+and load results. The [PA#5 OpenSpec evidence map (Vietnamese)](openspec/PA5.md)
+links each criterion to its code, tests and recorded results. For a local rehearsal,
+follow the [PA#5 account setup](deploy/PA5-ACCOUNTS.md).
 
 ## Run locally with Docker Compose
 
