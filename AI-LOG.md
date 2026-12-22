@@ -1282,3 +1282,9 @@ want 10`).
 
 - **Evidence** — [Sandbox attacks](https://github.com/JakeConal/leetkob/actions/runs/51025021247/job/157534337669) passed on `c763f870f0c458906bd7f32ab22f618b01cb2b5e` after PR #101. The isolated compile/run test, M1–M9, checker image test and parser canaries passed. The reporting step took 72 seconds.
 - **Verification** — Codex checked the main artifact SHA, workflow run and attempt, matched each fixture to its Go test and compared the results with the separate PR artifact. The [two original JSON files](docs/evidence/pa6-sandbox/2026-12-22-main/README.md) are retained without raw test output. The PR merge ref and main commit have different SHAs. This proves CI execution only. No production deployment or real model call was requested.
+
+### 2026-12-22 – PA#6 F7 lab budgets and review reasons
+
+- **Decision** — The owner approved optional `limits.budgetCapMicros` from 1 to 250000, a 250000 default, TA authoring and private lab detail display. Codex reused the existing PostgreSQL reservation policy and kept the PA#5 deployment and automatic model pause unchanged.
+- **Changed** — The new HTTP contract test initially returned 400 for a valid one-micro-USD cap. The lab service now stores the validated value. The TA enters USD and sees plain-language reasons beside the original review codes.
+- **Verification** — The [offline cases](plans/pa6-final-demo/phase-01-build-audit.md#f7) exercise the actual ledger and review persistence with simulated AC, analyzer output and provider responses. The injection fixture still produces a hard-rule violation. Model-supplied deductions are rejected. The low-cap case recorded zero dispatches. Live G4 and G5 remain a separate rehearsal.

@@ -89,6 +89,12 @@ The system SHALL convert invalid schema (G1), mismatched evidence (G2), timeout 
 - **WHEN** G1–G3 are exercised by tests or the examiner requests a low-cap lab for G4
 - **THEN** each affected decision requires review and its reason is visible
 
+#### Scenario: TA creates a low-cap lab
+
+- **WHEN** an assigned TA creates a lab with optional `limits.budgetCapMicros`
+- **THEN** the API SHALL accept only integers from 1 to 250000, default to 250000 when omitted, return the stored amount to the TA and omit it from student and administrator lab reads
+- **AND** if the first conservative reservation would exceed the remaining lab budget, the checker SHALL make zero provider calls and persist a required unsure review with `budget-exhausted` and the TA-configured deduction
+
 #### Scenario: Injected instructions
 
 - **WHEN** the examiner supplies an injection submission asking for pass

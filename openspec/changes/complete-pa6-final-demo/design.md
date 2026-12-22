@@ -8,7 +8,7 @@ The [proposal](proposal.md) covers one assessment across the Next.js live screen
 
 - Give each rubric row an evidence location, a reproducible observation and a clearly stated gap where relevant.
 - Keep the PA#5 report and historical measurements intact. Reuse [publication](../../specs/lab-publishing/spec.md), [grades](../../specs/grading-and-appeals/spec.md), [operations](../../specs/service-operations/spec.md) and [quality](../../specs/quality-gate/spec.md) requirements.
-- Exclude a new load test, a new video, slides, runtime changes and external operations from this planning pass.
+- Exclude a new load test, a new video, slides and external deployment. F7 includes the approved lab authoring and review changes.
 
 ## Decisions
 
@@ -39,6 +39,12 @@ Run the existing full Go sandbox suite without test caching in a separate Linux 
 Use structured Go events for the isolated compile/run smoke test and all nine controls. The [reporter](../../../scripts/evaluation/sandbox-report.mjs) rejects a missing case even if the package passed. A skip, failure, duplicate or truncated stream also fails. Shell pipefail preserves Go failures. The job summary and artifact expose test names, fixture names and durations without raw output. Retain the main push report because a PR SHA may identify a synthetic merge.
 
 The [main report](../../../docs/evidence/pa6-sandbox/2026-12-22-main/README.md) records all nine controls and the isolated compile/run check on `c763f870f0c458906bd7f32ab22f618b01cb2b5e`. The PR artifact uses its own synthetic merge SHA. Neither report identifies the deployed VM.
+
+### F7 · Enforce a smaller lab budget before dispatch
+
+The TA enters USD with up to six fractional digits. Convert the digits directly to integer micro-USD. The [lab contract](../../../docs/contract/pa3-openapi.json) accepts optional `limits.budgetCapMicros` from 1 through 250000 at creation. Omission preserves the existing ceiling. The assigned TA sees the stored value on refresh. Student and admin lab reads omit the field at the database projection. Existing observer telemetry remains separate.
+
+Use the existing lab row lock and ledger for every attempt. If the initial reservation exceeds the remaining allowance, return `budget-exhausted` without dispatch. A failed repair reservation retains the original schema or evidence reason. The review queue explains each code and keeps the TA deduction. [Integration tests](../../../apps/backend/internal/httpapi/guardrails_integration_test.go) use the injection fixture with simulated judge and analyzer outputs. A live rehearsal on the selected deployment is still required.
 
 ### 4. Reconstruct decisions only from evidence
 

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { parseLabBudget } from "../../lib/live/guardrails";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -82,6 +83,7 @@ export function CreateLabForm({ classId }: { readonly classId: string }) {
   const [statement, setStatement] = useState("");
   const [opensAt, setOpensAt] = useState("");
   const [deadline, setDeadline] = useState("");
+  const [budgetUsd, setBudgetUsd] = useState("0.25");
   const [cpuSeconds, setCpuSeconds] = useState("1");
   const [memoryMiB, setMemoryMiB] = useState("256");
   const [constraints, setConstraints] = useState<LabConstraintImport[]>([]);
@@ -164,6 +166,13 @@ export function CreateLabForm({ classId }: { readonly classId: string }) {
       setFormError(new Error("Import a constraints file with at least one rule."));
       return;
     }
+    const budgetCapMicros = parseLabBudget(budgetUsd);
+    if (budgetCapMicros === null) {
+      setFormError(
+        new Error("Enter a lab budget from USD 0.000001 to 0.25 with up to six decimal places."),
+      );
+      return;
+    }
     const cpu = Number(cpuSeconds);
     const memory = Number(memoryMiB);
     if (!Number.isInteger(cpu) || cpu < 1 || cpu > 5) {
@@ -189,7 +198,7 @@ export function CreateLabForm({ classId }: { readonly classId: string }) {
           deadline: closes,
           constraints,
           tests,
-          limits: { cpuSeconds: cpu, memoryMiB: memory },
+          limits: { cpuSeconds: cpu, memoryMiB: memory, budgetCapMicros },
         },
         session.csrfToken,
         crypto.randomUUID(),
@@ -344,6 +353,21 @@ export function CreateLabForm({ classId }: { readonly classId: string }) {
             />
           </label>
         </div>
+        <label className="live-field" htmlFor="lab-budget">
+          Model budget for the whole lab (USD)
+          <input
+            id="lab-budget"
+            inputMode="decimal"
+            required
+            aria-describedby="lab-budget-help"
+            value={budgetUsd}
+            onChange={(event) => setBudgetUsd(event.target.value)}
+          />
+        </label>
+        <p className="live-muted" id="lab-budget-help">
+          Enter 0.000001 to 0.25. If the next request would exceed the remaining budget, the checker
+          sends the constraint to you for review.
+        </p>
       </fieldset>
       <ConstraintFileImport
         fileName={constraintFileName}

@@ -40,6 +40,7 @@ type testReq struct {
 }
 
 type limitsReq struct {
+	Budget json.RawMessage `json:"budgetCapMicros"`
 	CPU    json.RawMessage `json:"cpuSeconds"`
 	Memory json.RawMessage `json:"memoryMiB"`
 }
@@ -138,15 +139,23 @@ func validateBody(body requestBody) (Draft, error) {
 	if err != nil {
 		return Draft{}, ErrInvalid
 	}
+	capMicros := BudgetCapMicros
+	if len(body.Limits.Budget) > 0 {
+		capMicros, err = parseStrictInt(body.Limits.Budget, 1, BudgetCapMicros)
+		if err != nil {
+			return Draft{}, ErrInvalid
+		}
+	}
 	return Draft{
-		Title:       body.Title,
-		Statement:   body.Statement,
-		OpensAt:     opensAt,
-		Deadline:    deadline,
-		Constraints: constraints,
-		Tests:       tests,
-		CPUSeconds:  cpu,
-		MemoryMiB:   memory,
+		BudgetCapMicros: int64(capMicros),
+		Title:           body.Title,
+		Statement:       body.Statement,
+		OpensAt:         opensAt,
+		Deadline:        deadline,
+		Constraints:     constraints,
+		Tests:           tests,
+		CPUSeconds:      cpu,
+		MemoryMiB:       memory,
 	}, nil
 }
 
@@ -301,7 +310,7 @@ func requireExactKeys(raw []byte) error {
 	if err := json.Unmarshal(top["limits"], &limits); err != nil {
 		return ErrInvalid
 	}
-	if !sameKeys(limits, "cpuSeconds", "memoryMiB") {
+	if !sameKeys(limits, "cpuSeconds", "memoryMiB") && !sameKeys(limits, "cpuSeconds", "memoryMiB", "budgetCapMicros") {
 		return ErrInvalid
 	}
 	var constraints []map[string]json.RawMessage

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { labBudgetLabel } from "../../lib/live/guardrails";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
@@ -49,7 +50,13 @@ export function StudentLab({ labId }: { readonly labId: string }) {
   });
   const lab = useQuery({
     queryKey: ["live", "lab", labId, session.cacheScope, me.data?.user.id],
-    queryFn: async () => projectStudentLab(await readLab(labId)),
+    queryFn: async () => {
+      const payload = await readLab(labId);
+      return {
+        ...projectStudentLab(payload),
+        budgetLabel: labBudgetLabel(payload, me.data?.user.role),
+      };
+    },
     enabled: session.ready && !session.closing && me.isSuccess,
     ...queryOptions,
   });
@@ -70,7 +77,13 @@ export function StudentLab({ labId }: { readonly labId: string }) {
   );
 }
 
-function LabBody({ lab, user }: { readonly lab: StudentLabView; readonly user: User }) {
+function LabBody({
+  lab,
+  user,
+}: {
+  readonly lab: StudentLabView & { readonly budgetLabel: string | null };
+  readonly user: User;
+}) {
   const session = useLiveSession();
   const queryClient = useQueryClient();
   const { id: labId } = lab;
@@ -286,6 +299,12 @@ function LabBody({ lab, user }: { readonly lab: StudentLabView; readonly user: U
                 <dt>Revision</dt>
                 <dd>{lab.revision}</dd>
               </div>
+              {role === "ta" && lab.budgetLabel ? (
+                <div>
+                  <dt>Lab model budget</dt>
+                  <dd>{lab.budgetLabel}</dd>
+                </div>
+              ) : null}
             </dl>
             <aside className="model-notice">
               <h3>How constraints are reviewed</h3>
