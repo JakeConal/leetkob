@@ -43,6 +43,9 @@ export function StudentSubmissionStatus({
             ) : null}
             {embedded ? null : <h1 id="submission-status-heading">Submission status</h1>}
             <p className="live-muted">
+              Submission ID <code className="live-submission-id">{status.id}</code>
+            </p>
+            <p className="live-muted">
               Received <time dateTime={status.receivedAt}>{formatDateTime(status.receivedAt)}</time>
             </p>
           </div>

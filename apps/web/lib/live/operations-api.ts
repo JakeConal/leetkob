@@ -195,7 +195,14 @@ export function parseOperationsTrace(value: unknown) {
   const submissionId = id(body["submissionId"]);
   const logs = list(body["logs"], parseLog);
   const spans = list(body["spans"], parseSpan);
-  if (logs.some((entry) => entry.submissionId !== submissionId)) throw new ContractError();
+  const spanIds = new Set(spans.map((span) => span.spanId));
+  const traceIds = new Set(spans.map((span) => span.traceId));
+  if (
+    spanIds.size !== spans.length ||
+    logs.some((entry) => entry.submissionId !== submissionId || !traceIds.has(entry.traceId))
+  ) {
+    throw new ContractError();
+  }
   return { submissionId, logs, spans };
 }
 

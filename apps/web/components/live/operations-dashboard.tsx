@@ -18,6 +18,7 @@ import {
   validateOperationsFilters,
 } from "../../lib/live/operations-paths";
 import type { OperationsFilters } from "../../lib/live/operations-paths";
+import { traceRefreshInterval } from "../../lib/live/operations-trace";
 import { useLiveSession } from "./live-shell";
 import { AlertsOverview, MetricsOverview } from "./operations-metrics";
 import { SubmissionTelemetry } from "./operations-trace";
@@ -172,6 +173,10 @@ function OperationsScope({ scope }: { readonly scope: number }) {
     queryKey: ["operations", scope, "submission", submissionId],
     queryFn: ({ signal }) => readOperationsTrace(submissionId, signal),
     enabled: submissionId !== "" && !accessError(metrics.error) && !accessError(alerts.error),
+    refetchInterval: (query) =>
+      query.state.error
+        ? false
+        : traceRefreshInterval(query.state.data, query.state.dataUpdateCount),
     refetchOnWindowFocus: false,
     ...queryOptions,
   });
@@ -297,7 +302,7 @@ function OperationsScope({ scope }: { readonly scope: number }) {
           ) : null}
         </form>
         {submissionId ? (
-          trace.isFetching ? (
+          trace.isPending ? (
             <p role="status">Loading submission trace…</p>
           ) : trace.isError ? (
             <ReadError error={trace.error} />

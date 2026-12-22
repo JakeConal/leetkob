@@ -164,3 +164,19 @@ Từ `apps/backend` với `POSTGRES_URL` trỏ tới PostgreSQL thử nghiệm, 
 - A3 · Kết nối mới đọc cùng người, thời điểm, lý do và phiên bản ở hai phía. Gỡ khoản 7,00 làm điểm tăng từ 0,00 lên 4,00 vì còn trừ 6,00. Bác khoản còn lại giữ phiên bản 2. Lần quyết định thứ hai bị từ chối với 409 `appeal-already-resolved`. Điều chỉnh thủ công về 3,25 được kiểm tra riêng sau đó.
 - [Web](../../apps/web/test/appeals.test.ts) · 72 test đạt. Chromium chạy bản build production cục bộ với ba phiên tạm, API Go và PostgreSQL thật, kết quả checker dựng sẵn. SV gửi hai yêu cầu từ màn hình rộng 390 px. TA xử lý cả hai. Sau khi tải lại, lịch sử có đủ hai quyết định và bảng trừ điểm chỉ còn một dòng. SV kia vẫn thấy 0,00 và không thấy quyết định của bạn.
 - Sau merge [PR #107](https://github.com/JakeConal/leetkob/pull/107), [8 test Go, 3 test con và 72 test web](../../docs/evidence/pa6-appeals/2026-12-22-main/README.md) đạt trên `1290670329abfbeb5ccb4cbd54ca03c5c97babee`. [Job Test trên main](https://github.com/JakeConal/leetkob/actions/runs/51095668528/job/157777044498) cùng SHA. Còn [diễn tập trên bản demo](phase-04-demo-rehearsal.md#f9). Không gọi model hoặc triển khai VM.
+
+### F11
+
+**Kế hoạch từ `ca66f6b` ngày 22/12/2026**
+
+- Lấy đúng ID bài mới ở màn hình kết quả. Theo ID qua HTTP, hai hàng đợi, sandbox, hard rules và bước lưu. Kiểm tra log theo từng span và tách lần gửi lại khỏi trace xử lý chính.
+- Kiểm tra riêng lần gọi model, sửa phản hồi, timeout, lỗi lưu audit, trường hợp offline và từ chối ngân sách. Không dùng model thật. Không để lộ mã nguồn, prompt, thông tin xác thực hoặc dữ liệu riêng trong log và giao diện.
+- Kiểm tra quyền observer, tra cứu khi bài còn chạy, dashboard và lịch sử cảnh báo SLO qua PostgreSQL và trình duyệt. Phân biệt kết quả cục bộ với bài phải nộp trực tiếp khi demo.
+
+**Đã kiểm tra trên nhánh F11**
+
+- [Trace thật qua hàng đợi PostgreSQL](../../apps/backend/internal/adapters/postgres/telemetry_integration_test.go) · Một lần nộp và một lần gửi lại cùng khóa tạo hai gốc HTTP cho cùng bài. Sau kết nối lại, 10 span khớp với log tiến trình và 10 dòng log của observer. Judge và analyzer dùng dữ liệu thử. Hard rules xử lý được ràng buộc nên có 0 lần gọi model.
+- [Worker](../../apps/backend/cmd/worker/model_telemetry_test.go) · Transport giả lập kiểm tra lần đầu và lần sửa phản hồi bị timeout. Khi lưu audit thất bại, log có đúng ID bài, trace và span của lần gọi. Kiểm tra riêng các trường hợp offline và chặn ngân sách trên [web](../../apps/web/test/operations.test.ts).
+- [Cảnh báo](../../apps/backend/internal/adapters/postgres/operations_integration_test.go) · Mẫu 1/4 mở một cảnh báo. Khởi động lại và mẫu rỗng không xóa cảnh báo. Mẫu phục hồi đóng đúng cảnh báo cũ. [Test ngưỡng](../../apps/backend/internal/operations/slo_test.go) xác nhận 19/20 đạt mục tiêu.
+- 75 test web và 12 test Chromium với HTTP giả lập đạt. Kiểm tra riêng bằng Chromium, API Go và PostgreSQL cục bộ ở chiều rộng 375 px cho thấy cùng 10 log sau tải lại và mở được cửa sổ của cảnh báo thử.
+- Còn chờ SHA sau merge và [diễn tập trên hệ thống triển khai](phase-04-demo-rehearsal.md#f11). Không gọi model thật hay thay đổi VM.

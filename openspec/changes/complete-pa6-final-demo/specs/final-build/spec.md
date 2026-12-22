@@ -196,3 +196,22 @@ The team SHALL trace a submission made during the demo by one ID through HTTP, q
 
 - **WHEN** the observer looks up that student's new submission ID
 - **THEN** the log records and spans refer to that submission and the team can explain the latency target, its alert and the current sample
+
+#### Scenario: Follow a submission while the worker runs
+
+- **WHEN** the observer searches for the ID displayed to the student before all spans arrive
+- **THEN** the dashboard refreshes the partial trace with a bounded number of reads and keeps expanded spans open
+- **AND** only successful store operations count as persisted results and missing parent links remain visible
+
+#### Scenario: Log correlation and provider attempts
+
+- **WHEN** a submission has several HTTP roots or a model call requires a repair
+- **THEN** the observer can distinguish the queue lineage from related requests and identify each recorded call and timeout
+- **AND** offline decisions and rejected reservations do not increase the call count
+- **AND** a model audit failure includes the submission, trace and call span IDs without disclosing payloads
+
+#### Scenario: Explain a global alert
+
+- **WHEN** fewer than 95 percent of submissions in the fully observed 15-minute window have a judge result stored within 60 seconds
+- **THEN** the observer sees a single open alert across restarts and can inspect the original window across all labs
+- **AND** an empty sample leaves it open until a non-empty sample reaches the target

@@ -1,4 +1,5 @@
 import type { OperationsSpan, OperationsTrace } from "../../lib/live/operations-api";
+import { summarizeTrace } from "../../lib/live/operations-trace";
 import {
   formatCount,
   formatDuration,
@@ -97,7 +98,12 @@ function SpanRow({
     <li>
       <details>
         <summary style={{ paddingInlineStart: `${Math.min(depth, 4) * 10 + 8}px` }}>
-          <span className={styles["spanName"]}>{stageLabels[span.name]}</span>
+          <span className={styles["spanName"]}>
+            <span>{stageLabels[span.name]}</span>
+            {span.name === "model.call" && span.modelAttempt !== undefined
+              ? ` · attempt ${span.modelAttempt}`
+              : null}
+          </span>
           <span className={styles["waterfall"]} aria-hidden="true">
             <span
               data-failed={span.status !== "ok"}
@@ -153,10 +159,8 @@ function SpanRow({
 
 export function SubmissionTelemetry({ trace }: { readonly trace: OperationsTrace }) {
   const traces = traceTrees(trace.spans);
-  const primaryId =
-    trace.spans.find((span) => span.name === "judge.queue")?.traceId ??
-    trace.logs.find((log) => log.event === "http.request" && log.method === "POST")?.traceId ??
-    traces[0]?.traceId;
+  const { primaryId, verdict, stored, missingParents, calls, timeouts, offline, blocked } =
+    summarizeTrace(trace);
   const primaryTrace = traces.find((item) => item.traceId === primaryId);
   const relatedTraces = traces.filter((item) => item !== primaryTrace);
   return (
@@ -170,7 +174,31 @@ export function SubmissionTelemetry({ trace }: { readonly trace: OperationsTrace
         {traces.length === 0 ? (
           <p className={styles["muted"]}>No trace spans have been recorded.</p>
         ) : null}
-        {primaryTrace ? <TraceGroup trace={primaryTrace} /> : null}
+        {primaryTrace ? (
+          <>
+            <dl className={styles["snapshot"]} aria-label="Primary trace summary">
+              <OperationsFact label="Stored judge result">
+                {verdict ?? "Not recorded"}
+              </OperationsFact>
+              <OperationsFact label="Checker verdict">
+                {stored ? "Stored" : verdict && verdict !== "AC" ? "Not required" : "Not recorded"}
+              </OperationsFact>
+              <OperationsFact label="Recorded model calls">
+                {formatCount(calls)} · {formatCount(timeouts)} timed out
+              </OperationsFact>
+            </dl>
+            {offline ? (
+              <p className={styles["muted"]}>Offline decisions are excluded from the call count.</p>
+            ) : null}
+            {blocked ? (
+              <p className={styles["muted"]}>The budget blocked a model attempt before dispatch.</p>
+            ) : null}
+            {missingParents ? (
+              <p role="status">Some parent spans are missing. Refresh the trace to check again.</p>
+            ) : null}
+            <TraceGroup trace={primaryTrace} />
+          </>
+        ) : null}
         {relatedTraces.length > 0 ? (
           <details className={styles["relatedTraces"]}>
             <summary>Related traces ({relatedTraces.length})</summary>

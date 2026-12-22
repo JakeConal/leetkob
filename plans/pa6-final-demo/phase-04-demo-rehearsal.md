@@ -62,6 +62,16 @@ dependencies: [1, 2]
 
 Sau demo dành **4 phút** cho [quy trình AI](phase-02-llm-workflow.md) và khoảng **2 phút/người** cho [vấn đáp](phase-05-oral-preparation.md). Nhóm 3 người khoảng 18 phút, 2 người 16 phút, 1 người 14 phút. Giám khảo có thể hỏi ngay trong lúc demo, yêu cầu thêm input hoặc [ca lỗi](phase-01-build-audit.md).
 
+### F11
+
+Dùng bài AC của SV2 vừa nộp ở F3–F7. Không dùng ID trong video PA#5. Đăng nhập trước bằng tài khoản observer riêng có trong danh sách cho phép, vai trò sinh viên và không thuộc lớp nào.
+
+1. **Lấy ID** · Chọn toàn bộ Submission ID trên màn hình kết quả của SV2. Trong phiên observer mở `/live/operations`, dán ID rồi chọn Find submission. Nếu 404, đối chiếu ID và dùng Refresh trace sau khi HTTP đã ghi span.
+2. **Theo trace** · Mở HTTP request, Judge queue, Sandbox judge và Store judge result. Đối chiếu AC với màn hình SV2. Tiếp tục qua Checker queue, Checker run, Static analysis, Hard rules và Store checker verdict. Mở từng Model call nếu có, chỉ ra số lần thử, trạng thái, token và chi phí nếu đã đo. Không suy ra chi phí bằng 0 khi thiếu dữ liệu. Nếu muốn minh họa gọi model, dùng lab có ràng buộc ngữ nghĩa và đủ ngân sách được phép. Ca bị chặn của F7 không chứng minh đã gọi model.
+3. **Đối chiếu log** · Structured logs chứa cùng Submission ID. So Trace ID với trace chính. Các lần đọc trạng thái hoặc gửi lại có thể có Trace ID riêng trong Related traces. Nếu thiếu span cha, chờ cập nhật hoặc chọn Refresh trace. Không tuyên bố đủ chuỗi khi còn thiếu.
+4. **Đọc dashboard** · Lọc theo Lab ID trong Service metrics. Nêu độ sâu hai queue, p95 judge, số lượt gọi, timeout và chi phí. SLO and alerts tính toàn hệ thống. Mỗi phút xét các bài đã nhận trong cửa sổ 15 phút kết thúc trước lúc đánh giá 60 giây. Mục tiêu ít nhất 95% có kết quả judge được lưu trong 60 giây, kể cả WA hoặc CE. Bài vừa nộp có thể chưa vào mẫu.
+5. **Mở cảnh báo** · Chỉ ra số bài đúng hạn trên tổng mẫu. Dưới 95% mở cảnh báo. Mẫu rỗng không đóng cảnh báo, mẫu có dữ liệu đạt mục tiêu mới đóng. Chọn View metrics for this window ở một cảnh báo để xem lại toàn hệ thống. Nếu lịch sử trống, nói rõ và mở [test vòng đời cảnh báo](../../apps/backend/internal/adapters/postgres/operations_integration_test.go) để giải thích. Không gây lỗi cho hệ thống đang chạy.
+
 ## Khi gặp sự cố
 
 - Máy hoặc mạng lỗi thì đổi người chia sẻ. Nếu nhóm chưa sẵn sàng khi được gọi, nhóm được chuyển xuống cuối danh sách một lần.

@@ -156,8 +156,7 @@ func (m *auditedModel) Complete(ctx context.Context, req semantic.CompletionRequ
 	span.End(ctx, telemetry.Status(err), fields)
 	digest := sha256.Sum256([]byte(req.System + "\n" + req.UserJSON))
 	if auditErr := m.audit(req, response, err, digest, elapsed); auditErr != nil {
-		link := telemetry.CurrentLink(ctx)
-		m.log.Error("semantic audit could not be persisted", "service", "worker", "traceId", link.TraceID)
+		m.log.With(span.LogAttrs()...).Error("semantic audit could not be persisted", "service", "worker")
 		return semantic.ModelResponse{}, errors.New("worker: semantic audit unavailable")
 	}
 	if span == nil {
