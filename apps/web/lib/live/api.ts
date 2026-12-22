@@ -692,11 +692,16 @@ export async function listSubmissions(labId: string, cursor: string | null, sign
   return { items, nextCursor: parseCursor(page["nextCursor"]) };
 }
 
-export async function listReviews(labId: string, cursor: string | null): Promise<ReviewQueue> {
+export async function listReviews(
+  labId: string,
+  cursor: string | null,
+  signal?: AbortSignal,
+): Promise<ReviewQueue> {
   return parseReviewQueue(
     await liveFetch({
       method: "GET",
       path: withCursor(liveApi.reviews(labId), cursor),
+      ...(signal ? { signal } : {}),
       expect: 200,
     }),
   );

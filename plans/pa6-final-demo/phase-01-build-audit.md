@@ -128,3 +128,22 @@ Kế hoạch kiểm thử trước khi sửa từ `74da321` theo phạm vi API v
 | G5  | C1 violation ở dòng 11 trong cả bốn ca. Giữ mức trừ C1 là 3 và C2 là 4. Cả hai bắt buộc duyệt | C1 không gửi sang model |
 
 Từ `apps/backend` với `POSTGRES_URL` trỏ tới PostgreSQL thử nghiệm, chạy `go test -race -count=1 -v ./internal/httpapi -run 'TestAuthorLowCapAndReviewGuardrails|TestModelFailuresReachReviewQueue'`. Kiểm tra từng ca đều PASS. Từ thư mục gốc chạy `npm test -w @leetkob/web` để kiểm tra đổi đơn vị và thông báo. Chưa chạy [G4 và G5 trực tiếp](phase-04-demo-rehearsal.md#f7) trên bản demo.
+
+### F8
+
+**Kế hoạch kiểm thử từ `4769615` ngày 22/12/2026**
+
+- H1 dùng PostgreSQL tạm với 11 pass, 1 violation và 1 unsure. Đọc từng trang và tải lại. Kỳ vọng 2 pass được máy chủ chọn, 4 mục bắt buộc, không đổi mẫu khi tập bài giữ nguyên. Kiểm tra dòng chứng cứ, lý do và mức trừ.
+- H2 gọi API sau hạn khi chỉ còn một pass trong mẫu chưa duyệt. Kỳ vọng 409, không ghi điểm. Duyệt xong vẫn chưa có điểm cho tới khi TA Publish.
+- H3 dùng phiên SV và TA lớp khác khi lab đã sẵn sàng. Xác minh 403 và 404, kiểm tra lại dữ liệu. Thử thu hồi quyền TA trước giao dịch và trước khi gửi lại yêu cầu cũ.
+- Giao diện phân biệt hàng đợi bắt buộc với các pass còn lại, cập nhật các trang đã tải sau khi duyệt và dùng số còn chờ của toàn lab để xét Publish.
+
+**Kết quả cục bộ** · [Test H1–H3](../../apps/backend/internal/adapters/postgres/review_gate_route_integration_test.go) dùng phiên lưu trong PostgreSQL tạm, handler HTTP thật, đồng hồ cố định sau hạn và dữ liệu chấm giả lập.
+
+| Ca  | Kết quả                                                                                                                                                                                                   |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| H1  | 11 pass có 2 mục được chọn, cộng 1 violation và 1 unsure. Đọc 3 mục mỗi trang và đọc cả 13 trả cùng mẫu. Violation có chứng cứ dòng 2 và mức trừ 3,00. Unsure giữ lý do timeout và mức trừ cấu hình 1,50. |
+| H2  | Chỉ còn 1 pass trong mẫu chưa duyệt, API trả 409 `reviews-pending`. Sau khi duyệt xong, SV vẫn nhận 404 `grade-not-found`.                                                                                |
+| H3  | Lab đã sẵn sàng. SV nhận 403 và TA khác lớp nhận 404. Không có bản ghi công bố, điểm hoặc khoản trừ. Hàng đợi không đổi. TA đúng lớp Publish thành công, SV nhận 7,00 và một khoản trừ 3,00.              |
+
+[Test quyền khi ghi](../../apps/backend/internal/adapters/postgres/review_gate_integration_test.go) phát hiện tầng lưu trữ ban đầu tin vào bước kiểm tra trước giao dịch. Sau sửa, TA bị gỡ khỏi lớp không thể công bố hoặc nhận lại kết quả yêu cầu cũ. [Kiểm thử giao diện](../../apps/web/test/review-scope.test.ts) tách số đã tải khỏi số còn chờ toàn lab. Chromium với API giả lập xác nhận duyệt ở trang hai, tải lại quyết định và chuyển sang chỉ đọc sau Publish. Còn [diễn tập trực tiếp](phase-04-demo-rehearsal.md#f8) trên bản demo.

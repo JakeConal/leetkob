@@ -220,3 +220,21 @@ func gradeRequest(handler http.Handler, token string) *httptest.ResponseRecorder
 	handler.ServeHTTP(rec, req)
 	return rec
 }
+
+func TestPublishMapsAuthorizationChangesDuringCommit(t *testing.T) {
+	for _, tc := range []struct {
+		err     error
+		status  int
+		problem string
+	}{
+		{publication.ErrActorNotFound, http.StatusUnauthorized, "authentication-required"},
+		{publication.ErrTARole, http.StatusForbidden, "role-required"},
+	} {
+		handler, _, pubs, _ := publicationFixture()
+		pubs.publishErr = tc.err
+		rec := publishRequest(handler, "ta-token", "ta-csrf", httpOrigin, "publish-auth-change")
+		if rec.Code != tc.status || !strings.Contains(rec.Body.String(), "/"+tc.problem+"\"") {
+			t.Fatalf("publish after authorization change = %d %s", rec.Code, rec.Body.String())
+		}
+	}
+}

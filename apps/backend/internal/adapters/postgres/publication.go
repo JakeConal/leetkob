@@ -62,6 +62,18 @@ func (r *PublicationRepo) Publish(ctx context.Context, in publication.PublishInp
 			}
 			return err
 		}
+		// The HTTP preflight can become stale while waiting for the lab lock.
+		// Keep authorization valid through commit, including on a replay.
+		role, err := actorRole(ctx, tx, in.ActorID, true)
+		if err != nil {
+			return err
+		}
+		if role != "ta" {
+			return publication.ErrTARole
+		}
+		if err := publicationMember(ctx, tx, in.LabID, in.ActorID, true, publication.ErrNotFound); err != nil {
+			return err
+		}
 		if in.IdempotencyKey != "" {
 			var storedFP string
 			var storedStatus int

@@ -46,6 +46,12 @@ The TA enters USD with up to six fractional digits. Convert the digits directly 
 
 Use the existing lab row lock and ledger for every attempt. If the initial reservation exceeds the remaining allowance, return `budget-exhausted` without dispatch. A failed repair reservation retains the original schema or evidence reason. The review queue explains each code and keeps the TA deduction. [Integration tests](../../../apps/backend/internal/httpapi/guardrails_integration_test.go) use the injection fixture with simulated judge and analyzer outputs. A live rehearsal on the selected deployment is still required.
 
+### F8 · Separate mandatory reviews from other findings
+
+The [server](../../../apps/backend/internal/adapters/postgres/findings.go) persists a random seed and reconciles the rounded-up 10% pass sample across the current counted AC population. Every violation and unsure requires a decision. The [queue](../../../apps/web/components/live/review-queue.tsx) defaults to required rows. Other passes remain available for inspection. Counts on loaded pages are labelled separately from the server's lab-wide pending count. Cursor pages share a single query so a decision or conflict refreshes every loaded page.
+
+The Publish handler authenticates before calling storage. After acquiring the lab lock, the [transaction](../../../apps/backend/internal/adapters/postgres/publication.go) checks and locks the actor role and current membership before any replay or new publication. The server checks the deadline, counted work, final sample and explicit decisions before committing grades. The [HTTP test](../../../apps/backend/internal/adapters/postgres/review_gate_route_integration_test.go) checks that the student's grade remains concealed after the last decision until the assigned TA publishes.
+
 ### 4. Reconstruct decisions only from evidence
 
 Use the [worker comparison](../../../docs/evidence/pa5-local/phase1.md) to explain why the first priority policy was discarded. A parent SHA cannot establish who wrote a patch. Locate the original brief and handoff before claiming full W1 credit. Keep the human approval, instruction chronology and unaided task independently verifiable.

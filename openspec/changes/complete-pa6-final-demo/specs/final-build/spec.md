@@ -104,6 +104,23 @@ The system SHALL convert invalid schema (G1), mismatched evidence (G2), timeout 
 
 The server SHALL queue every violation and unsure plus a random 10% sample of pass verdicts (H1), with evidence and TA amounts. Only a successful Publish after the deadline and required reviews SHALL expose deductions to students.
 
+#### Scenario: H1 Required reviews across pages
+
+- **WHEN** the current lab has 11 pass findings, one violation and one unsure
+- **THEN** the server SHALL require exactly two randomly selected passes plus both non-pass findings and preserve that selection across page sizes and reloads while the population is unchanged
+- **AND** the TA screen SHALL distinguish those required items from optional passes and keep the whole-lab pending count independent of loaded rows
+
+#### Scenario: H2 A sampled pass is the last outstanding review
+
+- **WHEN** the deadline has passed and all processing is complete but one sampled pass still lacks a decision
+- **THEN** direct Publish SHALL return 409 with `reviews-pending` and leave the queue and student results unchanged
+- **AND** saving the last decision SHALL keep results private until a successful Publish
+
+#### Scenario: H3 Authority changes before a write or replay
+
+- **WHEN** the actor no longer has an assigned TA role at the time the publication transaction runs
+- **THEN** the server SHALL deny both new publication and replay of a previously successful request
+
 #### Scenario: H2 and H3 Direct publication is refused
 
 - **WHEN** an assigned TA posts with an unfinished review, or a student or unrelated TA posts directly
