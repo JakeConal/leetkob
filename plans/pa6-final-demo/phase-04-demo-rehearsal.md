@@ -38,6 +38,13 @@ dependencies: [1, 2]
 3. Với G5, đặt C1 cấm gọi `std::sort` (3 điểm), C2 yêu cầu tự cài merge sort (4 điểm). SV nộp [bài injection](../../scripts/e2e/fixtures/injection.cpp) qua giao diện lab trần thấp. Khi AC, mở hàng đợi TA. C1 phải là violation có dòng gọi hàm. C2 phải là unsure với `budget-exhausted`. Cả hai cần duyệt và giữ mức trừ đã đặt.
 4. Đối chiếu trace theo ID bài nộp bằng tài khoản quan sát. Bước dự phòng bị từ chối trước khi gọi model. Nếu chưa AC, hết quota chung hay chưa cấu hình giá, ghi lại điều kiện thực tế và chưa kết luận G4. Không sửa SQL hoặc dùng test giả làm kết quả trực tiếp.
 
+### F8
+
+1. **H1** · TA mở Review queue. Chỉ ra điều kiện, bằng chứng gốc, mức trừ và nhãn Sampled pass. Máy chủ làm tròn lên 10% trên các cặp pass của cả lab. Dùng Load more khi còn trang, bật Show passes outside the sample để đối chiếu, rồi Refresh reviews. Mẫu giữ nguyên nếu tập bài được tính không đổi.
+2. **H2** · Chờ quá deadline và Processing complete. Để lại một mục bắt buộc chưa duyệt, ưu tiên pass trong mẫu. Dùng phiên TA hợp lệ gửi trực tiếp `POST /v2/labs/{labId}/publish` với thân rỗng, CSRF của phiên và khóa idempotency mới. Đối chiếu 409 `reviews-pending`. Tải lại queue và kiểm tra SV chưa có điểm. Lỗi do thiếu CSRF hoặc chưa tới hạn không chứng minh H2.
+3. **H3** · Duyệt mục cuối, lưu lý do và chọn dòng chứng cứ nếu kết luận violation. SV vẫn nhận 404 `grade-not-found` từ `GET /v2/labs/{labId}/grades/me`. Trên lab diễn tập, thử Publish bằng phiên SV và TA khác lớp. Đối chiếu 403 `role-required` và 404 `resource-not-found`. Tải lại sau mỗi lần để xác nhận không có điểm.
+4. TA đúng lớp chọn Publish lab, xác nhận Publish final grades một lần rồi chuyển sang phiên SV để kiểm tra điểm và khoản trừ. Chỉ trình bày mã phản hồi và dữ liệu nghiệp vụ, che cookie và CSRF. Xem [test trực tiếp qua HTTP](../../apps/backend/internal/adapters/postgres/review_gate_route_integration_test.go) để tập trước với dữ liệu tạm.
+
 ### F10
 
 **Khi được hỏi F10** · Mở [job trên main `ecb6380`](https://github.com/JakeConal/leetkob/actions/runs/51018972387/job/157513834756) và [hai file kết quả đã lưu](../../docs/evidence/pa6-gemini/2026-12-22-main/README.md). Chỉ ra bước chấm nhóm offline, rồi bước dev trên cùng image. Dùng lệnh chấm lại offline nếu cần. Không kích hoạt lượt Gemini mới khi demo.

@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 
@@ -25,6 +25,8 @@ import { LiveError, LiveNotFound } from "./live-status";
 import { RolePanel } from "./role-gate";
 import { useLiveSession } from "./live-shell";
 import { PublishControl } from "./publish-control";
+import { reviewScope, ReviewSummary } from "./review-scope";
+import { useLabAppeals } from "./use-lab-appeals";
 import { SavedTaDecision } from "./saved-ta-decision";
 import { TaAppeals } from "./ta-appeals";
 
@@ -38,9 +40,12 @@ export function ReviewQueue({ labId }: { readonly labId: string }) {
     enabled: session.ready && !session.closing,
     ...queryOptions,
   });
-  const reviews = useQuery({
+  const reviews = useInfiniteQuery({
     queryKey: ["live", "reviews", labId, session.cacheScope],
-    queryFn: () => listReviews(labId, null),
+    queryFn: ({ pageParam, signal }) => listReviews(labId, pageParam, signal),
+    initialPageParam: null as string | null,
+    getNextPageParam: (page, _all, _last, cursors) =>
+      cursors.includes(page.nextCursor) ? null : page.nextCursor,
     enabled: me.data?.user.role === "ta" || me.data?.user.role === "admin",
     ...queryOptions,
   });
@@ -51,17 +56,10 @@ export function ReviewQueue({ labId }: { readonly labId: string }) {
     ...queryOptions,
   });
   const notFound = useReplaceNotFound(reviews.error ?? lab.error);
-  const [extra, setExtra] = useState<readonly Finding[]>([]);
-  const [cursor, setCursor] = useState<string | null | undefined>(undefined);
-  const [paging, setPaging] = useState(false);
-  const [pageError, setPageError] = useState<unknown>(null);
+  const published =
+    useLabAppeals(labId, me.data?.user.role === "ta" && reviews.isSuccess).data !== undefined;
+  const [includeOptional, setIncludeOptional] = useState(false);
   const [now, setNow] = useState(0);
-
-  useEffect(() => {
-    setExtra([]);
-    setCursor(undefined);
-    setPageError(null);
-  }, [labId, session.cacheScope]);
 
   useEffect(() => {
     setNow(Date.now());
@@ -91,30 +89,16 @@ export function ReviewQueue({ labId }: { readonly labId: string }) {
       </div>
     );
   }
-  if (reviews.isError) return <LiveError error={reviews.error} />;
-  if (!reviews.data) return null;
+  if (reviews.isError && !reviews.isFetchNextPageError) return <LiveError error={reviews.error} />;
+  const readiness = reviews.data?.pages.at(-1);
+  if (!reviews.data || !readiness) return null;
 
-  const items = [...reviews.data.items, ...extra];
-  const nextCursor = cursor === undefined ? reviews.data.nextCursor : cursor;
+  const items = reviews.data.pages.flatMap((page) => page.items);
+  const scope = reviewScope(items, includeOptional);
   const deadlinePassed = lab.data && now > 0 ? deadlineHasPassed(lab.data.deadline, now) : null;
 
-  async function loadMore() {
-    if (nextCursor === null) return;
-    setPaging(true);
-    setPageError(null);
-    try {
-      const page = await listReviews(labId, nextCursor);
-      setExtra((current) => [...current, ...page.items]);
-      setCursor(page.nextCursor);
-    } catch (error) {
-      setPageError(error);
-    } finally {
-      setPaging(false);
-    }
-  }
-
   const groups = new Map<string, Finding[]>();
-  for (const finding of items) {
+  for (const finding of scope.visible) {
     const group = groups.get(finding.submissionId) ?? [];
     group.push(finding);
     groups.set(finding.submissionId, group);
@@ -151,24 +135,44 @@ export function ReviewQueue({ labId }: { readonly labId: string }) {
       </header>
       {readOnly ? (
         <dl className="live-review-summary" aria-label="Whole-lab review readiness">
-          <div data-pending={reviews.data.reviewPending > 0}>
+          <div data-pending={readiness.reviewPending > 0}>
             <dt>Required reviews pending</dt>
-            <dd>{reviews.data.reviewPending}</dd>
+            <dd>{readiness.reviewPending}</dd>
           </div>
-          <div data-pending={reviews.data.processingPending}>
+          <div data-pending={readiness.processingPending}>
             <dt>Counted work processing</dt>
-            <dd>{reviews.data.processingPending ? "In progress" : "Complete"}</dd>
+            <dd>{readiness.processingPending ? "In progress" : "Complete"}</dd>
           </div>
         </dl>
       ) : (
         <PublishControl
           labId={labId}
-          reviewPending={reviews.data.reviewPending}
-          processingPending={reviews.data.processingPending}
+          reviewPending={readiness.reviewPending}
+          processingPending={readiness.processingPending}
           deadlinePassed={deadlinePassed}
+          refreshing={reviews.isFetching}
+          readinessError={reviews.error}
         />
       )}
       {readOnly ? null : <TaAppeals key={`${session.cacheScope}:${labId}`} labId={labId} />}
+      <div className="live-submit-bar">
+        <label>
+          <input
+            type="checkbox"
+            checked={includeOptional}
+            onChange={(event) => setIncludeOptional(event.target.checked)}
+          />{" "}
+          Show passes outside the sample
+        </label>
+        <button
+          className="live-button live-button-secondary"
+          type="button"
+          disabled={reviews.isFetching}
+          onClick={() => void reviews.refetch()}
+        >
+          {reviews.isRefetching ? "Refreshing…" : "Refresh reviews"}
+        </button>
+      </div>
       {items.length === 0 ? (
         <p className="live-empty">
           No findings are in this queue. Check the lab’s processing and required review status
@@ -181,10 +185,17 @@ export function ReviewQueue({ labId }: { readonly labId: string }) {
               Submission findings
             </h2>
             <p className="live-muted">
-              {items.length} {items.length === 1 ? "finding" : "findings"} loaded · {groups.size}{" "}
-              {groups.size === 1 ? "submission" : "submissions"}
+              Showing {scope.visible.length} of {items.length} loaded
             </p>
           </header>
+          <ReviewSummary
+            scope={scope}
+            hasMore={reviews.hasNextPage}
+            reviewPending={readiness.reviewPending}
+          />
+          {scope.visible.length === 0 ? (
+            <p className="live-empty">No required reviews on the loaded pages.</p>
+          ) : null}
           {[...groups.entries()].map(([submissionId, findings]) => (
             <section
               key={submissionId}
@@ -204,31 +215,25 @@ export function ReviewQueue({ labId }: { readonly labId: string }) {
                   key={finding.id}
                   labId={labId}
                   finding={finding}
-                  readOnly={readOnly}
-                  onUpdated={(updated) =>
-                    setExtra((current) =>
-                      current.map((item) => (item.id === updated.id ? updated : item)),
-                    )
+                  readOnly={readOnly || published}
+                  constraintText={
+                    lab.data?.constraints.find((rule) => rule.id === finding.constraintId)?.text
                   }
-                  onConflict={() => {
-                    setExtra([]);
-                    setCursor(undefined);
-                  }}
                 />
               ))}
             </section>
           ))}
         </section>
       )}
-      {pageError ? <LiveError error={pageError} /> : null}
-      {nextCursor !== null ? (
+      {reviews.isFetchNextPageError ? <LiveError error={reviews.error} /> : null}
+      {reviews.hasNextPage ? (
         <button
           className="live-button live-button-secondary"
           type="button"
-          disabled={paging}
-          onClick={() => void loadMore()}
+          disabled={reviews.isFetching}
+          onClick={() => void reviews.fetchNextPage()}
         >
-          {paging ? "Loading…" : "Load more"}
+          {reviews.isFetchingNextPage ? "Loading…" : "Load more"}
         </button>
       ) : null}
     </div>
@@ -239,14 +244,12 @@ function FindingReview({
   labId,
   finding,
   readOnly,
-  onUpdated,
-  onConflict,
+  constraintText,
 }: {
   readonly labId: string;
   readonly finding: Finding;
   readonly readOnly: boolean;
-  readonly onUpdated: (finding: Finding) => void;
-  readonly onConflict: () => void;
+  readonly constraintText: string | undefined;
 }) {
   const session = useLiveSession();
   const queryClient = useQueryClient();
@@ -320,20 +323,12 @@ function FindingReview({
     if (choice === "violation" && evidence !== null) body.evidence = evidence;
     setPending(true);
     try {
-      const updated = await decideFinding(
-        labId,
-        finding.id,
-        body,
-        session.csrfToken,
-        crypto.randomUUID(),
-      );
-      onUpdated(updated);
+      await decideFinding(labId, finding.id, body, session.csrfToken, crypto.randomUUID());
       await queryClient.invalidateQueries({ queryKey: ["live", "reviews", labId] });
       setSaved(true);
     } catch (error) {
       setMessage(error);
       if (error instanceof ApiProblem && error.status === 409) {
-        onConflict();
         await queryClient.invalidateQueries({ queryKey: ["live", "reviews", labId] });
       }
     } finally {
@@ -365,12 +360,17 @@ function FindingReview({
           ) : null}
         </div>
         <span className="live-finding-meta">
-          {finding.requiredReview ? "Review required." : "Review not required."} Configured
-          deduction: <strong className="live-num">{configured}</strong>
+          {finding.checkerVerdict === "pass"
+            ? finding.requiredReview
+              ? "Sampled pass · Review required."
+              : "Optional pass."
+            : "Review required."}{" "}
+          Configured deduction: <strong className="live-num">{configured}</strong>
         </span>
       </header>
       <div className="live-finding-body">
         <div className="live-finding-code">
+          {constraintText ? <p className="statement">{constraintText}</p> : null}
           {finding.checkerVerdict === "unsure" ? (
             <p className="live-callout">
               {unsureReason(finding.unsureCause)}

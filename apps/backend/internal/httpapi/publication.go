@@ -191,6 +191,10 @@ func (h *PublicationHandler) access(w http.ResponseWriter, r *http.Request, labI
 
 func (h *PublicationHandler) writePublishError(w http.ResponseWriter, instance string, err error) {
 	switch {
+	case errors.Is(err, publication.ErrActorNotFound):
+		reviewWriteAuth(w, instance)
+	case errors.Is(err, publication.ErrTARole):
+		reviewWriteRole(w, instance)
 	case errors.Is(err, publication.ErrStillOpen):
 		writeProblem(w, http.StatusConflict, "lab-still-open", "Lab still open", "Marks cannot be published before the submission deadline.", instance)
 	case errors.Is(err, publication.ErrReviewsPending), errors.Is(err, publication.ErrReviewPending):

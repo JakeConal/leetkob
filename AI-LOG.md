@@ -1293,3 +1293,9 @@ want 10`).
 
 - **Verified** — Codex compared the PR head tree and main commit `289409ec669e462eb96f0cc12bebbd2301d09bb3`, then reran the focused Go race suite against disposable PostgreSQL and all 64 web tests on the clean merge commit. The [evidence](docs/evidence/pa6-guardrails/2026-12-22-main/README.md) separates 14 local Go tests and three subtests from the package-level [main CI log](https://github.com/JakeConal/leetkob/actions/runs/51031037675/job/157554846214).
 - **Scope** — The browser check used a local production build and mocked HTTP responses. No real provider or VM was used. The team still needs to demonstrate G4 and G5 on its selected build.
+
+### 2026-12-22 – PA#6 F8 review queue and Publish
+
+- **Observed** — Codex found that later review pages used separate local state and could stay stale after a decision. The HTTP handler checked TA access but a direct storage regression test accepted a student actor on a ready lab. This test bypassed the handler and does not establish that a student could publish through HTTP.
+- **Changed** — The TA screen shows required findings by default, with optional passes available separately. One paginated query refreshes loaded decisions. PostgreSQL now rechecks and locks the actor role and membership before publication or replay. The API, sampling policy and grading formula stay unchanged.
+- **Verification** — [H1–H3](plans/pa6-final-demo/phase-01-build-audit.md#f8) passed on disposable PostgreSQL with fixture checker outcomes. Four Go packages passed with the race detector. All 67 web tests passed. A local Chromium check used a production build and mock HTTP responses. Live rehearsal remains outstanding.
