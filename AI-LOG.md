@@ -1299,3 +1299,8 @@ want 10`).
 - **Observed** — Codex found that later review pages used separate local state and could stay stale after a decision. The HTTP handler checked TA access but a direct storage regression test accepted a student actor on a ready lab. This test bypassed the handler and does not establish that a student could publish through HTTP.
 - **Changed** — The TA screen shows required findings by default, with optional passes available separately. One paginated query refreshes loaded decisions. PostgreSQL now rechecks and locks the actor role and membership before publication or replay. The API, sampling policy and grading formula stay unchanged.
 - **Verification** — [H1–H3](plans/pa6-final-demo/phase-01-build-audit.md#f8) passed on disposable PostgreSQL with fixture checker outcomes. Four Go packages passed with the race detector. All 67 web tests passed. A local Chromium check used a production build and mock HTTP responses. Live rehearsal remains outstanding.
+
+### 2026-12-22 – PA#6 F8 evidence after PR #105
+
+- **Verified** — Codex checked that the PR head tree matched `3ab562d23fb3d12936926db6ef117983f71e513a` and reran 16 focused Go tests with 17 subtests plus 67 web tests on the clean merge commit. The [named pass events](docs/evidence/pa6-review/2026-12-22-main/local-tests.json) come from that local run. The [main Test job](https://github.com/JakeConal/leetkob/actions/runs/51087647320/job/157748979298) is linked separately.
+- **Limits** — HTTP tests used disposable PostgreSQL sessions and fixture checker output. Browser testing used a mock API. The team still needs to rehearse the direct requests on the selected demo build.
