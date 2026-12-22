@@ -119,10 +119,34 @@ not prevent provider billing. Use a free project with billing disabled for this
 configuration. The broker serializes requests and applies a shared cooldown on
 HTTP 429. Check the observed duration and scores before claiming a live pass.
 
+### What the model can assess
+
+The [checker](../apps/backend/internal/checker/run.go) applies hard rules first.
+For each solution with semantic constraints, the model receives the statement,
+those constraints and the full numbered source after [sanitization](../apps/backend/internal/semantic/sanitize.go).
+It receives no labels, hidden tests, other submissions or repository history.
+The [prompt](../apps/backend/internal/semantic/types.go) asks for an independent
+decision per rule and a check for contrary evidence. A matching citation
+confirms that the line exists. It cannot establish that the line proves a
+violation. The [application](../apps/backend/internal/checking/check.go) requires
+review for both `violation` and `unsure`. The model never sets the deduction.
+
+### Handling a stalled request
+
+The [broker](../apps/backend/internal/broker/broker.go) shares one deadline
+across pacing, provider calls and backoff. If at least 70 seconds plus one
+pacing interval remain after the initial wait, the first call gets 35 seconds.
+A timeout on that first call permits one retry if at least 35 seconds plus
+pacing remain. The retry must reserve a new call and spend allowance. The
+timed-out call retains its full reservation. An unresolved timeout leaves
+the affected pairs `unsure`. [Virtual-clock tests](../apps/backend/internal/broker/attempt_timeout_test.go)
+cover recovery, cancellation by deadline and budget exhaustion.
+
 Run the offline contract tests without a key or provider request.
 
 ```bash
 node --test scripts/evaluation/{workflow-contract,f10,reliability,sources}.test.mjs
+(cd apps/backend && go test -race -count=1 ./internal/broker ./internal/semantic ./internal/checking)
 ```
 
 [PA#4 reliability evidence](../docs/evidence/pa4-eval-reliability.md) describes

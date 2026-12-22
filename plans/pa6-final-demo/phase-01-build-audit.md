@@ -58,7 +58,11 @@ Hai test kiểm tra workflow ban đầu đều đỏ vì chưa gọi scorer cho 
 
 **Thử lại sau khi chủ khóa cập nhật secret** · [GitHub Actions ngày 22/12](https://github.com/JakeConal/leetkob/actions/runs/51006904563/job/157473263260) trả HTTP 200 ở cả bước đọc metadata và bước gọi broker. Với một ví dụ giả lập, Gemini trả đúng C1 `pass`, C2 `violation` và trích đúng dòng 1. Broker ghi nhận 822 ms, 375 token đầu vào và 112 token đầu ra cho một lần gọi. Chưa xác nhận phí thực tế. Lần thử này chỉ xác nhận kết nối và phản hồi mẫu. Job đánh giá đầy đủ vẫn tạm dừng.
 
-**Thử đủ 102 cặp với Gemini ngày 22/12** · [Kết quả và file chấm lại](../../docs/evidence/pa6-gemini/2026-12-22/README.md) có 2 lần trừ oan, recall 32/37 và 8 unsure. Cần kiểm tra riêng C3 của dynamic-array/s05 và C2 của reverse-words/s04, sau đó đối chiếu các lỗi 503, timeout và ngân sách. Giữ nguyên nhãn và ngưỡng.
+**Thử đủ 102 cặp với Gemini ngày 22/12** · [Kết quả và file chấm lại](../../docs/evidence/pa6-gemini/2026-12-22/README.md) có 2 lần trừ oan, recall 32/37 và 8 unsure. Hai ca trừ oan thuộc C3 của dynamic-array/s05 và C2 của reverse-words/s04.
+
+**Chấm lại trên `c7b226f` ngày 22/12** · [Lượt thử riêng trên GitHub Actions](../../docs/evidence/pa6-gemini/2026-12-22-retest/README.md) đạt 10/10 cặp nhóm offline và 102/102 cặp dev. Đã kiểm tra lại bằng scorer gốc. Cả hai ca trừ oan chuyển sang pass, cả năm vi phạm từng bỏ sót có bằng chứng đúng. Không còn unsure hay thiếu dự đoán. Một lần gọi bị ngắt sau 35 giây và lần kế tiếp hoàn tất trong 903 ms. Bước dự đoán giảm từ 13 phút 32 giây xuống 6 phút 50 giây.
+
+[Prompt và timeout](../../evaluation/README.md#what-the-model-can-assess) đã thay đổi cùng lúc. Lượt thử hạ giới hạn dự phòng đầu vào xuống 8.192 và không gặp HTTP 503. Chưa thể quy toàn bộ cải thiện cho prompt. Không thay đổi nhãn, ngưỡng hay cài đặt CI. Giữ bước TA xem lại kết luận trên bài mới.
 
 **Còn chờ CI trên commit demo**
 

@@ -1252,3 +1252,10 @@ want 10`).
 - **Tool** — Codex and GitHub Actions. The user updated the secret and requested a retest. The [isolated probe](https://github.com/JakeConal/leetkob/actions/runs/51006904563/job/157473263260) verified model metadata before sending one synthetic example through the same pinned broker.
 - **Observed** — Both checks returned HTTP 200. Gemini 3.1 Flash-Lite returned C1 pass and C2 violation with exact evidence on line 1. The broker recorded 822 ms, 375 input tokens and 112 output tokens. Actual billing was not verified.
 - **Scope** — The probe confirms one response only. The full F10 job remains paused, and the Azure VM is unchanged.
+
+### 2026-12-22 – PA#6 full Gemini trials and bounded timeout recovery
+
+- **Tool** — Codex and GitHub Actions. The user requested a prompt revision, timeout handling and one full rerun after the [first trial](docs/evidence/pa6-gemini/2026-12-22/README.md) produced two wrongful flags, 32/37 recall and eight unsure pairs.
+- **Change** — The shared C++ prompt asks for independent rule checks, data flow, ownership and counterevidence. The broker reserves time for a retry after an initial stall within the existing deadline. Failed attempts retain their spend holds. Virtual-clock tests cover recovery, short deadlines and exhausted budget. No model traffic occurred in unit or contract tests.
+- **Result** — The [isolated retest](docs/evidence/pa6-gemini/2026-12-22-retest/README.md) on `c7b226f` scored 37/37 violations, zero wrongful, zero unsure and zero missing. The team set passed offline on the same checker. One timeout recovered on retry. Replaying both scorers confirmed the summaries.
+- **Limits** — The trial reduced the input reservation bound to 8,192 while retaining the USD 0.25 ceiling. Actual billing is unknown. The provider returned fewer errors, and the prompt was revised after examining dev failures. This single dev result cannot establish reliability on unseen submissions. Labels, scorer, thresholds, CI pause and VM deployment stayed unchanged.
