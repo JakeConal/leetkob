@@ -1288,3 +1288,8 @@ want 10`).
 - **Decision** — The owner approved optional `limits.budgetCapMicros` from 1 to 250000, a 250000 default, TA authoring and private lab detail display. Codex reused the existing PostgreSQL reservation policy and kept the PA#5 deployment and automatic model pause unchanged.
 - **Changed** — The new HTTP contract test initially returned 400 for a valid one-micro-USD cap. The lab service now stores the validated value. The TA enters USD and sees plain-language reasons beside the original review codes.
 - **Verification** — The [offline cases](plans/pa6-final-demo/phase-01-build-audit.md#f7) exercise the actual ledger and review persistence with simulated AC, analyzer output and provider responses. The injection fixture still produces a hard-rule violation. Model-supplied deductions are rejected. The low-cap case recorded zero dispatches. Live G4 and G5 remain a separate rehearsal.
+
+### 2026-12-22 – PA#6 F7 evidence after PR #103
+
+- **Verified** — Codex compared the PR head tree and main commit `289409ec669e462eb96f0cc12bebbd2301d09bb3`, then reran the focused Go race suite against disposable PostgreSQL and all 64 web tests on the clean merge commit. The [evidence](docs/evidence/pa6-guardrails/2026-12-22-main/README.md) separates 14 local Go tests and three subtests from the package-level [main CI log](https://github.com/JakeConal/leetkob/actions/runs/51031037675/job/157554846214).
+- **Scope** — The browser check used a local production build and mocked HTTP responses. No real provider or VM was used. The team still needs to demonstrate G4 and G5 on its selected build.
