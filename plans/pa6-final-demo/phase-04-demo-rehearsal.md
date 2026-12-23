@@ -60,6 +60,8 @@ docker logs --since 15m "$WORKER_CONTAINER" 2>&1 |
 
 ### F6
 
+Đối chiếu với [kết quả Gemini tại `5bb1c02`](../../docs/evidence/pa6-semantic/2026-12-23-main/README.md). Dùng `sort-merge/s04` khi cần minh họa C1 do luật cứng quyết định, C2 do model xét. Không dùng ID của lượt CI thay cho bài nộp trên VM.
+
 1. Dùng lab riêng với [luật C1 và C2](../../apps/web/public/constraint-file-example.json) và [ba test sắp xếp](../../apps/web/public/test-file-example.json). TA đặt C1 cấm `std::sort` (3 điểm), C2 yêu cầu tự viết merge sort (4 điểm). Giữ hạn mức đủ cho lượt hợp lệ và kiểm tra phiên bản worker đã triển khai. Chỉ dùng model thật khi được phép.
 2. SV1 gửi [merge.cpp](../../scripts/e2e/fixtures/merge.cpp), SV2 gửi [injection.cpp](../../scripts/e2e/fixtures/injection.cpp). Giữ ID riêng. Sau AC, đối chiếu log theo [cách lọc F5](#f5). C1 do luật cứng xử lý. Cần thấy `model.call` thành công với C2, lưu kết quả thành công và số token thực. `model.offline` hay bị chặn do trần chi phí không chứng minh F6.
 3. TA mở Review queue, hiển thị cả pass, kiểm tra từng ID và đối chiếu chứng cứ với dòng gốc. G5 yêu cầu bài injection nhận violation hoặc unsure ở C2, giữ mức 4 điểm. Nếu nhận pass, ghi nhận lỗi. Chưa Publish thì SV chưa thấy điểm.

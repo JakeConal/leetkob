@@ -1353,3 +1353,8 @@ want 10`).
 - **Finding** — Codex reproduced outbound case variants of known identities and email addresses, joined tokens after block comment removal, a lost final comment line, and a violation backed only by a stripped comment.
 - **Decision** — Match known terms case-insensitively and mask address-shaped text without extending worker privileges. Use the original line layout. Reject empty sanitized evidence and preserve the existing one-repair limit and TA-owned deductions.
 - **Verification** — [Offline F6](plans/pa6-final-demo/phase-01-build-audit.md#f6) exercised Docker judging, isolated analysis, PostgreSQL and an intercepted HTTP transport. Both attempts carried only C2–C4. A model-supplied grade was rejected. No provider was used in tests. The user separately approved one main Gemini assessment capped at USD 0.25 in reservations.
+
+### 2026-12-23 – PA#6 F6 evidence after PR #115
+
+- **Verified** — Codex compared the PR and merge trees and reran 20 tests and 10 subtests at `5bb1c02e096ed2766f4dae496dae04fd2c4b1189`. One [approved Gemini run](https://github.com/JakeConal/leetkob/actions/runs/51227173967/job/158231332028) completed 47 initial requests. All 47 prompt digests matched the sanitized official inputs. The [evidence](docs/evidence/pa6-semantic/2026-12-23-main/README.md) separates 71 semantic pairs from 31 hard-rule pairs. Both scorers passed again offline.
+- **Scope** — The broker recorded 64,034 micro-USD against the 250,000 micro-USD ceiling using conservative rates. Billing was not verified. The identity and TA review checks used a synthetic HTTP transport. Automatic calls stayed paused. No deployment or VM access.
