@@ -1,0 +1,262 @@
+{
+  "commit": "747fa467b1aac8416e48a1f716129d9e782ed14d",
+  "go": [
+    {
+      "Test": "TestValidateAcceptsTwoConstraintsAndHiddenTests",
+      "Action": "pass",
+      "Time": "2026-12-23T10:29:48.299352+07:00",
+      "Elapsed": 0
+    },
+    {
+      "Test": "TestValidateRejectsTheAuthoringFaults/equal_schedule",
+      "Action": "pass",
+      "Time": "2026-12-23T10:29:48.300124+07:00",
+      "Elapsed": 0
+    },
+    {
+      "Test": "TestValidateRejectsTheAuthoringFaults/reversed_schedule",
+      "Action": "pass",
+      "Time": "2026-12-23T10:29:48.300886+07:00",
+      "Elapsed": 0
+    },
+    {
+      "Test": "TestValidateRejectsTheAuthoringFaults/duplicate_constraint_ids",
+      "Action": "pass",
+      "Time": "2026-12-23T10:29:48.301525+07:00",
+      "Elapsed": 0
+    },
+    {
+      "Test": "TestValidateRejectsTheAuthoringFaults/cpu_above_range",
+      "Action": "pass",
+      "Time": "2026-12-23T10:29:48.302082+07:00",
+      "Elapsed": 0
+    },
+    {
+      "Test": "TestValidateRejectsTheAuthoringFaults/cpu_fraction",
+      "Action": "pass",
+      "Time": "2026-12-23T10:29:48.302549+07:00",
+      "Elapsed": 0
+    },
+    {
+      "Test": "TestValidateRejectsTheAuthoringFaults/memory_below_range",
+      "Action": "pass",
+      "Time": "2026-12-23T10:29:48.302945+07:00",
+      "Elapsed": 0
+    },
+    {
+      "Test": "TestValidateRejectsTheAuthoringFaults/compiler_command",
+      "Action": "pass",
+      "Time": "2026-12-23T10:29:48.303194+07:00",
+      "Elapsed": 0
+    },
+    {
+      "Test": "TestValidateRejectsTheAuthoringFaults/filesystem_path",
+      "Action": "pass",
+      "Time": "2026-12-23T10:29:48.303435+07:00",
+      "Elapsed": 0
+    },
+    {
+      "Test": "TestValidateRejectsTheAuthoringFaults/deduction_too_fine",
+      "Action": "pass",
+      "Time": "2026-12-23T10:29:48.303872+07:00",
+      "Elapsed": 0
+    },
+    {
+      "Test": "TestValidateRejectsTheAuthoringFaults/no_constraints",
+      "Action": "pass",
+      "Time": "2026-12-23T10:29:48.304167+07:00",
+      "Elapsed": 0
+    },
+    {
+      "Test": "TestValidateRejectsTheAuthoringFaults/no_tests",
+      "Action": "pass",
+      "Time": "2026-12-23T10:29:48.3048+07:00",
+      "Elapsed": 0
+    },
+    {
+      "Test": "TestValidateRejectsTheAuthoringFaults/trailing_json",
+      "Action": "pass",
+      "Time": "2026-12-23T10:29:48.304947+07:00",
+      "Elapsed": 0
+    },
+    {
+      "Test": "TestValidateRejectsTheAuthoringFaults/duplicate_key",
+      "Action": "pass",
+      "Time": "2026-12-23T10:29:48.305002+07:00",
+      "Elapsed": 0
+    },
+    {
+      "Test": "TestValidateRejectsTheAuthoringFaults",
+      "Action": "pass",
+      "Time": "2026-12-23T10:29:48.305018+07:00",
+      "Elapsed": 0.01
+    },
+    {
+      "Test": "TestValidateBoundaryLimits",
+      "Action": "pass",
+      "Time": "2026-12-23T10:29:48.312104+07:00",
+      "Elapsed": 0.01
+    },
+    {
+      "Test": "TestPresentDetailDropsHiddenTests",
+      "Action": "pass",
+      "Time": "2026-12-23T10:29:48.312308+07:00",
+      "Elapsed": 0
+    },
+    {
+      "Test": "TestLabBudgetCapBoundaries",
+      "Action": "pass",
+      "Time": "2026-12-23T10:29:48.314656+07:00",
+      "Elapsed": 0
+    },
+    {
+      "Test": "TestClassAccessWithPopulatedReviewQueue",
+      "Action": "pass",
+      "Time": "2026-12-23T10:29:49.71352+07:00",
+      "Elapsed": 1.36
+    },
+    {
+      "Test": "TestLabSetupPersistsExactRulesAndPrivateTests/string_deduction",
+      "Action": "pass",
+      "Time": "2026-12-23T10:29:50.634364+07:00",
+      "Elapsed": 0
+    },
+    {
+      "Test": "TestLabSetupPersistsExactRulesAndPrivateTests/oversized_deduction",
+      "Action": "pass",
+      "Time": "2026-12-23T10:29:50.63572+07:00",
+      "Elapsed": 0
+    },
+    {
+      "Test": "TestLabSetupPersistsExactRulesAndPrivateTests/excess_precision",
+      "Action": "pass",
+      "Time": "2026-12-23T10:29:50.63693+07:00",
+      "Elapsed": 0
+    },
+    {
+      "Test": "TestLabSetupPersistsExactRulesAndPrivateTests/duplicate_test_ID",
+      "Action": "pass",
+      "Time": "2026-12-23T10:29:50.638104+07:00",
+      "Elapsed": 0
+    },
+    {
+      "Test": "TestLabSetupPersistsExactRulesAndPrivateTests/equal_deadline",
+      "Action": "pass",
+      "Time": "2026-12-23T10:29:50.639336+07:00",
+      "Elapsed": 0
+    },
+    {
+      "Test": "TestLabSetupPersistsExactRulesAndPrivateTests",
+      "Action": "pass",
+      "Time": "2026-12-23T10:29:50.679918+07:00",
+      "Elapsed": 0.97
+    },
+    {
+      "Test": "TestLabAuthoringAndClassIsolation/official_sort-merge",
+      "Action": "pass",
+      "Time": "2026-12-23T10:29:52.190196+07:00",
+      "Elapsed": 0.16
+    },
+    {
+      "Test": "TestLabAuthoringAndClassIsolation",
+      "Action": "pass",
+      "Time": "2026-12-23T10:29:52.20996+07:00",
+      "Elapsed": 1.53
+    }
+  ],
+  "browser": {
+    "passed": 88,
+    "skipped": 0,
+    "failed": 0,
+    "cases": [
+      "accepted submission stays queued through transient failures and becomes judged",
+      "publication, rejected and accepted appeals, and a versioned grade adjustment",
+      "registration stays generic and verification consumes a fragment token",
+      "a signed-in student accepts the invitation explicitly",
+      "a TA issues and revokes invitations; an admin assigns and removes a TA",
+      "a TA imports JSON constraint and test files instead of adding rows",
+      "navigation and page actions follow the signed-in role",
+      "a TA outside the class has no authoring or invitation controls",
+      "a session change in another tab discards the previous TA's lab draft",
+      "TA edits both deductions and corrects an invalid schedule before creating a lab",
+      "a failed replacement cannot silently submit older tests or constraints",
+      "the newest file wins even if an earlier import finishes last",
+      "a lost create response reuses the key and a wrong-class receipt cannot confirm the lab",
+      "observer can inspect metrics, filter by lab, open a trace and inspect the alert window",
+      "signed-out visitors and other roles cannot open the dashboard controls",
+      "a fresh lookup follows the checker without closing expanded spans",
+      "publication releases the owner's grade and confirmed deductions only",
+      "the lab is concealed from a student in another class",
+      "logout removes grades from the current tab, browser history, and another open tab",
+      "an account change clears the previous grade while the next owner's response is pending",
+      "switching accounts works both with a CSRF token and in a new tab without one",
+      "release page loads real class/lab selectors, not example data",
+      "all server blockers apply even when the first queue page is empty",
+      "an open or invalid deadline blocks release even with zero pending work",
+      "labs beyond the first page remain selectable",
+      "320px keyboard cancellation and confirmation publish only the selected lab",
+      "class switching discards confirmation and never publishes the previous selection",
+      "switching classes cancels the previous readiness request and keeps the new lab blocked",
+      "readiness refresh handles server refusal and unavailable reads fail closed",
+      "a deliberate retry after a resolved refusal uses a new key",
+      "an ambiguous transport failure retries the same publication key",
+      "already-published refusal is terminal, not another enabled Publish",
+      "an ambiguous 503 response retains the publication key without claiming success",
+      "an ambiguous malformed response retains the publication key without claiming success",
+      "a confirmed publication is not forgotten if its follow-up readiness read fails",
+      "students get only their result links and never private readiness or publication",
+      "administrator observes live readiness across classes without publication or student grades",
+      "administrator readiness failures expose no stale ready state or Publish action",
+      "administrator readiness loading never includes even a disabled Publish action",
+      "empty assignments and labs never show example progress",
+      "logout clears private readiness and publication controls",
+      "lab navigation and editor stay readable from desktop to narrow phones",
+      "tab labels keep their font size and weight when selection changes",
+      "student can navigate tabs, edit highlighted C++, undo clear and submit",
+      "drafts survive a reload, stay scoped to the account, and respect edits in another tab",
+      "submission history loads on demand, paginates, and links to the verdict detail",
+      "ta keeps a read-only lab with responsive role navigation",
+      "admin keeps a read-only lab with responsive role navigation",
+      "lab keeps the Swiss theme and source remains readable in forced colors",
+      "administrator can still inspect a dedicated submission status",
+      "a lost receipt reuses its key only for a retry of the same submission",
+      "queued work reaches the result and open history after a transient read failure without reload",
+      "the assigned TA sees all three blockers and cannot open confirmation",
+      "at 320px the keyboard can cancel and deliberately confirm a single Publish",
+      "a server refusal replaces stale readiness and leaves Publish disabled",
+      "administrator sees the review queue without any publication action",
+      "a failed next page keeps the loaded classes and labs available for retry",
+      "mastheads and the workspace side rail remain visible while scrolling",
+      "the example, sign-in and registration cards use a shared transition",
+      "syntax colors distinguish C++ and JSON tokens without changing the source text",
+      "status colors follow the outcome across the catalog, reviews, invitations and judge",
+      "student dashboard resumes a draft and orders deadlines across catalog pages",
+      "teaching dashboard displays readiness without exposing evidence or publishing",
+      "the example responds to hovering and keyboard focus while respecting reduced motion",
+      "landing: readable, touch-friendly layout at phone, tablet and desktop widths",
+      "catalog: readable, touch-friendly layout at phone, tablet and desktop widths",
+      "sign-in: readable, touch-friendly layout at phone, tablet and desktop widths",
+      "signed-in: readable, touch-friendly layout at phone, tablet and desktop widths",
+      "student-dashboard: readable, touch-friendly layout at phone, tablet and desktop widths",
+      "teaching-dashboard: readable, touch-friendly layout at phone, tablet and desktop widths",
+      "register: readable, touch-friendly layout at phone, tablet and desktop widths",
+      "verify-recovery: readable, touch-friendly layout at phone, tablet and desktop widths",
+      "verify: readable, touch-friendly layout at phone, tablet and desktop widths",
+      "invitation-recovery: readable, touch-friendly layout at phone, tablet and desktop widths",
+      "accept-invitation: readable, touch-friendly layout at phone, tablet and desktop widths",
+      "classes: readable, touch-friendly layout at phone, tablet and desktop widths",
+      "class-labs: readable, touch-friendly layout at phone, tablet and desktop widths",
+      "create-lab: readable, touch-friendly layout at phone, tablet and desktop widths",
+      "invitations: readable, touch-friendly layout at phone, tablet and desktop widths",
+      "student-lab: readable, touch-friendly layout at phone, tablet and desktop widths",
+      "staff-lab: readable, touch-friendly layout at phone, tablet and desktop widths",
+      "reviews: readable, touch-friendly layout at phone, tablet and desktop widths",
+      "submission: readable, touch-friendly layout at phone, tablet and desktop widths",
+      "published-result: readable, touch-friendly layout at phone, tablet and desktop widths",
+      "release: readable, touch-friendly layout at phone, tablet and desktop widths",
+      "admin: readable, touch-friendly layout at phone, tablet and desktop widths",
+      "not-found: readable, touch-friendly layout at phone, tablet and desktop widths",
+      "unknown-route: readable, touch-friendly layout at phone, tablet and desktop widths"
+    ]
+  }
+}

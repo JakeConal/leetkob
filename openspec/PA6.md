@@ -28,7 +28,7 @@
 
 **F1 đạt kiểm thử cục bộ tại `841c5bc`** · [Bằng chứng năm phiên](../docs/evidence/pa6-access/2026-12-23-main/README.md). [Kiểm thử T1](../apps/backend/internal/httpapi/class_access_integration_test.go) đối chiếu lab và queue có dữ liệu trước và sau khi gỡ TA. [Kế hoạch kiểm tra](../plans/pa6-final-demo/phase-01-build-audit.md#f1) phân biệt kiểm thử PostgreSQL, trình duyệt và [diễn tập trên VM](../plans/pa6-final-demo/phase-04-demo-rehearsal.md#f1).
 
-**F2 · Tạo lab** · [HTTP và PostgreSQL](../apps/backend/internal/httpapi/lab_setup_integration_test.go) kiểm tra mức trừ, phân loại ràng buộc, test ẩn và gửi lại. [Kiểm tra form](../plans/pa6-final-demo/phase-01-build-audit.md#f2) và [kịch bản tạo lab](../plans/pa6-final-demo/phase-04-demo-rehearsal.md#f2) dùng hai file mẫu của web.
+**F2 đạt kiểm thử cục bộ tại `747fa46`** · [Bằng chứng trên main](../docs/evidence/pa6-lab-setup/2026-12-23-main/README.md). [HTTP và PostgreSQL](../apps/backend/internal/httpapi/lab_setup_integration_test.go) kiểm tra mức trừ, phân loại ràng buộc, test ẩn và gửi lại. [Kiểm tra form](../plans/pa6-final-demo/phase-01-build-audit.md#f2) và [kịch bản tạo lab](../plans/pa6-final-demo/phase-04-demo-rehearsal.md#f2) dùng hai file mẫu của web.
 
 **F3 đạt kiểm thử cục bộ tại `3915f3e`** · [Bằng chứng trên main](../docs/evidence/pa6-judging/2026-12-22-main/README.md) và [Q1](../plans/pa6-final-demo/phase-01-build-audit.md#f3) có hai bài, mỗi bài một lần chấm. Hai phiên tự hiện AC và WA. [Diễn tập](../plans/pa6-final-demo/phase-04-demo-rehearsal.md#f3) cần lặp lại trên bản demo.
 

@@ -39,6 +39,8 @@ dependencies: [1, 2]
 
 ### F2
 
+[Đối chiếu cục bộ tại `747fa46`](../../docs/evidence/pa6-lab-setup/2026-12-23-main/README.md). Khi diễn tập, dùng lab mới trên SHA đã triển khai và ghi lại test mẫu, hai mức trừ và lịch sau khi tải lại.
+
 1. Đăng nhập bằng TA A, mở đúng lớp, chọn **Create lab**. Tạo lab mới ngay trong buổi demo. Nhập đề sắp xếp tăng dần, giữ số trùng, nêu rõ định dạng đầu vào và đầu ra. Đặt thời gian mở theo đồng hồ thiết bị. Chọn hạn đủ để cả hai SV nộp xong và kịp thử H2 sau hạn.
 2. Nhập [hai ràng buộc](../../apps/web/public/constraint-file-example.json) và [ba test](../../apps/web/public/test-file-example.json). Chỉ ra C1 cấm `std::sort`, C2 yêu cầu merge sort, sửa từng mức trừ và kiểm tra một mẫu, hai test ẩn. Giữ lab trần thấp của G4 tách riêng.
 3. Bấm **Create lab**, mở **Open lab**, tải lại. Cho hai SV xem đề, lịch, thông báo dùng model, hai mức trừ và đúng một test trong **Sample tests**. Giữ ID này cho F3–F11. Không mở dữ liệu test ẩn trên màn hình sinh viên.
