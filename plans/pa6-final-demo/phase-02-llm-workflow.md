@@ -16,7 +16,7 @@ dependencies: []
 | 0:00–1:35 · W1 | [W1](../../docs/evidence/pa6-workflow/w1/README.md), [bản sửa](https://github.com/JakeConal/leetkob/commit/c7b226fcfeb1dd30c73f10945a874c658cdb2b36), [Changed](../../AI-LOG.md#2026-12-23--pa6-w1) | Từ một ca trừ oan đến yêu cầu sửa, diff, lần chấm lại và quyết định của người giao việc.                              |
 | 1:35–2:40 · W2 | [Job Test và cảnh báo](../../docs/evidence/pa6-workflow/w2/checks.json), [PR #93](https://github.com/JakeConal/leetkob/pull/93), [diff và CI](../../docs/evidence/pa6-workflow/w2/README.md#w23)    | Chỉ ra check nào phát hiện lỗi, bản sửa và cách kiểm tra các file test, label, contract không bị sửa để qua kiểm tra. |
 | 2:40–3:20 · W3 | [AGENTS.md](../../AGENTS.md), [lịch sử W3](../../docs/evidence/pa6-workflow/w3/README.md), [log Format](../../docs/evidence/pa6-workflow/w3/format.json)                                            | Phân biệt sự cố, commit bổ sung quy tắc, lần quy tắc ngăn lỗi tái diễn.                                               |
-| 3:20–4:00 · W4 | [D11–D13](../../AI-LOG.md#d11--changed-add-the-product-owner-deadline-gate), bằng chứng người duyệt và việc tự làm                                                                                  | Ai đã giữ quyền quyết định, vì sao bác một phương án và việc nào thực sự không dùng AI.                               |
+| 3:20–4:00 · W4 | [Quyết định W4](../../docs/evidence/pa6-workflow/w4/README.md), [AI-LOG](../../AI-LOG.md#2026-12-23--pa6-w4)                                                                                        | Vì sao bác ưu tiên judge sớm, ai duyệt API F7 và vì sao chủ dự án tự cập nhật secret.                                 |
 
 ## W1
 
@@ -52,14 +52,19 @@ Mở trước [hồ sơ W2](../../docs/evidence/pa6-workflow/w2/README.md) và j
 
 Nếu giám khảo hỏi về quy tắc công bố điểm, mở [lịch sử FAQ-12 và lệnh chạy lại](../../docs/evidence/pa6-workflow/w3/README.md). Chuẩn bị log trước buổi demo, đóng trợ lý khi trình bày.
 
-## Lệnh tra cứu W4 từ gốc repo
+## W4
 
-```sh
-git log --oneline 8a13df1..3d2d131
-```
+Mở sẵn [AI-LOG](../../AI-LOG.md#2026-12-23--pa6-w4) và [hồ sơ W4](../../docs/evidence/pa6-workflow/w4/README.md). Giữ màn hình cài đặt secret đóng trong suốt buổi trình bày.
+
+| Mốc              | Thao tác và ý chính                                                                                                                                                                                                          |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 3:20–3:35 · W4.1 | Chỉ hai dòng [Changed và Rejected](../../docs/evidence/pa6-workflow/w4/README.md#w41). D11 thêm kiểm tra hạn trước hàng đợi. Nhóm bỏ ưu tiên judge quá sớm vì thời gian đo tăng từ 29,153 lên 50,331 giây.                   |
+| 3:35–3:50 · W4.2 | Mở [quyết định F7](https://github.com/JakeConal/leetkob/blob/34a26576b5ddc7e98f02d7175842b98787fe6b42/AI-LOG.md#L1286-L1290). Chủ dự án duyệt thay đổi API và giao diện. TA đặt trần cho lab. Sinh viên không thấy giới hạn. |
+| 3:50–4:00 · W4.3 | Chỉ [Tool: none](../../AI-LOG.md#w43--manual-credential-update). Chủ dự án tự cập nhật secret để giữ kín khóa. Codex hỗ trợ chẩn đoán và kiểm tra lại kết nối.                                                               |
+
+Nếu được hỏi thêm, dùng `git log --oneline 8a13df1..3d2d131` để giải thích D11 hoặc mở [số đo worker](../../docs/evidence/pa5-local/phase1.md#local-comparison). Trước buổi demo có thể chạy lại hai test ngoại tuyến trong hồ sơ W4.
 
 ## Khoảng trống cần xử lý trước khi tự chấm
 
 - **W1.1, W1.2 và W1.4** · Thiếu danh sách file được phép sửa trong brief. Có mã chạy trước yêu cầu và diff cô lập bản sửa, nhưng Git không xác nhận giờ giao việc. Chỉ nhận phần quyết định yêu cầu sửa đã ghi nhận. Chưa có bằng chứng thành viên tự viết bản vá. Không tự chấm đủ 16 điểm.
 - **W2.1** · Chốt SHA ứng dụng và mở log checkout trước khi ghi điểm. Job PR của tag `pa5` dùng bản hợp nhất tạm có cùng nội dung. Nếu SHA khác, lấy log đúng bản. W2.2 và W2.3 đã có bằng chứng kiểm tra lại ngày 23/12.
-- **W4.2–W4.3** · Xác nhận người duyệt bằng bằng chứng có thể trình bày. Chỉ thành viên trực tiếp làm mới xác nhận việc `Tool: none` và lý do. Không dùng tác vụ do AI lập tài liệu này làm ví dụ.

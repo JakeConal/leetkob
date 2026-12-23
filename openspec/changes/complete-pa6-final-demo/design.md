@@ -112,6 +112,10 @@ PR #93 illustrates the assistant's missed test classification. Show the original
 
 Use [W3](../../../docs/evidence/pa6-workflow/w3/README.md) to show why the checkout rule matters. The W2 audit found that the PA#5 tag matched the PR head while the runner checked out a different commit. Commit `fb70c15` added the comparison to AGENTS.md. Applying it to the subsequent Format job in PR #123 identified another temporary merge. Record that job against `e3c53e7` and the separate local format check against `fb70c15`. Keep the FAQ-12 history as an example of a business rule without inferring that later developers consulted the instructions.
 
+For [W4](../../../docs/evidence/pa6-workflow/w4/README.md), use D11 for the changed deadline check and the measured worker experiment for the rejected policy. Commit `b8d19ea` preserves the measurements and the retained implementation. The F7 decision in `34a2657` identifies the project owner as the approver of the API and TA interface. It grants no spending authority.
+
+Record the owner's 23 December confirmation separately from the 22 December activity. Only the manual Gemini secret update qualifies for `Tool: none`. The earlier probes establish connection outcomes. The owner supplied the reason for keeping the update private. Show the log entry and leave credential settings closed.
+
 ## Risks / Trade-offs
 
 - **Timing** — Rehearse from a cold start and allow a real review window. If the backend is unavailable for three minutes, continue workflow and individual questions before the single end-of-session retry.
