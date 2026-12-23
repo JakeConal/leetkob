@@ -5,6 +5,8 @@ import argparse
 import base64
 import getpass
 import json
+import os
+import stat
 from pathlib import Path
 import re
 import shlex
@@ -81,6 +83,20 @@ PROVIDERS = {
 }
 
 
+def private_env_path():
+    relative = Path(".config/leetkob/.env")
+    path = Path.home() / relative
+    try:
+        info = path.lstat()
+        if (path.resolve(strict=True) != Path.home().resolve(strict=True) / relative
+                or not stat.S_ISREG(info.st_mode)
+                or info.st_uid != os.getuid() or info.st_mode & 0o077):
+            raise RuntimeError("Expected a private, owner-only file.")
+    except (OSError, RuntimeError):
+        raise RuntimeError("Expected a private, owner-only configuration file.") from None
+    return path
+
+
 def read_token(env_file, provider="nvidia"):
     spec = PROVIDERS[provider]
     if not env_file:
@@ -105,14 +121,15 @@ def read_token(env_file, provider="nvidia"):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--env-file", help="Optional private local .env; otherwise prompt without echo")
+    parser.add_argument("--env-file", action="store_true", help="Read the private ~/.config/leetkob/.env instead of prompting")
     parser.add_argument("--provider", choices=sorted(PROVIDERS), default="nvidia", help="Model provider whose token is installed")
     arguments = parser.parse_args()
+    env_file = private_env_path() if arguments.env_file else None
     command = az_command()
     verify_az(command)
     if not shutil.which("openssl"):
         raise RuntimeError("OpenSSL is required on this trusted computer.")
-    token = read_token(arguments.env_file, arguments.provider)
+    token = read_token(env_file, arguments.provider)
     with tempfile.TemporaryDirectory(prefix="leetkob-nim-") as temporary:
         directory = Path(temporary)
         response = run_remote(command, """set -eu

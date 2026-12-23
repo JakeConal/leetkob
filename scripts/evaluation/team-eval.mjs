@@ -3,6 +3,7 @@
 import { execFileSync } from "node:child_process";
 import {
   chmodSync,
+  existsSync,
   lstatSync,
   mkdirSync,
   mkdtempSync,
@@ -99,6 +100,34 @@ export function scoreTeam(data, predictions, summary) {
   return readCompleteScore(summary);
 }
 
+// The runner owns the output root. A local caller can use a fresh temporary root.
+function reportDirectory(requested) {
+  const root = process.env.RUNNER_TEMP || process.cwd();
+  const direct = join(root, "team-eval");
+  const local = join(root, "team");
+  const parent = join(root, "real-eval");
+  const trusted = join(parent, "team");
+  if (requested === direct) return direct;
+  if (requested === local) return local;
+  if (requested === trusted && lstatSync(parent).isDirectory()) return trusted;
+  throw new Error("invalid team report destination");
+}
+
+function dockerExecutable() {
+  const candidates =
+    process.platform === "darwin"
+      ? [
+          "/Applications/Docker.app/Contents/Resources/bin/docker",
+          "/Applications/OrbStack.app/Contents/MacOS/xbin/docker",
+          "/opt/homebrew/bin/docker",
+          "/usr/local/bin/docker",
+        ]
+      : ["/usr/bin/docker", "/usr/local/bin/docker"];
+  const executable = candidates.find((path) => existsSync(path));
+  if (!executable) throw new Error("Docker CLI not found in a supported installation directory");
+  return executable;
+}
+
 function runTeam(image, out) {
   if (!/^[a-z0-9][a-z0-9./:_-]*$/i.test(image)) throw new Error("invalid checker image");
   verifyOfficial(official);
@@ -113,7 +142,7 @@ function runTeam(image, out) {
     mkdirSync(outputs);
     chmodSync(outputs, 0o777);
     execFileSync(
-      "docker",
+      dockerExecutable(),
       [
         "run",
         "--rm",
@@ -165,5 +194,5 @@ function runTeam(image, out) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv.length !== 4)
     throw new Error("Usage: node team-eval.mjs <checker-image> <new-output-directory>");
-  runTeam(process.argv[2], resolve(process.argv[3]));
+  runTeam(process.argv[2], reportDirectory(process.argv[3]));
 }

@@ -88,18 +88,7 @@ jobs:
   test:
     name: Test
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres@sha256:eb63372c1e05c755f55fa30cbd07aecc443676fc6c0fa90b9002d01537841e1a
-        env:
-          POSTGRES_USER: leetkob
-          POSTGRES_PASSWORD: leetkob
-        ports: [5432:5432]
-        options: >-
-          --health-cmd "pg_isready -U leetkob"
-          --health-interval 5s --health-timeout 5s --health-retries 20
     env:
-      POSTGRES_URL: postgres://leetkob:leetkob@127.0.0.1:5432/postgres?sslmode=disable
       # Serialize packages on the shared runner. Race and concurrent scenarios
       # inside the suites still run unchanged against the real database.
       GOFLAGS: -p=1
@@ -115,13 +104,33 @@ jobs:
           cache: true
           cache-dependency-path: apps/backend/go.sum
       - run: npm ci --ignore-scripts
-      - run: npm test
+      - name: Run npm test
+        shell: bash
+        run: |
+          set -euo pipefail
+          password=$(openssl rand -hex 32)
+          echo "::add-mask::$password"
+          db=$(POSTGRES_PASSWORD="$password" docker run -d --rm \
+            --env POSTGRES_USER=leetkob --env POSTGRES_PASSWORD \
+            --publish 127.0.0.1::5432 \
+            postgres@sha256:eb63372c1e05c755f55fa30cbd07aecc443676fc6c0fa90b9002d01537841e1a)
+          trap 'docker rm -fv "$db" >/dev/null' EXIT
+          endpoint=$(docker port "$db" 5432/tcp)
+          [[ "$endpoint" =~ ^127\.0\.0\.1:[0-9]+$ ]]
+          for attempt in {1..60}; do
+            if docker exec "$db" pg_isready -q -h 127.0.0.1 -U leetkob -d postgres; then
+              break
+            fi
+            sleep 1
+          done
+          docker exec "$db" pg_isready -q -h 127.0.0.1 -U leetkob -d postgres
+          POSTGRES_URL="postgres://leetkob:${password}@${endpoint}/postgres?sslmode=disable" npm test
       - name: Score team cases offline with the pinned scorer
         run: |
           docker build -f apps/backend/checker/Dockerfile -t "leetkob-checker:${{ github.sha }}" apps/backend
           node scripts/evaluation/team-eval.mjs "leetkob-checker:${{ github.sha }}" "$RUNNER_TEMP/team-eval"
       - name: Private NIM setup transport (synthetic token only)
-        run: python3 -m unittest discover -s deploy -p test_configure_nim.py -v
+        run: python3 -m unittest discover -s deploy -p 'test_configure_nim*.py' -v
 
   sandbox-attacks:
     name: Sandbox attacks
