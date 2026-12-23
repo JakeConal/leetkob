@@ -1386,3 +1386,9 @@ want 10`).
 - **Changed** — Retrospective on the [22 December record](https://github.com/JakeConal/leetkob/blob/e0a3a20c2a03d92b45123229d38fdf926b0ec70f/AI-LOG.md#L1256-L1261). After the trial on `b52f7ab`, the user questioned Gemini's context and requested a prompt revision, timeout handling and a rerun of all 102 pairs. `dcb491b` preserved the first results. Codex implemented independent constraint checks, bounded recovery and virtual-clock tests in [c7b226f](https://github.com/JakeConal/leetkob/commit/c7b226fcfeb1dd30c73f10945a874c658cdb2b36).
 - **Verified** — [W1 evidence](docs/evidence/pa6-workflow/w1/README.md) links both jobs. Offline replay reproduced 32/37 with two wrongful flags and 37/37 with none. Three broker tests and three subtests passed with the race detector on the archived fix. No new model call or deployment.
 - **Limits** — The original request did not list allowed files. Git isolates the patch but cannot establish the exact handoff time or a manual human edit. The trials also differed in provider errors and input reservation.
+
+### 2026-12-23 – PA#6 W2
+
+- **Verified** — Codex traced the [PR #93 classification mistake](https://github.com/JakeConal/leetkob/blob/f7ab6d4c86965ae44d0b6aad3db401dfd93a9888/AI-LOG.md#L1167-L1170) to the tests added in `005402a`. Both targeted tests passed on `4d1993c` and `abcce8e`. Only the SonarCloud configuration changed between those revisions. The analysis went from failed to passed.
+- **Checks** — [W2 evidence](docs/evidence/pa6-workflow/w2/README.md) records the Test jobs and actual checkouts. The main job ran `c658cc0`. The PA#5 PR job ran a temporary merge with the tag's tree. The official verifier accepted 128 files and rejected an extra newline in a temporary copy of the labels. No tracked test or label changed.
+- **Pending** — Match the final demo SHA to its test log. SonarCloud reported a separate E rating on `c658cc0` and its first parent. No model call or deployment.

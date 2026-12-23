@@ -31,10 +31,22 @@ The team SHALL show one feature or fix with its original goal, file and test bou
 
 The team SHALL show test results for the demonstrated commit and explain failures (W2.1), a real check that failed due to an assistant mistake together with its fix commit (W2.2), and how the team detects or prevents edits that only make tests pass (W2.3).
 
+#### Scenario: A pull request and its checkout have different revisions
+
+- **WHEN** a Test job reports the demo commit as its head but checks out a temporary merge
+- **THEN** the team identifies both revisions and obtains a run or saved test log for the actual demo commit before claiming an exact match
+- **AND** it reports separate analysis failures and skipped jobs independently of the test result
+
 #### Scenario: The reviewer compares a red and green run
 
 - **WHEN** a member presents the failing check and the repair
 - **THEN** evidence connects the failure to the assistant's change and explains what the check verifies and how tests, contracts and expected labels were protected
+
+#### Scenario: The examiner asks how the team detects changes to expected answers
+
+- **WHEN** the team shows the [offline check](../../../../../docs/evidence/pa6-workflow/w2/README.md#w23) on a copy with modified label file bytes
+- **THEN** the verifier rejects that copy and accepts the pinned originals
+- **AND** the team shows the actual fix diff and explains which tests and verification files require separate review
 
 ### Requirement: W3 Show the evolution of instructions
 
