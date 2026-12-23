@@ -29,6 +29,12 @@ dependencies: [1, 2]
 | 4:30–5:45              | Từng SV xem điểm, tải lại. SV2 phúc khảo. TA chấp nhận hoặc bác có lý do.                                 | F9. Thấy điểm mới hoặc lý do. FAQ-14 cấm mở lại, PA#6 chỉ cần một kết quả xử lý.                  |
 | 5:45–7:00              | Observer dùng ID vừa lưu để mở logs, trace, dashboard, SLO và alert.                                      | F11. Theo từ HTTP qua queue đến verdict. Sẵn sàng mở F10 và các ca giám khảo yêu cầu thêm.        |
 
+### F1
+
+- Trước khi tạo lab, mở năm phiên riêng. Kiểm tra admin thấy trang quản lý TA, TA A và hai SV cùng lớp A, TA B chỉ thuộc lớp B. Dùng profile trình duyệt riêng vì nhiều tab cùng profile chia sẻ cookie.
+- Dùng ID lab vừa tạo. Sau khi có kết quả, mở lab và queue bằng TA A. Trên phiên TA B, mở cùng hai URL và đối chiếu hai GET `/v2/labs/{id}` và `/v2/labs/{id}/reviews` trong Network. Cả hai trả 404, tải lại vẫn không có dữ liệu lớp A. Chỉ trình bày trạng thái và nội dung lỗi, tránh hiện header phiên.
+- Kiểm tra hai SV xem được lab đang mở, không được xem queue. Admin đọc được queue nhưng không có nút Publish. Quay lại TA A, xác nhận queue không thay đổi. Chỉ thử gỡ thành viên trên dữ liệu cục bộ dùng riêng cho [test T1](phase-01-build-audit.md#f1).
+
 ### F3
 
 Đối chiếu SHA bản demo với [lần chạy Q1 tại `3915f3e`](../../docs/evidence/pa6-judging/2026-12-22-main/README.md). Dùng ID mới để chứng minh luồng chấm trực tiếp.

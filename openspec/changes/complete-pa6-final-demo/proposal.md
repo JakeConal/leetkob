@@ -11,6 +11,8 @@ The PA#6 final demo assesses the integrated LeeTKOB deployment (60 points) and t
 - Plan the four-section report, a timed Google Meet rehearsal, individual questions and the fallback procedure.
 - Link the [Vietnamese evidence map](../../PA6.md) to the [five preparation phases](../../../plans/pa6-final-demo/plan.md).
 - Allow an approved, SHA-confirmed F10 run on main while automatic calls remain paused.
+- Verify F1 with authenticated PostgreSQL sessions and a populated queue. Limit TA forms to assigned classes and discard protected UI state when the account changes in another tab.
+
 - Exercise F3 with a stopped worker, a lost receipt and two student sessions. Follow each queued C++ submission to its own persisted verdict without reloading the page.
 - Run the dedicated F4 sandbox job on PRs and main as well as the PA#3 tag. Require individual M1–M9 results and retain a report tied to the tested commit.
 - Exercise F5 with an accepted student sort and a library sort. Keep iterator operations out of algorithm evidence and show which constraints reached each worker model attempt.

@@ -353,3 +353,42 @@ test("navigation and page actions follow the signed-in role", async (t) => {
   await page.goto("/admin/classes");
   await expect(page.getByLabel("Verified account email")).toBeVisible();
 });
+
+test("a TA outside the class has no authoring or invitation controls", async (t) => {
+  const { context, calls } = await fixture(t, "ta");
+  const page = await context.newPage();
+  const other = "/classes/6f0c1a10-7b21-4a11-8c11-bbbbbbbbbbbb";
+  for (const route of ["labs/new", "invitations"]) {
+    await page.goto(`/live${other}/${route}`);
+    await expect(page.getByRole("heading", { name: "Not found" })).toBeVisible();
+    await expect(page.locator("#lab-title, #invite-student-email")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Invite a student" })).toHaveCount(0);
+  }
+  assert.equal(
+    calls.some(({ path }) => path.startsWith(`/v2${other}/`)),
+    false,
+  );
+});
+
+test("a session change in another tab discards the previous TA's lab draft", async (t) => {
+  const { context } = await fixture(t, "ta");
+  const page = await context.newPage();
+  await page.goto(`/live/classes/${classId}/labs/new`);
+  const title = page.locator("#lab-title");
+  await title.fill("Private draft for TA one");
+  const second = await context.newPage();
+  await second.goto("/live");
+  await page.route("**/v2/auth/me", (route) =>
+    route.fulfill({
+      json: {
+        user: { id: "6f0c1a10-7b21-4a11-8c11-333333333333", displayName: "TA Two", role: "ta" },
+        classes: [{ id: classId, name: "Shared class" }],
+      },
+    }),
+  );
+  await second.evaluate(() =>
+    window.localStorage.setItem("leetkob.live.session-change", "changed"),
+  );
+  await expect(page.getByText(/Shared class/).first()).toBeVisible();
+  await expect(title).toHaveValue("");
+});

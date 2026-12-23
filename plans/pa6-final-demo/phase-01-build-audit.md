@@ -27,6 +27,29 @@ dependencies: []
 | H1, H2 | Kiểm tra [mẫu theo lab](../../apps/backend/internal/review/sample.go). Thử API Publish sau hạn khi đã xử lý xong bài nhưng còn review.     | Server chọn ngẫu nhiên ổn định, làm tròn lên 10% pass. Yêu cầu bị chặn vì review, không nhầm với lỗi chưa hết hạn.                 |
 | A1–A3  | Thử trước Publish, sai chủ rồi đúng chủ. Kiểm tra sau khi TA xử lý.                                                                        | Hai lần đầu 404. Ghi nhận TA, thời gian, lý do và điểm theo quyết định.                                                            |
 
+### F1
+
+**Tài khoản, vai trò và lớp** · Dùng dữ liệu thử nghiệm riêng. Chạy [test T1](../../apps/backend/internal/httpapi/class_access_integration_test.go) với PostgreSQL qua `POSTGRES_URL`. Lab đang mở thuộc lớp A. Queue có hai kết quả được lưu qua checker với judge, analyzer và model giả lập.
+
+| Phiên          | Đọc lab | Đọc queue | Thao tác trên giao diện                 |
+| -------------- | ------- | --------- | --------------------------------------- |
+| TA lớp A       | 200     | 200       | Tạo lab, mời SV và duyệt                |
+| TA lớp B       | 404     | 404       | Không có form tạo lab hoặc mời SV lớp A |
+| SV lớp A       | 200     | 404       | Không có quyền duyệt                    |
+| Admin          | 200     | 200       | Quản lý TA, chỉ đọc lab và queue        |
+| Chưa đăng nhập | 401     | 401       | Cần đăng nhập                           |
+
+1. So sánh phản hồi của TA lớp B với ID không tồn tại. Kiểm tra `application/problem+json`, `no-store`, đường dẫn và các trường lỗi. Header vai trò hoặc lớp không được cấp thêm quyền. Gỡ TA lớp A trong cơ sở dữ liệu thử nghiệm. Phiên còn hiệu lực phải mất quyền ở cả hai đường dẫn.
+2. Chạy [onboarding](../../scripts/browser/onboarding.test.mjs) và [đổi phiên xem điểm](../../scripts/browser/published-result.test.mjs) trên Next.js production với Playwright cài ở thư mục công cụ riêng. Các test này mô phỏng HTTP. Xác nhận đổi tài khoản ở tab khác xóa bản nháp cùng lý do trừ điểm ở cả bảng điểm và phần phúc khảo.
+3. Mở thêm năm phiên trình duyệt độc lập với Go API và PostgreSQL thật trên máy cục bộ. Kiểm tra hai SV riêng, tạo lab bằng TA lớp A, tải lại từng phiên và đối chiếu bảng trên. Tách kết quả này khỏi [diễn tập VM](phase-04-demo-rehearsal.md#f1).
+
+```sh
+(cd apps/backend && go test -race -count=1 -v ./internal/httpapi -run '^(TestClassAccessWithPopulatedReviewQueue|TestIdentitySessions|TestLabAuthoringAndClassIsolation|TestOnboardingEndToEndFlow|TestAssignedQueueShowsFindingFieldsAndHidesThemFromOthers|TestAdministratorCanReadQueueButCannotDecide)$')
+ONBOARDING_TEST_ORIGIN="$WEB_ORIGIN" TA_PUBLISH_TEST_ORIGIN="$WEB_ORIGIN" node --test scripts/browser/onboarding.test.mjs scripts/browser/published-result.test.mjs
+```
+
+Đặt `WEB_ORIGIN` trỏ đến web trên `127.0.0.1` và `TA_PUBLISH_PLAYWRIGHT_DIR` trỏ đến thư mục có Playwright.
+
 ### F4
 
 **Đạt trên main ngày 22/12/2026** · [Job Sandbox attacks](https://github.com/JakeConal/leetkob/actions/runs/51025021247/job/157534337669) xác nhận chương trình mẫu và M1–M9 đều đạt tại `c763f870f0c458906bd7f32ab22f618b01cb2b5e`. [Hai báo cáo đã lưu](../../docs/evidence/pa6-sandbox/2026-12-22-main/README.md) phân biệt SHA tạm của PR #101 với SHA sau merge. Khi chốt bản demo, so sánh `git diff --stat c763f87 HEAD -- apps/backend/internal/sandbox apps/backend/sandbox scripts/evaluation/sandbox-report.mjs .github/workflows/quality.yml` và mở kết quả CI của đúng bản cần trình bày.

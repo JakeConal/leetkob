@@ -1358,3 +1358,9 @@ want 10`).
 
 - **Verified** — Codex compared the PR and merge trees and reran 20 tests and 10 subtests at `5bb1c02e096ed2766f4dae496dae04fd2c4b1189`. One [approved Gemini run](https://github.com/JakeConal/leetkob/actions/runs/51227173967/job/158231332028) completed 47 initial requests. All 47 prompt digests matched the sanitized official inputs. The [evidence](docs/evidence/pa6-semantic/2026-12-23-main/README.md) separates 71 semantic pairs from 31 hard-rule pairs. Both scorers passed again offline.
 - **Scope** — The broker recorded 64,034 micro-USD against the 250,000 micro-USD ceiling using conservative rates. Billing was not verified. The identity and TA review checks used a synthetic HTTP transport. Automatic calls stayed paused. No deployment or VM access.
+
+### 2026-12-23 – PA#6 F1 class access and session isolation
+
+- **Finding** — Codex reproduced an unassigned TA seeing the lab form and a previous TA's unsaved title surviving a session change in another tab. The API already rejected unauthorized creation.
+- **Changed** — Check the signed-in class list for lab authoring and invitations. Reset workspace component state on a session change, preserving one-use onboarding links. Keep server authorization and administrator read-only inspection unchanged.
+- **Verification** — [T1](plans/pa6-final-demo/phase-01-build-audit.md#f1) uses PostgreSQL and authenticated reads before and after membership removal. The browser regressions failed before the fix. The grade privacy tests matched two copies of the same reason, so they now require both the grade cell and appeal card to be visible before asserting zero copies after a switch or logout. No provider calls or deployment.
