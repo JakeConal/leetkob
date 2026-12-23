@@ -176,16 +176,18 @@ func (s *Service) run(ctx context.Context, submissionID string, lease *Lease) (O
 	}
 	_, hardRules := telemetry.Start(ctx, telemetry.HardRules)
 	decisions := make(map[string]hardrule.Decision, len(sub.Constraints))
+	decidedIDs := make([]string, 0, len(sub.Constraints))
 	var pending []semantic.Constraint
 	for _, constraint := range sub.Constraints {
 		decision := hardrule.Evaluate(constraint.Text, sub.Source, raw)
 		if decision.HardRule {
 			decisions[constraint.ID] = decision
+			decidedIDs = append(decidedIDs, constraint.ID)
 			continue
 		}
 		pending = append(pending, semantic.Constraint{ID: constraint.ID, Text: constraint.Text})
 	}
-	hardRules.End(ctx, telemetry.OK, telemetry.Fields{})
+	hardRules.End(telemetry.WithConstraintIDs(ctx, decidedIDs), telemetry.OK, telemetry.Fields{})
 	var calls int
 	semanticByID := map[string]semantic.Finding{}
 	if err := ctx.Err(); err != nil {

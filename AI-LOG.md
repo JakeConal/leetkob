@@ -1336,3 +1336,9 @@ want 10`).
 
 - **Verified** — Codex checked tree equality and reran the [F3 checks](docs/evidence/pa6-judging/2026-12-22-main/README.md) at `3915f3e8536e9f7b48887185b34d5c7aef7a5109`. All 16 Go tests, 3 subtests, 77 web tests and 11 Chromium cases passed. The [main Test job](https://github.com/JakeConal/leetkob/actions/runs/51107935799/job/157820242337) is separate from local execution.
 - **Scope** — [Two local sessions](docs/evidence/pa6-judging/2026-12-22-main/local-browser.json) reached AC and WA without reloading. The first student's lost response led to one distinct receipt. Each job finished on attempt one and a further worker restart left the counts unchanged. This used fixture sessions, local Go handlers, PostgreSQL and a separate Docker-backed worker with the model disabled. The deployed walkthrough remains open.
+
+### 2026-12-23 – PA#6 F5 syntax evidence and worker logs
+
+- **Finding** — Codex reproduced a false header violation on a counted AC program. The analyzer attributed a range-for iterator dereference to the first include, `<algorithm>`. The positive control also cited an input loop before the real sort.
+- **Decision** — Exclude overloaded operators from the C++17 algorithm header rule. Preserve named bans and original evidence lines. Add bounded constraint IDs only to the relevant worker log events. Keep source, TA text and provider responses out of diagnostics.
+- **Verification** — [D1](plans/pa6-final-demo/phase-01-build-audit.md#f5) used isolated Docker judging and analysis, PostgreSQL, the offline worker model and a separate fake HTTP transport. No live provider, deployment, contract or label changes.

@@ -39,6 +39,23 @@ dependencies: [1, 2]
 
 **Khi được hỏi F4** · Mở [báo cáo M1–M9](../../docs/evidence/pa6-sandbox/2026-12-22-main/README.md) và chọn test giám khảo yêu cầu. Với M1, chỉ ra listener vẫn hoạt động ở hai lần đối chứng. Với M9, dùng chuỗi giả lập của test. Nếu phải chạy lại, dùng [bộ test sandbox](../../apps/backend/sandbox/README.md#f4-sandbox-checks-in-ci) trên máy đủ điều kiện, không biên dịch bài thử trực tiếp trên máy cá nhân.
 
+### F5
+
+1. **D1** · TA tạo lab đọc n và n số nguyên, in dãy tăng dần cách nhau bằng dấu cách. Nhập [file ba luật](../../scripts/e2e/fixtures/d1-constraints.json) và [file test](../../apps/web/public/test-file-example.json). Đối chiếu ba luật dưới đây, mỗi luật 1 điểm. Dùng lab riêng để các luật trùng phạm vi không ảnh hưởng điểm thật. Kiểm tra worker dùng bộ phân tích cô lập và lưu được log.
+   - `Qualified` — Do not call `std::sort`.
+   - `Bare` — Do not use `sort`.
+   - `Header` — Do not use `<algorithm>`.
+2. SV1 nộp [own-sort.cpp](../../scripts/e2e/fixtures/own-sort.cpp). Chỉ ra hàm tự viết, chú thích, chuỗi, lệnh swap và vòng lặp duyệt vector. Sau AC, TA mở Review queue, bật **Show passes outside the sample** để xem cả ba pass. SV2 nộp [sort.cpp](../../scripts/e2e/fixtures/sort.cpp) cùng lab. Đối chiếu ba violation chỉ có dòng 10. Dùng hai SV để không thay thế bài được tính.
+3. Lọc log JSON worker theo từng ID bài mới. Có thể dùng lệnh dưới với `SUBMISSION_ID` và tên container worker trong `WORKER_CONTAINER` trên môi trường được phép xem log. Chỉ chiếu các trường đã lọc.
+
+```sh
+docker logs --since 15m "$WORKER_CONTAINER" 2>&1 |
+  jq -Rc --arg id "$SUBMISSION_ID" 'fromjson? | select(.submissionId == $id) |
+    {operation,status,constraintIds,modelAttempt,traceId}'
+```
+
+4. Đối chiếu `check.analyzer`, `check.hard_rules` có đủ ba ID, `check.store` và `check.run` đều thành công. Không có `model.call`, `model.offline` hay `model.budget`. Log trống hoặc chưa lưu kết quả chưa đủ chứng minh D1. Trường `constraintIds` nằm trong log tiến trình worker. Với lab trộn, mở [test offline](../../apps/backend/cmd/worker/hard_rules_test.go) để chỉ ra hai lượt xử lý C2, không gửi C1 và C3.
+
 ### F7
 
 1. Với G1–G3, mở [test và kết quả trên `289409e`](../../docs/evidence/pa6-guardrails/2026-12-22-main/README.md). Giải thích phản hồi sai schema, dòng chứng cứ sai và timeout. Chỉ dùng test cho ba ca này.

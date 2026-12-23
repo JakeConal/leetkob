@@ -28,6 +28,8 @@
 
 **F3 đạt kiểm thử cục bộ tại `3915f3e`** · [Bằng chứng trên main](../docs/evidence/pa6-judging/2026-12-22-main/README.md) và [Q1](../plans/pa6-final-demo/phase-01-build-audit.md#f3) có hai bài, mỗi bài một lần chấm. Hai phiên tự hiện AC và WA. [Diễn tập](../plans/pa6-final-demo/phase-04-demo-rehearsal.md#f3) cần lặp lại trên bản demo.
 
+**F5 đạt kiểm thử cục bộ trên nhánh** · [D1](../plans/pa6-final-demo/phase-01-build-audit.md#f5) đối chiếu [bài bẫy](../scripts/e2e/fixtures/own-sort.cpp) và [bài gọi thư viện](../scripts/e2e/fixtures/sort.cpp). Cần [diễn tập với log worker](../plans/pa6-final-demo/phase-04-demo-rehearsal.md#f5) trên bản demo.
+
 **F11 đạt kiểm thử offline tại `dd4c07a`** · [Kết quả](../plans/pa6-final-demo/phase-01-build-audit.md#f11) và [diễn tập](../plans/pa6-final-demo/phase-04-demo-rehearsal.md#f11) dùng Submission ID, trace chính, log và cảnh báo SLO. [Bằng chứng sau merge PR #109](../docs/evidence/pa6-operations/2026-12-22-main/README.md) gồm 13 test Go, 8 test con, 75 test web và 12 test Chromium. [Job Test trên main](https://github.com/JakeConal/leetkob/actions/runs/51101081306/job/157796114233) cùng SHA. Còn bài nộp mới trước giám khảo.
 
 **F9 đạt kiểm thử offline tại `1290670`** · [A1–A3](../plans/pa6-final-demo/phase-01-build-audit.md#f9) kiểm tra từ chối trước Publish và sai chủ, quyết định của TA và điểm sau khi tải lại. [Kịch bản demo](../plans/pa6-final-demo/phase-04-demo-rehearsal.md#f9) dùng hai sinh viên và một TA. [Bằng chứng sau merge PR #107](../docs/evidence/pa6-appeals/2026-12-22-main/README.md) gồm 8 test Go, 3 test con và 72 test web. [Job Test trên main](https://github.com/JakeConal/leetkob/actions/runs/51095668528/job/157777044498) cùng SHA. Còn diễn tập trên bản triển khai.
