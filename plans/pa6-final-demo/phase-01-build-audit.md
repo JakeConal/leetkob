@@ -29,6 +29,8 @@ dependencies: []
 
 ### F1
 
+**Đạt cục bộ tại `841c5bc`** · [Kết quả sau PR #117](../../docs/evidence/pa6-access/2026-12-23-main/README.md) gồm năm phiên trình duyệt với Go API, chuyển tài khoản giữa hai tab, sáu test Go chính và 84 test trình duyệt.
+
 **Tài khoản, vai trò và lớp** · Dùng dữ liệu thử nghiệm riêng. Chạy [test T1](../../apps/backend/internal/httpapi/class_access_integration_test.go) với PostgreSQL qua `POSTGRES_URL`. Lab đang mở thuộc lớp A. Queue có hai kết quả được lưu qua checker với judge, analyzer và model giả lập.
 
 | Phiên          | Đọc lab | Đọc queue | Thao tác trên giao diện                 |
@@ -44,6 +46,7 @@ dependencies: []
 3. Mở thêm năm phiên trình duyệt độc lập với Go API và PostgreSQL thật trên máy cục bộ. Kiểm tra hai SV riêng, tạo lab bằng TA lớp A, tải lại từng phiên và đối chiếu bảng trên. Tách kết quả này khỏi [diễn tập VM](phase-04-demo-rehearsal.md#f1).
 
 ```sh
+export LEETKOB_OFFICIAL_DIR="$PWD/evaluation/official"
 (cd apps/backend && go test -race -count=1 -v ./internal/httpapi -run '^(TestClassAccessWithPopulatedReviewQueue|TestIdentitySessions|TestLabAuthoringAndClassIsolation|TestOnboardingEndToEndFlow|TestAssignedQueueShowsFindingFieldsAndHidesThemFromOthers|TestAdministratorCanReadQueueButCannotDecide)$')
 ONBOARDING_TEST_ORIGIN="$WEB_ORIGIN" TA_PUBLISH_TEST_ORIGIN="$WEB_ORIGIN" node --test scripts/browser/onboarding.test.mjs scripts/browser/published-result.test.mjs
 ```

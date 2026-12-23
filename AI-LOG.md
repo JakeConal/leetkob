@@ -1364,3 +1364,8 @@ want 10`).
 - **Finding** — Codex reproduced an unassigned TA seeing the lab form and a previous TA's unsaved title surviving a session change in another tab. The API already rejected unauthorized creation.
 - **Changed** — Check the signed-in class list for lab authoring and invitations. Reset workspace component state on a session change, preserving one-use onboarding links. Keep server authorization and administrator read-only inspection unchanged.
 - **Verification** — [T1](plans/pa6-final-demo/phase-01-build-audit.md#f1) uses PostgreSQL and authenticated reads before and after membership removal. The browser regressions failed before the fix. The grade privacy tests matched two copies of the same reason, so they now require both the grade cell and appeal card to be visible before asserting zero copies after a switch or logout. No provider calls or deployment.
+
+### 2026-12-23 – PA#6 F1 evidence after PR #117
+
+- **Verified** — Codex compared the merge tree with the PR head, then rebuilt `841c5bcd9ca6769bcaca296d132cf14f731ed52b`. [Local evidence](docs/evidence/pa6-access/2026-12-23-main/README.md) includes five browser sessions against Go and PostgreSQL, a cross-tab account switch, six targeted Go tests and 84 browser fixture tests.
+- **Scope** — The populated review queue used simulated judging, analysis and model timeout in a separate PostgreSQL test. Live T1 on the eventual demonstration deployment remains pending.

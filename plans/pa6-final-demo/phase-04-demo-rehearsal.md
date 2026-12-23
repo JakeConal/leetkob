@@ -31,6 +31,8 @@ dependencies: [1, 2]
 
 ### F1
 
+[Đối chiếu cục bộ tại `841c5bc`](../../docs/evidence/pa6-access/2026-12-23-main/README.md). Khi diễn tập trên VM, ghi lại SHA, mã phản hồi và kết quả sau khi tải lại với lab mới.
+
 - Trước khi tạo lab, mở năm phiên riêng. Kiểm tra admin thấy trang quản lý TA, TA A và hai SV cùng lớp A, TA B chỉ thuộc lớp B. Dùng profile trình duyệt riêng vì nhiều tab cùng profile chia sẻ cookie.
 - Dùng ID lab vừa tạo. Sau khi có kết quả, mở lab và queue bằng TA A. Trên phiên TA B, mở cùng hai URL và đối chiếu hai GET `/v2/labs/{id}` và `/v2/labs/{id}/reviews` trong Network. Cả hai trả 404, tải lại vẫn không có dữ liệu lớp A. Chỉ trình bày trạng thái và nội dung lỗi, tránh hiện header phiên.
 - Kiểm tra hai SV xem được lab đang mở, không được xem queue. Admin đọc được queue nhưng không có nút Publish. Quay lại TA A, xác nhận queue không thay đổi. Chỉ thử gỡ thành viên trên dữ liệu cục bộ dùng riêng cho [test T1](phase-01-build-audit.md#f1).
