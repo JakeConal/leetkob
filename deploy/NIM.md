@@ -23,10 +23,10 @@ shebang; adding that launcher to `PATH` does not fix it. The helper checks CLI
 startup before requesting a token. No `PATH` change is needed.
 
 Enter the replacement token at the hidden terminal prompt. Alternatively, create
-a private local `.env` with `NVIDIA_NIM_API_KEY` and run
-`python3 deploy/configure-nim.py --env-file /absolute/path/to/.env`.
-The repository ignores `.env`; keep its permissions at `0600` and keep it out
-of container build contexts. This local input file is never copied to the VM.
+`~/.config/leetkob/.env` in a private directory with the selected provider variable.
+Set file permissions to `0600` and run `python3 deploy/configure-nim.py --env-file`.
+The flag takes no path argument. The helper requires a regular file owned by
+the current user and rejects symlinks. Keep it out of container build contexts. This local input file is never copied to the VM.
 
 The helper obtains a temporary RSA public key from the VM and encrypts only the
 selected token using RSA-OAEP/SHA-256. Azure Run Command receives ciphertext.

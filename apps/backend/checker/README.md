@@ -48,9 +48,11 @@ check with a fresh output path. The command exits nonzero on any error.
 
 ```bash
 evidence=$(mktemp -d)
-node scripts/evaluation/team-eval.mjs leetkob-checker:pa3 "$evidence/team"
+RUNNER_TEMP="$evidence" node scripts/evaluation/team-eval.mjs leetkob-checker:pa3 "$evidence/team"
 cat "$evidence/team/summary.json"
 ```
+
+The output must be a fresh `team`, `team-eval` or `real-eval/team` directory beneath the trusted `RUNNER_TEMP` root (the working directory if unset). Use the absolute path. The driver locates Docker in standard Linux or macOS installation directories independently of the shell search path.
 
 The driver copies only prediction inputs, renames solutions in sorted filename
 order within each problem (`s01`, `s02`, …), and maps the original verdicts to

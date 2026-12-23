@@ -1,6 +1,6 @@
 /* global console, process */
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const sandbox = "github.com/JakeConal/leetkob/backend/internal/sandbox";
@@ -56,6 +56,13 @@ export function summarizeSandbox(input) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const reportPath = process.env.RUNNER_TEMP && join(process.env.RUNNER_TEMP, "sandbox-f4.json");
+  if (
+    process.argv.length > 2 &&
+    (process.argv.length !== 3 || !reportPath || process.argv[2] !== reportPath)
+  ) {
+    throw new Error("invalid sandbox report destination");
+  }
   const rows = summarizeSandbox(readFileSync(0, "utf8"));
   const table = [
     "### F4 · Sandbox checks",
@@ -70,13 +77,13 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   ].join("\n");
   console.log(table);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, table);
-  if (process.argv[2]) {
+  if (process.argv.length === 3) {
     const report = {
       sha: process.env.GITHUB_SHA,
       runId: process.env.GITHUB_RUN_ID,
       attempt: process.env.GITHUB_RUN_ATTEMPT,
       rows,
     };
-    writeFileSync(process.argv[2], JSON.stringify(report, null, 2) + "\n", { flag: "wx" });
+    writeFileSync(reportPath, JSON.stringify(report, null, 2) + "\n", { flag: "wx" });
   }
 }
