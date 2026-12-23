@@ -102,7 +102,7 @@ The dashboard reads completed spans. While the trace is partial it refreshes eve
 
 ### 4. Reconstruct decisions only from evidence
 
-For [W1](../../../docs/evidence/pa6-workflow/w1/sonar.md), start with the failing analysis at `e54b118` and the approved brief at `6056046`. Compare the first patch with the human review decision. Keep Test on a disposable, pinned PostgreSQL image with a random password and loopback port per run. Restrict evaluation artifacts to known paths and keep the grading data, branch checks and model pause intact. Distinguish the PR's changed lines from the main branch's longer new-code period when reporting SonarCloud results.
+For [W1](../../../docs/evidence/pa6-workflow/w1/sonar.md), start with the failing analysis at `e54b118` and the approved brief at `6056046`. Compare the flag-only CLI at `d626f03` with the [owner’s review](../../../docs/evidence/pa6-workflow/w1/sonar.md#w14) and the exact-path compatibility fix at `860e8c4`. Keep Test on a disposable, pinned PostgreSQL image with a random password and loopback port per run. Restrict evaluation artifacts to known paths and keep the grading data, branch checks and model pause intact. Distinguish the PR's changed lines from the main branch's longer new-code period when reporting SonarCloud results.
 
 Keep [the original Gemini example](../../../docs/evidence/pa6-workflow/w1/README.md) available. The first trial used `b52f7ab`. Its application code is identical to the evidence commit `dcb491b`, the parent of the fix `c7b226f`. Provider errors and the input reservation changed between trials, so the measurements cannot isolate the prompt's effect.
 

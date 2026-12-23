@@ -22,13 +22,13 @@ dependencies: []
 
 Mở trước [hồ sơ W1](../../docs/evidence/pa6-workflow/w1/sonar.md) ở commit demo và các tab dưới đây. Dùng kết quả đã lưu khi chia sẻ màn hình.
 
-| Mốc              | Thao tác và ý chính                                                                                                                                                                                         |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0:00–0:15 · W1.1 | Mở [brief gốc](../../docs/evidence/pa6-workflow/w1/sonar-brief.md). Nêu mức E, mục tiêu A, file được sửa và điều kiện giữ nguyên test, dữ liệu, quyền CI và ngưỡng SonarCloud.                              |
-| 0:15–0:30 · W1.2 | Chạy `git diff --name-status e54b118 6056046` để chỉ ra brief. Mở `git diff 6056046 5b5a6b7 -- .github/workflows/quality.yml` để giải thích mật khẩu tạm và cổng loopback.                                  |
-| 0:30–0:55 · W1.4 | Mở [đường dẫn báo cáo F4](../../docs/evidence/pa6-workflow/w1/sonar.md#w14). Chủ dự án yêu cầu kiểm tra đầu vào. Bản cũ ghi file theo đối số. Codex giới hạn đích ghi vào file dự kiến, giữ kiểm tra M1–M9. |
-| 0:55–1:20 · W1.3 | Chỉ [test và kết quả phân tích](../../docs/evidence/pa6-workflow/w1/sonar.md#w13). PR đạt A trên phần thay đổi. Main từ E lên C, còn 3 cảnh báo Azure. Giải thích điều kiện tương thích và chi phí.         |
-| 1:20–1:35 · W1.5 | Mở [AI-LOG](../../docs/evidence/pa6-workflow/w1/sonar.md#w15), kiểm tra SHA và giải thích giới hạn. Chuyển sang W2.                                                                                         |
+| Mốc              | Thao tác và ý chính                                                                                                                                                                                        |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0:00–0:15 · W1.1 | Mở [brief gốc](../../docs/evidence/pa6-workflow/w1/sonar-brief.md). Nêu mức E, mục tiêu A, file được sửa và điều kiện giữ nguyên test, dữ liệu, quyền CI và ngưỡng SonarCloud.                             |
+| 0:15–0:30 · W1.2 | Chạy `git diff --name-status e54b118 6056046` để chỉ ra brief. Mở `git diff 6056046 5b5a6b7 -- .github/workflows/quality.yml` để giải thích mật khẩu tạm và cổng loopback.                                 |
+| 0:30–0:55 · W1.4 | Mở [phản hồi của chủ dự án](../../docs/evidence/pa6-workflow/w1/sonar.md#w14) và `git diff d626f03 860e8c4 -- deploy/configure-nim.py`. Giải thích vì sao giữ lệnh cũ và chỉ chấp nhận đúng một đường dẫn. |
+| 0:55–1:20 · W1.3 | Mở [kết quả](../../docs/evidence/pa6-workflow/w1/sonar.md#w13). Hai cách truyền đường dẫn từng lỗi, nay 12 test Python đạt. PR #125 đạt A. Main từ E lên C, còn 3 cảnh báo Azure.                          |
+| 1:20–1:35 · W1.5 | Mở [AI-LOG](../../docs/evidence/pa6-workflow/w1/sonar.md#w15), kiểm tra SHA và giải thích giới hạn. Chuyển sang W2.                                                                                        |
 
 **Khi tập** · Chạy [lệnh kiểm tra ngoại tuyến](../../docs/evidence/pa6-workflow/w1/sonar.md#w13) trước buổi demo. Giữ [ví dụ Gemini và giới hạn của brief cũ](../../docs/evidence/pa6-workflow/w1/README.md) để trả lời thêm. Nếu giám khảo hỏi thay đổi khác, mở [so sánh worker](../../docs/evidence/pa5-local/phase1.md), [diff 89fce5e → b8d19ea](https://github.com/JakeConal/leetkob/compare/89fce5e...b8d19ea) và [CI](https://github.com/JakeConal/leetkob/actions/runs/49122841870).
 
@@ -66,5 +66,5 @@ Nếu được hỏi thêm, dùng `git log --oneline 8a13df1..3d2d131` để gi�
 
 ## Khoảng trống cần xử lý trước khi tự chấm
 
-- **W1.4** · Tách quyết định của chủ dự án khỏi phần mã Codex viết. Có yêu cầu thay đổi cách kiểm tra đầu vào của F4. Chưa có bằng chứng người dùng trực tiếp sửa hoặc bác bản vá sau khi xem diff. Không tự nhận đủ điểm. Ghi rõ mục tiêu SonarCloud A trên main chưa đạt.
+- **W1** · Tập trình bày quyết định của chủ dự án và bản sửa do Codex viết trong 95 giây. Phân biệt kết quả PR với mức C trên main và giải thích lý do giữ nguyên Azure.
 - **W2.1** · Chốt SHA ứng dụng và mở log checkout trước khi ghi điểm. Job PR của tag `pa5` dùng bản hợp nhất tạm có cùng nội dung. Nếu SHA khác, lấy log đúng bản. W2.2 và W2.3 đã có bằng chứng kiểm tra lại ngày 23/12.
