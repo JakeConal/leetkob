@@ -57,6 +57,12 @@ The team SHALL show project-specific instructions (W3.1), a committed amendment 
 - **WHEN** the member opens the rule and its history
 - **THEN** they distinguish the original incident, the change to instructions and the later case where the rule mattered
 
+#### Scenario: A new instruction changes how the team reports a check
+
+- **WHEN** the team follows [the checkout rule](../../../../../AGENTS.md#review-and-evidence) after discovering a discrepancy in an earlier job
+- **THEN** the evidence identifies the incident, the instruction commit and the later check that exposed a different checkout
+- **AND** the team attributes the CI result to that checkout and shows how it verified the intended revision separately
+
 ### Requirement: W4 Show decisions reserved for people
 
 The team SHALL connect real Changed or Rejected entries to commits (W4.1), identify a decision reserved for people and its approver (W4.2), and explain a genuine task intentionally performed without the assistant and recorded as `Tool: none` (W4.3).

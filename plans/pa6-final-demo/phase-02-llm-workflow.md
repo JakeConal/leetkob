@@ -15,7 +15,7 @@ dependencies: []
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | 0:00–1:35 · W1 | [W1](../../docs/evidence/pa6-workflow/w1/README.md), [bản sửa](https://github.com/JakeConal/leetkob/commit/c7b226fcfeb1dd30c73f10945a874c658cdb2b36), [Changed](../../AI-LOG.md#2026-12-23--pa6-w1) | Từ một ca trừ oan đến yêu cầu sửa, diff, lần chấm lại và quyết định của người giao việc.                              |
 | 1:35–2:40 · W2 | [Job Test và cảnh báo](../../docs/evidence/pa6-workflow/w2/checks.json), [PR #93](https://github.com/JakeConal/leetkob/pull/93), [diff và CI](../../docs/evidence/pa6-workflow/w2/README.md#w23)    | Chỉ ra check nào phát hiện lỗi, bản sửa và cách kiểm tra các file test, label, contract không bị sửa để qua kiểm tra. |
-| 2:40–3:20 · W3 | [Quy tắc dự án](../../AGENTS.md), lịch sử và ví dụ áp dụng sau đó                                                                                                                                   | Phân biệt sự cố, commit bổ sung quy tắc, lần quy tắc ngăn lỗi tái diễn.                                               |
+| 2:40–3:20 · W3 | [AGENTS.md](../../AGENTS.md), [lịch sử W3](../../docs/evidence/pa6-workflow/w3/README.md), [log Format](../../docs/evidence/pa6-workflow/w3/format.json)                                            | Phân biệt sự cố, commit bổ sung quy tắc, lần quy tắc ngăn lỗi tái diễn.                                               |
 | 3:20–4:00 · W4 | [D11–D13](../../AI-LOG.md#d11--changed-add-the-product-owner-deadline-gate), bằng chứng người duyệt và việc tự làm                                                                                  | Ai đã giữ quyền quyết định, vì sao bác một phương án và việc nào thực sự không dùng AI.                               |
 
 ## W1
@@ -42,11 +42,19 @@ Mở trước [hồ sơ W2](../../docs/evidence/pa6-workflow/w2/README.md) và j
 | 1:50–2:20 · W2.2 | Mở [AI-LOG và hai dòng test](../../docs/evidence/pa6-workflow/w2/README.md#w22). Trợ lý thêm test nhưng bỏ sót cấu hình. So sánh [SonarCloud đỏ](https://github.com/JakeConal/leetkob/runs/151001099858) với [xanh](https://github.com/JakeConal/leetkob/runs/151002691750). Giải thích vì sao test cố tình dùng quyền file và URL không hợp lệ. |
 | 2:20–2:40 · W2.3 | Chạy `git diff --name-status 4d1993c abcce8e`. Mở [bản sửa](https://github.com/JakeConal/leetkob/commit/abcce8eadbde86213aba41e3d90bf2f74186d15e) và [kiểm tra nhãn](../../docs/evidence/pa6-workflow/w2/README.md#w23). Giữ nguyên assertion. CI phát hiện dữ liệu official đổi, người duyệt kiểm tra diff ngoài phạm vi đó.                    |
 
-## Lệnh tra cứu W3–W4 từ gốc repo
+## W3
+
+| Mốc              | Thao tác và ý chính                                                                                                                                                                                                                                                                |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2:40–2:50 · W3.1 | Mở [hướng dẫn dự án](../../AGENTS.md#stack-and-local-entry-points). Chỉ ra Go API 8080, NestJS 3001 của PA#2 và một quy tắc nghiệp vụ như cấm công bố trước hạn.                                                                                                                   |
+| 2:50–3:05 · W3.2 | Mở [sự cố ở W2](../../docs/evidence/pa6-workflow/w3/README.md#w32). Tag `pa5` trùng đầu PR nhưng job chạy bản hợp nhất tạm. Dùng `git show fb70c15 -- AGENTS.md` để chỉ ra quy tắc được thêm sau đó.                                                                               |
+| 3:05–3:20 · W3.3 | Mở [dòng 44](https://github.com/JakeConal/leetkob/blob/fb70c158b507d18c08ed26258d79f169b8e9951f/AGENTS.md#L44) và [hai kết quả](../../docs/evidence/pa6-workflow/w3/format.json). Job Format dùng `e3c53e7`. Vì vậy nhóm chạy lại lệnh trên `fb70c15` và ghi riêng kết quả cục bộ. |
+
+Nếu giám khảo hỏi về quy tắc công bố điểm, mở [lịch sử FAQ-12 và lệnh chạy lại](../../docs/evidence/pa6-workflow/w3/README.md). Chuẩn bị log trước buổi demo, đóng trợ lý khi trình bày.
+
+## Lệnh tra cứu W4 từ gốc repo
 
 ```sh
-git log --oneline -- AGENTS.md
-git show e531e07 -- AGENTS.md
 git log --oneline 8a13df1..3d2d131
 ```
 
@@ -54,5 +62,4 @@ git log --oneline 8a13df1..3d2d131
 
 - **W1.1, W1.2 và W1.4** · Thiếu danh sách file được phép sửa trong brief. Có mã chạy trước yêu cầu và diff cô lập bản sửa, nhưng Git không xác nhận giờ giao việc. Chỉ nhận phần quyết định yêu cầu sửa đã ghi nhận. Chưa có bằng chứng thành viên tự viết bản vá. Không tự chấm đủ 16 điểm.
 - **W2.1** · Chốt SHA ứng dụng và mở log checkout trước khi ghi điểm. Job PR của tag `pa5` dùng bản hợp nhất tạm có cùng nội dung. Nếu SHA khác, lấy log đúng bản. W2.2 và W2.3 đã có bằng chứng kiểm tra lại ngày 23/12.
-- **W3.2–W3.3** · Chứng minh thứ tự sự cố, sửa hướng dẫn, lần áp dụng sau đó. Tìm hồ sơ thật nếu `e531e07` chỉ ghi bổ sung quy tắc theo rubric.
 - **W4.2–W4.3** · Xác nhận người duyệt bằng bằng chứng có thể trình bày. Chỉ thành viên trực tiếp làm mới xác nhận việc `Tool: none` và lý do. Không dùng tác vụ do AI lập tài liệu này làm ví dụ.

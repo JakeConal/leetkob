@@ -110,6 +110,8 @@ For [W2](../../../docs/evidence/pa6-workflow/w2/README.md), compare the deployed
 
 PR #93 illustrates the assistant's missed test classification. Show the original assertions, both analysis results and the configuration-only repair. Review test and contract diffs separately from the official inventory check. Even a correct verifier cannot protect against simultaneous edits to the verifier or its manifest.
 
+Use [W3](../../../docs/evidence/pa6-workflow/w3/README.md) to show why the checkout rule matters. The W2 audit found that the PA#5 tag matched the PR head while the runner checked out a different commit. Commit `fb70c15` added the comparison to AGENTS.md. Applying it to the subsequent Format job in PR #123 identified another temporary merge. Record that job against `e3c53e7` and the separate local format check against `fb70c15`. Keep the FAQ-12 history as an example of a business rule without inferring that later developers consulted the instructions.
+
 ## Risks / Trade-offs
 
 - **Timing** — Rehearse from a cold start and allow a real review window. If the backend is unavailable for three minutes, continue workflow and individual questions before the single end-of-session retry.
