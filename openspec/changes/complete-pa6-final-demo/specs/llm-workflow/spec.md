@@ -67,6 +67,13 @@ The team SHALL show project-specific instructions (W3.1), a committed amendment 
 
 The team SHALL connect real Changed or Rejected entries to commits (W4.1), identify a decision reserved for people and its approver (W4.2), and explain a genuine task intentionally performed without the assistant and recorded as `Tool: none` (W4.3).
 
+#### Scenario: A manual step is part of an assisted workflow
+
+- **WHEN** a member presents [the W4 evidence](../../../../../docs/evidence/pa6-workflow/w4/README.md)
+- **THEN** the member can identify the role that approved the F7 scope and show the recorded decision and matching contract
+- **AND** the member distinguishes the owner's unaided action and reason from the assisted diagnosis, retest and documentation
+- **AND** the presentation exposes no credentials and distinguishes the action date from the confirmation date
+
 #### Scenario: A claim relies on a template
 
 - **WHEN** an example entry is the only evidence of an unaided task

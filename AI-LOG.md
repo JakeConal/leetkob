@@ -1398,3 +1398,16 @@ want 10`).
 - **Changed** — After the [PA#5 checkout discrepancy](docs/evidence/pa6-workflow/w2/README.md#w21), Codex updated the live stack, local ports and verification instructions in [fb70c15](https://github.com/JakeConal/leetkob/commit/fb70c158b507d18c08ed26258d79f169b8e9951f). The new rule requires the checkout SHA before attributing CI results to a revision.
 - **Rejected** — Applying [line 44](https://github.com/JakeConal/leetkob/blob/fb70c158b507d18c08ed26258d79f169b8e9951f/AGENTS.md#L44) to [PR #123](https://github.com/JakeConal/leetkob/pull/123), Codex declined to report its first Format job as a direct run on `fb70c15`. The runner used `e3c53e7`. A separate local check of the archived head passed. [Recorded results](docs/evidence/pa6-workflow/w3/format.json) distinguish the two runs.
 - **Verified** — [W3](docs/evidence/pa6-workflow/w3/README.md) also reproduces the D11 deadline check. One of two domain tests failed on `a307bb7`. Both passed on `d03e4c7` without test changes. Two Go compatibility scenarios passed on `b77ad59`. No live model call or deployment.
+
+### 2026-12-23 – PA#6 W4
+
+This retrospective links earlier decisions to their commits. The project owner confirmed the approval role and the scope of the manual task on 23 December.
+
+- **Changed** — The original publication flow checked reviews without checking the submission deadline. [D11](https://github.com/JakeConal/leetkob/blob/3d2d131ce1c2439ba5f29edecdbfc948d1ec990f/AI-LOG.md#L83-L88) links the decision to FAQ-12. `a307bb7` added the deadline cases, `d03e4c7` enforced the guard before reviews and `3d2d131` updated the instructions and dashboard.
+- **Rejected** — Deferring new checks as soon as eight judge jobs were waiting increased local elapsed time from 29.153 to 50.331 seconds. [The original record](https://github.com/JakeConal/leetkob/blob/7786b4dc0fe3719bfe101d5fc580969223755315/AI-LOG.md#L1187-L1191) describes the discarded experiment. `b8d19ea` contains the measurements and the retained age threshold.
+- **Human approval** — The project owner approved the F7 API and TA interface change before implementation. [The decision in 34a2657](https://github.com/JakeConal/leetkob/blob/34a26576b5ddc7e98f02d7175842b98787fe6b42/AI-LOG.md#L1286-L1290) covers the optional lab budget, its bounds and private TA display. Codex implemented the approved scope. This approval did not authorize provider spending.
+
+#### W4.3 — Manual credential update
+
+- **Tool: none** — On 22 December the project owner personally updated the Gemini secret in GitHub Actions without AI assistance to keep the key private. The owner confirmed this choice and reason on 23 December.
+- **Scope** — Only the secret update was unaided. Codex and GitHub Actions assisted with diagnosis and the owner-requested retest, as recorded in [b52f7ab](https://github.com/JakeConal/leetkob/blob/b52f7ab05206d369a287b43a11daa9359bc987d2/AI-LOG.md#L1244-L1254). Codex prepared the [W4 documentation](docs/evidence/pa6-workflow/w4/README.md) and checked existing evidence without accessing the key or invoking the provider.
