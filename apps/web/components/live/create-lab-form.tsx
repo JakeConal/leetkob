@@ -7,7 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, RefObject } from "react";
 
-import { ApiProblem, createLab, getCurrentUser } from "../../lib/live/api";
+import { ApiProblem, ContractError, createLab, getCurrentUser } from "../../lib/live/api";
 import {
   MAX_CONSTRAINT_FILE_BYTES,
   MAX_IMPORT_CONSTRAINTS,
@@ -24,6 +24,7 @@ import { highlightJson } from "../../lib/syntax-tokens";
 import { SyntaxSpans } from "../syntax-spans";
 import { LiveError, LiveNotFound } from "./live-status";
 import { RolePanel } from "./role-gate";
+import { useLabFile } from "./use-lab-file";
 import { useLiveSession } from "./live-shell";
 
 function toIso(local: string): string | null {
@@ -64,6 +65,19 @@ const TEST_FILE_FORMAT = `{
   ]
 }`;
 
+type DraftRule = Omit<LabConstraintImport, "deduction"> & { readonly deduction: string };
+
+function readRules(text: string): DraftRule[] {
+  return parseConstraintFile(text).map((rule) => ({ ...rule, deduction: String(rule.deduction) }));
+}
+
+function points(value: string) {
+  const normalized = value.trim().replace(",", ".");
+  return /^\d{1,2}(?:\.\d{1,2})?$/.test(normalized) && Number(normalized) <= 10
+    ? Number(normalized)
+    : null;
+}
+
 export function CreateLabForm({ classId }: { readonly classId: string }) {
   const session = useLiveSession();
   const router = useRouter();
@@ -86,63 +100,27 @@ export function CreateLabForm({ classId }: { readonly classId: string }) {
   const [budgetUsd, setBudgetUsd] = useState("0.25");
   const [cpuSeconds, setCpuSeconds] = useState("1");
   const [memoryMiB, setMemoryMiB] = useState("256");
-  const [constraints, setConstraints] = useState<LabConstraintImport[]>([]);
-  const [constraintFileName, setConstraintFileName] = useState("");
-  const [constraintError, setConstraintError] = useState<string | null>(null);
-  const [tests, setTests] = useState<LabTestImport[]>([]);
-  const [testFileName, setTestFileName] = useState("");
-  const [testError, setTestError] = useState<string | null>(null);
+  const rules = useLabFile(
+    readRules,
+    MAX_CONSTRAINT_FILE_BYTES,
+    "The constraints file must be at most 1 MiB.",
+  );
+  const cases = useLabFile(
+    parseTestFile,
+    MAX_TEST_FILE_BYTES,
+    "The test file must be at most 10 MiB.",
+  );
+  const reading = rules.reading || cases.reading;
+  const invalidPoints = rules.rows.some((rule) => points(rule.deduction) === null);
+  const blocked = reading || !!rules.error || !!cases.error || invalidPoints;
+  const lastRequest = useRef<{ body: string; key: string } | null>(null);
   const [formError, setFormError] = useState<unknown>(null);
   const [created, setCreated] = useState<{ id: string; title: string } | null>(null);
   const [pending, setPending] = useState(false);
 
-  async function importConstraints(file: File) {
-    setConstraintError(null);
-    if (file.size > MAX_CONSTRAINT_FILE_BYTES) {
-      setConstraintError("The constraints file must be at most 1 MiB.");
-      return;
-    }
-    try {
-      const imported = parseConstraintFile(await file.text());
-      setConstraints(imported);
-      setConstraintFileName(file.name);
-    } catch (failure) {
-      setConstraintError(
-        failure instanceof Error ? failure.message : "The constraints file could not be read.",
-      );
-    }
-  }
-
-  function clearConstraints() {
-    setConstraints([]);
-    setConstraintFileName("");
-    setConstraintError(null);
-  }
-
-  async function importTests(file: File) {
-    setTestError(null);
-    if (file.size > MAX_TEST_FILE_BYTES) {
-      setTestError("The test file must be at most 10 MiB.");
-      return;
-    }
-    try {
-      const imported = parseTestFile(await file.text());
-      setTests(imported);
-      setTestFileName(file.name);
-    } catch (failure) {
-      setTestError(failure instanceof Error ? failure.message : "The test file could not be read.");
-    }
-  }
-
-  function clearTests() {
-    setTests([]);
-    setTestFileName("");
-    setTestError(null);
-  }
-
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setCreated(null);
+    if (pending || blocked || created) return;
     setFormError(null);
     if (session.csrfToken === null) {
       setFormError(new Error("Sign in again before creating a lab."));
@@ -154,6 +132,15 @@ export function CreateLabForm({ classId }: { readonly classId: string }) {
       setFormError(new Error("Enter a title and a statement."));
       return;
     }
+    if (
+      Array.from(title.trim()).length > 200 ||
+      new TextEncoder().encode(statement).length > 65536
+    ) {
+      setFormError(
+        new Error("Use at most 200 characters for the title and 64 KiB for the statement."),
+      );
+      return;
+    }
     if (opens === null || closes === null) {
       setFormError(new Error("Enter an opening time and a deadline."));
       return;
@@ -162,7 +149,7 @@ export function CreateLabForm({ classId }: { readonly classId: string }) {
       setFormError(new Error("The deadline must be after the opening time."));
       return;
     }
-    if (constraints.length === 0) {
+    if (rules.rows.length === 0) {
       setFormError(new Error("Import a constraints file with at least one rule."));
       return;
     }
@@ -183,30 +170,47 @@ export function CreateLabForm({ classId }: { readonly classId: string }) {
       setFormError(new Error("Memory must be a whole number of MiB from 64 to 512."));
       return;
     }
-    if (tests.length === 0) {
+    if (cases.rows.length === 0) {
       setFormError(new Error("Import a test file with at least one test."));
       return;
     }
     setPending(true);
     try {
-      const lab = await createLab(
-        classId,
-        {
-          title: title.trim(),
-          statement,
-          opensAt: opens,
-          deadline: closes,
-          constraints,
-          tests,
-          limits: { cpuSeconds: cpu, memoryMiB: memory, budgetCapMicros },
-        },
-        session.csrfToken,
-        crypto.randomUUID(),
-      );
+      const body = {
+        title: title.trim(),
+        statement,
+        opensAt: opens,
+        deadline: closes,
+        constraints: rules.rows.map(({ id, text, deduction }) => ({
+          id,
+          text,
+          deduction: points(deduction),
+        })),
+        tests: cases.rows,
+        limits: { cpuSeconds: cpu, memoryMiB: memory, budgetCapMicros },
+      };
+      // The server fingerprints the exact JSON. Keep the key only in this mounted form.
+      const serialized = JSON.stringify(body);
+      if (lastRequest.current?.body !== serialized) {
+        lastRequest.current = { body: serialized, key: crypto.randomUUID() };
+      }
+      const lab = await createLab(classId, body, session.csrfToken, lastRequest.current.key);
+      if (
+        lab.classId !== classId.toLowerCase() ||
+        lab.title !== body.title ||
+        !/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(lab.id)
+      ) {
+        throw new ContractError();
+      }
       setCreated({ id: lab.id, title: lab.title });
     } catch (error) {
-      setCreated(null);
-      setFormError(error);
+      setFormError(
+        error instanceof ApiProblem && error.status < 500
+          ? error
+          : new Error(
+              "Lab creation could not be confirmed. Retry without changes to recover the same lab, or check the class before editing.",
+            ),
+      );
     } finally {
       setPending(false);
     }
@@ -252,7 +256,14 @@ export function CreateLabForm({ classId }: { readonly classId: string }) {
   if (!assignedClass) return <LiveNotFound />;
 
   return (
-    <form className="live-page live-form" onSubmit={(event) => void onSubmit(event)}>
+    <form
+      className="live-page live-form"
+      onChange={() => {
+        setCreated(null);
+        setFormError(null);
+      }}
+      onSubmit={(event) => void onSubmit(event)}
+    >
       <nav className="live-crumbs" aria-label="Breadcrumb">
         <Link href="/live/classes">Classes</Link>
         <span aria-hidden="true">/</span>
@@ -287,7 +298,7 @@ export function CreateLabForm({ classId }: { readonly classId: string }) {
           <span aria-hidden="true">04</span> Tests
         </a>
       </nav>
-      <fieldset className="live-choice" id="lab-problem">
+      <fieldset className="live-choice" disabled={pending} id="lab-problem">
         <legend>Problem</legend>
         <label className="live-field" htmlFor="lab-title">
           Title
@@ -309,7 +320,7 @@ export function CreateLabForm({ classId }: { readonly classId: string }) {
           />
         </label>
       </fieldset>
-      <fieldset className="live-choice" id="lab-schedule">
+      <fieldset className="live-choice" disabled={pending} id="lab-schedule">
         <legend>Schedule and limits</legend>
         <p className="live-hint">Opening time and deadline use your device’s local time.</p>
         <div className="live-panels">
@@ -371,19 +382,44 @@ export function CreateLabForm({ classId }: { readonly classId: string }) {
         </p>
       </fieldset>
       <ConstraintFileImport
-        fileName={constraintFileName}
-        constraints={constraints}
-        error={constraintError}
-        onImport={(file) => void importConstraints(file)}
-        onClear={clearConstraints}
+        disabled={pending}
+        fileName={rules.name}
+        constraints={rules.rows}
+        error={rules.error}
+        onDeduction={(id, deduction) =>
+          rules.setRows((rows) =>
+            rows.map((rule) => (rule.id === id ? { ...rule, deduction } : rule)),
+          )
+        }
+        onImport={(file) => {
+          setCreated(null);
+          void rules.select(file);
+        }}
+        onClear={() => {
+          setCreated(null);
+          rules.clear();
+        }}
       />
       <TestFileImport
-        fileName={testFileName}
-        tests={tests}
-        error={testError}
-        onImport={(file) => void importTests(file)}
-        onClear={clearTests}
+        disabled={pending}
+        fileName={cases.name}
+        tests={cases.rows}
+        error={cases.error}
+        onImport={(file) => {
+          setCreated(null);
+          void cases.select(file);
+        }}
+        onClear={() => {
+          setCreated(null);
+          cases.clear();
+        }}
       />
+      {reading ? <p role="status">Reading lab files…</p> : null}
+      {invalidPoints ? (
+        <p role="alert" className="live-alert">
+          Enter a deduction from 0 to 10 with up to two decimal places for each constraint.
+        </p>
+      ) : null}
       {formError ? <LiveError error={formError} /> : null}
       {created ? (
         <div className="live-authoring-result">
@@ -398,7 +434,7 @@ export function CreateLabForm({ classId }: { readonly classId: string }) {
         <button
           className="live-button"
           type="submit"
-          disabled={pending || session.csrfToken === null}
+          disabled={pending || blocked || created !== null || session.csrfToken === null}
         >
           {pending ? "Creating…" : "Create lab"}
         </button>
@@ -408,6 +444,8 @@ export function CreateLabForm({ classId }: { readonly classId: string }) {
 }
 
 function ConstraintFileImport({
+  disabled,
+  onDeduction,
   fileName,
   constraints,
   error,
@@ -415,13 +453,18 @@ function ConstraintFileImport({
   onClear,
 }: {
   readonly fileName: string;
-  readonly constraints: readonly LabConstraintImport[];
+  readonly constraints: readonly DraftRule[];
+  readonly onDeduction: (id: string, deduction: string) => void;
   readonly error: string | null;
   readonly onImport: (file: File) => void;
   readonly onClear: () => void;
+  readonly disabled: boolean;
 }) {
   const fileInput = useRef<HTMLInputElement | null>(null);
-  const totalDeduction = constraints.reduce((total, constraint) => total + constraint.deduction, 0);
+  const totalDeduction = constraints.reduce(
+    (total, constraint) => total + (points(constraint.deduction) ?? NaN),
+    0,
+  );
 
   useEffect(() => {
     if (error !== null && fileInput.current !== null) fileInput.current.value = "";
@@ -433,13 +476,14 @@ function ConstraintFileImport({
   }
 
   return (
-    <fieldset className="live-choice" id="lab-constraints">
+    <fieldset className="live-choice" disabled={disabled} id="lab-constraints">
       <legend>Constraint file</legend>
       <p className="live-hint">
         Import one JSON file with the deduction rules for this lab. Each constraint has{" "}
-        <code>id</code>, <code>text</code> and <code>deduction</code> from 0 to 10. Rules that start
-        with “Do not use” or “Do not call”, with banned names in backticks, are checked by code;
-        other rules are checked by the model and confirmed by a TA.
+        <code>id</code>, <code>text</code> and <code>deduction</code> from 0 to 10. You can edit
+        each deduction below. Rules that start with “Do not use” or “Do not call”, with banned names
+        in backticks, are checked by code; other rules are checked by the model and confirmed by a
+        TA.
       </p>
       <div className="live-import-upload">
         <ImportDropzone
@@ -471,7 +515,6 @@ function ConstraintFileImport({
       {error ? (
         <p className="live-alert" role="alert">
           {error}
-          {constraints.length > 0 ? " Previously imported constraints were kept." : ""}
         </p>
       ) : null}
       {constraints.length === 0 ? (
@@ -484,7 +527,9 @@ function ConstraintFileImport({
             </strong>
             <span>{fileName}</span>
             <span>limit {MAX_IMPORT_CONSTRAINTS}</span>
-            <span>{formatPoints(totalDeduction)} total deduction</span>
+            {Number.isFinite(totalDeduction) ? (
+              <span>{formatPoints(totalDeduction)} total deduction</span>
+            ) : null}
           </div>
           <div className="live-table-wrap live-import-preview live-constraints-preview">
             <table className="live-table">
@@ -500,7 +545,16 @@ function ConstraintFileImport({
                 {constraints.map((constraint) => (
                   <tr key={constraint.id}>
                     <th scope="row">{constraint.id}</th>
-                    <td>{formatPoints(constraint.deduction)}</td>
+                    <td>
+                      <input
+                        type="text"
+                        aria-label={`Deduction for ${constraint.id}`}
+                        aria-invalid={points(constraint.deduction) === null}
+                        inputMode="decimal"
+                        value={constraint.deduction}
+                        onChange={(event) => onDeduction(constraint.id, event.target.value)}
+                      />
+                    </td>
                     <td title={constraint.text}>{constraint.text}</td>
                   </tr>
                 ))}
@@ -521,6 +575,7 @@ function ConstraintFileImport({
 }
 
 function TestFileImport({
+  disabled,
   fileName,
   tests,
   error,
@@ -532,6 +587,7 @@ function TestFileImport({
   readonly error: string | null;
   readonly onImport: (file: File) => void;
   readonly onClear: () => void;
+  readonly disabled: boolean;
 }) {
   const encoder = new TextEncoder();
   const fileInput = useRef<HTMLInputElement | null>(null);
@@ -552,7 +608,7 @@ function TestFileImport({
   }
 
   return (
-    <fieldset className="live-choice" id="lab-tests">
+    <fieldset className="live-choice" disabled={disabled} id="lab-tests">
       <legend>Test file</legend>
       <p className="live-hint">
         Import one JSON file with the tests for this lab. Each test has <code>id</code>,{" "}
@@ -586,7 +642,6 @@ function TestFileImport({
       {error ? (
         <p className="live-alert" role="alert">
           {error}
-          {tests.length > 0 ? " Previously imported tests were kept." : ""}
         </p>
       ) : null}
       {tests.length === 0 ? (
@@ -679,7 +734,7 @@ function ImportDropzone({
         event.preventDefault();
         setDragging(false);
         const file = event.dataTransfer.files[0];
-        if (file !== undefined) onImport(file);
+        if (file !== undefined && !inputRef.current?.matches(":disabled")) onImport(file);
       }}
     >
       <input

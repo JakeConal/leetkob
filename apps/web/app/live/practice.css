@@ -418,15 +418,14 @@
   width: 18%;
 }
 .practice-tools .live-constraints-preview th:nth-child(2) {
-  width: 14%;
+  width: 8.5rem;
 }
 .practice-tools .live-constraints-preview th:nth-child(3) {
-  width: 68%;
+  width: auto;
 }
 .practice-tools .live-constraints-preview td:nth-child(3) {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 .practice-tools .live-tests-preview .live-table {
   table-layout: fixed;

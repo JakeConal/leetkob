@@ -11,7 +11,7 @@ export default function LiveCreateLabPage() {
   if (classId.length === 0) return <p className="live-muted">This class address is not valid.</p>;
   return (
     <div className={styles["authoring"]}>
-      <CreateLabForm classId={classId} />
+      <CreateLabForm key={classId} classId={classId} />
     </div>
   );
 }

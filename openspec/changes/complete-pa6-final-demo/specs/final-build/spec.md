@@ -46,6 +46,25 @@ An assigned TA SHALL create a fresh lab in their class with a statement, tests, 
 - **WHEN** the team starts with seeded accounts and classes
 - **THEN** the demo lab, its submissions and all subsequent actions are created live and survive reload
 
+#### Scenario: Editable deductions and private tests
+
+- **WHEN** the TA imports sample and hidden tests and sets distinct fractional deductions for a hard rule and a semantic constraint
+- **THEN** the lab retains both kinds of tests and exact hundredths for each rule
+- **AND** after reload the TA and enrolled students see the statement, schedule, model notice, constraints, deductions and samples without hidden inputs or expected outputs
+
+#### Scenario: Invalid drafts and replacement files
+
+- **WHEN** a file replacement is pending or invalid, or a slower file finishes after a newer choice
+- **THEN** the form SHALL prevent submission of stale data and use only the latest valid selection
+- **WHEN** the API receives an invalid schedule, duplicate test ID, quoted, oversized or over-precise deduction
+- **THEN** it SHALL return a 400 problem and persist no partial lab
+
+#### Scenario: The creation response is lost
+
+- **WHEN** the TA retries unchanged content in the same mounted form
+- **THEN** the request reuses the key and the server returns the original lab ID without duplicate rows
+- **AND** a changed request uses a fresh key, a mismatched receipt cannot confirm success and a conflicting replay is rejected
+
 ### Requirement: F3 Queued C++ judging
 
 The service SHALL enqueue each accepted submission and judge it in a separate worker against the TA's tests. Each student's page SHALL progress from queued to a final result without manual refresh.

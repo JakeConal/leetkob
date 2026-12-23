@@ -38,6 +38,14 @@ Use the complete class list returned by `/v2/auth/me` to decide whether to show 
 
 Clearing TanStack Query alone leaves React form state mounted. Key the workspace by the session change counter. Preserve the verification and invitation entry pages because they consume a one-use URL fragment before sign-in. Test both the grade table and the appeal card before verifying that neither retains the prior student's reason.
 
+### F2 · Verify exactly what the TA creates
+
+Use the existing JSON import formats and let the assigned TA adjust the deduction for each rule before creation. Accept a decimal comma or point in the editor. Send JSON numbers, using the existing hundredths decoder at the API boundary. Reject quoted numbers and check the upper bound before multiplying by 100. The checker continues to classify the saved text.
+
+Each file selection supersedes its predecessor. Discard stale asynchronous reads and block submission while reading or after an invalid replacement. Keep the last serialized request and key in the mounted form only. When the response is lost, retry the identical content with that key. A changed request gets a new key. Match the lab ID shape, class and title before offering the link. After leaving the form, check the class list before resubmitting.
+
+Read the database to confirm that hidden cases were actually saved. Use separate TA and student reads to verify that only sample cases, the statement, schedule, model notice and intended rules are visible. The F2 exercise ends before judging and makes no provider request.
+
 ### F3 · Recover one submission and follow its verdict
 
 Keep the unconfirmed source and idempotency key in memory within the mounted session, student and lab. A lost response can follow a successful commit. Retry identical code with its original key. Use a fresh key for changed code or an intentional submission after confirmation. After a reload, check history before submitting again. Drafts never carry request keys.

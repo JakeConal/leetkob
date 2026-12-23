@@ -17,19 +17,13 @@ var (
 )
 
 type requestBody struct {
-	Title       string          `json:"title"`
-	Statement   string          `json:"statement"`
-	OpensAt     string          `json:"opensAt"`
-	Deadline    string          `json:"deadline"`
-	Constraints []constraintReq `json:"constraints"`
-	Tests       []testReq       `json:"tests"`
-	Limits      limitsReq       `json:"limits"`
-}
-
-type constraintReq struct {
-	ID        string      `json:"id"`
-	Text      string      `json:"text"`
-	Deduction json.Number `json:"deduction"`
+	Title       string       `json:"title"`
+	Statement   string       `json:"statement"`
+	OpensAt     string       `json:"opensAt"`
+	Deadline    string       `json:"deadline"`
+	Constraints []Constraint `json:"constraints"`
+	Tests       []testReq    `json:"tests"`
+	Limits      limitsReq    `json:"limits"`
 }
 
 type testReq struct {
@@ -95,9 +89,8 @@ func validateBody(body requestBody) (Draft, error) {
 	if n := len(body.Tests); n < 1 || n > MaxTests {
 		return Draft{}, ErrInvalid
 	}
-	constraints := make([]Constraint, len(body.Constraints))
 	seenConstraints := make(map[string]struct{}, len(body.Constraints))
-	for i, item := range body.Constraints {
+	for _, item := range body.Constraints {
 		if !constraintIDPattern.MatchString(item.ID) {
 			return Draft{}, ErrInvalid
 		}
@@ -108,11 +101,6 @@ func validateBody(body requestBody) (Draft, error) {
 		if chars := utf8.RuneCountInString(item.Text); chars < 1 || chars > 4096 {
 			return Draft{}, ErrInvalid
 		}
-		deduction, err := parseDeduction(item.Deduction)
-		if err != nil {
-			return Draft{}, ErrInvalid
-		}
-		constraints[i] = Constraint{ID: item.ID, Text: item.Text, Deduction: Hundredths(deduction)}
 	}
 	tests := make([]Test, len(body.Tests))
 	seenTests := make(map[string]struct{}, len(body.Tests))
@@ -152,7 +140,7 @@ func validateBody(body requestBody) (Draft, error) {
 		Statement:       body.Statement,
 		OpensAt:         opensAt,
 		Deadline:        deadline,
-		Constraints:     constraints,
+		Constraints:     body.Constraints,
 		Tests:           tests,
 		CPUSeconds:      cpu,
 		MemoryMiB:       memory,
@@ -189,7 +177,7 @@ func parseDeduction(number json.Number) (int, error) {
 		return 0, ErrInvalid
 	}
 	w, err := strconv.Atoi(whole)
-	if err != nil {
+	if err != nil || w > 10 {
 		return 0, ErrInvalid
 	}
 	f := 0
