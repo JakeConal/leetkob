@@ -83,12 +83,21 @@ PROVIDERS = {
 }
 
 
+ENV_FILE = Path(".config/leetkob/.env")
+
+
+def select_private_file(value):
+    # Compatibility only. Never pass the supplied path to a filesystem operation.
+    if value != str(Path.home() / ENV_FILE):
+        raise argparse.ArgumentTypeError("Only the designated private configuration file is allowed.")
+    return True
+
+
 def private_env_path():
-    relative = Path(".config/leetkob/.env")
-    path = Path.home() / relative
+    path = Path.home() / ENV_FILE
     try:
         info = path.lstat()
-        if (path.resolve(strict=True) != Path.home().resolve(strict=True) / relative
+        if (path.resolve(strict=True) != Path.home().resolve(strict=True) / ENV_FILE
                 or not stat.S_ISREG(info.st_mode)
                 or info.st_uid != os.getuid() or info.st_mode & 0o077):
             raise RuntimeError("Expected a private, owner-only file.")
@@ -121,7 +130,10 @@ def read_token(env_file, provider="nvidia"):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--env-file", action="store_true", help="Read the private ~/.config/leetkob/.env instead of prompting")
+    parser.add_argument(
+        "--env-file", nargs="?", const=True, type=select_private_file, metavar="PATH",
+        help="Read ~/.config/leetkob/.env. An explicit path must match its absolute path.",
+    )
     parser.add_argument("--provider", choices=sorted(PROVIDERS), default="nvidia", help="Model provider whose token is installed")
     arguments = parser.parse_args()
     env_file = private_env_path() if arguments.env_file else None
