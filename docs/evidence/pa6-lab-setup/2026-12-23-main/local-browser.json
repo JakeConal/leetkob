@@ -1,0 +1,57 @@
+{
+  "commit": "747fa467b1aac8416e48a1f716129d9e782ed14d",
+  "browser": "161.0.8219.4",
+  "local": true,
+  "creation": {
+    "statuses": [201, 201],
+    "firstResponseDropped": true,
+    "sameKey": true,
+    "sameLabId": true
+  },
+  "persisted": {
+    "labCount": 1,
+    "tests": 3,
+    "hidden": 2,
+    "deductionHundredths": [125, 275],
+    "replays": 1
+  },
+  "reads": [
+    {
+      "role": "TA A",
+      "width": 1280,
+      "status": 200,
+      "statementMatched": true,
+      "scheduleMatched": true,
+      "noticePresent": true,
+      "ruleIds": ["C1", "C2"],
+      "deductions": [1.25, 2.75],
+      "visibleTests": ["sample-1"],
+      "hiddenMarkersFound": false
+    },
+    {
+      "role": "SV1",
+      "width": 375,
+      "status": 200,
+      "statementMatched": true,
+      "scheduleMatched": true,
+      "noticePresent": true,
+      "ruleIds": ["C1", "C2"],
+      "deductions": [1.25, 2.75],
+      "visibleTests": ["sample-1"],
+      "hiddenMarkersFound": false
+    },
+    {
+      "role": "SV2",
+      "width": 1280,
+      "status": 200,
+      "statementMatched": true,
+      "scheduleMatched": true,
+      "noticePresent": true,
+      "ruleIds": ["C1", "C2"],
+      "deductions": [1.25, 2.75],
+      "visibleTests": ["sample-1"],
+      "hiddenMarkersFound": false
+    }
+  ],
+  "otherClassTA": 404
+}

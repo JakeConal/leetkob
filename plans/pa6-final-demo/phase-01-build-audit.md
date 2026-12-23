@@ -55,6 +55,8 @@ ONBOARDING_TEST_ORIGIN="$WEB_ORIGIN" TA_PUBLISH_TEST_ORIGIN="$WEB_ORIGIN" node -
 
 ### F2
 
+**Đạt cục bộ tại `747fa46`** · [Kết quả sau PR #119](../../docs/evidence/pa6-lab-setup/2026-12-23-main/README.md) gồm bốn phiên với API Go, hai lần POST cùng ID, đúng một lab đã lưu, 8 test Go chính, 19 test con và 88 test trình duyệt.
+
 **Tạo lab trong lớp của TA** · Dùng [mẫu constraints](../../apps/web/public/constraint-file-example.json) và [mẫu test](../../apps/web/public/test-file-example.json). Đặt C1 cấm gọi `std::sort` với mức trừ 1,25 điểm và C2 yêu cầu tự cài merge sort với mức trừ 2,75 điểm. Đây là giá trị kiểm thử, TA tự chọn khi demo.
 
 | Ca kiểm tra                                                                      | Kết quả cần thấy                                                                                                                                                                                                                                   |

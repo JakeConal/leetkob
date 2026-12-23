@@ -1375,3 +1375,8 @@ want 10`).
 - **Finding** — Codex reproduced a fresh key on an unchanged retry, a stale draft still eligible after a failed file replacement, and a 201 for a deduction encoded as a JSON string. The contract already requires a number.
 - **Changed** — Let the TA edit each imported deduction. Use the existing fixed-precision decoder, bound whole points before conversion, and reject malformed inputs. Ignore superseded file reads. Reuse the last key in memory for an identical request and check the receipt before linking the lab.
 - **Verification** — [F2](plans/pa6-final-demo/phase-01-build-audit.md#f2) covers rejected payloads, persisted hidden tests and safe projections. The local browser dropped a successful response and recovered the same lab. No model call, contract change or deployment.
+
+### 2026-12-23 – PA#6 F2 evidence after PR #119
+
+- **Verified** — Codex compared the merge tree with the PR head, rebuilt `747fa467b1aac8416e48a1f716129d9e782ed14d` and checked the version endpoint. [Local evidence](docs/evidence/pa6-lab-setup/2026-12-23-main/README.md) records a lost 201, the same lab ID on retry, one saved lab, three stored tests and sample-only reads after reload. Both deductions matched the TA's edits.
+- **Scope** — Four independent HTTP sessions ran separately from 8 Go tests with 19 subtests and 88 browser fixture tests. No real provider or deployment. Live F2 remains a rehearsal task.
