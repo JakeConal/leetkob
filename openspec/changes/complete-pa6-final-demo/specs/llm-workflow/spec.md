@@ -15,6 +15,13 @@ The team SHALL show one feature or fix with its original goal, file and test bou
 - **WHEN** a member opens the recorded brief, compares revisions and shows the check
 - **THEN** the examiner can distinguish assistant output, human decisions and the final implementation from retained evidence
 
+#### Scenario: A temporary workflow evaluates the fix
+
+- **WHEN** the team shows the [W1 trials](../../../../../docs/evidence/pa6-workflow/w1/README.md#w13)
+- **THEN** each job is linked to the source it ran and its recorded scoring result
+- **AND** the team can reproduce both scores from saved predictions without calling a provider
+- **AND** the presentation separates the request for rework from implementation choices and identifies any missing file boundaries
+
 #### Scenario: The original brief is unavailable
 
 - **WHEN** the team has only a reconstruction or a parent commit without evidence of the handoff
