@@ -81,3 +81,34 @@ func TestSpanLogsPartialModelTokenCounts(t *testing.T) {
 		t.Fatalf("unexpected inputTokens in log: %v", entry["inputTokens"])
 	}
 }
+
+func TestConstraintIDsAreLimitedToWorkerDecisionLogs(t *testing.T) {
+	var logs bytes.Buffer
+	rec := Recorder{Service: "worker", Log: slog.New(slog.NewJSONHandler(&logs, nil))}
+	ctx := rec.Claim(t.Context(), CheckQueue, Link{}, "", "", "", 1, time.Now(), time.Now())
+	for _, tc := range []struct {
+		operation string
+		ids       []string
+		want      bool
+	}{
+		{HardRules, []string{"C1", "ban-sort_2"}, true},
+		{ModelOffline, []string{"C2"}, true},
+		{ModelCall, []string{"C2", "name@example.test"}, false},
+		{HardRules, []string{"C1", "secret\ntext"}, false},
+		{ModelCall, []string{"ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567"}, false},
+		{CheckStore, []string{"C1"}, false},
+	} {
+		logs.Reset()
+		_, span := Start(ctx, tc.operation)
+		span.End(WithConstraintIDs(ctx, tc.ids), OK, Fields{})
+		var event map[string]json.RawMessage
+		if err := json.Unmarshal(logs.Bytes(), &event); err != nil {
+			t.Fatal(err)
+		}
+		ids, present := event["constraintIds"]
+		expected, _ := json.Marshal(tc.ids)
+		if present != tc.want || (present && !bytes.Equal(ids, expected)) {
+			t.Errorf("invalid constraint disclosure for %s: %s", tc.operation, ids)
+		}
+	}
+}

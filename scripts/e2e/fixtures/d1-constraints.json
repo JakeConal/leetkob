@@ -1,0 +1,7 @@
+{
+  "constraints": [
+    { "id": "Qualified", "text": "Do not call `std::sort`.", "deduction": 1 },
+    { "id": "Bare", "text": "Do not use `sort`.", "deduction": 1 },
+    { "id": "Header", "text": "Do not use `<algorithm>`.", "deduction": 1 }
+  ]
+}

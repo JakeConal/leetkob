@@ -48,6 +48,12 @@ Use structured Go events for the isolated compile/run smoke test and all nine co
 
 The [main report](../../../docs/evidence/pa6-sandbox/2026-12-22-main/README.md) records all nine controls and the isolated compile/run check on `c763f870f0c458906bd7f32ab22f618b01cb2b5e`. The PR artifact uses its own synthetic merge SHA. Neither report identifies the deployed VM.
 
+### F5 · Separate library calls from iterator operations
+
+The analyzer follows the first include path to a declaration. With `<algorithm>` included first, an implicit range-for dereference can resolve to a standard library iterator operator under that header. Exclude resolved overload operators from the C++17 algorithm header rule. Keep explicit bans on named functions, including swap, independent. Compare two accepted programs on the same input and require the library call's original line as the only evidence for each ban.
+
+Log the ordered IDs decided by the checker at `check.hard_rules`. Derive each `model.call` or `model.offline` list from the sanitized batch sent for initial evaluation and repair. Log only valid ID lists within the lab limit. Keep the field out of stored spans and HTTP responses. Confirm `check.store` succeeded before interpreting a missing model event. A refused reservation, an interrupted check or a missing trace alone cannot prove D1.
+
 ### F7 · Enforce a smaller lab budget before dispatch
 
 The TA enters USD with up to six fractional digits. Convert the digits directly to integer micro-USD. The [lab contract](../../../docs/contract/pa3-openapi.json) accepts optional `limits.budgetCapMicros` from 1 through 250000 at creation. Omission preserves the existing ceiling. The assigned TA sees the stored value on refresh. Student and admin lab reads omit the field at the database projection. Existing observer telemetry remains separate.

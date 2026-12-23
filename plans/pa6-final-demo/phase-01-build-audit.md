@@ -197,3 +197,18 @@ Từ `apps/backend` với `POSTGRES_URL` trỏ tới PostgreSQL thử nghiệm, 
 - 77 test web và 11 [test Chromium dùng phản hồi giả lập](../../scripts/browser/student-lab.test.mjs) đạt. Đã thử mất biên nhận, sửa mã, gửi mới sau khi xác nhận, lỗi 429 có thời gian chờ và tự phục hồi sau 503. Lint, định dạng, typecheck và build web đạt.
 - Chạy riêng Chromium 375 và 1280 px với Next.js, Go handlers, phiên thử nghiệm riêng trên PostgreSQL và tiến trình worker dùng Docker sandbox, tắt model. Ngắt phản hồi sau khi API trả 202 cho SV1. Lần thử lại giữ cùng khóa và ID. Khi worker dừng có hai job chưa chạy. Sau khi chạy lại, bài nhân đôi đúng nhận AC, bài luôn in 6 nhận WA ở test ẩn. Cả hai lịch sử và kết quả tự đổi, không tải lại. Hai job xong ở lần đầu, hai verdict, bốn dòng test, hai span sandbox và hai lần lưu thành công. Khởi động lại không tăng các số này. Tải lại trang chi tiết vẫn đúng.
 - Kết luận một lần chạy chỉ áp dụng khi dừng trước lúc nhận job. Nếu mất lease giữa chừng thì có thể chạy lại, nhưng lần cũ không thể ghi đè kết quả. Chưa diễn tập trên VM.
+
+### F5
+
+**Kế hoạch D1 ngày 23/12/2026 từ `a15d4d8`**
+
+- Nộp chương trình C++ sắp xếp đúng với hàm `sort` tự viết, tên cấm trong chú thích và chuỗi, chỉ dùng `<algorithm>` để gọi `std::swap`. Phải AC, pass các luật cấm, không chứng cứ vi phạm, không lượt model. Phát hiện so khớp từ khóa hoặc chỉ xét include.
+- Đối chứng bằng bài AC gọi `std::sort`. Phải có violation ở dòng gọi, không gọi model. Phát hiện bỏ qua luật hoặc sai vị trí.
+- Lab trộn luật cứng và ngữ nghĩa. Đối chiếu ID ở log luật cứng, yêu cầu gửi tới model giả và cả lượt sửa phản hồi. Chỉ ID ngữ nghĩa được gửi. Không ghi mã nguồn, đề, nội dung constraint, phản hồi hay thông tin đăng nhập vào log. Phát hiện lọt luật đã quyết định hoặc log thiếu ID.
+
+**Đã kiểm tra trên nhánh F5**
+
+- Trước khi sửa, [test PostgreSQL và Docker](../../apps/backend/internal/adapters/postgres/hard_rules_integration_test.go) báo sai luật Header ở bài tự viết. Bài gọi thư viện có thêm chứng cứ dòng 9. Bộ phân tích gán phép giải tham chiếu iterator trong vòng lặp cho header được nạp đầu tiên. [Test đơn vị](../../apps/backend/internal/checker/hardrule/decide_test.go) tái hiện lỗi ở ba dạng toán tử.
+- Sau sửa, cả hai bài qua cả ba test (mẫu, số âm và số trùng, một phần tử). Đã đọc [file luật D1](../../scripts/e2e/fixtures/d1-constraints.json) và [file test](../../apps/web/public/test-file-example.json) bằng bộ nhập của giao diện TA và dùng đúng hai file đó cho test PostgreSQL. [Bài bẫy](../../scripts/e2e/fixtures/own-sort.cpp) có ba pass và không có chứng cứ. [Đối chứng](../../scripts/e2e/fixtures/sort.cpp) có ba violation cùng chỉ dòng 10. Worker dùng quyền hạn chế, lưu thành công, không có lượt model hay giữ ngân sách.
+- [Test hỗn hợp](../../apps/backend/cmd/worker/hard_rules_test.go) đối chiếu JSON thật gửi cho model offline với log. C1 và C3 do luật cứng xử lý. Cả hai lượt chỉ gửi C2. [Transport giả lập](../../apps/backend/cmd/worker/model_telemetry_test.go) kiểm tra cả lượt sửa và timeout. Không gọi nhà cung cấp.
+- 142 test cấp cao nhất của sáu gói Go đạt với race detector. [Checker Docker](../../apps/backend/internal/checker/image_test.go) khớp cả 10 cặp nhãn của nhóm. Chưa diễn tập trên VM.

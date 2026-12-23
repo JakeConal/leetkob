@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"log/slog"
 	"regexp"
+	"slices"
 	"time"
 )
 
@@ -88,6 +89,29 @@ type Recorder struct {
 
 type contextKey struct{}
 type modelKey struct{}
+type constraintKey struct{}
+
+var constraintIDPattern = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_-]{0,31}$`)
+
+// WithConstraintIDs scopes worker log metadata to one decision or model batch.
+// Reject the whole list on malformed historical IDs instead of logging a
+// misleading subset. Keep TA text and source out of both logs and spans.
+func WithConstraintIDs(ctx context.Context, ids []string) context.Context {
+	if current(ctx) == nil {
+		return ctx
+	}
+	// Match the lab limit, independently bounding worker log size.
+	if len(ids) > 20 {
+		ids = nil
+	}
+	for _, id := range ids {
+		if !constraintIDPattern.MatchString(id) {
+			ids = nil
+			break
+		}
+	}
+	return context.WithValue(ctx, constraintKey{}, slices.Clone(ids))
+}
 
 type modelAttempt struct {
 	number        int
@@ -254,6 +278,11 @@ func (s *ActiveSpan) finish(ctx context.Context, ended time.Time, status string,
 		}
 		if span.HTTPStatus > 0 {
 			attrs = append(attrs, "httpStatus", span.HTTPStatus, "method", span.Method, "route", span.Route)
+		}
+		if span.Operation == HardRules || span.Operation == ModelCall || span.Operation == ModelOffline {
+			if ids, ok := ctx.Value(constraintKey{}).([]string); ok && ids != nil {
+				attrs = append(attrs, "constraintIds", ids)
+			}
 		}
 		if span.ModelAttempt > 0 {
 			attrs = append(attrs, "modelAttempt", span.ModelAttempt, "model", span.Model)

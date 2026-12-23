@@ -39,6 +39,11 @@ func (c *Checker) Check(ctx context.Context, in Input) (Result, error) {
 		return Result{Findings: unsureFindings(in, CausePricing)}, nil
 	}
 
+	ids := make([]string, len(sanitized.Constraints))
+	for i, c := range sanitized.Constraints {
+		ids[i] = c.ID
+	}
+	modelCtx := telemetry.WithConstraintIDs(ctx, ids)
 	var calls int
 	var lastCause UnsureCause
 	for attempt := 1; attempt <= 2; attempt++ {
@@ -58,7 +63,7 @@ func (c *Checker) Check(ctx context.Context, in Input) (Result, error) {
 		if attempt == 2 {
 			system += RepairNote
 		}
-		callCtx, cancel := context.WithTimeout(telemetry.WithModelAttempt(ctx, attempt, reservation.ID), c.Timeout)
+		callCtx, cancel := context.WithTimeout(telemetry.WithModelAttempt(modelCtx, attempt, reservation.ID), c.Timeout)
 		resp, callErr := c.Model.Complete(callCtx, CompletionRequest{
 			System:          system,
 			UserJSON:        sanitized.UserJSON,

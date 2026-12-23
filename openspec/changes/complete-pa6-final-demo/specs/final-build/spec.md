@@ -83,6 +83,18 @@ Hard rules SHALL decide ban-list constraints before semantic evaluation and avoi
 - **WHEN** a submission defines its own sort, mentions the banned name in a comment or string, or includes algorithm only for std::swap
 - **THEN** none triggers a false violation and the call log excludes the rule-decided constraint
 
+#### Scenario: D1 Compare a range loop with a real algorithm call
+
+- **WHEN** both accepted submissions use range loops and include `<algorithm>` before the container header
+- **THEN** the header ban ignores implicit iterator operators and swap, and cites only the original library sort line for the violating submission
+- **AND** a separate explicit ban on swap still detects a resolved library swap
+
+#### Scenario: D1 Inspect a mixed check by submission ID
+
+- **WHEN** hard rules decide some constraints and the remaining constraints require semantic evaluation
+- **THEN** the worker log identifies decided IDs separately from the IDs sent on each initial or repair attempt
+- **AND** hard-rule IDs never enter a model request, and logs omit prompts, code and responses
+
 ### Requirement: F6 Semantic verdicts
 
 A real model SHALL receive only the statement, relevant constraints and code stripped of comments and student identity. It SHALL return per-constraint pass, violation or unsure with evidence lines. Only trusted policy SHALL determine deductions.

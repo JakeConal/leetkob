@@ -62,6 +62,9 @@ func TestWorkerTracesProviderAttemptsWithoutProviderPayloads(t *testing.T) {
 	if len(spans) != 4 {
 		t.Fatalf("spans = %+v", spans)
 	}
+	if bytes.Count(logs.Bytes(), []byte(`"constraintIds":["C1"]`)) != 2 {
+		t.Fatal("initial and repair model logs must each identify the requested constraint")
+	}
 	first, repair, parent := spans[1], spans[2], spans[3]
 	for i, span := range []telemetry.Span{first, repair} {
 		if span.TraceID != parent.TraceID || span.ParentSpanID != parent.SpanID || span.SubmissionID != submissionID || span.JobID != jobID ||
