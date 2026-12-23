@@ -1,10 +1,11 @@
 # LeeTKOB Agent Rules
 
-## Stack
+## Stack and local entry points
 
-- Node.js 22.13+ with ESM, strict TypeScript, and npm workspaces.
-- NestJS on Fastify in `apps/api`; Next.js App Router, React, and TanStack Query in `apps/web`.
-- In-memory adapters are temporary PA#2 boundaries. Keep domain logic independent of storage, authentication, NestJS, and HTTP.
+- PA#6 uses Go 1.27.5 in `apps/backend` (API, worker and checker), PostgreSQL and the Next.js App Router in `apps/web` (React, TanStack Query, `/live`). Use Node.js 22.13+, ESM, strict TypeScript and npm workspaces.
+- For the local demo, follow [Compose setup](README.md#run-locally-with-docker-compose). Open `http://127.0.0.1:3000/`. The web container reaches `api:8080` internally. Compose publishes only the web port by default.
+- For host development, `npm run dev:local` defaults to web 3000, Go API 8080 and PostgreSQL 5545. See [run-local.sh](scripts/run-local.sh) for overrides. For integration tests use a disposable local database via `POSTGRES_URL`. Never point tests at the deployment.
+- `npm run dev` starts the PA#2 compatibility app (web 3000, NestJS/Fastify 3001 in `apps/api`). Keep its in-memory publication contract aligned with Go `internal/compatpub`. Keep domain logic independent of storage, authentication, frameworks and HTTP.
 
 ## Commands
 
@@ -12,8 +13,8 @@
 - Lint: `npm run lint`
 - Format check: `npm run format:check`
 - Type check: `npm run typecheck`
-- Tests: `npm test`
-- Production builds: `npm run build`
+- Tests: `npm test` (official inputs, Node suites and Go with the race detector)
+- Production builds: `npm run build` for Node workspaces. `npm run typecheck` also builds the Go module.
 - Security: `npm run security`
 
 ## Conventions
@@ -36,6 +37,12 @@
 - Never fabricate evaluation or deployment evidence: a provider request ID, token/cost record, dev-run output, CI run, or deployment URL that did not actually happen. See `AI-LOG.md` decision D13 and issue #38.
 - Never compile or parse untrusted source outside the qualified isolation boundary, and never place a live model key where student code can reach it through the environment, files, or `#include`. See `AI-LOG.md` decision D1 and the PA#3 design decisions 6-7.
 - Never weaken or skip a sandbox control, attack submission, required check, or branch protection to make a check pass.
+
+## Review and evidence
+
+- Inspect the diff for test files, `docs/contract/`, `evaluation/official/`, `evaluation/official-source.json`, `scripts/evaluation/` and `.github/workflows/`. Run `node scripts/evaluation/sources.mjs verify evaluation/official`. Review any change to the verifier or manifest separately.
+- Before attributing CI results to a commit, compare the full SHA in the job's checkout log with the intended revision. A PR's `head_sha` can differ from the temporary merge that ran. If they differ, record both and find a matching run or test that exact revision before claiming coverage. See [the PA#5 example](docs/evidence/pa6-workflow/w2/README.md#w21).
+- For a running demo, match the app's [GET /version](apps/web/app/version/route.ts) commit to that checkout. A null version leaves the build unverified. Record failed and skipped checks separately.
 
 ## Permissions
 
