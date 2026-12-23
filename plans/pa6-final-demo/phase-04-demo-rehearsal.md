@@ -41,6 +41,8 @@ dependencies: [1, 2]
 
 ### F5
 
+Đối chiếu bản demo với [kết quả tại `0daaf0d`](../../docs/evidence/pa6-hard-rules/2026-12-23-main/README.md). Dùng ID bài mới khi trình bày log.
+
 1. **D1** · TA tạo lab đọc n và n số nguyên, in dãy tăng dần cách nhau bằng dấu cách. Nhập [file ba luật](../../scripts/e2e/fixtures/d1-constraints.json) và [file test](../../apps/web/public/test-file-example.json). Đối chiếu ba luật dưới đây, mỗi luật 1 điểm. Dùng lab riêng để các luật trùng phạm vi không ảnh hưởng điểm thật. Kiểm tra worker dùng bộ phân tích cô lập và lưu được log.
    - `Qualified` — Do not call `std::sort`.
    - `Bare` — Do not use `sort`.
