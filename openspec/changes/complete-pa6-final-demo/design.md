@@ -102,7 +102,9 @@ The dashboard reads completed spans. While the trace is partial it refreshes eve
 
 ### 4. Reconstruct decisions only from evidence
 
-Use the [W1 record](../../../docs/evidence/pa6-workflow/w1/README.md) for one change. The first trial used `b52f7ab`. Its application code is identical to the evidence commit `dcb491b`, the parent of the fix `c7b226f`. Each temporary workflow adds one file to its respective source revision. Show the failed and successful scoring steps, replay the saved predictions offline and use the virtual-clock tests to explain recovery. Provider errors and the input reservation changed between trials, so the measurements cannot isolate the prompt's effect.
+For [W1](../../../docs/evidence/pa6-workflow/w1/sonar.md), start with the failing analysis at `e54b118` and the approved brief at `6056046`. Compare the flag-only CLI at `d626f03` with the [owner’s review](../../../docs/evidence/pa6-workflow/w1/sonar.md#w14) and the exact-path compatibility fix at `860e8c4`. Keep Test on a disposable, pinned PostgreSQL image with a random password and loopback port per run. Restrict evaluation artifacts to known paths and keep the grading data, branch checks and model pause intact. Distinguish the PR's changed lines from the main branch's longer new-code period when reporting SonarCloud results.
+
+Keep [the original Gemini example](../../../docs/evidence/pa6-workflow/w1/README.md) available. The first trial used `b52f7ab`. Its application code is identical to the evidence commit `dcb491b`, the parent of the fix `c7b226f`. Provider errors and the input reservation changed between trials, so the measurements cannot isolate the prompt's effect.
 
 Distinguish the user's request for rework from Codex's implementation. Neither the changed paths nor commit metadata establish the original file allowlist, exact handoff time or a manual patch. The [worker comparison](../../../docs/evidence/pa5-local/phase1.md) remains a second example if asked.
 

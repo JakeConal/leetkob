@@ -134,6 +134,8 @@ Hai test kiểm tra workflow ban đầu đều đỏ vì chưa gọi scorer cho 
 
 #### Đối chiếu với commit demo
 
+[PR #125](../../docs/evidence/pa6-workflow/w1/sonar.md#w13) sửa cách khởi tạo PostgreSQL của CI và giới hạn đường dẫn báo cáo. Dùng [lệnh mới cho bộ nhóm](../../apps/backend/checker/README.md#pa6-team-and-dev-evaluation). Các lượt Gemini có trước thay đổi này. Tách kết quả ngoại tuyến khỏi lượt chấm thật khi trình bày.
+
 1. So sánh bản trình bày với SHA đã chấm bằng `git diff --stat ecb638088d9fb0ce0440e504cc97ed9e7a9cdd18 HEAD`. Ghi riêng thay đổi tài liệu. Không gán kết quả cũ cho SHA mới.
 2. Nếu checker, broker, dữ liệu hoặc workflow thay đổi, kiểm tra lại phạm vi ảnh hưởng và xin duyệt trước khi chạy model thật.
 3. Mở [bằng chứng đã lưu](../../docs/evidence/pa6-gemini/2026-12-22-main/README.md) vì artifact GitHub sẽ hết hạn trước buổi thi. Trình bày trạng thái tạm dừng tự động và phân biệt với lượt thủ công đã chạy.

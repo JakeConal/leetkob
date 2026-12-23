@@ -1,0 +1,50 @@
+{
+  "analysis": {
+    "key": "b4c81575-d136-4d4d-8ad3-b70e2f8096b2",
+    "revision": "d626f03fe2445e06b7666df68b08bdd446ca464d",
+    "date": "2026-12-23T05:07:33+0000"
+  },
+  "qualityGate": {
+    "status": "ERROR",
+    "conditions": [
+      {
+        "status": "ERROR",
+        "metricKey": "new_security_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "3"
+      }
+    ],
+    "periods": [
+      {
+        "index": 1,
+        "mode": "previous_version",
+        "date": "2026-10-24T02:14:24+0000"
+      }
+    ]
+  },
+  "newCodeVulnerabilities": [
+    {
+      "key": "AaIhhMSWZccs8rjY1dUE",
+      "rule": "azureresourcemanager:S6378",
+      "severity": "MAJOR",
+      "path": "deploy/azure.json",
+      "line": 158
+    },
+    {
+      "key": "AaIhhMSWZccs8rjY1dUG",
+      "rule": "azureresourcemanager:S6388",
+      "severity": "MAJOR",
+      "path": "deploy/azure.json",
+      "line": 180
+    },
+    {
+      "key": "AaIhhMSWZccs8rjY1dUH",
+      "rule": "azureresourcemanager:S6388",
+      "severity": "MAJOR",
+      "path": "deploy/azure.json",
+      "line": 222
+    }
+  ]
+}
