@@ -14,7 +14,7 @@ dependencies: []
 | Thời gian      | Mở gì                                                                                                                                                                                               | Điều cần giải thích                                                                                                   |
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | 0:00–1:35 · W1 | [W1](../../docs/evidence/pa6-workflow/w1/README.md), [bản sửa](https://github.com/JakeConal/leetkob/commit/c7b226fcfeb1dd30c73f10945a874c658cdb2b36), [Changed](../../AI-LOG.md#2026-12-23--pa6-w1) | Từ một ca trừ oan đến yêu cầu sửa, diff, lần chấm lại và quyết định của người giao việc.                              |
-| 1:35–2:40 · W2 | Test của SHA demo, [PR #93](https://github.com/JakeConal/leetkob/pull/93), [bảo vệ dữ liệu gốc](../../scripts/evaluation/sources.mjs)                                                               | Chỉ ra check nào phát hiện lỗi, bản sửa và cách kiểm tra các file test, label, contract không bị sửa để qua kiểm tra. |
+| 1:35–2:40 · W2 | [Job Test và cảnh báo](../../docs/evidence/pa6-workflow/w2/checks.json), [PR #93](https://github.com/JakeConal/leetkob/pull/93), [diff và CI](../../docs/evidence/pa6-workflow/w2/README.md#w23)    | Chỉ ra check nào phát hiện lỗi, bản sửa và cách kiểm tra các file test, label, contract không bị sửa để qua kiểm tra. |
 | 2:40–3:20 · W3 | [Quy tắc dự án](../../AGENTS.md), lịch sử và ví dụ áp dụng sau đó                                                                                                                                   | Phân biệt sự cố, commit bổ sung quy tắc, lần quy tắc ngăn lỗi tái diễn.                                               |
 | 3:20–4:00 · W4 | [D11–D13](../../AI-LOG.md#d11--changed-add-the-product-owner-deadline-gate), bằng chứng người duyệt và việc tự làm                                                                                  | Ai đã giữ quyền quyết định, vì sao bác một phương án và việc nào thực sự không dùng AI.                               |
 
@@ -32,11 +32,19 @@ Mở trước [hồ sơ W1](../../docs/evidence/pa6-workflow/w1/README.md) ở c
 
 **Khi tập** · Chạy [lệnh kiểm tra ngoại tuyến](../../docs/evidence/pa6-workflow/w1/README.md#w13) trước buổi demo. Nếu giám khảo hỏi thay đổi khác, mở [so sánh worker](../../docs/evidence/pa5-local/phase1.md), [diff 89fce5e → b8d19ea](https://github.com/JakeConal/leetkob/compare/89fce5e...b8d19ea) và [CI](https://github.com/JakeConal/leetkob/actions/runs/49122841870).
 
-## Lệnh tra cứu W2–W4 từ gốc repo
+## W2
+
+Mở trước [hồ sơ W2](../../docs/evidence/pa6-workflow/w2/README.md) và job Test của chính bản đang demo. Khi tập, dùng `c658cc0` để minh họa cách đối chiếu SHA.
+
+| Mốc              | Thao tác và ý chính                                                                                                                                                                                                                                                                                                                              |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1:35–1:50 · W2.1 | Chỉ SHA ứng dụng, SHA cuối bước checkout và kết quả `npm test` của [job tương ứng](../../docs/evidence/pa6-workflow/w2/README.md#w21). Nêu riêng các check đỏ hoặc bỏ qua.                                                                                                                                                                       |
+| 1:50–2:20 · W2.2 | Mở [AI-LOG và hai dòng test](../../docs/evidence/pa6-workflow/w2/README.md#w22). Trợ lý thêm test nhưng bỏ sót cấu hình. So sánh [SonarCloud đỏ](https://github.com/JakeConal/leetkob/runs/151001099858) với [xanh](https://github.com/JakeConal/leetkob/runs/151002691750). Giải thích vì sao test cố tình dùng quyền file và URL không hợp lệ. |
+| 2:20–2:40 · W2.3 | Chạy `git diff --name-status 4d1993c abcce8e`. Mở [bản sửa](https://github.com/JakeConal/leetkob/commit/abcce8eadbde86213aba41e3d90bf2f74186d15e) và [kiểm tra nhãn](../../docs/evidence/pa6-workflow/w2/README.md#w23). Giữ nguyên assertion. CI phát hiện dữ liệu official đổi, người duyệt kiểm tra diff ngoài phạm vi đó.                    |
+
+## Lệnh tra cứu W3–W4 từ gốc repo
 
 ```sh
-git diff --name-status 4d1993c abcce8e
-git show abcce8e -- .sonarcloud.properties
 git log --oneline -- AGENTS.md
 git show e531e07 -- AGENTS.md
 git log --oneline 8a13df1..3d2d131
@@ -45,6 +53,6 @@ git log --oneline 8a13df1..3d2d131
 ## Khoảng trống cần xử lý trước khi tự chấm
 
 - **W1.1, W1.2 và W1.4** · Thiếu danh sách file được phép sửa trong brief. Có mã chạy trước yêu cầu và diff cô lập bản sửa, nhưng Git không xác nhận giờ giao việc. Chỉ nhận phần quyết định yêu cầu sửa đã ghi nhận. Chưa có bằng chứng thành viên tự viết bản vá. Không tự chấm đủ 16 điểm.
-- **W2.2–W2.3** · SonarCloud đổi từ đỏ sang xanh sau thay đổi phân loại file test. Cần chỉ rõ AI góp phần gây lỗi ra sao. [PR #2](../../PA2.md) là bài kiểm tra cố ý và chỉ minh họa bảo vệ contract. Đối chiếu diff thực thay vì chỉ đọc nội quy.
+- **W2.1** · Chốt SHA ứng dụng và mở log checkout trước khi ghi điểm. Job PR của tag `pa5` dùng bản hợp nhất tạm có cùng nội dung. Nếu SHA khác, lấy log đúng bản. W2.2 và W2.3 đã có bằng chứng kiểm tra lại ngày 23/12.
 - **W3.2–W3.3** · Chứng minh thứ tự sự cố, sửa hướng dẫn, lần áp dụng sau đó. Tìm hồ sơ thật nếu `e531e07` chỉ ghi bổ sung quy tắc theo rubric.
 - **W4.2–W4.3** · Xác nhận người duyệt bằng bằng chứng có thể trình bày. Chỉ thành viên trực tiếp làm mới xác nhận việc `Tool: none` và lý do. Không dùng tác vụ do AI lập tài liệu này làm ví dụ.

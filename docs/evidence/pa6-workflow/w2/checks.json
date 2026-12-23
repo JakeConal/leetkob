@@ -1,0 +1,65 @@
+{
+  "testJobs": [
+    {
+      "conclusion": "success",
+      "head_sha": "7786b4dc0fe3719bfe101d5fc580969223755315",
+      "html_url": "https://github.com/JakeConal/leetkob/actions/runs/49125579325/job/151116451292",
+      "name": "Test",
+      "steps": [
+        {
+          "completed_at": "2026-12-13T15:10:56Z",
+          "conclusion": "success",
+          "name": "Run npm test"
+        }
+      ],
+      "checkout_sha_from_log": "beb412dd61107d4333e45c313968128354c102b2"
+    },
+    {
+      "conclusion": "success",
+      "head_sha": "c658cc08a9973471b4ed06fb52946a0855b8628f",
+      "html_url": "https://github.com/JakeConal/leetkob/actions/runs/51241710827/job/158279490798",
+      "name": "Test",
+      "steps": [
+        {
+          "completed_at": "2026-12-23T03:57:25Z",
+          "conclusion": "success",
+          "name": "Run npm test"
+        },
+        {
+          "completed_at": "2026-12-23T03:57:28Z",
+          "conclusion": "success",
+          "name": "Score team cases offline with the pinned scorer"
+        }
+      ],
+      "checkout_sha_from_log": "c658cc08a9973471b4ed06fb52946a0855b8628f"
+    }
+  ],
+  "sonarChecks": [
+    {
+      "conclusion": "failure",
+      "head_sha": "4d1993c3a77d19ab06c8b3d5386e8b369d87fde1",
+      "html_url": "https://github.com/JakeConal/leetkob/runs/151001099858",
+      "name": "SonarCloud Code Analysis",
+      "title": "Quality Gate failed"
+    },
+    {
+      "conclusion": "success",
+      "head_sha": "abcce8eadbde86213aba41e3d90bf2f74186d15e",
+      "html_url": "https://github.com/JakeConal/leetkob/runs/151002691750",
+      "name": "SonarCloud Code Analysis",
+      "title": "Quality Gate passed"
+    }
+  ],
+  "selectedAnnotationsOnFailure": [
+    {
+      "path": "load/load.test.mjs",
+      "start_line": 323,
+      "title": "Using http protocol is insecure. Use https instead."
+    },
+    {
+      "path": "apps/backend/cmd/provision-pa5/credentials_test.go",
+      "start_line": 54,
+      "title": "Make sure this permission is safe."
+    }
+  ]
+}

@@ -106,6 +106,10 @@ Use the [W1 record](../../../docs/evidence/pa6-workflow/w1/README.md) for one ch
 
 Distinguish the user's request for rework from Codex's implementation. Neither the changed paths nor commit metadata establish the original file allowlist, exact handoff time or a manual patch. The [worker comparison](../../../docs/evidence/pa5-local/phase1.md) remains a second example if asked.
 
+For [W2](../../../docs/evidence/pa6-workflow/w2/README.md), compare the deployed SHA with the revision in the checkout log. The PA#5 PR job reports the tag commit as its head but ran a temporary merge with an identical tree. The main push at `c658cc0` ran the exact revision. Keep Test, skipped jobs and the independent SonarCloud result separate.
+
+PR #93 illustrates the assistant's missed test classification. Show the original assertions, both analysis results and the configuration-only repair. Review test and contract diffs separately from the official inventory check. Even a correct verifier cannot protect against simultaneous edits to the verifier or its manifest.
+
 ## Risks / Trade-offs
 
 - **Timing** — Rehearse from a cold start and allow a real review window. If the backend is unavailable for three minutes, continue workflow and individual questions before the single end-of-session retry.

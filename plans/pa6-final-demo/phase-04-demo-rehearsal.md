@@ -14,6 +14,7 @@ dependencies: [1, 2]
 - Xem lịch trên Classroom và vào đúng phòng sớm ít nhất 15 phút. Mỗi người có máy riêng, sạc, mạng ổn định, camera, micro và thẻ sinh viên để trình đầu buổi. Mở repo cùng SHA trên tất cả máy. Chuẩn bị máy thay thế.
 - Chia sẻ **toàn màn hình**. Đóng AI assistant, tắt thông báo riêng tư, dọn file chứa bí mật. Đăng nhập trước vào các phiên trình duyệt độc lập để tránh ghi đè cookie. Mở admin, TA lớp demo, hai SV cùng lớp và TA lớp khác. Riêng LeeTKOB cần thêm observer không thuộc lớp để xem dashboard.
 - Chỉ seed tài khoản, lớp và lab khác. Chuẩn bị hai lời giải C++ chạy được, một tuân thủ và một qua test nhưng vi phạm constraint. Có thể dùng bài sort-merge. Tạo lab và nộp bài trực tiếp. Tập chọn deadline ngắn hợp lệ để hết hạn trước lúc thử H2.
+- Mở [job Test cho W2.1](../../docs/evidence/pa6-workflow/w2/README.md#w21). So sánh SHA ứng dụng với SHA trong bước checkout. Nếu lệch, chuẩn bị log test của bản demo và giải thích từng test đỏ.
 - Mở sẵn [FAQ đang dùng](../../PA5.md#product-owners-faq-entries-relied-upon), test, checker, eval, log, dashboard, CI, AI-LOG và file hướng dẫn. Chỉ trình bày request đã lọc, tránh hiển thị cookie, header xác thực hay khóa.
 
 ## Kịch bản gợi ý
