@@ -9,6 +9,7 @@ The PA#6 final demo assesses the integrated LeeTKOB deployment (60 points) and t
 - Define acceptance scenarios for the eleven features, their failure cases and the release used in the live slot.
 - Map the fourteen workflow rows to Git history, tests and real decisions. Trace [W1](../../../docs/evidence/pa6-workflow/w1/README.md) through the checker and broker fix, both 102-pair trials and the recorded request. Flag missing evidence and distinguish trial revisions from the demo build.
 - Connect [W2](../../../docs/evidence/pa6-workflow/w2/README.md) to the tested checkout, the assistant’s test classification mistake in PR #93 and a replay of the official input check.
+- Refresh [project instructions](../../../AGENTS.md) for the live stack and trace [W3](../../../docs/evidence/pa6-workflow/w3/README.md) from the PA#5 checkout discrepancy to a later verification decision.
 - Plan the four-section report, a timed Google Meet rehearsal, individual questions and the fallback procedure.
 - Link the [Vietnamese evidence map](../../PA6.md) to the [five preparation phases](../../../plans/pa6-final-demo/plan.md).
 - Allow an approved, SHA-confirmed F10 run on main while automatic calls remain paused.
