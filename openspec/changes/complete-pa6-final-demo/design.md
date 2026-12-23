@@ -102,7 +102,9 @@ The dashboard reads completed spans. While the trace is partial it refreshes eve
 
 ### 4. Reconstruct decisions only from evidence
 
-Use the [worker comparison](../../../docs/evidence/pa5-local/phase1.md) to explain why the first priority policy was discarded. A parent SHA cannot establish who wrote a patch. Locate the original brief and handoff before claiming full W1 credit. Keep the human approval, instruction chronology and unaided task independently verifiable.
+Use the [W1 record](../../../docs/evidence/pa6-workflow/w1/README.md) for one change. The first trial used `b52f7ab`. Its application code is identical to the evidence commit `dcb491b`, the parent of the fix `c7b226f`. Each temporary workflow adds one file to its respective source revision. Show the failed and successful scoring steps, replay the saved predictions offline and use the virtual-clock tests to explain recovery. Provider errors and the input reservation changed between trials, so the measurements cannot isolate the prompt's effect.
+
+Distinguish the user's request for rework from Codex's implementation. Neither the changed paths nor commit metadata establish the original file allowlist, exact handoff time or a manual patch. The [worker comparison](../../../docs/evidence/pa5-local/phase1.md) remains a second example if asked.
 
 ## Risks / Trade-offs
 
