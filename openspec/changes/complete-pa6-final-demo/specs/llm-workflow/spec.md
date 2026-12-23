@@ -15,6 +15,12 @@ The team SHALL show one feature or fix with its original goal, file and test bou
 - **WHEN** a member opens the recorded brief, compares revisions and shows the check
 - **THEN** the examiner can distinguish assistant output, human decisions and the final implementation from retained evidence
 
+#### Scenario: The team reviews the SonarCloud remediation
+
+- **WHEN** the team opens the [brief committed before the patch](../../../../../docs/evidence/pa6-workflow/w1/sonar-brief.md)
+- **THEN** it can identify the agreed file boundaries, protected tests, baseline failure and intended outcome
+- **AND** the record distinguishes the assistant patch from the owner's review and reports the actual main rating separately from PR checks
+
 #### Scenario: A temporary workflow evaluates the fix
 
 - **WHEN** the team shows the [W1 trials](../../../../../docs/evidence/pa6-workflow/w1/README.md#w13)

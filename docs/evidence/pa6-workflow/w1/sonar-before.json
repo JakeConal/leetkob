@@ -1,0 +1,65 @@
+[
+  {
+    "key": "AaIhhMT-Zccs8rjY1dUS",
+    "rule": "yaml:S2068",
+    "severity": "MAJOR",
+    "path": ".github/workflows/quality.yml",
+    "line": 96
+  },
+  {
+    "key": "AaIhhMT-Zccs8rjY1dUT",
+    "rule": "secrets:S6698",
+    "severity": "BLOCKER",
+    "path": ".github/workflows/quality.yml",
+    "line": 102
+  },
+  {
+    "key": "AaIhhMSWZccs8rjY1dUE",
+    "rule": "azureresourcemanager:S6378",
+    "severity": "MAJOR",
+    "path": "deploy/azure.json",
+    "line": 158
+  },
+  {
+    "key": "AaIhhMSWZccs8rjY1dUG",
+    "rule": "azureresourcemanager:S6388",
+    "severity": "MAJOR",
+    "path": "deploy/azure.json",
+    "line": 180
+  },
+  {
+    "key": "AaIhhMSWZccs8rjY1dUH",
+    "rule": "azureresourcemanager:S6388",
+    "severity": "MAJOR",
+    "path": "deploy/azure.json",
+    "line": 222
+  },
+  {
+    "key": "AaIhhMS-Zccs8rjY1dUL",
+    "rule": "pythonsecurity:S8707",
+    "severity": "MAJOR",
+    "path": "deploy/configure-nim.py",
+    "line": 92
+  },
+  {
+    "key": "AaKdIlDsdRLvphnYfD6L",
+    "rule": "jssecurity:S8707",
+    "severity": "MAJOR",
+    "path": "scripts/evaluation/sandbox-report.mjs",
+    "line": 80
+  },
+  {
+    "key": "AaKdBab0Vhmn9SQ0oc6A",
+    "rule": "jssecurity:S8707",
+    "severity": "MAJOR",
+    "path": "scripts/evaluation/team-eval.mjs",
+    "line": 105
+  },
+  {
+    "key": "AaKdBab0Vhmn9SQ0oc5_",
+    "rule": "javascript:S4036",
+    "severity": "MINOR",
+    "path": "scripts/evaluation/team-eval.mjs",
+    "line": 116
+  }
+]
