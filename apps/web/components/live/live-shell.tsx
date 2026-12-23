@@ -140,12 +140,20 @@ export function LiveShell({ children }: { readonly children: ReactNode }) {
     [ready, closing, csrfToken, cacheScope, banner, acceptSession, logout, clearBanner],
   );
 
+  // Reset local form state as well as cached queries on account changes.
+  // Invitation and verification pages keep a one-use fragment through sign-in.
+  const entering = pathname === "/invitations/accept" || pathname === "/onboarding/verify";
   return (
     <LiveSessionContext.Provider value={value}>
       {pathname === "/" || pathname === "/live" || pathname === "/onboarding/register" ? (
         children
       ) : (
-        <AppShell wide={/^\/live\/labs\/[^/]+$/.test(pathname)}>{children}</AppShell>
+        <AppShell
+          key={entering ? "entry" : cacheScope}
+          wide={/^\/live\/labs\/[^/]+$/.test(pathname)}
+        >
+          {children}
+        </AppShell>
       )}
     </LiveSessionContext.Provider>
   );

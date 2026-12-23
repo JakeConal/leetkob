@@ -152,6 +152,12 @@ test("the lab is concealed from a student in another class", async (t) => {
   await expect(page.getByRole("heading", { name: "Final grade" })).toHaveCount(0);
 });
 
+// Verify both copies before requiring the entire page to be clear after logout or a switch.
+async function expectOwnerEvidence(page) {
+  await expect(page.getByRole("cell", { name: ownerReason, exact: true })).toBeVisible();
+  await expect(page.getByRole("article").getByText(ownerReason, { exact: true })).toBeVisible();
+}
+
 test("logout removes grades from the current tab, browser history, and another open tab", async (t) => {
   const { context, state } = await openFixture(t);
   state.published = true;
@@ -160,11 +166,11 @@ test("logout removes grades from the current tab, browser history, and another o
   await page.goto(resultPath);
   const otherTab = await context.newPage();
   await otherTab.goto(resultPath);
-  await expect(otherTab.getByText(ownerReason)).toBeVisible();
-  await expect(page.getByText(ownerReason)).toBeVisible();
+  await expectOwnerEvidence(otherTab);
+  await expectOwnerEvidence(page);
   const historyTab = await context.newPage();
   await historyTab.goto(resultPath);
-  await expect(historyTab.getByText(ownerReason)).toBeVisible();
+  await expectOwnerEvidence(historyTab);
   await historyTab.goto("/live");
 
   await page.getByRole("button", { name: "Sign out" }).click();
@@ -183,7 +189,7 @@ test("an account change clears the previous grade while the next owner's respons
   const resultTab = await context.newPage();
   await signIn(resultTab, "owner");
   await resultTab.goto(resultPath);
-  await expect(resultTab.getByText(ownerReason)).toBeVisible();
+  await expectOwnerEvidence(resultTab);
 
   const nextGrade = Promise.withResolvers();
   state.classmateGrade = nextGrade.promise;

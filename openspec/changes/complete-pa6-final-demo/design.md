@@ -32,6 +32,12 @@ The driver rejects logs without a completed broker response for this run, lab an
 
 The [verified main run](../../../docs/evidence/pa6-gemini/2026-12-22-main/README.md) used `ecb638088d9fb0ce0440e504cc97ed9e7a9cdd18` after PR #99. Both scores passed independently. The manual assessment is the live evidence. The automatic PR and push runs kept their existing pause.
 
+### F1 · Class membership and account changes
+
+Use the complete class list returned by `/v2/auth/me` to decide whether to show authoring and invitation controls. Keep the existing student restrictions and administrator inspection rights. PostgreSQL remains authoritative on every request. Compare the unrelated TA's lab and queue responses to unknown IDs, then remove membership and repeat with the original TA's active session.
+
+Clearing TanStack Query alone leaves React form state mounted. Key the workspace by the session change counter. Preserve the verification and invitation entry pages because they consume a one-use URL fragment before sign-in. Test both the grade table and the appeal card before verifying that neither retains the prior student's reason.
+
 ### F3 · Recover one submission and follow its verdict
 
 Keep the unconfirmed source and idempotency key in memory within the mounted session, student and lab. A lost response can follow a successful commit. Retry identical code with its original key. Use a fresh key for changed code or an intentional submission after confirmation. After a reload, check history before submitting again. Drafts never carry request keys.

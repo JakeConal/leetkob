@@ -24,6 +24,19 @@ The application SHALL support admin, TA and student accounts with role-specific 
 - **WHEN** an unrelated TA requests the lab and its review queue directly
 - **THEN** neither endpoint discloses the protected resource
 
+#### Scenario: T1 Membership changes with an active session
+
+- **WHEN** a TA loses membership after reading a lab and its populated review queue
+- **THEN** the same session no longer lists the class and both reads return the same no-store 404 problem as unknown resources except for the request path
+- **AND** a student in the class can read the open lab but cannot inspect reviews, while an administrator retains read-only access to both
+
+#### Scenario: Direct class links and account changes
+
+- **WHEN** a TA opens the lab creation or invitation URL for an unassigned class
+- **THEN** neither form is available and the browser does not fetch that class's invitations
+- **WHEN** a different account signs in through another tab
+- **THEN** the previous account's draft and private grade details disappear even if the next account also has access to the same class
+
 ### Requirement: F2 Lab setup
 
 An assigned TA SHALL create a fresh lab in their class with a statement, tests, a hard ban and a semantic constraint, each constraint carrying a TA-selected deduction.

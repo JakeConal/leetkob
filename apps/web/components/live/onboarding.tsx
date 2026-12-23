@@ -479,13 +479,14 @@ export function ClassInvitations({ classId }: Readonly<{ classId: string }>) {
     enabled: session.ready && !session.closing,
     ...queryOptions,
   });
+  const currentClass = me.data?.classes.find((item) => item.id === classId.toLowerCase());
   const invitations = useInfiniteQuery({
     queryKey: ["live", "invitations", classId, session.cacheScope],
     queryFn: ({ pageParam }) => listInvitations(classId, pageParam),
     initialPageParam: null as string | null,
     getNextPageParam: (page, _pages, _last, cursors) =>
       cursors.includes(page.nextCursor) ? null : page.nextCursor,
-    enabled: me.data?.user.role === "ta" || me.data?.user.role === "admin",
+    enabled: !!currentClass && (me.data?.user.role === "ta" || me.data?.user.role === "admin"),
     ...queryOptions,
   });
   const notFound = useReplaceNotFound(invitations.error);
@@ -543,16 +544,16 @@ export function ClassInvitations({ classId }: Readonly<{ classId: string }>) {
       />
     );
   }
-  if (notFound) return <LiveNotFound />;
+  if (!currentClass || notFound) return <LiveNotFound />;
   const readOnly = me.data.user.role === "admin";
-  const className = me.data.classes.find((item) => item.id === classId)?.name;
+
   const invitationItems = invitations.data?.pages.flatMap((page) => page.items) ?? [];
   return (
     <section className="live-page" aria-labelledby="invitations-heading">
       <nav className="live-crumbs" aria-label="Breadcrumb">
         <Link href="/live/classes">Classes</Link>
         <span aria-hidden="true">/</span>
-        <Link href={`/live/classes/${classId}`}>{className ?? "Class labs"}</Link>
+        <Link href={`/live/classes/${classId}`}>{currentClass.name}</Link>
         <span aria-hidden="true">/</span>
         <span aria-current="page">Invitations</span>
       </nav>

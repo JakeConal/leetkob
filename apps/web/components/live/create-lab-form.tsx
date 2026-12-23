@@ -22,7 +22,7 @@ import {
 } from "../../lib/live/test-file";
 import { highlightJson } from "../../lib/syntax-tokens";
 import { SyntaxSpans } from "../syntax-spans";
-import { LiveError } from "./live-status";
+import { LiveError, LiveNotFound } from "./live-status";
 import { RolePanel } from "./role-gate";
 import { useLiveSession } from "./live-shell";
 
@@ -68,7 +68,7 @@ export function CreateLabForm({ classId }: { readonly classId: string }) {
   const session = useLiveSession();
   const router = useRouter();
   const me = useQuery({
-    queryKey: ["live", "me"],
+    queryKey: ["live", "me", session.cacheScope],
     queryFn: getCurrentUser,
     enabled: session.ready && !session.closing,
     retry: false,
@@ -248,7 +248,8 @@ export function CreateLabForm({ classId }: { readonly classId: string }) {
     );
   }
 
-  const className = me.data.classes.find((item) => item.id === classId)?.name;
+  const assignedClass = me.data.classes.find((item) => item.id === classId.toLowerCase());
+  if (!assignedClass) return <LiveNotFound />;
 
   return (
     <form className="live-page live-form" onSubmit={(event) => void onSubmit(event)}>
@@ -264,7 +265,7 @@ export function CreateLabForm({ classId }: { readonly classId: string }) {
           <p className="live-role-badge">Teaching assistant view</p>
           <h1>Create lab</h1>
           <p className="live-muted">
-            {className ? <strong>{className} · </strong> : null}
+            <strong>{assignedClass.name} · </strong>
             Set the problem and schedule, then import the constraints and tests.
           </p>
         </div>
