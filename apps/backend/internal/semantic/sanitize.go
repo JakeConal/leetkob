@@ -3,11 +3,16 @@ package semantic
 import (
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"sort"
 	"strings"
 )
 
 const redactionPlaceholder = "[removed]"
+
+// The restricted worker cannot read account emails. Mask address-shaped
+// tokens in all user data before matching names, including inside literals.
+var emailAddress = regexp.MustCompile(`[\pL\pN._%+'-]+@[\pL\pN_-]+(?:\.[\pL\pN_-]+)*`)
 
 const (
 	kindString = iota
@@ -42,15 +47,13 @@ var literalOpeners = []struct {
 // prompt stays the fixed instruction text. An error means the transform
 // was ambiguous; the caller must not transmit any of this input.
 func Sanitize(in SanitizeInput) (Sanitized, error) {
-	terms, err := prepareTerms(in.RedactionTerms)
+	patterns, err := prepareTerms(in.RedactionTerms)
 	if err != nil {
 		return Sanitized{}, err
 	}
 	for _, constraint := range in.Constraints {
-		for _, term := range terms {
-			if strings.Contains(constraint.ID, term) || strings.Contains(SystemPrompt, term) || strings.Contains(RepairNote, term) {
-				return Sanitized{}, ErrUnsafeTransform
-			}
+		if emailAddress.MatchString(constraint.ID) || containsIdentity(constraint.ID, patterns) {
+			return Sanitized{}, ErrUnsafeTransform
 		}
 	}
 	stripped, err := stripComments(in.Source)
@@ -60,24 +63,27 @@ func Sanitize(in SanitizeInput) (Sanitized, error) {
 	if strings.Count(stripped, "\n") != strings.Count(in.Source, "\n") {
 		return Sanitized{}, ErrUnsafeTransform
 	}
-	statement, err := redact(in.Statement, terms)
+	statement, err := redact(in.Statement, patterns)
 	if err != nil {
 		return Sanitized{}, err
 	}
 	constraints := make([]Constraint, len(in.Constraints))
 	copy(constraints, in.Constraints)
 	for i := range constraints {
-		constraints[i].Text, err = redact(constraints[i].Text, terms)
+		constraints[i].Text, err = redact(constraints[i].Text, patterns)
 		if err != nil {
 			return Sanitized{}, err
 		}
 	}
-	redactedSource, err := redact(stripped, terms)
+	redactedSource, err := redact(stripped, patterns)
 	if err != nil {
 		return Sanitized{}, err
 	}
-	original := splitLines(in.Source)
-	sanitized := splitLines(redactedSource)
+	// Removing a final // comment can leave the previous line's newline at
+	// the end. Only the original file determines whether to trim a terminator.
+	terminated := strings.HasSuffix(in.Source, "\n")
+	original := splitLines(in.Source, terminated)
+	sanitized := splitLines(redactedSource, terminated)
 	if len(original) != len(sanitized) {
 		return Sanitized{}, ErrUnsafeTransform
 	}
@@ -94,14 +100,10 @@ func Sanitize(in SanitizeInput) (Sanitized, error) {
 		return Sanitized{}, ErrUnsafeTransform
 	}
 	userJSON := string(raw)
-	for _, term := range terms {
-		if strings.Contains(statement, term) || strings.Contains(userJSON, term) || strings.Contains(SystemPrompt, term) {
+	// Retain the final serialized check for collisions with JSON metadata.
+	for _, term := range in.RedactionTerms {
+		if strings.Contains(userJSON, term) {
 			return Sanitized{}, ErrUnsafeTransform
-		}
-		for _, constraint := range constraints {
-			if strings.Contains(constraint.Text, term) {
-				return Sanitized{}, ErrUnsafeTransform
-			}
 		}
 	}
 	return Sanitized{
@@ -125,7 +127,7 @@ type outboundConstraint struct {
 	Text string `json:"text"`
 }
 
-func prepareTerms(terms []string) ([]string, error) {
+func prepareTerms(terms []string) ([]*regexp.Regexp, error) {
 	seen := make(map[string]struct{}, len(terms))
 	out := make([]string, 0, len(terms))
 	for _, term := range terms {
@@ -139,17 +141,33 @@ func prepareTerms(terms []string) ([]string, error) {
 		out = append(out, term)
 	}
 	sort.Slice(out, func(i, j int) bool { return len(out[i]) > len(out[j]) })
-	return out, nil
+	patterns := make([]*regexp.Regexp, 0, len(out))
+	for _, term := range out {
+		pattern, err := regexp.Compile("(?i)" + regexp.QuoteMeta(term))
+		if err != nil || strings.Contains(SystemPrompt, term) || strings.Contains(RepairNote, term) {
+			return nil, ErrUnsafeTransform
+		}
+		patterns = append(patterns, pattern)
+	}
+	return patterns, nil
 }
 
-func redact(s string, terms []string) (string, error) {
-	for _, term := range terms {
-		s = strings.ReplaceAll(s, term, redactionPlaceholder)
-	}
-	for _, term := range terms {
-		if strings.Contains(s, term) {
-			return "", ErrUnsafeTransform
+func containsIdentity(s string, patterns []*regexp.Regexp) bool {
+	for _, pattern := range patterns {
+		if pattern.MatchString(s) {
+			return true
 		}
+	}
+	return false
+}
+
+func redact(s string, patterns []*regexp.Regexp) (string, error) {
+	s = emailAddress.ReplaceAllLiteralString(s, redactionPlaceholder)
+	for _, pattern := range patterns {
+		s = pattern.ReplaceAllLiteralString(s, redactionPlaceholder)
+	}
+	if containsIdentity(s, patterns) {
+		return "", ErrUnsafeTransform
 	}
 	return s, nil
 }
@@ -162,11 +180,10 @@ func numberLines(lines []string) string {
 	return b.String()
 }
 
-func splitLines(s string) []string {
-	if s == "" {
-		return []string{""}
+func splitLines(s string, terminated bool) []string {
+	if terminated {
+		s = strings.TrimSuffix(s, "\n")
 	}
-	s = strings.TrimSuffix(s, "\n")
 	parts := strings.Split(s, "\n")
 	for i, part := range parts {
 		parts[i] = strings.TrimSuffix(part, "\r")
@@ -201,6 +218,8 @@ func stripComments(src string) (string, error) {
 			continue
 		}
 		if src[i] == '/' && i+1 < len(src) && src[i+1] == '*' {
+			// A C++ block comment separates tokens, even without surrounding spaces.
+			b.WriteByte(' ')
 			i += 2
 			closed := false
 			for i < len(src) {

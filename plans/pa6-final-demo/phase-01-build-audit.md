@@ -214,3 +214,19 @@ Từ `apps/backend` với `POSTGRES_URL` trỏ tới PostgreSQL thử nghiệm, 
 - Sau sửa, cả hai bài qua cả ba test (mẫu, số âm và số trùng, một phần tử). Đã đọc [file luật D1](../../scripts/e2e/fixtures/d1-constraints.json) và [file test](../../apps/web/public/test-file-example.json) bằng bộ nhập của giao diện TA và dùng đúng hai file đó cho test PostgreSQL. [Bài bẫy](../../scripts/e2e/fixtures/own-sort.cpp) có ba pass và không có chứng cứ. [Đối chứng](../../scripts/e2e/fixtures/sort.cpp) có ba violation cùng chỉ dòng 10. Worker dùng quyền hạn chế, lưu thành công, không có lượt model hay giữ ngân sách.
 - [Test hỗn hợp](../../apps/backend/cmd/worker/hard_rules_test.go) đối chiếu JSON thật gửi cho model offline với log. C1 và C3 do luật cứng xử lý. Cả hai lượt chỉ gửi C2. [Transport giả lập](../../apps/backend/cmd/worker/model_telemetry_test.go) kiểm tra cả lượt sửa và timeout. Không gọi nhà cung cấp.
 - 142 test cấp cao nhất của sáu gói Go đạt với race detector. [Checker Docker](../../apps/backend/internal/checker/image_test.go) khớp cả 10 cặp nhãn của nhóm. Chưa diễn tập trên VM.
+
+### F6
+
+**Kế hoạch ngày 23/12/2026 từ `0dcaa2a`**
+
+- Dùng dữ liệu giả chứa tên viết khác hoa thường, UUID, email, comment chèn lệnh và chuỗi có ký tự giống comment. Đối chiếu JSON ở biên HTTP, bao gồm lượt sửa. Không được lộ danh tính, test ẩn, mức trừ hay luật đã quyết định. Xóa comment giữa hai token phải giữ ranh giới và số dòng.
+- Với bài AC được tính, trả pass, violation và unsure khác thứ tự. Khớp theo ID, đối chiếu chứng cứ với dòng gốc trong PostgreSQL. Thử trích dòng trắng hoặc chỉ có comment. Không được lưu violation thiếu chứng cứ thực.
+- G5 · Model cố đặt điểm hoặc mức trừ thì loại phản hồi. Sau một lần sửa vẫn sai phải chuyển unsure và giữ mức TA. Không phát hành điểm.
+- Sau merge, chạy Gemini một lần trên main đã xác nhận SHA, tổng dự phòng tối đa 250.000 micro-USD. Đối chiếu broker, dự đoán và scorer. Phân biệt kiểm thử tích hợp offline, CI có model thật và buổi demo trên VM.
+
+**Đã kiểm tra trên nhánh F6**
+
+- [Test lọc dữ liệu](../../apps/backend/internal/semantic/privacy_test.go) tái hiện trước khi sửa các lỗi lọt tên khác hoa thường, UUID và email, dính token ở `int/**/n`, sai số dòng khi file kết thúc bằng comment và chấp nhận chứng cứ trống. Sau sửa, giữ ký tự giống comment trong chuỗi, không gửi yêu cầu khi ID trùng danh tính. Nếu trích sai hai lần thì unsure. Chưa bảo đảm nhận diện bí danh hoặc thông tin tự mã hóa.
+- [Tích hợp PostgreSQL](../../apps/backend/internal/adapters/postgres/semantic_submission_test.go) dùng handler nhận bài, worker quyền hạn chế, chấm và phân tích C++ trong Docker. Transport HTTP giả kiểm tra chính xác ba trường trong cả hai yêu cầu. C1 đã quyết định không được gửi. Cả phần điểm do model đề xuất lẫn phản hồi sai đều không đi vào lượt sửa.
+- Sau sửa phản hồi, queue nhận C1 pass từ luật cứng, C2 violation ở dòng 5 gốc, C3 pass, C4 unsure. Mức cấu hình lần lượt là 0,50 / 1,00 / 1,50 / 2,00. C2 và C4 cần TA duyệt. Không có điểm được công bố. Đây là kiểm tra offline.
+- Chỉ dùng [quy trình một lần trên main](../../evaluation/README.md#one-approved-f10-run-on-main) sau khi xác nhận SHA. Lưu riêng kết quả dữ liệu chính thức và lần diễn tập dùng worker trên VM.

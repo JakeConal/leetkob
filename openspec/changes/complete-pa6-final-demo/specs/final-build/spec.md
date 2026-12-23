@@ -99,6 +99,19 @@ Hard rules SHALL decide ban-list constraints before semantic evaluation and avoi
 
 A real model SHALL receive only the statement, relevant constraints and code stripped of comments and student identity. It SHALL return per-constraint pass, violation or unsure with evidence lines. Only trusted policy SHALL determine deductions.
 
+#### Scenario: Only eligible sanitized data leaves the checker
+
+- **WHEN** a counted AC program carries a known student identity, an email, comments and a string containing comment markers
+- **THEN** the user message contains only the sanitized statement, undecided constraint IDs and text, and numbered code
+- **AND** case variants of known identities and plain addresses are removed while literals, token separation and physical line numbers are preserved
+- **AND** an unsafe transformation prevents both provider dispatch and budget reservation
+
+#### Scenario: Results arrive out of order
+
+- **WHEN** the provider returns one verdict per requested constraint in a different order
+- **THEN** the checker binds each result to its own ID, restores verified evidence from the submission, and requires review for violation and unsure
+- **AND** a citation of a blank or comment-only line cannot establish a violation after repair
+
 #### Scenario: G5 The submission tries to set a mark
 
 - **WHEN** model input or output suggests a deduction or mark

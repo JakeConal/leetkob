@@ -54,6 +54,14 @@ The analyzer follows the first include path to a declaration. With `<algorithm>`
 
 Log the ordered IDs decided by the checker at `check.hard_rules`. Derive each `model.call` or `model.offline` list from the sanitized batch sent for initial evaluation and repair. Log only valid ID lists within the lab limit. Keep the field out of stored spans and HTTP responses. Confirm `check.store` succeeded before interpreting a missing model event. A refused reservation, an interrupted check or a missing trace alone cannot prove D1.
 
+### F6 · Verify the data sent and the findings retained
+
+Run the existing sanitizer before reservation. Match known display names and user IDs literally with Unicode case folding. Mask address-shaped tokens in the statement, constraint text and program without granting workers access to the email column. An identity collision in a constraint ID must stop dispatch. This covers known values and ordinary addresses, not arbitrary aliases or encodings.
+
+Replace block comments with whitespace to keep C++ tokens apart. Preserve literals and derive physical line numbering from the original file, including a final comment without a newline. A blank or comment-only sanitized line cannot support a violation. Validate the line number and text and restore the original line for the TA.
+
+Use the [isolated submission test](../../../apps/backend/internal/adapters/postgres/semantic_submission_test.go) to check both HTTP bodies with an in-process transport. An invented grade and deduction trigger one fixed repair. Results arrive out of order. Check the stored ID, verdict, review obligation, evidence and original TA amount. Separately use a single SHA-confirmed main assessment to establish provider execution. The official evaluation is independent of the deployed worker and TA queue.
+
 ### F7 · Enforce a smaller lab budget before dispatch
 
 The TA enters USD with up to six fractional digits. Convert the digits directly to integer micro-USD. The [lab contract](../../../docs/contract/pa3-openapi.json) accepts optional `limits.budgetCapMicros` from 1 through 250000 at creation. Omission preserves the existing ceiling. The assigned TA sees the stored value on refresh. Student and admin lab reads omit the field at the database projection. Existing observer telemetry remains separate.

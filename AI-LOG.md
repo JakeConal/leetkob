@@ -1347,3 +1347,9 @@ want 10`).
 
 - **Verified** — Codex compared the PR and merge trees and reran 18 tests and 30 subtests at `0daaf0d196b93c7166aabb751a4ceefe263da571`. The [filtered events](docs/evidence/pa6-hard-rules/2026-12-23-main/local-tests.json) include the two accepted submissions and both offline attempts. See the [main Test job](https://github.com/JakeConal/leetkob/actions/runs/51223032944/job/158217484672) for CI.
 - **Scope** — Docker isolated the C++ judge and analyzer. Both hard-rule checks stored findings without budget reservations. The mixed test inspected the offline request payloads, and a separate transport simulated provider behavior. The deployed D1 demonstration remains pending.
+
+### 2026-12-23 – PA#6 F6 semantic input and evidence
+
+- **Finding** — Codex reproduced outbound case variants of known identities and email addresses, joined tokens after block comment removal, a lost final comment line, and a violation backed only by a stripped comment.
+- **Decision** — Match known terms case-insensitively and mask address-shaped text without extending worker privileges. Use the original line layout. Reject empty sanitized evidence and preserve the existing one-repair limit and TA-owned deductions.
+- **Verification** — [Offline F6](plans/pa6-final-demo/phase-01-build-audit.md#f6) exercised Docker judging, isolated analysis, PostgreSQL and an intercepted HTTP transport. Both attempts carried only C2–C4. A model-supplied grade was rejected. No provider was used in tests. The user separately approved one main Gemini assessment capped at USD 0.25 in reservations.

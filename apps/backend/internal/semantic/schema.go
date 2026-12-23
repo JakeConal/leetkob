@@ -94,14 +94,15 @@ func parseModelOutput(raw string, constraints []Constraint, original, sanitized 
 }
 
 func evidenceMatches(text string, line int, original, sanitized []string) bool {
-	if line < 1 || line > len(original) {
+	// A numbered blank or comment-only line cannot substantiate a finding.
+	if line < 1 || line > len(original) || line > len(sanitized) || strings.TrimSpace(sanitized[line-1]) == "" {
 		return false
 	}
 	cited := strings.TrimSpace(text)
 	if cited == strings.TrimSpace(original[line-1]) {
 		return true
 	}
-	if line <= len(sanitized) && cited == strings.TrimSpace(sanitized[line-1]) {
+	if cited == strings.TrimSpace(sanitized[line-1]) {
 		return true
 	}
 	// The model is shown a numbered source. Accept a citation that keeps
@@ -113,7 +114,7 @@ func evidenceMatches(text string, line int, original, sanitized []string) bool {
 		if cited == strings.TrimSpace(original[line-1]) {
 			return true
 		}
-		return line <= len(sanitized) && cited == strings.TrimSpace(sanitized[line-1])
+		return cited == strings.TrimSpace(sanitized[line-1])
 	}
 	return false
 }
