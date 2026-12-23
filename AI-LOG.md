@@ -1369,3 +1369,9 @@ want 10`).
 
 - **Verified** — Codex compared the merge tree with the PR head, then rebuilt `841c5bcd9ca6769bcaca296d132cf14f731ed52b`. [Local evidence](docs/evidence/pa6-access/2026-12-23-main/README.md) includes five browser sessions against Go and PostgreSQL, a cross-tab account switch, six targeted Go tests and 84 browser fixture tests.
 - **Scope** — The populated review queue used simulated judging, analysis and model timeout in a separate PostgreSQL test. Live T1 on the eventual demonstration deployment remains pending.
+
+### 2026-12-23 – PA#6 F2 lab setup and safe retries
+
+- **Finding** — Codex reproduced a fresh key on an unchanged retry, a stale draft still eligible after a failed file replacement, and a 201 for a deduction encoded as a JSON string. The contract already requires a number.
+- **Changed** — Let the TA edit each imported deduction. Use the existing fixed-precision decoder, bound whole points before conversion, and reject malformed inputs. Ignore superseded file reads. Reuse the last key in memory for an identical request and check the receipt before linking the lab.
+- **Verification** — [F2](plans/pa6-final-demo/phase-01-build-audit.md#f2) covers rejected payloads, persisted hidden tests and safe projections. The local browser dropped a successful response and recovered the same lab. No model call, contract change or deployment.

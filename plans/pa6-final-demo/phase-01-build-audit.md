@@ -53,6 +53,27 @@ ONBOARDING_TEST_ORIGIN="$WEB_ORIGIN" TA_PUBLISH_TEST_ORIGIN="$WEB_ORIGIN" node -
 
 Đặt `WEB_ORIGIN` trỏ đến web trên `127.0.0.1` và `TA_PUBLISH_PLAYWRIGHT_DIR` trỏ đến thư mục có Playwright.
 
+### F2
+
+**Tạo lab trong lớp của TA** · Dùng [mẫu constraints](../../apps/web/public/constraint-file-example.json) và [mẫu test](../../apps/web/public/test-file-example.json). Đặt C1 cấm gọi `std::sort` với mức trừ 1,25 điểm và C2 yêu cầu tự cài merge sort với mức trừ 2,75 điểm. Đây là giá trị kiểm thử, TA tự chọn khi demo.
+
+| Ca kiểm tra                                                                      | Kết quả cần thấy                                                                                                                                                                                                                                   |
+| -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Thay file và sửa điểm](../../scripts/browser/onboarding.test.mjs)               | Không gửi khi đang đọc file, thay file lỗi hoặc mức trừ có ba chữ số thập phân. File cũ đọc xong muộn không ghi đè file mới.                                                                                                                       |
+| [API tạo lab](../../apps/backend/internal/httpapi/lab_setup_integration_test.go) | Hạn bằng giờ mở, ID test trùng, mức trừ dạng chuỗi, quá lớn hoặc quá hai chữ số thập phân trả 400. Không có lab dở dang.                                                                                                                           |
+| Mất phản hồi 201                                                                 | Giữ nguyên form và gửi lại cùng nội dung. Hai phản hồi cùng ID, một lab và một bản ghi gửi lại. Đổi nội dung phải dùng khóa khác. Cùng khóa khác nội dung trả 409.                                                                                 |
+| Đọc lại                                                                          | PostgreSQL giữ đúng mức trừ 1,25 và 2,75 điểm (giá trị lưu 125 và 275). Kiểm tra C1 do luật cứng xử lý, C2 dành cho model. TA và SV thấy đề, lịch, thông báo, hai ràng buộc và test mẫu. Kiểm tra riêng test ẩn đã lưu và vắng mặt trong phản hồi. |
+
+Từ gốc repo với `POSTGRES_URL` thử nghiệm, web production trên `WEB_ORIGIN` cục bộ và Playwright tại `TA_PUBLISH_PLAYWRIGHT_DIR`, chạy các lệnh sau.
+
+```sh
+export LEETKOB_OFFICIAL_DIR="$PWD/evaluation/official"
+(cd apps/backend && go test -count=1 -race -v ./internal/httpapi ./internal/labs -run '^(TestLabSetupPersistsExactRulesAndPrivateTests|TestLabAuthoringAndClassIsolation|TestClassAccessWithPopulatedReviewQueue|TestValidateAcceptsTwoConstraintsAndHiddenTests|TestValidateRejectsTheAuthoringFaults|TestValidateBoundaryLimits|TestPresentDetailDropsHiddenTests|TestLabBudgetCapBoundaries)$')
+ONBOARDING_TEST_ORIGIN="$WEB_ORIGIN" node --test scripts/browser/onboarding.test.mjs
+```
+
+Bộ trình duyệt trên giả lập API. Kiểm tra riêng với HTTP thật theo [luồng tạo lab](phase-04-demo-rehearsal.md#f2), kể cả hai phiên SV, tải lại và đối chiếu dữ liệu. Test con `official_sort-merge` dùng dữ liệu chính thức đã ghim, tách khỏi hai file mẫu của giao diện.
+
 ### F4
 
 **Đạt trên main ngày 22/12/2026** · [Job Sandbox attacks](https://github.com/JakeConal/leetkob/actions/runs/51025021247/job/157534337669) xác nhận chương trình mẫu và M1–M9 đều đạt tại `c763f870f0c458906bd7f32ab22f618b01cb2b5e`. [Hai báo cáo đã lưu](../../docs/evidence/pa6-sandbox/2026-12-22-main/README.md) phân biệt SHA tạm của PR #101 với SHA sau merge. Khi chốt bản demo, so sánh `git diff --stat c763f87 HEAD -- apps/backend/internal/sandbox apps/backend/sandbox scripts/evaluation/sandbox-report.mjs .github/workflows/quality.yml` và mở kết quả CI của đúng bản cần trình bày.
