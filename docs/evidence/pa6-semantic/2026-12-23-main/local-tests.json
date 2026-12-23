@@ -1,0 +1,241 @@
+{
+  "commit": "5bb1c02e096ed2766f4dae496dae04fd2c4b1189",
+  "events": [
+    {
+      "Time": "2026-12-23T09:21:15.497661+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/semantic",
+      "Test": "TestInvalidSchemaBecomesUnsureWithoutUnboundedRetry",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T09:21:15.498237+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/semantic",
+      "Test": "TestDuplicateMissingAndUnknownConstraintsFailSchema",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T09:21:15.498654+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/semantic",
+      "Test": "TestFabricatedEvidenceBecomesUnsure",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T09:21:15.499003+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/semantic",
+      "Test": "TestNumberedEvidencePrefixIsAccepted",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T09:21:15.499943+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/semantic",
+      "Test": "TestSemanticIdentityAndCommentBoundaries",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T09:21:15.500101+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/semantic",
+      "Test": "TestSemanticIdentityCollisionStopsDispatch",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T09:21:15.501076+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/semantic",
+      "Test": "TestSemanticEmptyEvidenceCannotSupportViolation",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T09:21:15.501422+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/semantic",
+      "Test": "TestSemanticTrailingCommentKeepsPhysicalLine",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T09:21:15.502093+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/semantic",
+      "Test": "TestBlockCommentPreservesLineNumbersAndRestoresOriginal",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T09:21:15.502305+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/semantic",
+      "Test": "TestUnsafeTransformsAreNotSent/int_a;_/*_never_closed_",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T09:21:15.502493+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/semantic",
+      "Test": "TestUnsafeTransformsAreNotSent/const_char*_s_=_\"unterminated;_",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T09:21:15.502593+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/semantic",
+      "Test": "TestUnsafeTransformsAreNotSent/int_a;\\_int_b;_",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T09:21:15.502727+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/semantic",
+      "Test": "TestUnsafeTransformsAreNotSent/const_char*_s_=_R\"(no_end);_",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T09:21:15.502778+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/semantic",
+      "Test": "TestUnsafeTransformsAreNotSent",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T09:21:15.504783+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/semantic",
+      "Test": "TestOnlinePathDoesNotReadCredentialFiles",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T09:21:17.251731+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checking",
+      "Test": "TestNonAcceptedSubmissionMakesNoModelCallAndStoresNothing/wrong_answer",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T09:21:17.251855+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checking",
+      "Test": "TestNonAcceptedSubmissionMakesNoModelCallAndStoresNothing/not_counted",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T09:21:17.251996+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checking",
+      "Test": "TestNonAcceptedSubmissionMakesNoModelCallAndStoresNothing/lowercase_is_not_AC",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T09:21:17.252037+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checking",
+      "Test": "TestNonAcceptedSubmissionMakesNoModelCallAndStoresNothing",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T09:21:17.254249+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checking",
+      "Test": "TestFakeModelSemanticFindingKeepsConfiguredDeduction",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T09:21:17.254716+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checking",
+      "Test": "TestInvalidModelScoreDoesNotSetTheDeduction",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T09:21:29.479125+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/adapters/postgres",
+      "Test": "TestSemanticSubmissionToReview",
+      "Elapsed": 8.91
+    },
+    {
+      "Time": "2026-12-23T09:21:31.706263+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checker",
+      "Test": "TestBrokerModelSendsOnlyClosedSanitizedRequestAndCapability",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T09:21:31.70747+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checker",
+      "Test": "TestBrokerModelForwardsRepairAsAControlFlag",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T09:21:33.46468+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/broker",
+      "Test": "TestBrokerForwardsOneFixedSanitizedRequest",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T09:21:33.465878+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/broker",
+      "Test": "TestBrokerRepairRetryAppendsOnlyTheFixedNote",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T09:21:37.014752+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/httpapi",
+      "Test": "TestModelFailuresReachReviewQueue/schema-invalid",
+      "Elapsed": 0.05
+    },
+    {
+      "Time": "2026-12-23T09:21:37.035521+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/httpapi",
+      "Test": "TestModelFailuresReachReviewQueue/evidence-mismatch",
+      "Elapsed": 0.02
+    },
+    {
+      "Time": "2026-12-23T09:21:37.05062+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/httpapi",
+      "Test": "TestModelFailuresReachReviewQueue/provider-timeout",
+      "Elapsed": 0.02
+    },
+    {
+      "Time": "2026-12-23T09:21:37.063651+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/httpapi",
+      "Test": "TestModelFailuresReachReviewQueue",
+      "Elapsed": 1.21
+    }
+  ],
+  "observations": [
+    {
+      "test": "TestSemanticSubmissionToReview",
+      "message": "offline HTTP attempt=1 verified sanitized fields, C2/C3/C4 only"
+    },
+    {
+      "test": "TestSemanticSubmissionToReview",
+      "message": "offline HTTP attempt=2 verified sanitized fields, C2/C3/C4 only"
+    },
+    {
+      "test": "TestSemanticSubmissionToReview",
+      "message": "C1 hard-rule pass configuredHundredths=50 evidenceLines=0"
+    },
+    {
+      "test": "TestSemanticSubmissionToReview",
+      "message": "C2 semantic violation configuredHundredths=100 evidenceLines=1"
+    },
+    {
+      "test": "TestSemanticSubmissionToReview",
+      "message": "C3 semantic pass configuredHundredths=150 evidenceLines=0"
+    },
+    {
+      "test": "TestSemanticSubmissionToReview",
+      "message": "C4 semantic unsure configuredHundredths=200 evidenceLines=0"
+    }
+  ]
+}

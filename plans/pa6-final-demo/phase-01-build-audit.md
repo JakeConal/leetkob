@@ -217,6 +217,8 @@ Từ `apps/backend` với `POSTGRES_URL` trỏ tới PostgreSQL thử nghiệm, 
 
 ### F6
 
+**Đã kiểm tra trên main** · Sau [PR #115](https://github.com/JakeConal/leetkob/pull/115), [bằng chứng tại `5bb1c02e096ed2766f4dae496dae04fd2c4b1189`](../../docs/evidence/pa6-semantic/2026-12-23-main/README.md) ghi nhận 20 test và 10 test con offline đạt. [Lần chạy Gemini duy nhất được duyệt](https://github.com/JakeConal/leetkob/actions/runs/51227173967/job/158231332028) xử lý 71 cặp trong 47 lượt, 31 cặp còn lại do luật cứng quyết định. Bộ chính thức đạt 37/37 vi phạm, không trừ oan hay unsure. Đã chấm lại cả hai bộ offline. Ghi nhận 64.034/250.000 micro-USD theo giá dự phòng. Chưa diễn tập trên VM.
+
 **Kế hoạch ngày 23/12/2026 từ `0dcaa2a`**
 
 - Dùng dữ liệu giả chứa tên viết khác hoa thường, UUID, email, comment chèn lệnh và chuỗi có ký tự giống comment. Đối chiếu JSON ở biên HTTP, bao gồm lượt sửa. Không được lộ danh tính, test ẩn, mức trừ hay luật đã quyết định. Xóa comment giữa hai token phải giữ ranh giới và số dòng.
