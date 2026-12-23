@@ -25,8 +25,9 @@ startup before requesting a token. No `PATH` change is needed.
 Enter the replacement token at the hidden terminal prompt. Alternatively, create
 `~/.config/leetkob/.env` in a private directory with the selected provider variable.
 Set file permissions to `0600` and run `python3 deploy/configure-nim.py --env-file`.
-The flag takes no path argument. The helper requires a regular file owned by
-the current user and rejects symlinks. Keep it out of container build contexts. This local input file is never copied to the VM.
+The legacy form `python3 deploy/configure-nim.py --env-file "$HOME/.config/leetkob/.env"`
+also works. The argument must exactly match the designated absolute path.
+The helper rejects aliases, symlinks and files that are shared or owned by another user. Keep it out of container build contexts. This local input file is never copied to the VM.
 
 The helper obtains a temporary RSA public key from the VM and encrypts only the
 selected token using RSA-OAEP/SHA-256. Azure Run Command receives ciphertext.
