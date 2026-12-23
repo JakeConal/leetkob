@@ -1342,3 +1342,8 @@ want 10`).
 - **Finding** — Codex reproduced a false header violation on a counted AC program. The analyzer attributed a range-for iterator dereference to the first include, `<algorithm>`. The positive control also cited an input loop before the real sort.
 - **Decision** — Exclude overloaded operators from the C++17 algorithm header rule. Preserve named bans and original evidence lines. Add bounded constraint IDs only to the relevant worker log events. Keep source, TA text and provider responses out of diagnostics.
 - **Verification** — [D1](plans/pa6-final-demo/phase-01-build-audit.md#f5) used isolated Docker judging and analysis, PostgreSQL, the offline worker model and a separate fake HTTP transport. No live provider, deployment, contract or label changes.
+
+### 2026-12-23 – PA#6 F5 evidence after PR #113
+
+- **Verified** — Codex compared the PR and merge trees and reran 18 tests and 30 subtests at `0daaf0d196b93c7166aabb751a4ceefe263da571`. The [filtered events](docs/evidence/pa6-hard-rules/2026-12-23-main/local-tests.json) include the two accepted submissions and both offline attempts. See the [main Test job](https://github.com/JakeConal/leetkob/actions/runs/51223032944/job/158217484672) for CI.
+- **Scope** — Docker isolated the C++ judge and analyzer. Both hard-rule checks stored findings without budget reservations. The mixed test inspected the offline request payloads, and a separate transport simulated provider behavior. The deployed D1 demonstration remains pending.

@@ -200,6 +200,8 @@ Từ `apps/backend` với `POSTGRES_URL` trỏ tới PostgreSQL thử nghiệm, 
 
 ### F5
 
+**Đã chạy lại trên main** · Sau [PR #113](https://github.com/JakeConal/leetkob/pull/113), [bằng chứng tại `0daaf0d196b93c7166aabb751a4ceefe263da571`](../../docs/evidence/pa6-hard-rules/2026-12-23-main/README.md) gồm 18 test và 30 test con đạt. [Kết quả đã lọc](../../docs/evidence/pa6-hard-rules/2026-12-23-main/local-tests.json) ghi lại ba pass, ba violation đúng dòng và các ID ở hai lượt offline. [Job Test trên main](https://github.com/JakeConal/leetkob/actions/runs/51223032944/job/158217484672) độc lập với lần chạy cục bộ. Còn diễn tập trên bản triển khai.
+
 **Kế hoạch D1 ngày 23/12/2026 từ `a15d4d8`**
 
 - Nộp chương trình C++ sắp xếp đúng với hàm `sort` tự viết, tên cấm trong chú thích và chuỗi, chỉ dùng `<algorithm>` để gọi `std::swap`. Phải AC, pass các luật cấm, không chứng cứ vi phạm, không lượt model. Phát hiện so khớp từ khóa hoặc chỉ xét include.
