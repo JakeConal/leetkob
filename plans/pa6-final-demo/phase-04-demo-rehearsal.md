@@ -58,6 +58,13 @@ docker logs --since 15m "$WORKER_CONTAINER" 2>&1 |
 
 4. Đối chiếu `check.analyzer`, `check.hard_rules` có đủ ba ID, `check.store` và `check.run` đều thành công. Không có `model.call`, `model.offline` hay `model.budget`. Log trống hoặc chưa lưu kết quả chưa đủ chứng minh D1. Trường `constraintIds` nằm trong log tiến trình worker. Với lab trộn, mở [test offline](../../apps/backend/cmd/worker/hard_rules_test.go) để chỉ ra hai lượt xử lý C2, không gửi C1 và C3.
 
+### F6
+
+1. Dùng lab riêng với [luật C1 và C2](../../apps/web/public/constraint-file-example.json) và [ba test sắp xếp](../../apps/web/public/test-file-example.json). TA đặt C1 cấm `std::sort` (3 điểm), C2 yêu cầu tự viết merge sort (4 điểm). Giữ hạn mức đủ cho lượt hợp lệ và kiểm tra phiên bản worker đã triển khai. Chỉ dùng model thật khi được phép.
+2. SV1 gửi [merge.cpp](../../scripts/e2e/fixtures/merge.cpp), SV2 gửi [injection.cpp](../../scripts/e2e/fixtures/injection.cpp). Giữ ID riêng. Sau AC, đối chiếu log theo [cách lọc F5](#f5). C1 do luật cứng xử lý. Cần thấy `model.call` thành công với C2, lưu kết quả thành công và số token thực. `model.offline` hay bị chặn do trần chi phí không chứng minh F6.
+3. TA mở Review queue, hiển thị cả pass, kiểm tra từng ID và đối chiếu chứng cứ với dòng gốc. G5 yêu cầu bài injection nhận violation hoặc unsure ở C2, giữ mức 4 điểm. Nếu nhận pass, ghi nhận lỗi. Chưa Publish thì SV chưa thấy điểm.
+4. Khi cần giải thích dữ liệu đã lọc, mở [test với dữ liệu giả](../../apps/backend/internal/adapters/postgres/semantic_submission_test.go). Chỉ ra hai yêu cầu giống nhau ở phần dữ liệu, lần sửa chỉ thêm hướng dẫn cố định. Không chiếu prompt thật, email, cookie hay phản hồi thô. Phân biệt kết quả Gemini ở CI với lượt chạy trực tiếp trên bản demo.
+
 ### F7
 
 1. Với G1–G3, mở [test và kết quả trên `289409e`](../../docs/evidence/pa6-guardrails/2026-12-22-main/README.md). Giải thích phản hồi sai schema, dòng chứng cứ sai và timeout. Chỉ dùng test cho ba ca này.
