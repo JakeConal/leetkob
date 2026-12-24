@@ -30,6 +30,12 @@ docker compose cp seed:/seed/state.json .local-dev/compose-accounts.json
 Use `docker compose down` to stop the stack and keep its data. See the
 [local setup guide](scripts/LOCAL.md) for port settings, Docker socket permissions and hot reload.
 
+## PA#6 offline end-to-end check
+
+Run `npm run test:pa6` after [installing Chromium and checking Docker](scripts/LOCAL.md#pa6-offline-e2e).
+The test creates its own Compose project, follows two submissions through grading and appeals,
+then removes the temporary stack. It never needs a provider key.
+
 ## PA#3 prototype
 
 The current production prototype is the Go API/worker in `apps/backend` and the

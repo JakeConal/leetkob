@@ -16,6 +16,8 @@ The [proposal](proposal.md) covers one assessment across the Next.js live screen
 
 [PA6.md](../../PA6.md) records weights, implementation, evidence and uncertainty. [Plans](../../../plans/pa6-final-demo/plan.md) group the work by dependency. Keeping scores in the official PDF avoids maintaining a second grade sheet. Only the final build is graded Full, Partial or None. Workflow rows follow their own bands.
 
+The [offline E2E runner](../../../scripts/pa6/run.mjs) owns a disposable Compose project. The two student contexts use the real editor, history and reloaded results. TA, administrator and observer checks use independent authenticated HTTP clients through Next.js. Stop only the project worker for Q1. Drain both CLI output streams before waiting for exit, keeping the shared output cap and deadline active. The [regression test](../../../apps/backend/internal/sandbox/attach_test.go) uses a trusted delayed writer.
+
 ### 2. Separate release, report and demonstration
 
 Compare the deployed version and each checkout against a pushed commit. Record the PDF commit separately and tell the examiner which rows changed since submission. Use live sessions for admin, the assigned TA, two students and a TA from another class. This deployment also needs a separate classless observer to show F11. Use a fresh lab and a compliant solution plus an Accepted solution that breaks a constraint. Wait for the real deadline before isolating a pending-review refusal.

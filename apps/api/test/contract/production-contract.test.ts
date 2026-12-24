@@ -287,6 +287,23 @@ void test("every v2 operation is versioned, uniquely named, and fully annotated"
   }
 });
 
+void test("administrator class-scope exceptions cover only the two PA6 reads", () => {
+  const reads = operations.filter((op) => op.meta["adminScope"] !== undefined);
+  assert.deepEqual(reads.map((op) => op.operationId).sort(), ["getLab", "listReviewQueue"]);
+  for (const op of reads) {
+    assert.equal(op.method, "GET");
+    assert.equal(op.meta["adminScope"], "any");
+    assert.equal(op.meta["scope"], op.operationId === "getLab" ? "member-class" : "assigned-class");
+    assert.deepEqual(
+      [...op.actors].sort(),
+      op.operationId === "getLab" ? ["admin", "student", "ta"] : ["admin", "ta"],
+    );
+  }
+  for (const id of ["decideFinding", "decideFindingGroup", "publishLab"]) {
+    assert.deepEqual(operationsById.get(id)?.actors, ["ta"], id);
+  }
+});
+
 void test("authentication, CSRF, and role problems follow from each operation's actors", () => {
   for (const operation of operations) {
     const label = operation.operationId;

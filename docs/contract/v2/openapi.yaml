@@ -844,11 +844,13 @@ paths:
       summary: Read one lab in the caller's projection.
       description: |
         An assigned TA receives `TaLab`. An enrolled student receives `StudentLab` from the opening
-        time onward and `lab-not-found` before it.
+        time onward and `lab-not-found` before it. An administrator may read the safe lab
+        detail without hidden tests or the budget, independently of class membership.
       x-leetkob:
         phase: 2
-        actors: [ta, student]
+        actors: [ta, student, admin]
         scope: member-class
+        adminScope: any
         csrf: none
         idempotency: none
         problems: [invalid-request, authentication-required, lab-not-found]
@@ -1437,11 +1439,13 @@ paths:
       description: |
         `scope=required` (default) returns every current violation, every current unsure, and the
         persisted pass sample. `scope=all` returns every current finding so a TA can override an
-        unsampled pass. Reloading never redraws the sample.
+        unsampled pass. Reloading never redraws the sample. An administrator may read
+        findings and their source, but cannot submit a decision or publish the lab.
       x-leetkob:
         phase: 5
-        actors: [ta]
+        actors: [ta, admin]
         scope: assigned-class
+        adminScope: any
         csrf: none
         idempotency: none
         problems: [invalid-request, authentication-required, ta-role-required, lab-not-found]
