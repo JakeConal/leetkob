@@ -38,8 +38,8 @@ against a local production Next.js server. They exercise the UI with simulated A
 ## PA#6 offline end-to-end check
 
 Run `npm run test:pa6` after [installing Chromium and checking Docker](scripts/LOCAL.md#pa6-offline-e2e).
-The test creates its own Compose project, follows two submissions through grading and appeals,
-then removes the temporary stack. It never needs a provider key.
+Six isolated Chromium sessions exercise lab creation, submission, review, publication,
+appeals and monitoring. The test uses a disposable Compose project and needs no provider key.
 
 ## PA#3 prototype
 

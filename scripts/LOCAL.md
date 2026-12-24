@@ -43,17 +43,19 @@ during a run. The worker must use `MODEL_OFF=1` and the isolated analyzer.
 
 1. [Start the stack](pa6/run.mjs), run the existing five C++ scenarios and check
    that an administrator can inspect the lab and queue but cannot decide or publish.
-2. [Create a new lab](pa6/flow.mjs) with two constraints and a private budget.
-   Two signed-in Chromium sessions submit while the worker is stopped.
-   An administrator without class membership must not submit to that open lab.
-   Check that the TA and administrator see exactly the two student receipts.
-   Compare judge status with each owner, deny peer reads and reject the
-   administrator's standalone source download after publication.
-   Both pages must update after restart without reloading or resubmitting.
-3. Exercise cross-class denials, the real deadline, mandatory reviews, publication
-   and both appeal outcomes via the same-origin API. Reload each result page.
-   Check one judge execution per submission, correlated logs, traces, metrics,
-   the SLO and the alerts endpoint using a separate observer.
+2. [Sign in through Chromium](pa6/flow.mjs) with six separate browser contexts.
+   The assigned TA imports both JSON files in the [lab form](pa6/ui.mjs).
+   The two students submit with the worker stopped. Both pages must reach
+   Accepted after restart without another submission or a page reload.
+   The other TA must see Not found for the lab and queue. The administrator
+   inspects the queue and judge status with no editing controls.
+3. Wait for the real deadline. The form uses whole minutes, so the submission
+   window lasts 30–90 seconds. The TA reviews four findings, cites source lines,
+   and confirms Publish. The second student sends two appeals. The TA accepts
+   one and rejects the other. Check the reasons and grades after reload.
+   The observer filters the dashboard and inspects the second submission's trace,
+   structured logs, SLO and alert history. Additional same-session API checks
+   verify denials, replay, privacy and one sandbox run per submission.
 4. Check the exit status and console output. The runner removes its temporary
    account copies, project containers, project images and volumes on exit.
    The seed report lives only in the disposable volume. If forcibly interrupted,

@@ -1431,3 +1431,9 @@ This retrospective links earlier decisions to their commits. The project owner c
 - **Baseline** — The lab authoring package passed while skipping the pinned sort-merge subtest. The older Chromium suites required an external Playwright directory. Codex reproduced both issues and tested missing and modified inputs in a temporary directory.
 - **Owner decision** — The project owner approved documenting the existing administrator reads of submission lists and judge status. A live local probe received 404 for a classless administrator's submission attempt. The test now checks the concealed problem and the two student receipts. Backend permissions were unchanged.
 - **Verification** — The [regression record](plans/pa6-final-demo/phase-01-build-audit.md#regression-pa6) separates mocked browser checks from the offline Compose run on `1668198226dd6de645a883853190772d02ce6155`. Both passed. No provider request, deployment, scoring or CI policy change.
+
+### 2026-12-24 – PA#6 full browser workflow
+
+- **Changed** — Codex extended the local Compose test to six isolated Chromium sessions. The assigned TA and students perform the complete lab and appeal flow through the web app. The administrator, unrelated TA and observer check their own screens. API probes still check authorization failures, persisted state, replay and judge counts.
+- **Corrected** — The first run timed out when the test clicked a radio input with pointer events disabled. The test now clicks the visible label and verifies the selected radio before saving. No forced click or application change was needed.
+- **Verified** — [Run on a clean checkout](plans/pa6-final-demo/phase-01-build-audit.md#e2e-pa6) at `58c42a8710f20ef52eadf55370d3024f25bd90b2` passed with a matching version and zero provider calls. The VM and model settings were unchanged.
