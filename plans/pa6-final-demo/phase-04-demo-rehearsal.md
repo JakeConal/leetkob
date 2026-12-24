@@ -21,9 +21,24 @@ dependencies: [1, 2]
 
 **Đã kiểm tra ngày 24/12** · Tại checkout sạch `fb9afeb3cccd96f246f1801c2cfe37a3e8dfb169`, `npm run demo:pa6:check` xác nhận SHA qua `/version`, sáu danh tính và lớp hiển thị, metrics trả 200 cho observer và 403 cho năm phiên còn lại. PostgreSQL có 6 tài khoản, 2 lớp, 4 quan hệ thành viên đang hoạt động, 0 lab và 0 bài nộp. [Test dữ liệu](../../scripts/pa6/files.test.mjs) đối chiếu file nhập và mã nguồn với các ca E2E.
 
+<a id="vm-accounts"></a>
+
 ### Kiểm tra tài khoản trên bản triển khai
 
-**Chưa xác nhận trên VM.** Người vận hành dùng kênh riêng đã được phép để mở sáu hồ sơ trình duyệt độc lập trước khi chia sẻ màn hình. Kiểm tra đúng origin và [SHA](#preflight). Tải lại từng phiên, so tên hiển thị, vai trò và danh sách lớp ở `/live/dashboard`. Khi cần, đối chiếu riêng `user.role` và `classes` của `GET /v2/auth/me`. Chỉ ghi đạt hoặc chưa đạt theo vai trò. Không lưu cookie, thông tin đăng nhập, ảnh Network hoặc file HAR.
+**24/12/2026 lúc 16:49:28, giờ Việt Nam · 6/6 tài khoản đúng vai trò và lớp.** `GET /version` trên VM khớp [tag PA#5](https://github.com/JakeConal/leetkob/commit/7786b4dc0fe3719bfe101d5fc580969223755315) tại `7786b4dc0fe3719bfe101d5fc580969223755315`. Đây là kết quả kiểm tra dữ liệu và cấu hình của bản đang phục vụ PA#5. Chưa thử đăng nhập hay gọi API bằng sáu phiên trên VM.
+
+| Tài khoản | Vai trò trong PostgreSQL | Lớp đang tham gia   |
+| --------- | ------------------------ | ------------------- |
+| Admin     | `admin`                  | Không thuộc lớp nào |
+| TA A      | `ta`                     | Chỉ PA5 Walkthrough |
+| SV A1     | `student`                | Chỉ PA5 Walkthrough |
+| SV A2     | `student`                | Chỉ PA5 Walkthrough |
+| TA B      | `ta`                     | Chỉ PA5 Load Test   |
+| Observer  | `student`                | Không thuộc lớp nào |
+
+Qua Azure Run Command, truy vấn PostgreSQL trong giao dịch chỉ đọc đã đối chiếu sáu ID riêng biệt từ [danh mục Admin](../../apps/backend/internal/access/catalog.go) và [danh mục PA#5](../../apps/backend/internal/access/pa5.go) với vai trò, hai lớp và các dòng `memberships` có `removed_at IS NULL`. Container API đang chạy có ID observer trong `PA5_OBSERVER_IDS`. [Quyền quan sát](../../apps/backend/internal/httpapi/operations.go) còn yêu cầu vai trò student và không thuộc lớp. [Admin nhìn thấy các lớp](../../apps/backend/internal/access/login.go) theo vai trò dù không có dòng thành viên.
+
+**Còn kiểm tra trên SHA dùng để demo.** Người vận hành dùng kênh riêng đã được phép để mở sáu hồ sơ trình duyệt độc lập trước khi chia sẻ màn hình. Kiểm tra đúng origin và [SHA](#preflight). Tải lại từng phiên, so tên hiển thị, vai trò và danh sách lớp ở `/live/dashboard`. Khi cần, đối chiếu riêng `user.role` và `classes` của `GET /v2/auth/me`. Chỉ ghi đạt hoặc chưa đạt theo vai trò. Không lưu cookie, thông tin đăng nhập, ảnh Network hoặc file HAR.
 
 | Phiên    | Kiểm tra trước khi tạo lab                                    | Khi đã tạo lab trực tiếp                                       |
 | -------- | ------------------------------------------------------------- | -------------------------------------------------------------- |
@@ -34,7 +49,7 @@ dependencies: [1, 2]
 | TA B     | Thuộc lớp khác, không thấy lớp demo                           | Mở URL lab A phải nhận 404                                     |
 | Observer | Vai trò student, không thuộc lớp, xem được `/live/operations` | Tra ID bài vừa nộp, năm phiên còn lại bị từ chối ở API metrics |
 
-[Danh mục PA#5](../../deploy/PA5-ACCOUNTS.md) có thể cung cấp TA và hai SV walkthrough, TA lớp load và observer. Danh mục này **không tạo Admin**. Xác nhận riêng Admin hiện có và quyền observer. Nếu thiếu phiên hoặc sai quyền, dừng bước demo liên quan, báo người vận hành. Không chạy seed cục bộ trên VM, cấp thêm quyền, đổi mật khẩu hoặc dùng TA thay Admin.
+Dùng Admin hiện có. [Quy trình PA#5](../../deploy/PA5-ACCOUNTS.md) chỉ cấp hai nhóm tài khoản và observer. Xác nhận Admin thấy cả hai lớp và chỉ observer đọc được metrics. Nếu thiếu phiên hoặc sai quyền, dừng bước demo liên quan, báo người vận hành. Không chạy seed cục bộ trên VM, cấp thêm quyền, đổi mật khẩu hoặc dùng TA thay Admin.
 
 ### Chọn file khi trình bày
 
