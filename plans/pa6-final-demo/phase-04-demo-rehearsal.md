@@ -9,6 +9,21 @@ dependencies: [1, 2]
 
 [Kế hoạch](plan.md) · [Bảng bằng chứng](../../openspec/PA6.md) · [Đặc tả demo](../../openspec/changes/complete-pa6-final-demo/specs/final-build/spec.md)
 
+<a id="preflight"></a>
+
+## P0 · Kiểm tra deployment trước demo
+
+Dùng Node.js 22.13+ và Git trên macOS hoặc Linux. [Script](../../scripts/pa6/preflight.mjs) chỉ gửi GET ẩn danh tới [bản triển khai](../../PA5.md). Mỗi yêu cầu có giới hạn 10 giây và 256 KiB, không theo chuyển hướng. Không cần nhập khóa hoặc thông tin đăng nhập.
+
+1. **Trong thời gian giữ PA#5 đến 22:00 ngày 30/12/2026, giờ Việt Nam**, chạy `git fetch origin --prune --tags` rồi `npm run preflight:pa6 -- --pa5`. Chế độ này so tag với SHA công bố và `/version`, bỏ qua trạng thái checkout PA#6. Giữ nguyên deployment trong thời gian chấm.
+2. **Khi đã chọn bản demo**, mỗi thành viên cập nhật refs bằng lệnh fetch ở trên rồi chạy `npm run preflight:pa6` trên bản đã chọn. Kiểm tra cây làm việc sạch, một nhánh `origin` đã tải về chứa HEAD và `/version` trả đúng 40 ký tự của HEAD. Đối chiếu với SHA trong log checkout của job Test. Nếu có sai lệch, ghi lại cả hai SHA và tìm log đúng phiên bản trước khi xác nhận.
+3. **Kiểm tra công khai** gồm `/version`, tiêu đề hai trang `/live`, `/live/operations` và phản hồi 401 đúng loại `authentication-required` từ `/v2/auth/me`, `/v2/operations/metrics`, `/v2/operations/alerts`. Phản hồi JSON phải có `no-store`. Nếu nhận 200 từ API bảo vệ, dừng buổi thử và kiểm tra phân quyền. Nếu timeout hoặc sai trang, kiểm tra mạng, HTTPS và định tuyến.
+4. **Chỉ người vận hành trên máy triển khai** có quyền dùng Docker cục bộ mới chạy `npm run preflight:pa6 -- --host` từ checkout bản demo. Lệnh kiểm tra thêm `127.0.0.1:8080/healthz`, sức khỏe của PostgreSQL, API, web và worker trong dự án Compose `leetkob` cùng nhãn SHA của ba dịch vụ ứng dụng. Lệnh `docker exec` chỉ so sánh bốn biến cấu hình công khai của worker với cấu hình DeepSeek và analyzer cách ly. Nếu lỗi, kiểm tra dịch vụ hoặc bản phát hành tương ứng. Script không khởi động lại container, đọc file khóa hay gọi model.
+
+**Đọc kết quả** · Mã thoát 0 khi các mục đã chạy đều đạt, 1 khi có `FAIL`, 2 khi sai tham số hoặc không đọc được Git/tag. `SKIP` cần bằng chứng riêng. Có thể lưu báo cáo ra ngoài repo bằng `npm run --silent preflight:pa6 -- --json > /tmp/leetkob-preflight.json`. Khi diễn tập vẫn phải kiểm tra sáu phiên đăng nhập, chấm bài, model thật và trace trên dashboard.
+
+**Đã kiểm tra ngày 24/12** · Từ checkout sạch đã push `47058916f84a8f34a602a3161f1751b3791ea33c`, chế độ `--pa5` đạt cả sáu URL với SHA `7786b4dc0fe3719bfe101d5fc580969223755315`. Chế độ demo trả mã 1 vì duy nhất `/version` khác HEAD. [Bảy nhóm test](../../scripts/pa6/preflight.test.mjs) dùng dữ liệu giả lập, gồm cả lỗi Docker, cấu hình worker và API nội bộ. Chưa chạy `--host` trên VM hay diễn tập có đăng nhập.
+
 ## Trước khi vào Meet
 
 - Xem lịch trên Classroom và vào đúng phòng sớm ít nhất 15 phút. Mỗi người có máy riêng, sạc, mạng ổn định, camera, micro và thẻ sinh viên để trình đầu buổi. Mở repo cùng SHA trên tất cả máy. Chuẩn bị máy thay thế.
