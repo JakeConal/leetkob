@@ -1288,11 +1288,13 @@ paths:
       summary: List submissions of a lab.
       description: |
         A student always receives only their own submissions. An assigned TA receives the lab's
-        submissions and may filter by student or counted state.
+        submissions and may filter by student or counted state. A read-only administrator can
+        list the safe submissions of any lab without class membership.
       x-leetkob:
         phase: 3
-        actors: [ta, student]
+        actors: [admin, ta, student]
         scope: member-class
+        adminScope: any
         csrf: none
         idempotency: none
         problems: [invalid-request, authentication-required, lab-not-found]
@@ -1378,12 +1380,13 @@ paths:
       operationId: getSubmission
       summary: Read one submission with its aggregate and per-test judge results.
       description: |
-        Visible to its author and to TAs assigned to its class. Hidden test inputs, expected
-        outputs, actual outputs, and review findings are never included.
+        Visible to its author, assigned TAs and read-only administrators without class membership.
+        The response omits source, hidden inputs, expected and actual outputs and review findings.
       x-leetkob:
         phase: 3
-        actors: [ta, student]
+        actors: [admin, ta, student]
         scope: own-or-assigned-class
+        adminScope: any
         csrf: none
         idempotency: none
         problems: [invalid-request, authentication-required, submission-not-found]

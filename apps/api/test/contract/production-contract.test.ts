@@ -1,9 +1,9 @@
 /**
  * Executable checks for the production contract documents (OpenSpec task 1.3).
  *
- * No production implementation exists yet. These tests keep the reviewed contract, its problem
+ * These tests keep the reviewed contract, its problem
  * catalog, the language-neutral fixtures, and the judge/checker envelopes consistent with each
- * other, so the fixtures can be bound to an implementation without first being repaired.
+ * other. The PA6 Compose checks cover the running Go API separately.
  * Expected values in the boundary tables are re-derived here from the rule stated in the
  * specification, never from the table itself.
  */
@@ -287,18 +287,29 @@ void test("every v2 operation is versioned, uniquely named, and fully annotated"
   }
 });
 
-void test("administrator class-scope exceptions cover only the two PA6 reads", () => {
+void test("administrator class-scope exceptions cover only the four PA6 reads", () => {
+  const scopes = new Map([
+    ["getLab", "member-class"],
+    ["getSubmission", "own-or-assigned-class"],
+    ["listReviewQueue", "assigned-class"],
+    ["listSubmissions", "member-class"],
+  ]);
   const reads = operations.filter((op) => op.meta["adminScope"] !== undefined);
-  assert.deepEqual(reads.map((op) => op.operationId).sort(), ["getLab", "listReviewQueue"]);
+  assert.deepEqual(reads.map((op) => op.operationId).sort(), [...scopes.keys()].sort());
   for (const op of reads) {
     assert.equal(op.method, "GET");
     assert.equal(op.meta["adminScope"], "any");
-    assert.equal(op.meta["scope"], op.operationId === "getLab" ? "member-class" : "assigned-class");
+    assert.equal(op.meta["scope"], scopes.get(op.operationId));
     assert.deepEqual(
       [...op.actors].sort(),
-      op.operationId === "getLab" ? ["admin", "student", "ta"] : ["admin", "ta"],
+      op.operationId === "listReviewQueue" ? ["admin", "ta"] : ["admin", "student", "ta"],
     );
   }
+  assert.deepEqual(operationsById.get("createSubmission")?.actors, ["student"]);
+  assert.deepEqual(operationsById.get("getSubmissionSource")?.actors.slice().sort(), [
+    "student",
+    "ta",
+  ]);
   for (const id of ["decideFinding", "decideFindingGroup", "publishLab"]) {
     assert.deepEqual(operationsById.get(id)?.actors, ["ta"], id);
   }

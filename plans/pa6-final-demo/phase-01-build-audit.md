@@ -15,6 +15,23 @@ dependencies: []
 2. Trên môi trường thử riêng đủ PostgreSQL, Docker, Landlock và Go 1.27.5, chạy [các lệnh của repo](../../AGENTS.md#commands). Ghi rõ test bị bỏ qua. Không dùng model thật trong unit hay contract test.
 3. Chạy [luồng 7 phút](phase-04-demo-rehearsal.md) trên bản sẽ trình bày. Với mỗi dòng F, ghi mức Full, Partial hoặc None, kết quả thực tế và bằng chứng. Lần chạy tải PA#5 không được chấm lại.
 
+## Regression PA6
+
+Ngày 24/12/2026, đối chiếu bản gốc `439ff0ae028d11bae39d1ed82b397ab51f4d92c4` với cây mã đang sửa trên macOS arm64. Các số dưới đây là kết quả cục bộ. Chưa dùng chúng làm bằng chứng CI, VM hay model thật.
+
+- **Trình duyệt** · Khi thiếu `TA_PUBLISH_PLAYWRIGHT_DIR`, test SV cũ dừng ngay lúc nạp. Sau khi đặt thủ công các biến, 88/88 ca gốc đạt. [Lệnh mới](../../scripts/LOCAL.md#browser-regression) dùng Playwright 1.66.0 trong repo, một Next.js production trên loopback và API giả lập. Chạy hai lần đều đạt 88/88, không bỏ qua. Đã thử cả địa chỉ ngoài loopback và URL có thông tin đăng nhập, đường dẫn, query hoặc fragment. Trình kiểm tra từ chối trước khi mở trang.
+- **Mốc thời gian** · Cố định đồng hồ ở các phiên giả lập có lời mời đang chờ hoặc lab còn mở. Lần nộp mẫu nằm trước hạn. Thời hạn phúc khảo tính đúng bảy ngày từ lúc công bố. [E2E](#e2e-pa6) vẫn chờ hạn thật.
+- **PostgreSQL 18** · Trước khi sửa, test cha đạt dù `official_sort-merge` báo SKIP nếu thiếu cả biến môi trường và bản sao trong `/tmp`. Sau khi sửa, [test tạo lab](../../apps/backend/internal/httpapi/labs_integration_test.go) đọc mặc định từ repo và đạt. Trong thư mục tạm, cả hai lần thử thiếu đề và sai SHA-256 đều làm test thất bại. Đã xác minh 128 file chính thức, giữ nguyên manifest và nhãn.
+- **Go 1.27.5** · Lần chạy `go test -race -json -p=1 -count=1 ./...` có 683 test và test con đạt, một ca chủ động bỏ qua. Chạy riêng `TestMarkingImageProxyAndOffline` với `LEETKOB_MARKING_IMAGE_TEST=1` đã đạt bằng proxy giả lập. [Test image](../../apps/backend/internal/checker/image_test.go) báo lỗi nếu thiếu file nhãn khi có Docker. [Test pipeline](../../apps/backend/internal/flow/flow_test.go) chỉ thăm dò cổng 5432 khi thiếu `POSTGRES_URL`.
+- **F1 và F3** · Trên Compose tạm, Admin ngoài lớp nhận 200 khi đọc danh sách và trạng thái bài nộp. Chủ dự án duyệt giữ quyền chỉ đọc này. Đã đồng bộ [hợp đồng PA3](../../docs/contract/pa3-api.md), [v2](../../docs/contract/v2/README.md) và [test hợp đồng](../../apps/api/test/contract/production-contract.test.ts). Lần thử nộp đầu tiên dự kiến 403 nhưng nhận 404 vì tài khoản không thuộc lớp. [Luồng mới](../../scripts/pa6/flow.mjs) kiểm tra loại lỗi, hai biên nhận qua TA, trường hiển thị, cách ly giữa SV và việc từ chối tải mã nguồn riêng sau Publish.
+- **Bộ kiểm tra chung** · `npm test` đạt trên bản làm việc với PostgreSQL tạm, Docker và `LEETKOB_MARKING_IMAGE_TEST=1`, gồm 41 test script, 76 test API, 77 test web và Go có dò race. Sau khi cập nhật hợp đồng, đã chạy lại 76 test API tại `1668198`. Lint, format, typecheck và build đạt trên bản sao sạch. `npm run security` qua ngưỡng của repo, còn một cảnh báo mức trung bình ở `semver`.
+
+**Chạy lại trên commit `1668198226dd6de645a883853190772d02ce6155`** · Hai checkout sạch tại cùng SHA. `npm run test:browser` dùng cổng mặc định 31061, đạt 88/88, không bỏ qua. `npm run test:pa6` đối chiếu `/version` ở cổng 31962 và đạt toàn bộ luồng. Admin thấy đúng hai bài và trạng thái giống chủ bài, không nộp thay hay tải mã nguồn riêng sau Publish. Hai SV không đọc được bài của nhau. Hai lượt chấm, bốn finding, hai kết quả phúc khảo, không gọi model.
+
+**Sau phản hồi SonarCloud của [PR #129](https://github.com/JakeConal/leetkob/pull/129)** · Bốn phép sắp xếp thiếu hàm so sánh trong kiểm tra mới khiến Reliability Rating on New Code ở mức D. Chuyển sang so sánh tập trường và tập ID, yêu cầu đúng hai bài với hai ID khác nhau. Chạy lại `npm run test:pa6` trên checkout sạch `e67fec7bd1731dc18d3d584d39da58e57ea90490`, khớp `/version`, đạt từ seed đến kiểm tra logs, trace, SLO và cảnh báo. Số lần gọi model bằng 0.
+
+Để lặp lại, dùng [hướng dẫn trình duyệt](../../scripts/LOCAL.md#browser-regression), chạy `npm test` với PostgreSQL tạm và Docker, rồi chạy `npm run test:pa6` riêng. Khi kiểm tra F2, tìm dòng PASS của test con bằng lệnh có `-v` ở [phần F2](#f2). Ghi riêng mọi ca SKIP.
+
 ## E2E PA6
 
 Ngày 24/12/2026, đã chạy [hướng dẫn cục bộ](../../scripts/LOCAL.md#pa6-offline-e2e) trên cây mã đang sửa, sau đó chạy lại thành công trên checkout sạch `5437387da38d39ef8f678c789f1956aeba87d5f0` với `/version` trùng SHA. Lượt này chỉ xác nhận E2E. Bộ test hợp đồng phát hiện hai tên scope chưa hợp lệ ở bản này. Bản tiếp theo giữ scope lớp hiện có và kiểm tra riêng [quyền đọc của Admin](../../apps/api/test/contract/production-contract.test.ts). Lệnh `npm run test:pa6` dựng Compose riêng. Khi cây mã sạch, [runner](../../scripts/pa6/run.mjs) đối chiếu SHA của Git với `/version`. Khi còn thay đổi, bản dựng có phiên bản null và không được dùng làm bằng chứng cho một SHA.
@@ -57,16 +74,15 @@ Lệnh này tách biệt với CI. Vẫn cần bằng chứng riêng cho M1–M9
 | Chưa đăng nhập | 401     | 401       | Cần đăng nhập                           |
 
 1. So sánh phản hồi của TA lớp B với ID không tồn tại. Kiểm tra `application/problem+json`, `no-store`, đường dẫn và các trường lỗi. Header vai trò hoặc lớp không được cấp thêm quyền. Gỡ TA lớp A trong cơ sở dữ liệu thử nghiệm. Phiên còn hiệu lực phải mất quyền ở cả hai đường dẫn.
-2. Chạy [onboarding](../../scripts/browser/onboarding.test.mjs) và [đổi phiên xem điểm](../../scripts/browser/published-result.test.mjs) trên Next.js production với Playwright cài ở thư mục công cụ riêng. Các test này mô phỏng HTTP. Xác nhận đổi tài khoản ở tab khác xóa bản nháp cùng lý do trừ điểm ở cả bảng điểm và phần phúc khảo.
+2. Chạy [onboarding](../../scripts/browser/onboarding.test.mjs) và [đổi phiên xem điểm](../../scripts/browser/published-result.test.mjs) trên Next.js production với Playwright đã ghim trong repo. Các test này mô phỏng HTTP. Xác nhận đổi tài khoản ở tab khác xóa bản nháp cùng lý do trừ điểm ở cả bảng điểm và phần phúc khảo.
 3. Mở thêm năm phiên trình duyệt độc lập với Go API và PostgreSQL thật trên máy cục bộ. Kiểm tra hai SV riêng, tạo lab bằng TA lớp A, tải lại từng phiên và đối chiếu bảng trên. Tách kết quả này khỏi [diễn tập VM](phase-04-demo-rehearsal.md#f1).
 
 ```sh
-export LEETKOB_OFFICIAL_DIR="$PWD/evaluation/official"
 (cd apps/backend && go test -race -count=1 -v ./internal/httpapi -run '^(TestClassAccessWithPopulatedReviewQueue|TestIdentitySessions|TestLabAuthoringAndClassIsolation|TestOnboardingEndToEndFlow|TestAssignedQueueShowsFindingFieldsAndHidesThemFromOthers|TestAdministratorCanReadQueueButCannotDecide)$')
-ONBOARDING_TEST_ORIGIN="$WEB_ORIGIN" TA_PUBLISH_TEST_ORIGIN="$WEB_ORIGIN" node --test scripts/browser/onboarding.test.mjs scripts/browser/published-result.test.mjs
+node --test scripts/browser/onboarding.test.mjs scripts/browser/published-result.test.mjs
 ```
 
-Đặt `WEB_ORIGIN` trỏ đến web trên `127.0.0.1` và `TA_PUBLISH_PLAYWRIGHT_DIR` trỏ đến thư mục có Playwright.
+Khởi động [web production cục bộ](../../scripts/LOCAL.md#browser-regression) trước khi chạy. Nếu đổi cổng, đặt `BROWSER_TEST_ORIGIN` cho các lệnh trình duyệt.
 
 ### F2
 
@@ -81,12 +97,11 @@ ONBOARDING_TEST_ORIGIN="$WEB_ORIGIN" TA_PUBLISH_TEST_ORIGIN="$WEB_ORIGIN" node -
 | Mất phản hồi 201                                                                 | Giữ nguyên form và gửi lại cùng nội dung. Hai phản hồi cùng ID, một lab và một bản ghi gửi lại. Đổi nội dung phải dùng khóa khác. Cùng khóa khác nội dung trả 409.                                                                                 |
 | Đọc lại                                                                          | PostgreSQL giữ đúng mức trừ 1,25 và 2,75 điểm (giá trị lưu 125 và 275). Kiểm tra C1 do luật cứng xử lý, C2 dành cho model. TA và SV thấy đề, lịch, thông báo, hai ràng buộc và test mẫu. Kiểm tra riêng test ẩn đã lưu và vắng mặt trong phản hồi. |
 
-Từ gốc repo với `POSTGRES_URL` thử nghiệm, web production trên `WEB_ORIGIN` cục bộ và Playwright tại `TA_PUBLISH_PLAYWRIGHT_DIR`, chạy các lệnh sau.
+Từ gốc repo với `POSTGRES_URL` thử nghiệm, web production và Chromium như phần F1, chạy các lệnh sau.
 
 ```sh
-export LEETKOB_OFFICIAL_DIR="$PWD/evaluation/official"
 (cd apps/backend && go test -count=1 -race -v ./internal/httpapi ./internal/labs -run '^(TestLabSetupPersistsExactRulesAndPrivateTests|TestLabAuthoringAndClassIsolation|TestClassAccessWithPopulatedReviewQueue|TestValidateAcceptsTwoConstraintsAndHiddenTests|TestValidateRejectsTheAuthoringFaults|TestValidateBoundaryLimits|TestPresentDetailDropsHiddenTests|TestLabBudgetCapBoundaries)$')
-ONBOARDING_TEST_ORIGIN="$WEB_ORIGIN" node --test scripts/browser/onboarding.test.mjs
+node --test scripts/browser/onboarding.test.mjs
 ```
 
 Bộ trình duyệt trên giả lập API. Kiểm tra riêng với HTTP thật theo [luồng tạo lab](phase-04-demo-rehearsal.md#f2), kể cả hai phiên SV, tải lại và đối chiếu dữ liệu. Test con `official_sort-merge` dùng dữ liệu chính thức đã ghim, tách khỏi hai file mẫu của giao diện.

@@ -1,20 +1,12 @@
 /* global document, getComputedStyle, window */
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import process from "node:process";
 import { after, before, test } from "node:test";
 import { URL } from "node:url";
+import { chromium, expect, fixtureOrigin } from "./fixture.mjs";
 
-const origin = new URL(process.env.TA_PUBLISH_TEST_ORIGIN ?? "http://127.0.0.1:31062");
-assert.equal(origin.hostname, "127.0.0.1", "UI fixtures must stay on loopback.");
-assert.equal(origin.protocol, "http:");
-assert.ok(process.env.TA_PUBLISH_PLAYWRIGHT_DIR);
-const requirePlaywright = createRequire(
-  resolve(process.env.TA_PUBLISH_PLAYWRIGHT_DIR, "package.json"),
-);
-const { chromium } = requirePlaywright("playwright");
-const { expect } = requirePlaywright("playwright/test");
+const origin = fixtureOrigin();
 const classId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const labId = "11111111-1111-4111-8111-111111111111";
 const submissionId = "22222222-2222-4222-8222-222222222222";
@@ -134,6 +126,8 @@ async function fixture(
 ) {
   const context = await browser.newContext({ baseURL: origin.origin });
   t.after(() => context.close());
+  // Observe the pending invitation during its seven-day lifetime.
+  await context.clock.setFixedTime(new Date("2026-12-02T11:00:00Z"));
   if (role !== "guest") {
     await context.addInitScript(() =>
       window.sessionStorage.setItem("leetkob.live.csrf", "synthetic-ui-csrf"),
@@ -230,7 +224,7 @@ async function fixture(
       return json({
         id: submissionId,
         labId,
-        receivedAt: "2026-01-01T00:00:00Z",
+        receivedAt: "2025-12-31T23:59:00Z",
         state: "judged",
         judge: { verdict, tests: [{ id: "sample", verdict, timeMs: 12 }] },
       });
@@ -265,7 +259,7 @@ async function fixture(
             classId,
             email: "student-with-a-long-address@example.test",
             status: "pending",
-            createdAt: "2026-01-01T00:00:00Z",
+            createdAt: "2026-12-02T00:00:00Z",
             expiresAt: "2026-12-09T00:00:00Z",
             acceptedAt: null,
             revokedAt: null,

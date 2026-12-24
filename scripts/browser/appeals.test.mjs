@@ -1,20 +1,10 @@
 /* global document, sessionStorage */
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
-import { resolve } from "node:path";
-import process from "node:process";
 import { after, before, test } from "node:test";
 import { URL } from "node:url";
+import { chromium, expect, fixtureOrigin } from "./fixture.mjs";
 
-const origin = new URL(process.env.TA_PUBLISH_TEST_ORIGIN ?? "http://127.0.0.1:31061");
-assert.equal(origin.protocol, "http:");
-assert.equal(origin.hostname, "127.0.0.1");
-assert.ok(process.env.TA_PUBLISH_PLAYWRIGHT_DIR, "Set TA_PUBLISH_PLAYWRIGHT_DIR.");
-const requirePlaywright = createRequire(
-  resolve(process.env.TA_PUBLISH_PLAYWRIGHT_DIR, "package.json"),
-);
-const { chromium } = requirePlaywright("playwright");
-const { expect } = requirePlaywright("playwright/test");
+const origin = fixtureOrigin();
 
 const labId = "1b0a6a26-0f9e-4d3d-a2e1-5c7f7e9e1f01";
 const classId = "2b0a6a26-0f9e-4d3d-a2e1-5c7f7e9e1f01";
@@ -24,7 +14,7 @@ const taId = "ta-1";
 const csrfToken = "synthetic-csrf";
 const now = Date.now();
 const publishedAt = new Date(now - 60_000).toISOString();
-const appealDeadline = new Date(now + 518_400_000).toISOString();
+const appealDeadline = new Date(Date.parse(publishedAt) + 7 * 24 * 60 * 60 * 1000).toISOString();
 const labPath = `/live/labs/${labId}`;
 const labAPI = `/v2/labs/${labId}`;
 const submissionAPI = `/v2/submissions/${submissionId}`;
@@ -42,7 +32,12 @@ const lab = {
   constraints: [{ id: "C1", text: "First constraint", deduction: 3 }],
   sampleTests: [],
 };
-const submission = { id: submissionId, labId, receivedAt: publishedAt, state: "queued" };
+const submission = {
+  id: submissionId,
+  labId,
+  receivedAt: new Date(now - 90_000).toISOString(),
+  state: "queued",
+};
 
 let browser;
 before(async () => {

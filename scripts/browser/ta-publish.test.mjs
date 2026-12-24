@@ -1,23 +1,11 @@
-/* global document, process, window */
+/* global document, window */
 
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
-import { resolve } from "node:path";
 import { after, before, test } from "node:test";
 import { URL } from "node:url";
+import { chromium, expect, fixtureOrigin } from "./fixture.mjs";
 
-const origin = new URL(process.env.TA_PUBLISH_TEST_ORIGIN ?? "http://127.0.0.1:31061");
-assert.equal(origin.hostname, "127.0.0.1", "Use the local Next.js server for this fixture.");
-assert.equal(origin.protocol, "http:");
-assert.ok(
-  process.env.TA_PUBLISH_PLAYWRIGHT_DIR,
-  "Set TA_PUBLISH_PLAYWRIGHT_DIR to the tool directory.",
-);
-const requirePlaywright = createRequire(
-  resolve(process.env.TA_PUBLISH_PLAYWRIGHT_DIR, "package.json"),
-);
-const { chromium } = requirePlaywright("playwright");
-const { expect } = requirePlaywright("playwright/test");
+const origin = fixtureOrigin();
 
 const labId = "1b0a6a26-0f9e-4d3d-a2e1-5c7f7e9e1f01";
 const labApi = `/v2/labs/${labId}`;

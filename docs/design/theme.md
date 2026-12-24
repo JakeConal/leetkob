@@ -68,13 +68,9 @@ The redesign keeps the existing API, session, authorization, hidden-test project
 - The POST checks current assignment, the server deadline, counted work and pending reviews even if the browser showed stale readiness. The UI announces a refusal and refreshes the queue. The browser tests exercise the live Next.js page with synthetic responses. The Go integration test verifies the real Publish handler and PostgreSQL using synthetic identities.
 - The release page uses whole-lab counts, never the length of a findings page. Readiness loads/failures block the action; switching class/lab or session removes the previous confirmation. Connection/5xx/invalid-response retries retain the attempt key; a definite refusal requires a new deliberate attempt. A `lab-already-published` response becomes a terminal status without inventing a publication timestamp. Existing APIs have no TA publication-status read; after a reload this state can only be confirmed by the server on a deliberate attempt.
 
-To repeat the Chromium checks, start Next.js at loopback port 31061 with `npm run dev --workspace @leetkob/web -- --port 31061`. In a second shell from the repository root, install the optional browser tooling outside the project and run the focused tests:
+Follow the [browser setup](../../scripts/LOCAL.md#browser-regression) to start the production web app on loopback and install Chromium. From the repository root, run the focused checks with the pinned Playwright version.
 
 ```bash
-export TA_PUBLISH_PLAYWRIGHT_DIR="$(mktemp -d)"
-export PLAYWRIGHT_BROWSERS_PATH="$TA_PUBLISH_PLAYWRIGHT_DIR/browsers"
-npm install --prefix "$TA_PUBLISH_PLAYWRIGHT_DIR" --no-save --ignore-scripts playwright@1.65.1
-node "$TA_PUBLISH_PLAYWRIGHT_DIR/node_modules/playwright/cli.js" install chromium --only-shell
 node --test scripts/browser/ta-publish.test.mjs
 node --test scripts/browser/release-results.test.mjs
 ```

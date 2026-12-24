@@ -1,23 +1,10 @@
 /* global document, window */
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
-import { resolve } from "node:path";
-import process from "node:process";
 import { after, before, test } from "node:test";
 import { URL } from "node:url";
+import { chromium, expect, fixtureOrigin } from "./fixture.mjs";
 
-const origin = new URL(process.env.OPERATIONS_TEST_ORIGIN ?? "http://127.0.0.1:31073");
-assert.equal(origin.protocol, "http:");
-assert.equal(origin.hostname, "127.0.0.1");
-assert.ok(
-  process.env.TA_PUBLISH_PLAYWRIGHT_DIR,
-  "Set TA_PUBLISH_PLAYWRIGHT_DIR to the tool directory.",
-);
-const requirePlaywright = createRequire(
-  resolve(process.env.TA_PUBLISH_PLAYWRIGHT_DIR, "package.json"),
-);
-const { chromium } = requirePlaywright("playwright");
-const { expect } = requirePlaywright("playwright/test");
+const origin = fixtureOrigin("OPERATIONS_TEST_ORIGIN");
 
 const labId = "1b0a6a26-0f9e-4d3d-a2e1-5c7f7e9e1f01";
 const submissionId = "57000000-0000-4000-8000-000000000001";

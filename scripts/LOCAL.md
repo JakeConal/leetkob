@@ -45,6 +45,10 @@ during a run. The worker must use `MODEL_OFF=1` and the isolated analyzer.
    that an administrator can inspect the lab and queue but cannot decide or publish.
 2. [Create a new lab](pa6/flow.mjs) with two constraints and a private budget.
    Two signed-in Chromium sessions submit while the worker is stopped.
+   An administrator without class membership must not submit to that open lab.
+   Check that the TA and administrator see exactly the two student receipts.
+   Compare judge status with each owner, deny peer reads and reject the
+   administrator's standalone source download after publication.
    Both pages must update after restart without reloading or resubmitting.
 3. Exercise cross-class denials, the real deadline, mandatory reviews, publication
    and both appeal outcomes via the same-origin API. Reload each result page.
@@ -58,6 +62,33 @@ during a run. The worker must use `MODEL_OFF=1` and the isolated analyzer.
 This separate local command does not run on every PR. It exercises the offline
 semantic fallback. The paid provider, the dev evaluation, sandbox attack suite,
 and a live deployment require their own evidence.
+
+## Browser regression
+
+Use the repository's pinned Playwright and Chromium installation from the [E2E setup](#pa6-offline-e2e).
+From a clean checkout, build the web app and start it on loopback. These tests intercept
+the browser's API requests. Point the server proxy at an unused local port as a precaution.
+
+```sh
+PA3_API_ORIGIN=http://127.0.0.1:1 npm run build --workspace @leetkob/web
+PA3_API_ORIGIN=http://127.0.0.1:1 npm run start --workspace @leetkob/web -- --port 31061
+```
+
+In a second shell at the repository root, run the suites serially against that server.
+
+```sh
+npm run test:browser
+```
+
+For another port, set `BROWSER_TEST_ORIGIN=http://127.0.0.1:31874` in the test shell
+and match the server port. The shared origin takes precedence over the older suite-specific
+variables. Only a loopback HTTP origin is accepted. Stop the server with Ctrl+C afterwards.
+Use [the Compose E2E](#pa6-offline-e2e) to check actual API permissions, persistence and worker recovery.
+
+For the Go integration suite, supply a disposable local `POSTGRES_URL` and run `npm test`.
+The lab authoring test reads the pinned `evaluation/official` directory by default.
+An explicit `LEETKOB_OFFICIAL_DIR` selects another copy with the same required hashes.
+A missing or modified input fails the test. A run without PostgreSQL can still skip integration tests.
 
 ## Run with Next.js hot reload
 

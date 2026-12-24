@@ -10,6 +10,8 @@
 
 ## F1–F11 · Sản phẩm 60 điểm
 
+**24/12 · [P0 rà soát hồi quy](../plans/pa6-final-demo/phase-01-build-audit.md#regression-pa6)** · Tại `1668198`, 88/88 ca Chromium với API giả lập và luồng E2E ngoại tuyến đều đạt. E2E đạt lại tại `e67fec7` với kiểm tra hai ID riêng biệt. Test tạo lab trên PostgreSQL đã chạy được `official_sort-merge` từ repo khi không đặt biến môi trường. Đã đồng bộ hai API đọc bài nộp của Admin và bổ sung kiểm tra cấm nộp thay. Xem [cách chạy](../scripts/LOCAL.md#browser-regression) và [điều kiện nghiệm thu](changes/complete-pa6-final-demo/specs/final-build/spec.md#scenario-repeatable-browser-and-integration-checks).
+
 **24/12 · [E2E ngoại tuyến](../plans/pa6-final-demo/phase-01-build-audit.md#e2e-pa6)** · Chạy `npm run test:pa6` trên stack tạm để kiểm tra xuyên suốt từ nộp bài đến phúc khảo và truy vết. Hai trang sinh viên dùng Chromium thật. Các vai trò còn lại gọi API qua Next.js. Đối chiếu [quyền chỉ đọc của Admin](../docs/contract/pa3-api.md) với [test chặn quyết định và Publish](../scripts/e2e.mjs). Kết quả này chưa xác nhận VM, model thật hoặc eval trên SHA demo.
 
 [Đặc tả](changes/complete-pa6-final-demo/specs/final-build/spec.md) · [Phiên kiểm tra tính năng](../plans/pa6-final-demo/phase-01-build-audit.md) · [Kịch bản 7 phút](../plans/pa6-final-demo/phase-04-demo-rehearsal.md)

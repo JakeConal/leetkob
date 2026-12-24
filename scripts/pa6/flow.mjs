@@ -105,6 +105,33 @@ async function submit(page, lab, file) {
   };
 }
 
+function assertFields(record, fields) {
+  assert.deepEqual(new Set(Object.keys(record)), new Set(fields));
+}
+
+async function verifySubmissionReads(admin, first, second, a, b) {
+  for (const [owner, peer, row] of [
+    [first, second, a],
+    [second, first, b],
+  ]) {
+    const path = "/submissions/" + row.id;
+    const detail = await admin.get(path);
+    assert.deepEqual(detail, await owner.get(path));
+    assertFields(detail, ["id", "judge", "labId", "receivedAt", "state"]);
+    assert.equal(detail.id, row.id);
+    assert.equal(detail.judge.verdict, "AC");
+    assertFields(detail.judge, ["tests", "verdict"]);
+    assert(detail.judge.tests.length > 0);
+    for (const result of detail.judge.tests) {
+      assertFields(result, ["id", "timeMs", "verdict"]);
+    }
+    await peer.get(path, 404);
+  }
+  console.log(
+    "PASS admin sees safe judge results, students cannot inspect each other's submissions",
+  );
+}
+
 async function verifyTrace(observer, id) {
   const trace = await observer.get("/operations/submissions/" + id);
   assert.equal(trace.submissionId, id);
@@ -229,8 +256,24 @@ export async function runFlow(browser, origin, accounts, startWorker) {
     404,
   );
   assert.equal(early.type, "https://leetkob.example/problems/deduction-not-found");
+  // A classless administrator cannot enqueue work in an open lab.
+  const submissions = lab + "/submissions";
+  const denied = await admin.post(
+    submissions,
+    { source: await fixture("fixtures/merge.cpp") },
+    404,
+  );
+  assert.equal(denied.type, "https://leetkob.example/problems/resource-not-found");
+  const history = await ta.get(submissions);
+  assert.notEqual(a.id, b.id);
+  assert.equal(history.items.length, 2);
+  assert.deepEqual(new Set(history.items.map((item) => item.id)), new Set([a.id, b.id]));
+  assert.equal(history.nextCursor, null);
+  assert.deepEqual(await admin.get(submissions), history);
+  console.log("PASS admin can list the two student receipts but cannot submit");
   startWorker();
   await Promise.all([a.judged(), b.judged()]);
+  await verifySubmissionReads(admin, first, second, a, b);
   console.log("PASS both submissions queued with worker stopped, accepted without reload");
   await expect
     .poll(async () => (await ta.get(reviews)).processingPending, { timeout: 90000 })
@@ -278,6 +321,8 @@ export async function runFlow(browser, origin, accounts, startWorker) {
   const published = await ta.post(publish, undefined, 200, key);
   assert.deepEqual(await ta.post(publish, undefined, 200, key), published);
   console.log("PASS checker findings, mandatory review, Publish permissions and replay");
+  const sourceDenied = await admin.get("/submissions/" + b.id + "/source", 404);
+  assert.equal(sourceDenied.type, "https://leetkob.example/problems/submission-not-found");
   await checkAppeals(ta, first, second, lab);
   console.log("PASS own marks, both appeal outcomes and reloaded results");
   await second.get("/operations/submissions/" + b.id, 403);
