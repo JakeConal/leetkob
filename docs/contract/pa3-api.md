@@ -141,7 +141,11 @@ non-root; no host mounts/socket; no environment/file/include-visible secrets.
 `GET /v2/submissions/{id}` returns `{id,labId,state,receivedAt,judge}`;
 `GET /v2/labs/{labId}/submissions` lists safe authorized submissions.
 `judge` is absent until judged, then `{verdict,tests:[{id,verdict,timeMs}]}`.
-Only the owner or assigned TA can read. Token comparison ignores whitespace.
+Students see only their own submissions. Assigned TAs and read-only administrators
+can list safe submissions and inspect judge status for the lab. Administrators
+need no class membership. These reads grant no standalone source download, grade
+access or submission rights. A classless administrator attempting to submit
+receives 404 resource-not-found. Token comparison ignores whitespace.
 Verdicts: AC, WA, TLE, CE, RE, MLE where distinguishable (otherwise documented
 memory RE). No hidden input, expected/actual output, checker verdict, evidence,
 provisional deduction or mark appears in student responses, per pinned FAQ-08.

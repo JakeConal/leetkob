@@ -138,12 +138,12 @@ Every request other than `GET` must carry an `Origin` header equal to the config
 
 - The role (`admin`, `ta`, `student`) and class memberships are read from current server state on every request and before every event delivery. Removing a TA assignment or an enrollment takes effect on the next request even while the access token is valid.
 - Registration always creates a student. Only an administrator changes a role (`setUserRole`), and the change is audited. The first administrator is created by a documented operator action, not through the API.
-- An administrator manages classes and roles. The PA#6 read-only exception permits lab detail and review queue reads, including the source in findings. It grants no standalone submission or grade access, review decisions (404), or Publish (403). See the [live API](../pa3-api.md).
+- An administrator manages classes and roles. The PA#6 read-only exception permits lab details, submission lists, individual judge status and the review queue, including source in findings. It grants no standalone source download or grade access. A classless administrator cannot submit (404), decide (404) or Publish (403). See the [live API](../pa3-api.md).
 - A TA reads and changes only resources of classes they are currently assigned to. A student reads only opened labs of classes they are enrolled in, and only their own submissions, grades, and appeals.
 - **Concealment.** A resource that does not exist and a resource outside the caller's access return the same `404` problem of that resource type, with the five base members only. This applies to direct identifiers, lists, filters, downloads, and events.
 - A role failure (`403`) is reported before any resource is looked up, so it reveals nothing about the resource.
 
-Each operation in `openapi.yaml` states its `actors` and `scope` under `x-leetkob`. Only `getLab` and `listReviewQueue` add `adminScope: any` for read-only administrator access. The class scope still applies to all other callers.
+Each operation in `openapi.yaml` states its `actors` and `scope` under `x-leetkob`. Only `getLab`, `listSubmissions`, `getSubmission` and `listReviewQueue` add `adminScope: any` for read-only administrator access. The class scope still applies to all other callers.
 
 ## 5. Cross-cutting semantics
 
@@ -296,7 +296,7 @@ Because step 7 precedes step 8, a retry after the deadline of a submission accep
 - The counted submission is the accepted one with the greatest `(receivedAt, acceptanceSequence)`, whatever its verdict. It is provisional before the deadline and final afterwards. Worker completion order never changes it.
 - `judge.status` moves from `queued` to `running` to `completed`, or to `infrastructure-failed` when retries are exhausted. The latter is an operational failure that blocks readiness and is never shown as a verdict.
 - The aggregate verdict is `CE` when compilation fails or times out, otherwise the first non-`AC` test in stable order, otherwise `AC`.
-- A submission and its source are visible to its author and to TAs assigned to its class. No projection contains test input, expected output, actual output, or findings.
+- Students see their own submissions. Assigned TAs and read-only administrators can list submissions and inspect individual judge results. The administrator needs no class membership. Neither submission projection contains source, test input, expected output, actual output or findings. The separate source endpoint retains its own authorization rules.
 
 ### 6.5 `/v2/labs/{labId}/reviews`
 

@@ -317,7 +317,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Paginated safe submissions visible to the caller: a student sees only their own; the assigned TA sees their class's.",
+            "description": "Students see their own submissions. Assigned TAs and read-only administrators can list the safe submissions of the lab. Administrators need no class membership.",
             "content": {
               "application/json": {
                 "schema": {
@@ -415,7 +415,7 @@
     "/v2/submissions/{submissionId}": {
       "get": {
         "tags": ["submissions"],
-        "summary": "Read one own submission and judge state",
+        "summary": "Read the submission and judge state as its owner, assigned TA or read-only administrator",
         "operationId": "getSubmission",
         "parameters": [
           {
