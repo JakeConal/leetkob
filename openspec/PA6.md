@@ -10,6 +10,8 @@
 
 ## F1–F11 · Sản phẩm 60 điểm
 
+**24/12 · [P0 tài khoản và dữ liệu demo](../plans/pa6-final-demo/phase-04-demo-rehearsal.md#demo-accounts)** · Tại `fb9afeb`, Chromium đăng nhập sáu phiên trên PostgreSQL tạm. Đã kiểm tra quyền xem lớp và metrics, hai lớp, bốn thành viên, không có lab hay bài nộp. [Bộ file](../scripts/pa6/files.mjs) tách khỏi thông tin đăng nhập. Chưa xác nhận sáu phiên trên VM, đặc biệt là Admin ngoài danh mục PA#5.
+
 **24/12 · [P0 chuyển bản, backup và rollback](../plans/pa6-final-demo/phase-04-demo-rehearsal.md#release-pa6)** · Tại `03df2ca`, PostgreSQL cục bộ khôi phục thành công vào môi trường riêng. Khi quay lại API PA#5, dữ liệu ghi sau chuyển bản vẫn còn trên DB gốc. [Quy trình host](../deploy/PA6.md) chờ duyệt sau kỳ chấm. Chưa thay đổi VM.
 
 **24/12 · [P0 kiểm tra deployment](../plans/pa6-final-demo/phase-04-demo-rehearsal.md#preflight)** · Từ `4705891`, `npm run preflight:pa6 -- --pa5` xác nhận bản công khai `7786b4d` cùng trang đăng nhập, dashboard và ba API từ chối khách. `npm run preflight:pa6` báo sai SHA demo. [Điều kiện nghiệm thu](changes/complete-pa6-final-demo/specs/final-build/spec.md#scenario-preflight-before-the-live-demo) còn yêu cầu đối chiếu checkout từng thành viên. Kiểm tra host mới chạy với dữ liệu giả lập.

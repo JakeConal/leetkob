@@ -9,6 +9,39 @@ dependencies: [1, 2]
 
 [Kế hoạch](plan.md) · [Bảng bằng chứng](../../openspec/PA6.md) · [Đặc tả demo](../../openspec/changes/complete-pa6-final-demo/specs/final-build/spec.md)
 
+<a id="demo-accounts"></a>
+
+## P0 · Tài khoản và dữ liệu demo
+
+### Chuẩn bị trên máy cá nhân
+
+1. Từ checkout sạch, chạy `npm run --silent demo:pa6:files`. Lệnh chỉ cần Node, in đường dẫn thư mục tạm mới chứa 10 file công khai. Trên macOS, dùng **⌘⇧G** trong hộp chọn file rồi dán đường dẫn đó. Chỉ mở mã nguồn và đề bài ở cửa sổ sinh viên. File test có cả đáp án ẩn.
+2. Làm theo [điều kiện Docker và Playwright](../../scripts/LOCAL.md#pa6-offline-e2e). Chạy `npx playwright install chromium` để có trình duyệt đầy đủ. Chạy `npm run demo:pa6:check` để kiểm tra tự động và dọn môi trường. Chạy `npm run demo:pa6` khi muốn thao tác bằng tay. Mỗi lần chạy tạo dự án Compose riêng trên `127.0.0.1:31962`. Đợi dòng `TA A ready` rồi mới chia sẻ màn hình.
+3. [Bộ tạo tài khoản](../../apps/backend/cmd/pa6-demo/main.go) dùng mật khẩu tạm mới cho từng người. [Trình chạy](../../scripts/pa6/demo.mjs) đăng nhập sáu phiên Chromium độc lập theo giờ Việt Nam, đưa TA A lên trước. Tên hiển thị `PA3` đến từ danh mục dùng chung. Không cần chép mật khẩu. Để terminal chạy, kết thúc bằng **Ctrl+C** để dọn dự án và volume. Chạy lại để bắt đầu từ đầu. Thư mục file mẫu tách riêng, có thể xóa sau buổi tập.
+
+**Đã kiểm tra ngày 24/12** · Tại checkout sạch `fb9afeb3cccd96f246f1801c2cfe37a3e8dfb169`, `npm run demo:pa6:check` xác nhận SHA qua `/version`, sáu danh tính và lớp hiển thị, metrics trả 200 cho observer và 403 cho năm phiên còn lại. PostgreSQL có 6 tài khoản, 2 lớp, 4 quan hệ thành viên đang hoạt động, 0 lab và 0 bài nộp. [Test dữ liệu](../../scripts/pa6/files.test.mjs) đối chiếu file nhập và mã nguồn với các ca E2E.
+
+### Kiểm tra tài khoản trên bản triển khai
+
+**Chưa xác nhận trên VM.** Người vận hành dùng kênh riêng đã được phép để mở sáu hồ sơ trình duyệt độc lập trước khi chia sẻ màn hình. Kiểm tra đúng origin và [SHA](#preflight). Tải lại từng phiên, so tên hiển thị, vai trò và danh sách lớp ở `/live/dashboard`. Khi cần, đối chiếu riêng `user.role` và `classes` của `GET /v2/auth/me`. Chỉ ghi đạt hoặc chưa đạt theo vai trò. Không lưu cookie, thông tin đăng nhập, ảnh Network hoặc file HAR.
+
+| Phiên    | Kiểm tra trước khi tạo lab                                    | Khi đã tạo lab trực tiếp                                       |
+| -------- | ------------------------------------------------------------- | -------------------------------------------------------------- |
+| Admin    | Thấy cả hai lớp, không cần là thành viên                      | Đọc lab và hàng đợi, không quyết định hay Publish              |
+| TA A     | Có lớp demo và quyền tạo lab                                  | Tạo lab, duyệt, công bố sau hạn khi hết mục chờ                |
+| SV A1    | Thuộc lớp demo, tài khoản khác A2                             | Nộp `merge.cpp`, chỉ xem điểm của mình                         |
+| SV A2    | Cùng lớp A1, phiên đăng nhập riêng                            | Nộp `sort.cpp`, mở khiếu nại sau công bố nếu có khoản trừ      |
+| TA B     | Thuộc lớp khác, không thấy lớp demo                           | Mở URL lab A phải nhận 404                                     |
+| Observer | Vai trò student, không thuộc lớp, xem được `/live/operations` | Tra ID bài vừa nộp, năm phiên còn lại bị từ chối ở API metrics |
+
+[Danh mục PA#5](../../deploy/PA5-ACCOUNTS.md) có thể cung cấp TA và hai SV walkthrough, TA lớp load và observer. Danh mục này **không tạo Admin**. Xác nhận riêng Admin hiện có và quyền observer. Nếu thiếu phiên hoặc sai quyền, dừng bước demo liên quan, báo người vận hành. Không chạy seed cục bộ trên VM, cấp thêm quyền, đổi mật khẩu hoặc dùng TA thay Admin.
+
+### Chọn file khi trình bày
+
+- **Lab chính** · TA A dán `statement.txt`, chọn hạn đủ để hai SV nộp trước khi hết giờ, giữ mức mặc định 0,25 USD. Nhập `constraints.json` (C1 cấm gọi `std::sort`, trừ 3, C2 tự cài merge sort, trừ 4) và `tests.json` (một mẫu, hai ẩn). Kiểm tra lại trước khi tạo. Hai SV dán mã vào ô **C++17 source**. Cả hai bài phải AC, chỉ bài A2 gọi `std::sort`. Xem xét C2 theo kết quả thực tế.
+- **Ca phụ** · Dùng lab riêng để giữ nguyên bài chính. `wrong.cpp` cho WA và `compile-error.cpp` cho CE. Với [D1](#f5), dùng đề sắp xếp chỉ mô tả đầu vào/đầu ra, thay file luật bằng `d1-constraints.json` và nộp `own-sort.cpp`. Với [G4–G5](#f7), dùng hai luật chính, trần 0,000001 USD và `injection.cpp`.
+- **Giới hạn** · Chuẩn bị trước tài khoản, lớp và file. Tạo lab, nộp, duyệt, công bố và khiếu nại trực tiếp. Worker cục bộ tắt model nên không dùng kết quả ngoại tuyến để chứng minh lượt gọi, chi phí hay từ chối vì ngân sách. Dùng `npm run test:pa6` riêng cho hồi quy có tạo dữ liệu.
+
 <a id="release-pa6"></a>
 
 ## P0 · Chuẩn bị chuyển bản PA#5 sang PA#6
