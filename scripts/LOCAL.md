@@ -21,6 +21,43 @@ messages with `docker compose exec mail-dispatcher ls -t /inbox`, then open the
 message with `docker compose exec mail-dispatcher cat /inbox/<filename>.txt`
 and follow the link in its text. The files contain single-use local links.
 
+## PA6 offline E2E
+
+Use Node.js 22.13+, Git, a local Linux Docker engine with Landlock on
+`/var/run/docker.sock`, and Compose v2 or later. Use the socket group setting above
+if required. The first install and image builds need network access.
+
+```sh
+npm ci --ignore-scripts
+npx playwright install chromium --only-shell
+npm run test:pa6
+```
+
+The runner binds only the web app at `127.0.0.1:31962`. Set `PA6_WEB_PORT` to another
+free port if needed. Run from a clean checkout to match the full Git SHA against
+`/version`. A dirty tree explicitly tests an unversioned build.
+The test uses its own PostgreSQL volume, local synthetic accounts and worker.
+It uses the same sandbox image tags as local development. Avoid rebuilding them
+during a run. The worker must use `MODEL_OFF=1` and the isolated analyzer.
+
+1. [Start the stack](pa6/run.mjs), run the existing five C++ scenarios and check
+   that an administrator can inspect the lab and queue but cannot decide or publish.
+2. [Create a new lab](pa6/flow.mjs) with two constraints and a private budget.
+   Two signed-in Chromium sessions submit while the worker is stopped.
+   Both pages must update after restart without reloading or resubmitting.
+3. Exercise cross-class denials, the real deadline, mandatory reviews, publication
+   and both appeal outcomes via the same-origin API. Reload each result page.
+   Check one judge execution per submission, correlated logs, traces, metrics,
+   the SLO and the alerts endpoint using a separate observer.
+4. Check the exit status and console output. The runner removes its temporary
+   account copies, project containers, project images and volumes on exit.
+   The seed report lives only in the disposable volume. If forcibly interrupted,
+   use the exact project name printed at startup to identify leftover resources.
+
+This separate local command does not run on every PR. It exercises the offline
+semantic fallback. The paid provider, the dev evaluation, sandbox attack suite,
+and a live deployment require their own evidence.
+
 ## Run with Next.js hot reload
 
 ```bash

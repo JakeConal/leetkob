@@ -26,12 +26,14 @@
     "check:openapi-drift": "node scripts/openapi-drift-check.mjs",
     "dev:local": "bash scripts/run-local.sh",
     "seed:local": "node scripts/e2e.mjs seed",
-    "test:local": "node scripts/e2e.mjs smoke"
+    "test:local": "node scripts/e2e.mjs smoke",
+    "test:pa6": "node scripts/pa6/run.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.5",
     "eslint": "^10.13.0",
+    "playwright": "1.66.0",
     "prettier": "^3.9.10",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",

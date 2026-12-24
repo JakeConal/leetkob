@@ -15,6 +15,14 @@ The team SHALL keep the public PA#5 revision through 30 December 2026 at 22:00 U
 - **WHEN** the examiner checks the version, network traffic and state after a reload
 - **THEN** full credit requires the real backend and durable state in each signed-in role, half credit applies to incomplete, retry-only, recording-only or UI-only enforcement, and missing or simulated behavior earns zero
 
+#### Scenario: Local cross-feature regression
+
+- **WHEN** the team runs `npm run test:pa6` on an isolated Compose project
+- **THEN** two signed-in student pages SHALL submit while the worker is stopped and update after restart without a reload, with one sandbox judge execution per submission
+- **AND** the API SHALL enforce read-only administrator access, class isolation, review and publication gates, and appeal ownership
+- **AND** both published results SHALL survive reload after appeal resolution and the observer SHALL find the submission logs and trace with zero provider calls
+- **AND** this local result SHALL remain separate from live model and deployment evidence
+
 ### Requirement: F1 Accounts roles and classes
 
 The application SHALL support admin, TA and student accounts with role-specific screens, class membership and class-bound labs.

@@ -1,0 +1,312 @@
+// End-to-end HTTP requests use the same Next.js origin and cookie jars as the UI.
+import assert from "node:assert/strict";
+import console from "node:console";
+import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { setTimeout as wait } from "node:timers/promises";
+import { URL } from "node:url";
+import { expect } from "playwright/test";
+
+const fixture = (name) => readFile(new URL("../e2e/" + name, import.meta.url), "utf8");
+const { statement, constraints, tests } = JSON.parse(await fixture("data.json"));
+const classA = "6f0c1a10-7b21-4a11-8c11-aaaaaaaaaaaa";
+
+async function signIn(browser, origin, { email, password }, student = false) {
+  const context = await browser.newContext({ baseURL: origin });
+  let page, login;
+  if (student) {
+    page = await context.newPage();
+    await page.goto("/");
+    await page.getByRole("main").getByRole("link", { name: "Sign in", exact: true }).click();
+    await page.getByRole("textbox", { name: "Email" }).fill(email);
+    await page.getByLabel("Password", { exact: true }).fill(password);
+    [login] = await Promise.all([
+      page.waitForResponse((r) => r.url() === origin + "/v2/auth/login"),
+      page.getByRole("button", { name: "Sign in", exact: true }).click(),
+    ]);
+    await expect(page).toHaveURL(origin + "/live/dashboard");
+  } else {
+    login = await context.request.post("/v2/auth/login", {
+      data: { email, password },
+      headers: { Origin: origin },
+      maxRedirects: 0,
+    });
+  }
+  assert.equal(login.status(), 200, "Local login failed");
+  const { csrfToken, user } = await login.json();
+  assert(csrfToken && user.id);
+  async function request(method, path, status, body, key) {
+    const headers = { Origin: origin };
+    if (method === "POST") {
+      headers["X-CSRF-Token"] = csrfToken;
+      headers["Idempotency-Key"] = key ?? randomUUID();
+    }
+    const res = await context.request.fetch("/v2" + path, {
+      method,
+      headers,
+      data: body,
+      maxRedirects: 0,
+      timeout: 15000,
+    });
+    assert.equal(
+      res.status(),
+      status,
+      method + " " + path + " returned " + res.status() + ", expected " + status,
+    );
+    const data = await res.json();
+    if (status >= 400) {
+      assert.match(res.headers()["content-type"], /^application\/problem\+json/);
+      assert.equal(data.status, status);
+      assert.match(data.type, /^https:\/\/leetkob\.example\/problems\//);
+    }
+    return data;
+  }
+  return {
+    page,
+    id: user.id,
+    get: (path, status = 200) => request("GET", path, status),
+    post: (path, body, status = 200, key) => request("POST", path, status, body, key),
+  };
+}
+
+async function submit(page, lab, file) {
+  await page.goto("/live" + lab);
+  await page.getByLabel("C++17 source").fill(await fixture("fixtures/" + file));
+  let writes = 0,
+    navigations = 0;
+  const path = "/v2" + lab + "/submissions";
+  page.on("request", (r) => {
+    if (r.method() === "POST" && new URL(r.url()).pathname === path) writes++;
+    if (r.isNavigationRequest()) navigations++;
+  });
+  const [response] = await Promise.all([
+    page.waitForResponse(
+      (r) => r.request().method() === "POST" && new URL(r.url()).pathname === path,
+    ),
+    page.getByRole("button", { name: "Submit for judging" }).click(),
+  ]);
+  assert.equal(response.status(), 202);
+  const row = await response.json();
+  assert.equal(row.state, "queued");
+  await expect(page.getByText("Waiting for a judge.")).toBeVisible();
+  await page.getByRole("tab", { name: "Submissions" }).click();
+  const history = page.getByRole("list", { name: "Your submissions" });
+  await expect(history).toContainText("Queued");
+  return {
+    id: row.id,
+    async judged() {
+      await expect(page.getByText("Overall verdict", { exact: true })).toBeVisible({
+        timeout: 120000,
+      });
+      await expect(history).toContainText("Accepted");
+      assert.equal(writes, 1);
+      assert.equal(navigations, 0);
+    },
+  };
+}
+
+async function verifyTrace(observer, id) {
+  const trace = await observer.get("/operations/submissions/" + id);
+  assert.equal(trace.submissionId, id);
+  assert(trace.logs.length && trace.logs.every((l) => l.submissionId === id));
+  const runs = trace.spans.filter((s) => s.name === "judge.sandbox");
+  assert.equal(runs.length, 1, "Expected exactly one judge run after restart");
+  const main = trace.spans.filter((s) => s.traceId === runs[0].traceId);
+  for (const name of [
+    "http.request",
+    "judge.queue",
+    "judge.store",
+    "check.queue",
+    "check.run",
+    "check.analyzer",
+    "check.hard_rules",
+    "check.store",
+    "model.offline",
+  ]) {
+    assert(
+      main.some((s) => s.name === name),
+      "Missing span on submission trace: " + name,
+    );
+  }
+  assert(!trace.spans.some((s) => s.name === "model.call"));
+}
+
+async function checkAppeals(ta, first, second, lab) {
+  const detail = lab + "/grades/me/detail";
+  assert.equal((await first.get(detail)).grade, "10.00");
+  const before = await second.get(detail);
+  assert.equal(before.grade, "3.00");
+  assert.equal(before.deductions.length, 2);
+  const explanation = { explanation: "Please check this deduction." };
+  for (const deduction of before.deductions) {
+    const path = "/deductions/" + deduction.id + "/appeals";
+    assert.equal(
+      (await first.post(path, explanation, 404)).type,
+      "https://leetkob.example/problems/deduction-not-found",
+    );
+    const key = randomUUID();
+    const appeal = await second.post(path, explanation, 201, key);
+    assert.equal((await second.post(path, explanation, 201, key)).id, appeal.id);
+    const outcome = deduction.constraintId === "C1" ? "rejected" : "accepted";
+    const resolved = await ta.post(path + "/" + appeal.id + "/resolution", {
+      expectedRevision: appeal.revision,
+      outcome,
+      reason: "PA6 decision: " + outcome,
+    });
+    assert.equal(resolved.resolution.resolvedBy, ta.id);
+    assert.equal(resolved.status, outcome);
+    await second.post(path, explanation, 409);
+  }
+  const final = await second.get(detail);
+  assert.equal(final.grade, "7.00");
+  assert.equal(final.deductions.length, 2);
+  for (const item of final.deductions) {
+    assert.equal(item.appeal.resolution.reason, "PA6 decision: " + item.appeal.status);
+  }
+  assert.equal((await second.get(lab + "/grades/me")).deductions.length, 1);
+  for (const [student, grade] of [
+    [first, "10.00"],
+    [second, "7.00"],
+  ]) {
+    await student.page.goto("/live" + lab + "/result");
+    const main = student.page.getByRole("main");
+    await expect(main).toContainText(grade);
+    await student.page.reload();
+    await expect(main).toContainText(grade);
+  }
+}
+
+export async function runFlow(browser, origin, accounts, startWorker) {
+  const [ta, other, admin, first, second, observer] = await Promise.all(
+    ["ta1", "ta2", "admin", "student1", "student2", "observer"].map((name) =>
+      signIn(browser, origin, accounts[name], name.startsWith("student")),
+    ),
+  );
+  const deadline = Date.now() + 30000;
+  const limits = { cpuSeconds: 2, memoryMiB: 128, budgetCapMicros: 12345 };
+  const created = await ta.post(
+    "/classes/" + classA + "/labs",
+    {
+      title: "PA6 sorting",
+      statement,
+      constraints,
+      tests,
+      limits,
+      opensAt: new Date(Date.now() - 5000).toISOString(),
+      deadline: new Date(deadline).toISOString(),
+    },
+    201,
+  );
+  const lab = "/labs/" + created.id;
+  const reviews = lab + "/reviews",
+    publish = lab + "/publish",
+    grade = lab + "/grades/me";
+  assert.equal(created.limits.budgetCapMicros, limits.budgetCapMicros);
+  assert.equal((await ta.get(lab)).limits.budgetCapMicros, limits.budgetCapMicros);
+  for (const reader of [admin, first, second]) {
+    const view = await reader.get(lab);
+    assert(!("budgetCapMicros" in view.limits));
+    assert.equal(view.sampleTests.length, 1);
+    assert(!("tests" in view));
+  }
+  await other.get(lab, 404);
+  console.log("PASS lab creation, membership, hidden tests and private budget");
+  const [a, b] = await Promise.all([
+    submit(first.page, lab, "merge.cpp"),
+    submit(second.page, lab, "sort.cpp"),
+  ]);
+  assert.equal(
+    (await ta.post(publish, undefined, 409)).type,
+    "https://leetkob.example/problems/lab-still-open",
+  );
+  assert.equal(
+    (await second.get(grade, 404)).type,
+    "https://leetkob.example/problems/grade-not-found",
+  );
+  const early = await second.post(
+    "/deductions/" + randomUUID() + "/appeals",
+    { explanation: "Before Publish" },
+    404,
+  );
+  assert.equal(early.type, "https://leetkob.example/problems/deduction-not-found");
+  startWorker();
+  await Promise.all([a.judged(), b.judged()]);
+  console.log("PASS both submissions queued with worker stopped, accepted without reload");
+  await expect
+    .poll(async () => (await ta.get(reviews)).processingPending, { timeout: 90000 })
+    .toBe(false);
+  const queue = await ta.get(reviews);
+  assert.equal(queue.items.length, 4);
+  assert.equal(queue.reviewPending, 4);
+  await other.get(reviews, 404);
+  await first.get(reviews, 404);
+  assert.deepEqual(await admin.get(reviews), queue);
+  verifyFindings(queue, a, b);
+  await wait(Math.max(0, deadline - Date.now() + 300));
+  assert.equal(
+    (await ta.post(publish, undefined, 409)).type,
+    "https://leetkob.example/problems/reviews-pending",
+  );
+  for (const finding of queue.items) {
+    const violation = finding.submissionId === b.id;
+    const lines = finding.source.split("\n");
+    const line = lines.findIndex((text) => text.includes("std::sort"));
+    if (violation) assert(line >= 0);
+    const decision = {
+      expectedRevision: finding.revision,
+      verdict: violation ? "violation" : "pass",
+      reason: violation ? "Library sort found." : "Merge sort confirmed.",
+      evidence: violation ? { line: line + 1, text: lines[line] } : null,
+    };
+    await ta.post(reviews + "/" + finding.id + "/decision", decision);
+  }
+  assert.equal((await ta.get(reviews)).reviewPending, 0);
+  for (const [actor, status] of [
+    [first, 403],
+    [admin, 403],
+    [other, 404],
+  ]) {
+    const denial = await actor.post(publish, undefined, status);
+    assert.equal(
+      denial.type,
+      "https://leetkob.example/problems/" +
+        (status === 403 ? "role-required" : "resource-not-found"),
+    );
+    await second.get(grade, 404);
+  }
+  const key = randomUUID();
+  const published = await ta.post(publish, undefined, 200, key);
+  assert.deepEqual(await ta.post(publish, undefined, 200, key), published);
+  console.log("PASS checker findings, mandatory review, Publish permissions and replay");
+  await checkAppeals(ta, first, second, lab);
+  console.log("PASS own marks, both appeal outcomes and reloaded results");
+  await second.get("/operations/submissions/" + b.id, 403);
+  for (const row of [a, b]) await verifyTrace(observer, row.id);
+  const metrics = await observer.get("/operations/metrics?labId=" + created.id);
+  assert.equal(metrics.model.calls, 0);
+  assert.equal(metrics.judge.count, 2);
+  assert.equal(metrics.findings.total, 4);
+  const alerts = await observer.get("/operations/alerts");
+  assert.equal(alerts.slo.target, 0.95);
+  assert.equal(alerts.slo.thresholdSeconds, 60);
+  assert.equal(alerts.slo.windowMinutes, 15);
+  assert(Array.isArray(alerts.history));
+  console.log("PASS logs, traces, metrics, SLO and alerts, zero model calls");
+}
+
+function verifyFindings(queue, a, b) {
+  for (const row of [a, b]) {
+    const findings = queue.items.filter((f) => f.submissionId === row.id);
+    const hard = findings.find((f) => f.constraintId === "C1");
+    const semantic = findings.find((f) => f.constraintId === "C2");
+    assert.equal(hard.sourceKind, "hard-rule");
+    assert.equal(hard.checkerVerdict, row === a ? "pass" : "violation");
+    assert.equal(hard.deduction, 3);
+    if (row === b) assert(hard.evidence.some((e) => e.text.includes("std::sort")));
+    assert.equal(semantic.sourceKind, "semantic");
+    assert.equal(semantic.checkerVerdict, "unsure");
+    assert.equal(semantic.unsureCause, "schema-invalid");
+    assert.equal(semantic.deduction, 4);
+    assert(semantic.requiredReview && hard.requiredReview);
+  }
+}

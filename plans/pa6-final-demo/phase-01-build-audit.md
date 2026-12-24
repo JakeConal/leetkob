@@ -15,6 +15,21 @@ dependencies: []
 2. Trên môi trường thử riêng đủ PostgreSQL, Docker, Landlock và Go 1.27.5, chạy [các lệnh của repo](../../AGENTS.md#commands). Ghi rõ test bị bỏ qua. Không dùng model thật trong unit hay contract test.
 3. Chạy [luồng 7 phút](phase-04-demo-rehearsal.md) trên bản sẽ trình bày. Với mỗi dòng F, ghi mức Full, Partial hoặc None, kết quả thực tế và bằng chứng. Lần chạy tải PA#5 không được chấm lại.
 
+## E2E PA6
+
+Ngày 24/12/2026, đã chạy [hướng dẫn cục bộ](../../scripts/LOCAL.md#pa6-offline-e2e) trên cây mã đang sửa. Lệnh `npm run test:pa6` dựng Compose riêng. Khi cây mã sạch, [runner](../../scripts/pa6/run.mjs) đối chiếu SHA của Git với `/version`. Khi còn thay đổi, bản dựng có phiên bản null và không được dùng làm bằng chứng cho một SHA.
+
+| Bước                                             | Kết quả quan sát                                                                                                                                                                                           |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Seed và kiểm tra quyền](../../scripts/e2e.mjs)  | Đủ 5 ca C++ gồm bài đúng, vi phạm, injection, WA và CE. Admin đọc được lab và queue. Gửi quyết định trả 404, Publish trả 403, queue giữ nguyên.                                                            |
+| [Hai phiên Chromium](../../scripts/pa6/flow.mjs) | TA tạo lab qua API, hai SV nộp khi worker dừng. Sau khi khởi động lại, cả hai trang tự chuyển sang Accepted. Mỗi bài có một lần chạy judge.                                                                |
+| Kiểm tra và công bố                              | C1 do luật cứng xử lý. C2 nhận unsure do schema của model ngoại tuyến. Bốn mục cần duyệt. API từ chối công bố trước hạn, khi còn mục chưa duyệt và khi sai quyền.                                          |
+| Phúc khảo và truy vết                            | SV1 giữ 10 điểm. SV2 từ 3 lên 7 sau một yêu cầu được chấp nhận và một yêu cầu bị bác. Tải lại giữ đúng điểm. Observer đọc được log, trace, metrics, SLO và lịch sử cảnh báo. Số lần gọi model thật bằng 0. |
+
+Một lượt trước khi sửa cho WA với cùng mã merge sort từng được AC. [Test hồi quy](../../apps/backend/internal/sandbox/attach_test.go) tái hiện mất dữ liệu ở cả hai luồng khi CLI thoát trước lần đọc cuối. [Bản sửa](../../apps/backend/internal/sandbox/controller.go) đọc hết hai luồng trước khi gọi `Wait`, giữ nguyên thời hạn và tổng giới hạn đầu ra. Chưa có bản ghi stdout của lần WA để quy kết chắc chắn nguyên nhân.
+
+Lệnh này tách biệt với CI. Vẫn cần bằng chứng riêng cho M1–M9, các guardrail còn lại, F6/F10 có provider và buổi chạy trên deployment.
+
 ## Những ca cần tách khỏi luồng chính
 
 | Nhãn   | Cách kiểm chứng                                                                                                                            | Quan sát mong đợi                                                                                                                  |

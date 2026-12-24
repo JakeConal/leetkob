@@ -363,7 +363,31 @@ async function smoke() {
     expected: 409,
   });
   const admin = await login("admin");
-  await request(`/v2/labs/${state.labs.compliant.id}/reviews`, { session: admin, expected: 404 });
+  const labPath = `/v2/labs/${state.labs.compliant.id}`;
+  const { data: adminLab } = await request(labPath, { session: admin });
+  assert.equal(adminLab.id, state.labs.compliant.id);
+  const reviews = labPath + "/reviews";
+  const { data: snapshot } = await request(reviews, { session: admin });
+  const finding = snapshot.items.find((item) => item.requiredReview);
+  assert(finding, "Expected a required finding in the seeded lab");
+  const denied = async (path, expected, problem, body) => {
+    const { data } = await request(path, {
+      session: admin,
+      method: "POST",
+      expected,
+      body,
+      key: randomBytes(16).toString("hex"),
+    });
+    assert.equal(data.type, "https://leetkob.example/problems/" + problem);
+  };
+  await denied(`${reviews}/${finding.id}/decision`, 404, "resource-not-found", {
+    expectedRevision: finding.revision,
+    verdict: "pass",
+    reason: "Admin cannot decide.",
+  });
+  await denied(labPath + "/publish", 403, "role-required");
+  assert.deepEqual((await request(reviews, { session: ta })).data, snapshot);
+  console.log("PASS admin read-only access, decision and Publish denied");
   const { data: empty } = await request(`/v2/labs/${state.labs.empty.id}/reviews`, { session: ta });
   assert.equal(empty.items.length, 0);
   assert.equal(empty.reviewPending, 0);

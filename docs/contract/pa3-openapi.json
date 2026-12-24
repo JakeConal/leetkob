@@ -3,7 +3,7 @@
   "info": {
     "title": "LeeTKOB PA#3 API",
     "version": "1.0.0",
-    "summary": "Assessment-account sessions, TA lab authoring, student submissions, judging results and the private TA review queue for the PA#3 checkpoint.",
+    "summary": "Assessment-account sessions, TA lab authoring, student submissions, judging results and the review queue for the PA#3 checkpoint.",
     "description": "Machine-readable publication of the approved `docs/contract/pa3-api.md` draft (owner approval 2026-11-23). The route set is the PA#3 subset only: registration, refresh JWTs, CSV import, grades, appeals and production Publish are later-milestone work and are intentionally absent. All errors are RFC 9457 problem objects from the `https://leetkob.example/problems/` namespace; exact bodies are pinned by `docs/contract/fixtures/pa3-problems.json`. The PA#2 publication contract (`/labs/{labId}/publish`) is unchanged and is never registered against production storage."
   },
   "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
@@ -270,7 +270,7 @@
     "/v2/labs/{labId}": {
       "get": {
         "tags": ["labs"],
-        "summary": "Read one lab with sample tests",
+        "summary": "Read one lab with sample tests, including read-only administrator access",
         "operationId": "getLab",
         "parameters": [
           {
@@ -445,7 +445,7 @@
     "/v2/labs/{labId}/reviews": {
       "get": {
         "tags": ["reviews"],
-        "summary": "Read the assigned TA's review queue",
+        "summary": "Read the queue as the assigned TA or a read-only administrator",
         "operationId": "listReviews",
         "parameters": [
           {
@@ -1234,7 +1234,7 @@
           },
           "source": {
             "type": "string",
-            "description": "Original submitted source; assigned-TA queue only."
+            "description": "Original submitted source in the assigned TA and administrator queue."
           },
           "checkerVerdict": {
             "$ref": "#/components/schemas/CheckerVerdict"
@@ -1263,7 +1263,7 @@
             "$ref": "#/components/schemas/TADecision"
           }
         },
-        "description": "Private to the assigned TA; never serialized into student responses."
+        "description": "Visible to the assigned TA and read-only administrators. Never serialized into student responses."
       },
       "ReviewDecisionRequest": {
         "type": "object",

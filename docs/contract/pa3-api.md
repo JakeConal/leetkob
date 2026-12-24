@@ -104,7 +104,7 @@ atomically with the lab. No partial lab is visible on failure. TA authoring must
 work through screens/API; no manual database edits or lab-seeding workaround.
 
 `GET /v2/classes/{classId}/labs` returns paginated safe labs.
-`GET /v2/labs/{labId}` returns the safe lab and sample tests. Student reads expose
+`GET /v2/labs/{labId}` returns the safe lab and sample tests. Admins can read this view. Student reads expose
 constraints/deductions, latest revision date and model-use notice, never hidden
 tests or checker findings. Lab revision endpoints are not registered in this
 slice, so active constraints/tests cannot be rewritten through an unchecked path.
@@ -166,9 +166,9 @@ Reserve conservative spend before each call/retry; unknown usage remains charged
 Log sanitized prompts and provider request IDs, model, tokens, time and cost in a
 restricted evidence artifact, not general application logs or student APIs.
 
-`GET /v2/labs/{labId}/reviews` is assigned-TA-only and returns
+`GET /v2/labs/{labId}/reviews` allows the assigned TA and read-only administrators. It returns
 `{items:[finding],nextCursor,processingPending,reviewPending}`. Every finding
-includes submission/constraint IDs/revisions, original source (TA only), checker
+includes submission/constraint IDs/revisions, original source (both authorized readers), checker
 verdict/source, evidence `{line,text}`, unsure cause, TA-configured deduction,
 required-review flag and separate optional TA decision. All violations/unsure and
 a stable random ceil(10%) of pass pairs need review; queue reads never redraw it.
@@ -179,6 +179,7 @@ or violation, reason is nonempty and <=2000 characters. Violation needs valid
 original-line evidence. Success 200 returns the finding with a separate decision,
 new revision and audit actor/time. Stale revision returns 409. Unsure has no default;
 checker provenance is immutable. No action publishes marks in this checkpoint.
+Admin queue access grants no authority to record decisions (404 resource-not-found) or Publish (403 role-required).
 The compatibility publication process uses fixture-only storage, never production.
 
 ## Errors and internal messages
