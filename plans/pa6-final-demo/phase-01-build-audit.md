@@ -34,6 +34,24 @@ Ngày 24/12/2026, đối chiếu bản gốc `439ff0ae028d11bae39d1ed82b397ab51f
 
 ## E2E PA6
 
+**Đạt trên checkout sạch `58c42a8710f20ef52eadf55370d3024f25bd90b2` ngày 24/12/2026** · Đã đối chiếu `/version` trên cổng 31962 với SHA, dùng Chromium và PostgreSQL trong môi trường Compose cục bộ. Cả sáu phiên và các bước dưới đây đều đạt. Sau reload, hai quyết định pass và hai quyết định violation vẫn còn. Bảng điểm SV2 giữ khoản trừ C1 là 3,00 và gỡ C2 là 4,00. Mỗi bài có một lần chấm, không gọi model thật.
+
+Lần chạy đầu dừng ở thao tác chọn verdict vì radio ẩn không nhận sự kiện chuột. Đã sửa test để bấm nhãn hiển thị và kiểm tra radio được chọn trước khi lưu. Bộ [hồi quy giao diện](#regression-pa6) dùng API giả lập cũng đạt 88/88 trong đợt này.
+
+Chạy [`npm run test:pa6`](../../scripts/LOCAL.md#pa6-offline-e2e) trong checkout sạch. [Playwright](../../scripts/pa6/ui.mjs) đăng nhập sáu tài khoản riêng, dùng giờ UTC và hạn thật trên form. [Bộ kiểm tra](../../scripts/pa6/flow.mjs) dùng cookie của từng phiên cho các yêu cầu trực tiếp. Chỉ seed dữ liệu chuẩn bị. Lab, bài nộp, quyết định và phúc khảo của luồng này được tạo qua giao diện.
+
+| Phiên             | Điều kiện nghiệm thu                                                                                                                                                                           |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| TA lớp A          | Tải lên hai file JSON, tạo lab, kiểm tra ngân sách 0,012345 USD sau reload. Duyệt bốn mục, chọn dòng chứng cứ cho vi phạm. Kiểm tra Publish bị khóa, xác nhận công bố sau hạn và tải lại.      |
+| Hai SV lớp A      | Nộp khi worker dừng. Cả hai trang tự hiện Accepted sau khi chạy lại worker. Mỗi ID có đúng một lần chấm. Trước Publish chưa hiện điểm. Sau Publish, SV1 thấy 10 và SV2 thấy 3.                 |
+| SV2 và TA lớp A   | Gửi hai phúc khảo. TA bác C1 và chấp nhận C2. Tải lại để đối chiếu người quyết định, thời điểm, lý do và điểm cuối 7. Kiểm tra gửi lại với khóa cũ của giao diện và chặn mở lại bằng khóa mới. |
+| Admin và TA lớp B | Admin xem queue và kết quả chấm, không có nút lưu quyết định, Publish hay nộp thay. TA lớp B mở thẳng lab và queue đều thấy Not found. Đối chiếu bằng yêu cầu API riêng.                       |
+| Observer          | Lọc theo lab mới, tra ID của SV2, mở trace, log, SLO và lịch sử cảnh báo. Đối chiếu cả hai trace và số lần gọi model bằng 0.                                                                   |
+
+Chỉ coi đây là bằng chứng chạy cục bộ. Khi [diễn tập](phase-04-demo-rehearsal.md), vẫn cần khớp SHA của VM, kiểm tra model thật và chia sẻ toàn màn hình.
+
+### Lịch sử kiểm tra với hai phiên SV
+
 Ngày 24/12/2026, đã chạy [hướng dẫn cục bộ](../../scripts/LOCAL.md#pa6-offline-e2e) trên cây mã đang sửa, sau đó chạy lại thành công trên checkout sạch `5437387da38d39ef8f678c789f1956aeba87d5f0` với `/version` trùng SHA. Lượt này chỉ xác nhận E2E. Bộ test hợp đồng phát hiện hai tên scope chưa hợp lệ ở bản này. Bản tiếp theo giữ scope lớp hiện có và kiểm tra riêng [quyền đọc của Admin](../../apps/api/test/contract/production-contract.test.ts). Lệnh `npm run test:pa6` dựng Compose riêng. Khi cây mã sạch, [runner](../../scripts/pa6/run.mjs) đối chiếu SHA của Git với `/version`. Khi còn thay đổi, bản dựng có phiên bản null và không được dùng làm bằng chứng cho một SHA.
 
 | Bước                                             | Kết quả quan sát                                                                                                                                                                                           |

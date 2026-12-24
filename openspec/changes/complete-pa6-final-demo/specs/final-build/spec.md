@@ -24,6 +24,16 @@ The team SHALL keep the public PA#5 revision through 30 December 2026 at 22:00 U
 - **AND** both published results SHALL survive reload after appeal resolution and the observer SHALL find the submission logs and trace with zero provider calls
 - **AND** this local result SHALL remain separate from live model and deployment evidence
 
+#### Scenario: Six signed-in windows complete a real local lab
+
+- **WHEN** the assigned TA, another TA, administrator, two students and observer each sign in through a separate browser context
+- **THEN** the assigned TA SHALL create the lab with test and constraint uploads and see its private budget after reload
+- **AND** the other TA SHALL see Not found on the lab and queue while the administrator can inspect the findings and judge status without write controls
+- **AND** the assigned TA SHALL save decisions including evidence for violations and confirm Publish only after the deadline and final mandatory review
+- **AND** the second student SHALL file two appeals through the result page and see the TA's reasons and resulting grade after reload
+- **AND** the observer SHALL filter metrics by the new lab and find the second student's trace, structured logs, SLO and alert history
+- **AND** the test SHALL use real API responses and reuse the browser's request keys to check replay without new records
+
 #### Scenario: Repeatable browser and integration checks
 
 - **WHEN** the team runs `npm run test:browser` against the local production web server

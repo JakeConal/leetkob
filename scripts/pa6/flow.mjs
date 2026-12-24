@@ -6,32 +6,24 @@ import { readFile } from "node:fs/promises";
 import { setTimeout as wait } from "node:timers/promises";
 import { URL } from "node:url";
 import { expect } from "playwright/test";
+import * as ui from "./ui.mjs";
 
 const fixture = (name) => readFile(new URL("../e2e/" + name, import.meta.url), "utf8");
 const { statement, constraints, tests } = JSON.parse(await fixture("data.json"));
 const classA = "6f0c1a10-7b21-4a11-8c11-aaaaaaaaaaaa";
 
-async function signIn(browser, origin, { email, password }, student = false) {
-  const context = await browser.newContext({ baseURL: origin });
-  let page, login;
-  if (student) {
-    page = await context.newPage();
-    await page.goto("/");
-    await page.getByRole("main").getByRole("link", { name: "Sign in", exact: true }).click();
-    await page.getByRole("textbox", { name: "Email" }).fill(email);
-    await page.getByLabel("Password", { exact: true }).fill(password);
-    [login] = await Promise.all([
-      page.waitForResponse((r) => r.url() === origin + "/v2/auth/login"),
-      page.getByRole("button", { name: "Sign in", exact: true }).click(),
-    ]);
-    await expect(page).toHaveURL(origin + "/live/dashboard");
-  } else {
-    login = await context.request.post("/v2/auth/login", {
-      data: { email, password },
-      headers: { Origin: origin },
-      maxRedirects: 0,
-    });
-  }
+async function signIn(browser, origin, { email, password }) {
+  const context = await browser.newContext({ baseURL: origin, timezoneId: "UTC" });
+  const page = await context.newPage();
+  await page.goto("/");
+  await page.getByRole("main").getByRole("link", { name: "Sign in", exact: true }).click();
+  await page.getByRole("textbox", { name: "Email" }).fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  const [login] = await Promise.all([
+    page.waitForResponse((r) => r.url() === origin + "/v2/auth/login"),
+    page.getByRole("button", { name: "Sign in", exact: true }).click(),
+  ]);
+  await expect(page).toHaveURL(origin + "/live/dashboard");
   assert.equal(login.status(), 200, "Local login failed");
   const { csrfToken, user } = await login.json();
   assert(csrfToken && user.id);
@@ -72,6 +64,7 @@ async function signIn(browser, origin, { email, password }, student = false) {
 async function submit(page, lab, file) {
   await page.goto("/live" + lab);
   await page.getByLabel("C++17 source").fill(await fixture("fixtures/" + file));
+  await expect(page.getByText("Lab model budget")).toHaveCount(0);
   let writes = 0,
     navigations = 0;
   const path = "/v2" + lab + "/submissions";
@@ -164,6 +157,11 @@ async function checkAppeals(ta, first, second, lab) {
   const before = await second.get(detail);
   assert.equal(before.grade, "3.00");
   assert.equal(before.deductions.length, 2);
+  await first.page.goto("/live" + lab + "/result");
+  await second.page.getByRole("button", { name: "Refresh result" }).click();
+  const hardDeduction = ["C1", "3.00"];
+  await ui.checkGrade(first.page, "10.00", []);
+  await ui.checkGrade(second.page, "3.00", [hardDeduction, ["C2", "4.00"]]);
   const explanation = { explanation: "Please check this deduction." };
   for (const deduction of before.deductions) {
     const path = "/deductions/" + deduction.id + "/appeals";
@@ -171,15 +169,24 @@ async function checkAppeals(ta, first, second, lab) {
       (await first.post(path, explanation, 404)).type,
       "https://leetkob.example/problems/deduction-not-found",
     );
-    const key = randomUUID();
-    const appeal = await second.post(path, explanation, 201, key);
+    const { data: appeal, key } = await ui.sendAppeal(
+      second.page,
+      path,
+      deduction.constraintId,
+      explanation.explanation,
+    );
     assert.equal((await second.post(path, explanation, 201, key)).id, appeal.id);
     const outcome = deduction.constraintId === "C1" ? "rejected" : "accepted";
-    const resolved = await ta.post(path + "/" + appeal.id + "/resolution", {
-      expectedRevision: appeal.revision,
+    const reason = "PA6 decision: " + outcome;
+    const resolved = await ui.resolveAppeal(
+      ta.page,
+      path + "/" + appeal.id + "/resolution",
+      deduction.constraintId,
       outcome,
-      reason: "PA6 decision: " + outcome,
-    });
+      reason,
+    );
+    assert.equal(resolved.resolution.reason, reason);
+    await ui.checkResolution(second.page, deduction.constraintId, resolved.resolution);
     assert.equal(resolved.resolution.resolvedBy, ta.id);
     assert.equal(resolved.status, outcome);
     await second.post(path, explanation, 409);
@@ -191,45 +198,33 @@ async function checkAppeals(ta, first, second, lab) {
     assert.equal(item.appeal.resolution.reason, "PA6 decision: " + item.appeal.status);
   }
   assert.equal((await second.get(lab + "/grades/me")).deductions.length, 1);
-  for (const [student, grade] of [
-    [first, "10.00"],
-    [second, "7.00"],
+  for (const [student, grade, deductions] of [
+    [first, "10.00", []],
+    [second, "7.00", [hardDeduction]],
   ]) {
-    await student.page.goto("/live" + lab + "/result");
-    const main = student.page.getByRole("main");
-    await expect(main).toContainText(grade);
+    await ui.checkGrade(student.page, grade, deductions);
     await student.page.reload();
-    await expect(main).toContainText(grade);
+    await ui.checkGrade(student.page, grade, deductions);
   }
 }
 
 export async function runFlow(browser, origin, accounts, startWorker) {
-  const [ta, other, admin, first, second, observer] = await Promise.all(
+  const sessions = await Promise.all(
     ["ta1", "ta2", "admin", "student1", "student2", "observer"].map((name) =>
-      signIn(browser, origin, accounts[name], name.startsWith("student")),
+      signIn(browser, origin, accounts[name]),
     ),
   );
-  const deadline = Date.now() + 30000;
-  const limits = { cpuSeconds: 2, memoryMiB: 128, budgetCapMicros: 12345 };
-  const created = await ta.post(
-    "/classes/" + classA + "/labs",
-    {
-      title: "PA6 sorting",
-      statement,
-      constraints,
-      tests,
-      limits,
-      opensAt: new Date(Date.now() - 5000).toISOString(),
-      deadline: new Date(deadline).toISOString(),
-    },
-    201,
-  );
+  assert.equal(new Set(sessions.map((session) => session.id)).size, 6);
+  const [ta, other, admin, first, second, observer] = sessions;
+  console.log("PASS six independent browser sign-ins");
+  const created = await ui.createLab(ta.page, classA, { statement, constraints, tests });
+  const deadline = Date.parse(created.deadline);
   const lab = "/labs/" + created.id;
   const reviews = lab + "/reviews",
     publish = lab + "/publish",
     grade = lab + "/grades/me";
-  assert.equal(created.limits.budgetCapMicros, limits.budgetCapMicros);
-  assert.equal((await ta.get(lab)).limits.budgetCapMicros, limits.budgetCapMicros);
+  assert.equal(created.limits.budgetCapMicros, 12345);
+  assert.equal((await ta.get(lab)).limits.budgetCapMicros, 12345);
   for (const reader of [admin, first, second]) {
     const view = await reader.get(lab);
     assert(!("budgetCapMicros" in view.limits));
@@ -274,6 +269,7 @@ export async function runFlow(browser, origin, accounts, startWorker) {
   startWorker();
   await Promise.all([a.judged(), b.judged()]);
   await verifySubmissionReads(admin, first, second, a, b);
+  await ui.checkUnpublished(second.page, lab);
   console.log("PASS both submissions queued with worker stopped, accepted without reload");
   await expect
     .poll(async () => (await ta.get(reviews)).processingPending, { timeout: 90000 })
@@ -285,23 +281,21 @@ export async function runFlow(browser, origin, accounts, startWorker) {
   await first.get(reviews, 404);
   assert.deepEqual(await admin.get(reviews), queue);
   verifyFindings(queue, a, b);
+  await Promise.all([
+    ui.openQueue(ta.page),
+    ui.checkOtherClass(other.page, lab),
+    ui.checkAdmin(admin.page, lab, b.id),
+  ]);
+  console.log(
+    "PASS private queues, read-only administrator, other-class denial and unpublished result in the UI",
+  );
   await wait(Math.max(0, deadline - Date.now() + 300));
   assert.equal(
     (await ta.post(publish, undefined, 409)).type,
     "https://leetkob.example/problems/reviews-pending",
   );
   for (const finding of queue.items) {
-    const violation = finding.submissionId === b.id;
-    const lines = finding.source.split("\n");
-    const line = lines.findIndex((text) => text.includes("std::sort"));
-    if (violation) assert(line >= 0);
-    const decision = {
-      expectedRevision: finding.revision,
-      verdict: violation ? "violation" : "pass",
-      reason: violation ? "Library sort found." : "Merge sort confirmed.",
-      evidence: violation ? { line: line + 1, text: lines[line] } : null,
-    };
-    await ta.post(reviews + "/" + finding.id + "/decision", decision);
+    await ui.review(ta.page, reviews, finding, finding.submissionId === b.id);
   }
   assert.equal((await ta.get(reviews)).reviewPending, 0);
   for (const [actor, status] of [
@@ -317,8 +311,7 @@ export async function runFlow(browser, origin, accounts, startWorker) {
     );
     await second.get(grade, 404);
   }
-  const key = randomUUID();
-  const published = await ta.post(publish, undefined, 200, key);
+  const { data: published, key } = await ui.publish(ta.page, publish);
   assert.deepEqual(await ta.post(publish, undefined, 200, key), published);
   console.log("PASS checker findings, mandatory review, Publish permissions and replay");
   const sourceDenied = await admin.get("/submissions/" + b.id + "/source", 404);
@@ -331,6 +324,7 @@ export async function runFlow(browser, origin, accounts, startWorker) {
   assert.equal(metrics.model.calls, 0);
   assert.equal(metrics.judge.count, 2);
   assert.equal(metrics.findings.total, 4);
+  await ui.inspectOperations(observer.page, created.id, b.id);
   const alerts = await observer.get("/operations/alerts");
   assert.equal(alerts.slo.target, 0.95);
   assert.equal(alerts.slo.thresholdSeconds, 60);
