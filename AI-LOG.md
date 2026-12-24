@@ -1448,3 +1448,8 @@ This retrospective links earlier decisions to their commits. The project owner c
 - **Owner decision** — Keep automatic paid assessments paused. Run both datasets in required Test and authorize one Gemini assessment on the reviewed main merge with a USD 0.25 maximum reservation. Preserve DeepSeek on the deployment.
 - **Changed** — Codex added an isolated replay of recorded semantic decisions. The checker writes fresh predictions and the unchanged scorer must accept each dataset independently. The [regression record](plans/pa6-final-demo/phase-01-build-audit.md#f10) separates replay from provider evidence.
 - **Caught** — A symlinked CLI path could return without running. Both drivers now resolve the entry point and CI requires both summary files. A changed prompt failed the Docker check. The clean checkout at `aa3f61d` passed both offline scores.
+
+### 2026-12-24 – PA#6 F10 live verification
+
+- **Verified** — Required Test scored both datasets on [the merge](docs/evidence/pa6-gemini/2026-12-24-main/README.md). A single approved main dispatch at `89a3686a3f7054e830529e28dcaaacbbc39fb577` completed 47 Gemini batches in 50 attempts. Two timeouts and one provider error recovered. Both saved prediction files passed independent rescoring.
+- **Corrected** — The initial estimate used the driver's default run cap. Checking all pages of repository variables confirmed the configured 250,000 micro-USD limit. Settled costs and outstanding holds totalled 100,880 micro-USD. Nine evidence selections differed from the recorded fixture with no verdict changes. The owner approved a documentation PR without another live run.
