@@ -1,20 +1,10 @@
 /* global window, document */
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
-import process from "node:process";
-import { resolve } from "node:path";
 import { after, before, test } from "node:test";
 import { URL } from "node:url";
+import { chromium, expect, fixtureOrigin } from "./fixture.mjs";
 
-const origin = new URL(process.env.TA_PUBLISH_TEST_ORIGIN ?? "http://127.0.0.1:31061");
-assert.equal(origin.hostname, "127.0.0.1", "Never run publication fixtures on a deployed site.");
-assert.equal(origin.protocol, "http:");
-assert.ok(process.env.TA_PUBLISH_PLAYWRIGHT_DIR);
-const requirePlaywright = createRequire(
-  resolve(process.env.TA_PUBLISH_PLAYWRIGHT_DIR, "package.json"),
-);
-const { chromium } = requirePlaywright("playwright");
-const { expect } = requirePlaywright("playwright/test");
+const origin = fixtureOrigin();
 const classA = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const classB = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const labA = "11111111-1111-4111-8111-111111111111";

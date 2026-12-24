@@ -232,12 +232,10 @@ func openFlowStore(t *testing.T, ctx context.Context) *postgres.Store {
 	maintenance := strings.TrimSpace(os.Getenv("POSTGRES_URL"))
 	if maintenance == "" {
 		maintenance = "postgres://postgres:postgres@127.0.0.1:5432/postgres?sslmode=disable"
-	}
-	dial, err := net.DialTimeout("tcp", "127.0.0.1:5432", 250*time.Millisecond)
-	if err != nil && os.Getenv("POSTGRES_URL") == "" {
-		t.Skip("PostgreSQL is not reachable; merged flow was not run")
-	}
-	if dial != nil {
+		dial, err := net.DialTimeout("tcp", "127.0.0.1:5432", 250*time.Millisecond)
+		if err != nil {
+			t.Skip("PostgreSQL is not reachable; merged flow was not run")
+		}
 		_ = dial.Close()
 	}
 

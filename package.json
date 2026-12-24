@@ -27,6 +27,7 @@
     "dev:local": "bash scripts/run-local.sh",
     "seed:local": "node scripts/e2e.mjs seed",
     "test:local": "node scripts/e2e.mjs smoke",
+    "test:browser": "node --test --test-concurrency=1 --test-timeout=60000 \"scripts/browser/*.test.mjs\"",
     "test:pa6": "node scripts/pa6/run.mjs"
   },
   "devDependencies": {

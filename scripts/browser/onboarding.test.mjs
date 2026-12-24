@@ -1,18 +1,11 @@
-/* global window, document, process */
+/* global window, document */
 import assert from "node:assert/strict";
 import { Buffer } from "node:buffer";
-import { createRequire } from "node:module";
-import { resolve } from "node:path";
 import { after, before, test } from "node:test";
 import { fileURLToPath, URL } from "node:url";
+import { chromium, expect, fixtureOrigin } from "./fixture.mjs";
 
-const origin = new URL(process.env.ONBOARDING_TEST_ORIGIN ?? "http://127.0.0.1:31063");
-assert.equal(origin.hostname, "127.0.0.1", "Run onboarding fixtures only against a local server.");
-const requirePlaywright = createRequire(
-  resolve(process.env.TA_PUBLISH_PLAYWRIGHT_DIR, "package.json"),
-);
-const { chromium } = requirePlaywright("playwright");
-const { expect } = requirePlaywright("playwright/test");
+const origin = fixtureOrigin("ONBOARDING_TEST_ORIGIN");
 
 const classId = "6f0c1a10-7b21-4a11-8c11-aaaaaaaaaaaa";
 const exampleTestFile = fileURLToPath(
@@ -42,6 +35,8 @@ async function fixture(t, role) {
     viewport: { width: 1100, height: 900 },
   });
   t.after(() => context.close());
+  // Observe the pending invitation during its seven-day lifetime.
+  await context.clock.setFixedTime(new Date("2026-12-02T11:00:00Z"));
   const calls = [];
   await context.addInitScript((token) => {
     window.sessionStorage.setItem("leetkob.live.csrf", token);
