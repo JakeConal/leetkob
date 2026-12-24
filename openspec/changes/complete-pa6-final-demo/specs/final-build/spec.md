@@ -15,6 +15,13 @@ The team SHALL keep the public PA#5 revision through 30 December 2026 at 22:00 U
 - **WHEN** the examiner checks the version, network traffic and state after a reload
 - **THEN** full credit requires the real backend and durable state in each signed-in role, half credit applies to incomplete, retry-only, recording-only or UI-only enforcement, and missing or simulated behavior earns zero
 
+#### Scenario: Preflight before the live demo
+
+- **WHEN** each member runs the demo preflight after refreshing origin refs
+- **THEN** a dirty checkout, HEAD missing from origin branches, an absent or different deployed SHA, a wrong page or an unexpected anonymous API response fails the check
+- **AND** the separate PA#5 check verifies the published tag without certifying the demo checkout
+- **AND** the report distinguishes skipped host and live checks from failures and successes without printing credentials or response bodies
+
 #### Scenario: Local cross-feature regression
 
 - **WHEN** the team runs `npm run test:pa6` on an isolated Compose project

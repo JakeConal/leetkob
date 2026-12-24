@@ -1437,3 +1437,8 @@ This retrospective links earlier decisions to their commits. The project owner c
 - **Changed** — Codex extended the local Compose test to six isolated Chromium sessions. The assigned TA and students perform the complete lab and appeal flow through the web app. The administrator, unrelated TA and observer check their own screens. API probes still check authorization failures, persisted state, replay and judge counts.
 - **Corrected** — The first run timed out when the test clicked a radio input with pointer events disabled. The test now clicks the visible label and verifies the selected radio before saving. No forced click or application change was needed.
 - **Verified** — [Run on a clean checkout](plans/pa6-final-demo/phase-01-build-audit.md#e2e-pa6) at `58c42a8710f20ef52eadf55370d3024f25bd90b2` passed with a matching version and zero provider calls. The VM and model settings were unchanged.
+
+### 2026-12-24 – PA#6 deployment preflight
+
+- **Decision** — Codex separated the PA#5 marking check from the demo checkout check so a healthy older deployment cannot certify a newer demo revision.
+- **Verified** — The [public run](plans/pa6-final-demo/phase-04-demo-rehearsal.md#preflight) on `47058916f84a8f34a602a3161f1751b3791ea33c` matched the published PA#5 tag. The demo run failed only on the SHA mismatch. Host checks used synthetic data. No sign-in, provider request or deployment change.

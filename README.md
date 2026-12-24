@@ -41,6 +41,15 @@ Run `npm run test:pa6` after [installing Chromium and checking Docker](scripts/L
 Six isolated Chromium sessions exercise lab creation, submission, review, publication,
 appeals and monitoring. The test uses a disposable Compose project and needs no provider key.
 
+## PA#6 deployment preflight
+
+Run `git fetch origin --prune --tags` and `npm run preflight:pa6` from each clean demo
+checkout. The command compares the full SHA with the public build and checks both pages
+and three anonymous API denials. During the PA#5 marking window, use
+`npm run preflight:pa6 -- --pa5` to check the published tag separately.
+See the [pre-demo checklist](plans/pa6-final-demo/phase-04-demo-rehearsal.md#preflight)
+for exit codes, optional host checks and remaining live steps.
+
 ## PA#3 prototype
 
 The current production prototype is the Go API/worker in `apps/backend` and the
