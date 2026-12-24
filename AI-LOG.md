@@ -1425,3 +1425,9 @@ This retrospective links earlier decisions to their commits. The project owner c
 - **Changed** — The project owner approved read-only administrator access to lab details and reviews. The old smoke check expected 404 on a queue read that returned 200. Codex aligned the documentation with the existing Go checks, tested both denied writes with valid sessions and compared the queue before and after. No authorization logic changed.
 - **Caught by E2E** — A repeat run gave WA for a merge-sort fixture that previously passed. A separate delayed-writer test reproduced empty stdout and stderr before `47aa0b9`. The controller now drains both streams before waiting. The original WA did not retain raw output, so its cause is unconfirmed.
 - **Verified locally** — The [integrated flow](plans/pa6-final-demo/phase-01-build-audit.md#e2e-pa6) passed on the working tree after the fix. The worker ran offline. The deployment, provider settings, official cases and CI checks were unchanged.
+
+### 2026-12-24 – PA#6 P0 regression audit
+
+- **Baseline** — The lab authoring package passed while skipping the pinned sort-merge subtest. The older Chromium suites required an external Playwright directory. Codex reproduced both issues and tested missing and modified inputs in a temporary directory.
+- **Owner decision** — The project owner approved documenting the existing administrator reads of submission lists and judge status. A live local probe received 404 for a classless administrator's submission attempt. The test now checks the concealed problem and the two student receipts. Backend permissions were unchanged.
+- **Verification** — The [regression record](plans/pa6-final-demo/phase-01-build-audit.md#regression-pa6) separates mocked browser checks from the offline Compose run on `1668198226dd6de645a883853190772d02ce6155`. Both passed. No provider request, deployment, scoring or CI policy change.

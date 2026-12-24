@@ -30,6 +30,11 @@ docker compose cp seed:/seed/state.json .local-dev/compose-accounts.json
 Use `docker compose down` to stop the stack and keep its data. See the
 [local setup guide](scripts/LOCAL.md) for port settings, Docker socket permissions and hot reload.
 
+## Browser regression
+
+Run [the Chromium suites](scripts/LOCAL.md#browser-regression) with `npm run test:browser`
+against a local production Next.js server. They exercise the UI with simulated API responses.
+
 ## PA#6 offline end-to-end check
 
 Run `npm run test:pa6` after [installing Chromium and checking Docker](scripts/LOCAL.md#pa6-offline-e2e).

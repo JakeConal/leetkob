@@ -18,6 +18,8 @@ The [proposal](proposal.md) covers one assessment across the Next.js live screen
 
 The [offline E2E runner](../../../scripts/pa6/run.mjs) owns a disposable Compose project. The two student contexts use the real editor, history and reloaded results. TA, administrator and observer checks use independent authenticated HTTP clients through Next.js. Stop only the project worker for Q1. Drain both CLI output streams before waiting for exit, keeping the shared output cap and deadline active. The [regression test](../../../apps/backend/internal/sandbox/attach_test.go) uses a trusted delayed writer.
 
+The [browser regression suites](../../../scripts/LOCAL.md#browser-regression) share the workspace Playwright version and a local production web server. Their synthetic API responses exercise rendering, retry and session changes. Keep the fixture clocks inside the intended scenario and exercise real deadlines separately in Compose. PostgreSQL lab authoring uses the pinned repository dataset unless a verified copy is explicitly selected. A missing input or missing team label file fails its test when the required services are available.
+
 ### 2. Separate release, report and demonstration
 
 Compare the deployed version and each checkout against a pushed commit. Record the PDF commit separately and tell the examiner which rows changed since submission. Use live sessions for admin, the assigned TA, two students and a TA from another class. This deployment also needs a separate classless observer to show F11. Use a fresh lab and a compliant solution plus an Accepted solution that breaks a constraint. Wait for the real deadline before isolating a pending-review refusal.
@@ -39,6 +41,8 @@ The [verified main run](../../../docs/evidence/pa6-gemini/2026-12-22-main/README
 Use the complete class list returned by `/v2/auth/me` to decide whether to show authoring and invitation controls. Keep the existing student restrictions and administrator inspection rights. PostgreSQL remains authoritative on every request. Compare the unrelated TA's lab and queue responses to unknown IDs, then remove membership and repeat with the original TA's active session.
 
 Clearing TanStack Query alone leaves React form state mounted. Key the workspace by the session change counter. Preserve the verification and invitation entry pages because they consume a one-use URL fragment before sign-in. Test both the grade table and the appeal card before verifying that neither retains the prior student's reason.
+
+The owner approved four class-independent administrator reads in [the v2 contract](../../../docs/contract/v2/README.md). They cover lab detail, the review queue, the submission list and individual judge status. The review queue already contains source for findings. Keep that projection separate from safe judge fields and the standalone source download. Test the denied submission with the worker stopped and compare the two receipts before restarting it.
 
 ### F2 · Verify exactly what the TA creates
 

@@ -19,9 +19,18 @@ The team SHALL keep the public PA#5 revision through 30 December 2026 at 22:00 U
 
 - **WHEN** the team runs `npm run test:pa6` on an isolated Compose project
 - **THEN** two signed-in student pages SHALL submit while the worker is stopped and update after restart without a reload, with one sandbox judge execution per submission
+- **AND** a classless administrator attempting to submit during the open window SHALL receive a concealed 404 and the TA SHALL see only the two student receipts
 - **AND** the API SHALL enforce read-only administrator access, class isolation, review and publication gates, and appeal ownership
 - **AND** both published results SHALL survive reload after appeal resolution and the observer SHALL find the submission logs and trace with zero provider calls
 - **AND** this local result SHALL remain separate from live model and deployment evidence
+
+#### Scenario: Repeatable browser and integration checks
+
+- **WHEN** the team runs `npm run test:browser` against the local production web server
+- **THEN** the browser suites SHALL use the pinned Playwright installation and reject a non-loopback origin
+- **AND** the results SHALL identify simulated API coverage separately from the integrated run
+- **WHEN** the PostgreSQL lab authoring test runs without an input override
+- **THEN** it SHALL load the repository's official sort-merge inputs and fail on missing or mismatched bytes
 
 ### Requirement: F1 Accounts roles and classes
 
@@ -37,6 +46,13 @@ The application SHALL support admin, TA and student accounts with role-specific 
 - **WHEN** a TA loses membership after reading a lab and its populated review queue
 - **THEN** the same session no longer lists the class and both reads return the same no-store 404 problem as unknown resources except for the request path
 - **AND** a student in the class can read the open lab but cannot inspect reviews, while an administrator retains read-only access to both
+
+#### Scenario: Administrator inspects submissions without acting for a student
+
+- **WHEN** a classless administrator inspects a lab with two judged submissions
+- **THEN** the list SHALL match the assigned TA's list and each status SHALL match the owner's safe judge projection
+- **AND** neither response SHALL include source, hidden input, expected output, actual output, findings or grades
+- **AND** the other student SHALL receive 404 on a peer's submission and the administrator SHALL receive 404 on the standalone source download after publication
 
 #### Scenario: Direct class links and account changes
 
