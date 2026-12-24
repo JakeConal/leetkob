@@ -129,6 +129,20 @@ jobs:
         run: |
           docker build -f apps/backend/checker/Dockerfile -t "leetkob-checker:${{ github.sha }}" apps/backend
           node scripts/evaluation/team-eval.mjs "leetkob-checker:${{ github.sha }}" "$RUNNER_TEMP/team-eval"
+      - name: Score official dev with recorded semantic responses (offline regression)
+        run: |
+          node scripts/evaluation/dev-replay.mjs "leetkob-checker:${{ github.sha }}"
+          test -s "$RUNNER_TEMP/team-eval/summary.json"
+          test -s "$RUNNER_TEMP/dev-replay/summary.json"
+      - name: Save offline scores separately from live assessments
+        uses: actions/upload-artifact@v4
+        with:
+          name: offline-eval-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/team-eval/summary.json
+            ${{ runner.temp }}/dev-replay/summary.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Private NIM setup transport (synthetic token only)
         run: python3 -m unittest discover -s deploy -p 'test_configure_nim*.py' -v
 
