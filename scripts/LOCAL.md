@@ -25,7 +25,8 @@ and follow the link in its text. The files contain single-use local links.
 
 Use Node.js 22.13+, Git, a local Linux Docker engine with Landlock on
 `/var/run/docker.sock`, and Compose v2 or later. Use the socket group setting above
-if required. The first install and image builds need network access.
+if required. The runner uses `/usr/bin/git` and a fixed Docker CLI installation path
+(system, Homebrew, Docker Desktop or OrbStack). The first install and image builds need network access.
 
 ```sh
 npm ci --ignore-scripts

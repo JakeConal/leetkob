@@ -65,7 +65,7 @@ async function signIn(browser, origin, { email, password }, student = false) {
     page,
     id: user.id,
     get: (path, status = 200) => request("GET", path, status),
-    post: (path, body, status = 200, key) => request("POST", path, status, body, key),
+    post: (path, body, status, key) => request("POST", path, status ?? 200, body, key),
   };
 }
 

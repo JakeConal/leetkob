@@ -2,7 +2,7 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import console from "node:console";
 import { randomUUID } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import process from "node:process";
@@ -15,19 +15,27 @@ const group = process.env.DOCKER_GID ?? "0";
 if (!Number.isInteger(port) || port < 1025 || port > 65535 || !/^\d+$/.test(group))
   throw new Error("Invalid PA6_WEB_PORT or DOCKER_GID");
 const origin = "http://127.0.0.1:" + port;
-const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
+const git = (...args) => execFileSync("/usr/bin/git", args, { encoding: "utf8" }).trim();
 const revision = git("status", "--porcelain") ? "" : git("rev-parse", "HEAD");
 const env = {
-  PATH: process.env.PATH,
+  PATH: "/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:/opt/homebrew/bin:/Applications/OrbStack.app/Contents/MacOS/xbin:/Applications/Docker.app/Contents/Resources/bin",
   HOME: process.env.HOME,
   DOCKER_GID: group,
   LOCAL_WEB_PORT: String(port),
   LEETKOB_COMMIT: revision,
   PA5_OBSERVER_IDS: "24cf4bd5-aab4-4a3e-af1e-97038f1b0105",
 };
+const dockerCLI = [
+  "/usr/bin/docker",
+  "/usr/local/bin/docker",
+  "/opt/homebrew/bin/docker",
+  "/Applications/Docker.app/Contents/Resources/bin/docker",
+  "/Applications/OrbStack.app/Contents/MacOS/xbin/docker",
+].find((path) => existsSync(path));
+if (!dockerCLI) throw new Error("Docker CLI not found in a supported installation directory");
 const base = ["compose", "--env-file", "/dev/null", "-p", project, "-f", "compose.yaml"];
 function docker(args, timeout = 90000) {
-  const result = spawnSync("docker", ["--host", "unix:///var/run/docker.sock", ...args], {
+  const result = spawnSync(dockerCLI, ["--host", "unix:///var/run/docker.sock", ...args], {
     env,
     encoding: "utf8",
     timeout,
