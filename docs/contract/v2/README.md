@@ -143,7 +143,7 @@ Every request other than `GET` must carry an `Origin` header equal to the config
 - **Concealment.** A resource that does not exist and a resource outside the caller's access return the same `404` problem of that resource type, with the five base members only. This applies to direct identifiers, lists, filters, downloads, and events.
 - A role failure (`403`) is reported before any resource is looked up, so it reveals nothing about the resource.
 
-Each operation in `openapi.yaml` states its `actors` and `scope` under `x-leetkob`.
+Each operation in `openapi.yaml` states its `actors` and `scope` under `x-leetkob`. Only `getLab` and `listReviewQueue` add `adminScope: any` for read-only administrator access. The class scope still applies to all other callers.
 
 ## 5. Cross-cutting semantics
 

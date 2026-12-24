@@ -849,7 +849,8 @@ paths:
       x-leetkob:
         phase: 2
         actors: [ta, student, admin]
-        scope: member-class-or-admin
+        scope: member-class
+        adminScope: any
         csrf: none
         idempotency: none
         problems: [invalid-request, authentication-required, lab-not-found]
@@ -1443,7 +1444,8 @@ paths:
       x-leetkob:
         phase: 5
         actors: [ta, admin]
-        scope: assigned-class-or-admin
+        scope: assigned-class
+        adminScope: any
         csrf: none
         idempotency: none
         problems: [invalid-request, authentication-required, ta-role-required, lab-not-found]

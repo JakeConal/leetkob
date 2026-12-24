@@ -17,7 +17,7 @@ dependencies: []
 
 ## E2E PA6
 
-Ngày 24/12/2026, đã chạy [hướng dẫn cục bộ](../../scripts/LOCAL.md#pa6-offline-e2e) trên cây mã đang sửa. Lệnh `npm run test:pa6` dựng Compose riêng. Khi cây mã sạch, [runner](../../scripts/pa6/run.mjs) đối chiếu SHA của Git với `/version`. Khi còn thay đổi, bản dựng có phiên bản null và không được dùng làm bằng chứng cho một SHA.
+Ngày 24/12/2026, đã chạy [hướng dẫn cục bộ](../../scripts/LOCAL.md#pa6-offline-e2e) trên cây mã đang sửa, sau đó chạy lại thành công trên checkout sạch `5437387da38d39ef8f678c789f1956aeba87d5f0` với `/version` trùng SHA. Lượt này chỉ xác nhận E2E. Bộ test hợp đồng phát hiện hai tên scope chưa hợp lệ ở bản này. Bản tiếp theo giữ scope lớp hiện có và kiểm tra riêng [quyền đọc của Admin](../../apps/api/test/contract/production-contract.test.ts). Lệnh `npm run test:pa6` dựng Compose riêng. Khi cây mã sạch, [runner](../../scripts/pa6/run.mjs) đối chiếu SHA của Git với `/version`. Khi còn thay đổi, bản dựng có phiên bản null và không được dùng làm bằng chứng cho một SHA.
 
 | Bước                                             | Kết quả quan sát                                                                                                                                                                                           |
 | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
