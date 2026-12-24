@@ -12,8 +12,8 @@ const fixture = (name) => readFile(new URL("../e2e/" + name, import.meta.url), "
 const { statement, constraints, tests } = JSON.parse(await fixture("data.json"));
 const classA = "6f0c1a10-7b21-4a11-8c11-aaaaaaaaaaaa";
 
-async function signIn(browser, origin, { email, password }) {
-  const context = await browser.newContext({ baseURL: origin, timezoneId: "UTC" });
+export async function signIn(browser, origin, { email, password }, timezoneId = "UTC") {
+  const context = await browser.newContext({ baseURL: origin, timezoneId });
   const page = await context.newPage();
   await page.goto("/");
   await page.getByRole("main").getByRole("link", { name: "Sign in", exact: true }).click();
