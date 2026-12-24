@@ -28,6 +28,8 @@ Ngày 24/12/2026, đối chiếu bản gốc `439ff0ae028d11bae39d1ed82b397ab51f
 
 **Chạy lại trên commit `1668198226dd6de645a883853190772d02ce6155`** · Hai checkout sạch tại cùng SHA. `npm run test:browser` dùng cổng mặc định 31061, đạt 88/88, không bỏ qua. `npm run test:pa6` đối chiếu `/version` ở cổng 31962 và đạt toàn bộ luồng. Admin thấy đúng hai bài và trạng thái giống chủ bài, không nộp thay hay tải mã nguồn riêng sau Publish. Hai SV không đọc được bài của nhau. Hai lượt chấm, bốn finding, hai kết quả phúc khảo, không gọi model.
 
+**Sau phản hồi SonarCloud của [PR #129](https://github.com/JakeConal/leetkob/pull/129)** · Bốn phép sắp xếp thiếu hàm so sánh trong kiểm tra mới khiến Reliability Rating on New Code ở mức D. Chuyển sang so sánh tập trường và tập ID, yêu cầu đúng hai bài với hai ID khác nhau. Chạy lại `npm run test:pa6` trên checkout sạch `e67fec7bd1731dc18d3d584d39da58e57ea90490`, khớp `/version`, đạt từ seed đến kiểm tra logs, trace, SLO và cảnh báo. Số lần gọi model bằng 0.
+
 Để lặp lại, dùng [hướng dẫn trình duyệt](../../scripts/LOCAL.md#browser-regression), chạy `npm test` với PostgreSQL tạm và Docker, rồi chạy `npm run test:pa6` riêng. Khi kiểm tra F2, tìm dòng PASS của test con bằng lệnh có `-v` ở [phần F2](#f2). Ghi riêng mọi ca SKIP.
 
 ## E2E PA6
