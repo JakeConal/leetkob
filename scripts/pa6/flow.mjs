@@ -105,6 +105,10 @@ async function submit(page, lab, file) {
   };
 }
 
+function assertFields(record, fields) {
+  assert.deepEqual(new Set(Object.keys(record)), new Set(fields));
+}
+
 async function verifySubmissionReads(admin, first, second, a, b) {
   for (const [owner, peer, row] of [
     [first, second, a],
@@ -113,13 +117,13 @@ async function verifySubmissionReads(admin, first, second, a, b) {
     const path = "/submissions/" + row.id;
     const detail = await admin.get(path);
     assert.deepEqual(detail, await owner.get(path));
-    assert.deepEqual(Object.keys(detail).sort(), ["id", "judge", "labId", "receivedAt", "state"]);
+    assertFields(detail, ["id", "judge", "labId", "receivedAt", "state"]);
     assert.equal(detail.id, row.id);
     assert.equal(detail.judge.verdict, "AC");
-    assert.deepEqual(Object.keys(detail.judge).sort(), ["tests", "verdict"]);
+    assertFields(detail.judge, ["tests", "verdict"]);
     assert(detail.judge.tests.length > 0);
     for (const result of detail.judge.tests) {
-      assert.deepEqual(Object.keys(result).sort(), ["id", "timeMs", "verdict"]);
+      assertFields(result, ["id", "timeMs", "verdict"]);
     }
     await peer.get(path, 404);
   }
@@ -261,7 +265,9 @@ export async function runFlow(browser, origin, accounts, startWorker) {
   );
   assert.equal(denied.type, "https://leetkob.example/problems/resource-not-found");
   const history = await ta.get(submissions);
-  assert.deepEqual(history.items.map((item) => item.id).sort(), [a.id, b.id].sort());
+  assert.notEqual(a.id, b.id);
+  assert.equal(history.items.length, 2);
+  assert.deepEqual(new Set(history.items.map((item) => item.id)), new Set([a.id, b.id]));
   assert.equal(history.nextCursor, null);
   assert.deepEqual(await admin.get(submissions), history);
   console.log("PASS admin can list the two student receipts but cannot submit");
