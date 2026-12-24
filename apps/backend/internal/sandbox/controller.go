@@ -335,7 +335,14 @@ func (c *Controller) attach(ctx context.Context, name string, wall time.Duration
 		done <- struct{}{}
 	}()
 	waitCh := make(chan error, 1)
-	go func() { waitCh <- cmd.Wait() }()
+	// Wait closes StdoutPipe and StderrPipe. Drain both first so a fast
+	// exit cannot discard output before the judge compares it. Keep the
+	// wall timer and combined output cap active during the drain.
+	go func() {
+		<-done
+		<-done
+		waitCh <- cmd.Wait()
+	}()
 
 	timer := time.NewTimer(wall)
 	defer timer.Stop()
@@ -354,8 +361,6 @@ func (c *Controller) attach(ctx context.Context, name string, wall time.Duration
 		wallHit = true
 	case <-waitCh:
 	}
-	<-done
-	<-done
 	if shared.tripped() {
 		outputHit = true
 	}
