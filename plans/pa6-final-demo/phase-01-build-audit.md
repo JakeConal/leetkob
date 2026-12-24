@@ -153,6 +153,12 @@ Test hợp đồng đã phát hiện cấu hình cũ chỉ xét tag PA#3. Bộ k
 
 ### F10
 
+**24/12 · Hồi quy trên mỗi PR vào main** · Trước thay đổi, Test chỉ chấm bộ nhóm. Bây giờ [workflow](../../.github/workflows/quality.yml) chạy hai [lệnh Docker](../../apps/backend/checker/README.md#pa6-team-and-dev-evaluation) với cùng image. Mỗi lần dùng scorer gốc, yêu cầu đạt ngưỡng riêng và không thiếu cặp. Mở hai summary trong `offline-eval-<run-id>-<attempt>`. Không dùng lượt phát lại để xác nhận model đang hoạt động.
+
+- **Checkout sạch `aa3f61d2af58b5ccc4a409083276dfe172b9b4d9`** · 53 test Node đạt. Bộ nhóm tắt model đạt 10/10, phát hiện 4/4 vi phạm. Bộ dev đạt 102/102, phát hiện 37/37 vi phạm, không trừ oan, không unsure và không thiếu. Dự đoán mới trùng từng byte với bản ngày 23/12.
+- **Phạm vi** · [Checker](../../scripts/evaluation/dev-replay.mjs) chạy lại 31 cặp luật cứng và kiểm tra 71 cặp ngữ nghĩa thông qua 47 phản hồi dựng từ kết quả Gemini đã ghi. [Broker thử nghiệm](../../scripts/evaluation/replay-broker.mjs) chỉ nhận đúng từng yêu cầu một lần. Thay một từ trong prompt ở bản sao tạm làm lượt Docker thất bại trước khi ghi summary. [Test hồi quy](../../scripts/evaluation/dev-replay.test.mjs) còn thử sai hash, thừa, thiếu và lặp yêu cầu.
+- **Nghiệm thu** · Kiểm tra SHA checkout của Test trên PR và main. Giữ `REAL_EVAL_ENABLED=false`. Sau merge, chỉ kích hoạt một lần Gemini đã được duyệt trên SHA main cụ thể, trần dự phòng 0,25 USD. Ghi riêng kết quả, chi phí dự phòng và mọi bước lỗi hoặc bỏ qua.
+
 **Đạt trên main ngày 22/12/2026** · Sau khi [PR #99](https://github.com/JakeConal/leetkob/pull/99) được merge, [Real model assessment (trusted)](https://github.com/JakeConal/leetkob/actions/runs/51018972387/job/157513834756) đã chạy một lần theo yêu cầu trên `ecb638088d9fb0ce0440e504cc97ed9e7a9cdd18`. Cùng một image đạt 10/10 cặp nhóm offline và 102/102 cặp dev. Không trừ oan, không unsure, không thiếu cặp. Đã xác minh hai kết quả bằng [lệnh chấm lại offline](../../docs/evidence/pa6-gemini/2026-12-22-main/README.md). Khi demo, mở lượt thủ công này. Các lượt tự động trên PR và push không gọi Gemini.
 
 #### Lịch sử kiểm thử

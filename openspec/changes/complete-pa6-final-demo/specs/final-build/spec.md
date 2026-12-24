@@ -284,7 +284,13 @@ One checker command SHALL write predictions for a dataset directory and support 
 #### Scenario: Paid assessment remains paused
 
 - **WHEN** the repository pause switch disables automatic trusted runs on PRs and pushes
-- **THEN** Test SHALL still run isolated team prediction and scoring, and the team SHALL record combined assessment as unverified
+- **THEN** required Test SHALL use one candidate image for offline team cases and a full dev regression with recorded semantic responses, run the pinned scorer separately on both and require passing scores with zero missing pairs
+- **AND** the separate offline summaries SHALL identify the regression run without claiming a new live assessment
+
+#### Scenario: Recorded responses do not match the checker requests
+
+- **WHEN** an archived file changes, a prompt digest differs or either log omits, repeats or adds a request
+- **THEN** the offline check SHALL fail without contacting a provider, using official labels for replies or filling in missing predictions
 
 #### Scenario: The examiner audits a green workflow
 

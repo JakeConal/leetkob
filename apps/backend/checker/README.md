@@ -49,7 +49,8 @@ check with a fresh output path. The command exits nonzero on any error.
 ```bash
 evidence=$(mktemp -d)
 RUNNER_TEMP="$evidence" node scripts/evaluation/team-eval.mjs leetkob-checker:pa3 "$evidence/team"
-cat "$evidence/team/summary.json"
+RUNNER_TEMP="$evidence" node scripts/evaluation/dev-replay.mjs leetkob-checker:pa3
+cat "$evidence/team/summary.json" "$evidence/dev-replay/summary.json"
 ```
 
 The output must be a fresh `team`, `team-eval` or `real-eval/team` directory beneath the trusted `RUNNER_TEMP` root (the working directory if unset). Use the absolute path. The driver locates Docker in standard Linux or macOS installation directories independently of the shell search path.
@@ -63,7 +64,13 @@ Only the second, label-free staging directory is mounted read-only. The
 network-disabled checker writes to a separate directory. The trusted process
 runs the pinned scorer and retains predictions and the summary.
 
-The required **Test** job runs team scoring even during a paid pause.
+The required **Test** job runs both commands even during a paid pause. The dev
+command needs a fresh `dev-replay` directory name and pulls the pinned Node image
+on first use. The checker and [fixture](../../../evaluation/README.md#offline-dev-regression)
+share only a loopback network. The dev result measures regression against recorded
+Gemini decisions. A plain `MODEL_OFF=1` dev run still returns semantic unsure.
+
+The separate
 **Real model assessment (trusted)** runs the same candidate image first on
 trusted team inputs with `MODEL_OFF=1`, then on all official inputs using the
 broker. Each score must independently pass the original thresholds with zero

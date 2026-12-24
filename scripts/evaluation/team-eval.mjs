@@ -7,13 +7,14 @@ import {
   lstatSync,
   mkdirSync,
   mkdtempSync,
+  realpathSync,
   readFileSync,
   renameSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { fileURLToPath, URL } from "node:url";
 import { readCompleteScore, stagePredictionInputs, verifyOfficial } from "./sources.mjs";
 import {
@@ -89,7 +90,8 @@ export function prepareTeamData(destination, root = teamCasesRoot) {
   return normalized.length;
 }
 
-export function scoreTeam(data, predictions, summary) {
+export { scoreDataset as scoreTeam };
+export function scoreDataset(data, predictions, summary) {
   verifyOfficial(official);
   // Keep individual source lines out of the public log. Propagate all scorer failures.
   execFileSync(
@@ -113,7 +115,7 @@ function reportDirectory(requested) {
   throw new Error("invalid team report destination");
 }
 
-function dockerExecutable() {
+export function dockerExecutable() {
   const candidates =
     process.platform === "darwin"
       ? [
@@ -127,6 +129,24 @@ function dockerExecutable() {
   if (!executable) throw new Error("Docker CLI not found in a supported installation directory");
   return executable;
 }
+
+export const isolation = Object.freeze([
+  "--read-only",
+  "--tmpfs",
+  "/tmp:rw,noexec,nosuid,size=64m",
+  "--cap-drop",
+  "ALL",
+  "--security-opt",
+  "no-new-privileges",
+  "--pids-limit",
+  "64",
+  "--memory",
+  "512m",
+  "--memory-swap",
+  "512m",
+  "--user",
+  "65534:65534",
+]);
 
 function runTeam(image, out) {
   if (!/^[a-z0-9][a-z0-9./:_-]*$/i.test(image)) throw new Error("invalid checker image");
@@ -148,21 +168,7 @@ function runTeam(image, out) {
         "--rm",
         "--network",
         "none",
-        "--read-only",
-        "--tmpfs",
-        "/tmp:rw,noexec,nosuid,size=64m",
-        "--cap-drop",
-        "ALL",
-        "--security-opt",
-        "no-new-privileges",
-        "--pids-limit",
-        "64",
-        "--memory",
-        "512m",
-        "--memory-swap",
-        "512m",
-        "--user",
-        "65534:65534",
+        ...isolation,
         "--mount",
         "type=bind,src=" + inputs + ",dst=/data,readonly",
         "--mount",
@@ -183,7 +189,7 @@ function runTeam(image, out) {
       throw new Error("invalid team prediction file");
     const predictions = join(out, "predictions.jsonl");
     writeFileSync(predictions, readFileSync(candidate), { flag: "wx" });
-    const result = scoreTeam(data, predictions, join(out, "summary.json"));
+    const result = scoreDataset(data, predictions, join(out, "summary.json"));
     if (result.pairs !== count) throw new Error("unexpected team pair count");
     console.log("team-eval MODEL_OFF=1", JSON.stringify(result));
   } finally {
@@ -191,7 +197,7 @@ function runTeam(image, out) {
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv.length !== 4)
     throw new Error("Usage: node team-eval.mjs <checker-image> <new-output-directory>");
   runTeam(process.argv[2], reportDirectory(process.argv[3]));

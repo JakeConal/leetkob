@@ -1442,3 +1442,9 @@ This retrospective links earlier decisions to their commits. The project owner c
 
 - **Decision** — Codex separated the PA#5 marking check from the demo checkout check so a healthy older deployment cannot certify a newer demo revision.
 - **Verified** — The [public run](plans/pa6-final-demo/phase-04-demo-rehearsal.md#preflight) on `47058916f84a8f34a602a3161f1751b3791ea33c` matched the published PA#5 tag. The demo run failed only on the SHA mismatch. Host checks used synthetic data. No sign-in, provider request or deployment change.
+
+### 2026-12-24 – PA#6 F10 offline regression
+
+- **Owner decision** — Keep automatic paid assessments paused. Run both datasets in required Test and authorize one Gemini assessment on the reviewed main merge with a USD 0.25 maximum reservation. Preserve DeepSeek on the deployment.
+- **Changed** — Codex added an isolated replay of recorded semantic decisions. The checker writes fresh predictions and the unchanged scorer must accept each dataset independently. The [regression record](plans/pa6-final-demo/phase-01-build-audit.md#f10) separates replay from provider evidence.
+- **Caught** — A symlinked CLI path could return without running. Both drivers now resolve the entry point and CI requires both summary files. A changed prompt failed the Docker check. The clean checkout at `aa3f61d` passed both offline scores.
