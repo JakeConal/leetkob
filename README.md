@@ -35,6 +35,15 @@ Use `docker compose down` to stop the stack and keep its data. See the
 Run [the Chromium suites](scripts/LOCAL.md#browser-regression) with `npm run test:browser`
 against a local production Next.js server. They exercise the UI with simulated API responses.
 
+## PA#6 demo preparation
+
+Run `npm run --silent demo:pa6:files` for a new folder of public lab inputs and C++ sources.
+Follow the [six-session checklist](plans/pa6-final-demo/phase-04-demo-rehearsal.md#demo-accounts)
+for Docker prerequisites and the separate deployment checks. Install full Chromium with
+`npx playwright install chromium`, then run `npm run demo:pa6:check` for a disposable check
+or `npm run demo:pa6` to keep the six signed-in windows open. Start with an empty lab list.
+Press Ctrl+C in the terminal to remove the local project and its volumes.
+
 ## PA#6 offline end-to-end check
 
 Run `npm run test:pa6` after [installing Chromium and checking Docker](scripts/LOCAL.md#pa6-offline-e2e).

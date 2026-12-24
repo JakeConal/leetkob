@@ -1458,3 +1458,8 @@ This retrospective links earlier decisions to their commits. The project owner c
 
 - **Decision** — The project owner authorized repository changes and an isolated rehearsal. Deployment, production backup and data recovery remain separate operator actions.
 - **Verified** — Codex ran the [recovery drill](plans/pa6-final-demo/phase-04-demo-rehearsal.md#release-pa6) on `03df2ca`. A separate PostgreSQL restore matched the synthetic source. The reverted API retained later writes. A damaged copy failed verification. Both Compose layouts were checked with synthetic configuration. No live configuration, VM, provider call or production database was used.
+
+### 2026-12-24 – PA#6 demo accounts and inputs
+
+- **Decision** — The project owner authorized a local synthetic roster and public examples. Codex separated the rehearsal seed from the E2E lab seed and the PA#5 load cohort. The PA#5 provisioner creates no Admin, so the operator needs to verify that session separately.
+- **Verified** — The [local check](plans/pa6-final-demo/phase-04-demo-rehearsal.md#demo-accounts) at `fb9afeb` confirmed six independent sign-ins, class visibility, observer-only metrics and an empty lab and submission history. No deployed account or live model was used.

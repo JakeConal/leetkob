@@ -15,6 +15,14 @@ The team SHALL keep the public PA#5 revision through 30 December 2026 at 22:00 U
 - **WHEN** the examiner checks the version, network traffic and state after a reload
 - **THEN** full credit requires the real backend and durable state in each signed-in role, half credit applies to incomplete, retry-only, recording-only or UI-only enforcement, and missing or simulated behavior earns zero
 
+#### Scenario: Prepare the six sessions without staging assessed work
+
+- **WHEN** the team prepares the local rehearsal
+- **THEN** six independent logins SHALL see the expected classes for the administrator, assigned TA, two distinct students, other-class TA and classless observer
+- **AND** only the observer SHALL read operations metrics, and the disposable database SHALL contain two classes, four active memberships, zero labs and zero submissions
+- **AND** the exported inputs SHALL contain only public examples, separate from synthetic login material
+- **AND** deployed sessions require an independent check before screen sharing and the assessed lab and submissions SHALL be created live
+
 #### Scenario: Release only after verifying recovery
 
 - **WHEN** an operator prepares to replace the protected PA#5 release

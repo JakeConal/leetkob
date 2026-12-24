@@ -1,0 +1,7 @@
+# Only for the runner's fresh project. Never use the ordinary E2E lab seed.
+services:
+  seed:
+    build:
+      dockerfile: scripts/pa6/demo.Dockerfile
+    entrypoint: ["/pa6-demo"]
+    command: []

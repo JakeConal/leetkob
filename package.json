@@ -29,6 +29,9 @@
     "test:local": "node scripts/e2e.mjs smoke",
     "test:browser": "node --test --test-concurrency=1 --test-timeout=60000 \"scripts/browser/*.test.mjs\"",
     "preflight:pa6": "node scripts/pa6/preflight.mjs",
+    "demo:pa6": "node scripts/pa6/run.mjs --demo",
+    "demo:pa6:check": "node scripts/pa6/run.mjs --demo-check",
+    "demo:pa6:files": "node scripts/pa6/files.mjs",
     "test:pa6": "node scripts/pa6/run.mjs"
   },
   "devDependencies": {

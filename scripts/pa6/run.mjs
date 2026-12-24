@@ -7,8 +7,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import process from "node:process";
 import { chromium } from "playwright";
+import { openDemo } from "./demo.mjs";
 import { runFlow } from "./flow.mjs";
 
+const mode = process.argv[2];
+if (process.argv.length > 3 || ![undefined, "--demo", "--demo-check"].includes(mode))
+  throw new Error("Usage: node scripts/pa6/run.mjs [--demo|--demo-check]");
+const interactive = mode === "--demo";
 const project = "leetkob-pa6-" + randomUUID();
 const port = Number(process.env.PA6_WEB_PORT ?? 31962);
 const group = process.env.DOCKER_GID ?? "0";
@@ -34,6 +39,7 @@ const dockerCLI = [
 ].find((path) => existsSync(path));
 if (!dockerCLI) throw new Error("Docker CLI not found in a supported installation directory");
 const base = ["compose", "--env-file", "/dev/null", "-p", project, "-f", "compose.yaml"];
+if (mode) base.push("-f", "scripts/pa6/demo.compose.yaml");
 function docker(args, timeout = 90000) {
   const result = spawnSync(dockerCLI, ["--host", "unix:///var/run/docker.sock", ...args], {
     env,
@@ -67,7 +73,11 @@ function accounts(dir) {
 
 const dir = mkdtempSync(join(tmpdir(), "pa6-"));
 let browser;
-async function cleanup() {
+let closing;
+function cleanup() {
+  return (closing ??= shutdown());
+}
+async function shutdown() {
   try {
     await browser?.close();
   } finally {
@@ -97,7 +107,11 @@ try {
   const workerEnv = config.services.worker.environment;
   if (workerEnv.MODEL_OFF !== "1" || workerEnv.WORKER_ISOLATED_ANALYZER !== "1")
     throw new Error("PA6 requires the offline worker and isolated analyzer");
-  browser = await chromium.launch();
+  browser = await chromium.launch({
+    headless: !interactive,
+    handleSIGINT: false,
+    handleSIGTERM: false,
+  });
   console.log("Starting", project, origin, revision || "(working tree, unversioned)");
   docker([...base, "up", "-d", "--build", "--wait", "--wait-timeout", "180", "worker"], 600000);
   const version = await browser.newPage();
@@ -105,29 +119,37 @@ try {
   if (!response.ok() || (await response.json()).commit !== (revision || null))
     throw new Error("Unexpected web build");
   await version.close();
-  console.log(
-    docker(
-      [
-        ...base,
-        "run",
-        "--rm",
-        "-T",
-        "--no-deps",
-        "--entrypoint",
-        "node",
-        "seed",
-        "scripts/e2e.mjs",
-        "smoke",
-      ],
-      300000,
-    ),
-  );
-  const users = accounts(dir);
-  rmSync(dir, { recursive: true, force: true });
-  const worker = compose("ps", "-q", "worker");
-  if (!/^[a-f0-9]{12,64}$/.test(worker)) throw new Error("Missing project worker");
-  docker(["stop", worker]);
-  await runFlow(browser, origin, users, () => docker(["start", worker]));
+  if (mode) {
+    const path = join(dir, "demo.json");
+    compose("cp", "seed:/seed/.env.pa6.json", path);
+    const users = read(path);
+    rmSync(dir, { recursive: true, force: true });
+    await openDemo(browser, origin, users, env.PA5_OBSERVER_IDS, compose, interactive);
+  } else {
+    console.log(
+      docker(
+        [
+          ...base,
+          "run",
+          "--rm",
+          "-T",
+          "--no-deps",
+          "--entrypoint",
+          "node",
+          "seed",
+          "scripts/e2e.mjs",
+          "smoke",
+        ],
+        300000,
+      ),
+    );
+    const users = accounts(dir);
+    rmSync(dir, { recursive: true, force: true });
+    const worker = compose("ps", "-q", "worker");
+    if (!/^[a-f0-9]{12,64}$/.test(worker)) throw new Error("Missing project worker");
+    docker(["stop", worker]);
+    await runFlow(browser, origin, users, () => docker(["start", worker]));
+  }
 } finally {
   await cleanup();
 }
