@@ -1453,3 +1453,8 @@ This retrospective links earlier decisions to their commits. The project owner c
 
 - **Verified** — Required Test scored both datasets on [the merge](docs/evidence/pa6-gemini/2026-12-24-main/README.md). A single approved main dispatch at `89a3686a3f7054e830529e28dcaaacbbc39fb577` completed 47 Gemini batches in 50 attempts. Two timeouts and one provider error recovered. Both saved prediction files passed independent rescoring.
 - **Corrected** — The initial estimate used the driver's default run cap. Checking all pages of repository variables confirmed the configured 250,000 micro-USD limit. Settled costs and outstanding holds totalled 100,880 micro-USD. Nine evidence selections differed from the recorded fixture with no verdict changes. The owner approved a documentation PR without another live run.
+
+### 2026-12-24 – PA#6 release preparation
+
+- **Decision** — The project owner authorized repository changes and an isolated rehearsal. Deployment, production backup and data recovery remain separate operator actions.
+- **Verified** — Codex ran the [recovery drill](plans/pa6-final-demo/phase-04-demo-rehearsal.md#release-pa6) on `03df2ca`. A separate PostgreSQL restore matched the synthetic source. The reverted API retained later writes. A damaged copy failed verification. Both Compose layouts were checked with synthetic configuration. No live configuration, VM, provider call or production database was used.

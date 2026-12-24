@@ -97,8 +97,7 @@ docker compose --env-file /etc/leetkob/deploy.env -f deploy/docker-compose.yml -
 docker compose --env-file /etc/leetkob/deploy.env -f deploy/docker-compose.yml --profile public up -d caddy
 ```
 
-For the **current live deployment**, retain both Compose files on every `up`
-or rebuild/recreate operation:
+**PA#5 and PA#6** · Follow the [current release runbook](PA6.md) for all changes to the live stack. The following two-file command describes the historical PA#3 model configuration. It omits the release and DeepSeek overlays.
 
 ```bash
 docker compose --env-file /etc/leetkob/deploy.env \
@@ -209,12 +208,7 @@ curl -fsS http://127.0.0.1:8080/healthz
 docker compose --env-file /etc/leetkob/deploy.env -f deploy/docker-compose.yml restart worker
 ```
 
-For an application update, fetch and check out a reviewed immutable revision,
-rebuild the three application images sequentially and run `up -d --wait` with
-both Compose files as shown above.
-Preserve the PostgreSQL and Caddy volumes. To roll back an application image,
-check out the preceding tested revision and rebuild/up; do not run `down -v` or
-roll back database migrations automatically. No destructive migration was used.
+For a PA#6 application update use the [release and recovery procedure](PA6.md). Keep the previous images and volumes until sign-off. The older PA#3 examples above do not describe the current overlays.
 For worker crash lease recovery and operator requeuing of retry-exhausted jobs
 without altering `received_at` or bypassing Publish gates, see
 [RECOVERY.md](RECOVERY.md).

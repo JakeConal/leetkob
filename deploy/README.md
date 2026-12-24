@@ -1,5 +1,8 @@
 # PA#3 deployment
 
+**PA#6 operators** · Use the [PA#5 to PA#6 runbook](PA6.md) for backup, restore verification,
+cutover and rollback. The current worker requires the external DeepSeek overlay last.
+
 The public service is deployed on Azure in `jenkins_group`:
 <https://leetkob-pa3-21ae08a0.southeastasia.cloudapp.azure.com/live>.
 It first became reachable on November 28, before the updated November 29,
@@ -24,8 +27,7 @@ are copied into those containers; a same-path host work mount is unnecessary.
 The real-model overlay adds a private token file only to the trusted worker.
 It is active on the public VM and verified by the
 [official live walkthrough](../docs/evidence/pa3-review/live-model/README.md).
-Always retain both Compose files when recreating/updating the live worker;
-using only the base file selects model-off.
+When recreating the live worker, keep the release overlays and DeepSeek settings in the [documented order](PA6.md). The base file alone disables the model.
 
 The onboarding UI/API can be deployed without mail, but registration and class
 invitations return `503` until the operator configures the encrypted outbox key,
