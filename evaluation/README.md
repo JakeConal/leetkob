@@ -80,7 +80,36 @@ execution boundary independently.
 [Quality Gate](../.github/workflows/quality.yml) keeps the required **Real model assessment
 (trusted)** job for PRs targeting main, pushes to main and the pa4 tag.
 `REAL_EVAL_ENABLED=false` pauses automatic live runs. A skipped job has no live score. The required
-**Test** job still scores the team cases with the network disabled.
+**Test** job runs the checker and the pinned scorer twice on every PR to main and
+on main pushes. Both offline scores must pass independently with zero missing
+predictions. Download `offline-eval-<run-id>-<attempt>` for the two summaries.
+
+### Offline dev regression
+
+[Run the two commands](../apps/backend/checker/README.md#pa6-team-and-dev-evaluation)
+against one checker image. Team cases use `MODEL_OFF=1`. The
+[dev driver](../scripts/evaluation/dev-replay.mjs) exercises the checker's broker
+path with a local fixture. Docker disables external networking for both containers.
+Only the fixture sees the recorded batches. The candidate receives staged inputs
+and writes new predictions. It computes all 31 hard-rule decisions and checks
+the schema and evidence for 71 semantic decisions.
+
+The fixture reconstructs normalized responses from the [23 December Gemini
+run](../docs/evidence/pa6-semantic/2026-12-23-main/README.md). It uses recorded
+verdicts and evidence, without reading official labels or copying a prediction
+file into the candidate. The 47 [prompt hashes](../docs/evidence/pa6-semantic/2026-12-23-main/prompt-hashes.json)
+come from artifact `real-eval-51227173967-1`. Each checker hash matched the broker
+hash. Each completed initial batch matched the saved token counts, elapsed time
+in the broker and cost in order. The archived predictions matched byte for byte.
+
+The driver pins all three evidence files by SHA-256. It checks the system prompt
+and exact request bytes, accepts each digest once and verifies both logs. A
+changed prompt, missing or extra call, repair, stale evidence or scorer failure
+blocks Test. For intentional prompt changes, review fresh authorized provider
+evidence and the new digests before updating fixtures. Never derive them from
+labels. Replay does not measure current provider accuracy or availability.
+
+### Live assessment
 
 When the trusted job runs, it rejects forks and missing maintainer approval before
 checkout. The candidate checker and trusted broker build without provider secrets.
