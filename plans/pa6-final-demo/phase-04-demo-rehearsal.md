@@ -129,7 +129,7 @@ docker logs --since 15m "$WORKER_CONTAINER" 2>&1 |
 
 Mở Test bắt buộc tại SHA đang demo. Chỉ hai bước chạy checker và hai summary trong `offline-eval`. Giải thích 31 cặp luật cứng chạy lại và 71 cặp ngữ nghĩa dùng [bản ghi đã kiểm tra](../../evaluation/README.md#offline-dev-regression). Sau đó mở job Gemini thật kèm đúng SHA và đối chiếu riêng các check bị bỏ qua.
 
-**Khi được hỏi F10** · Mở [job trên main `ecb6380`](https://github.com/JakeConal/leetkob/actions/runs/51018972387/job/157513834756) và [hai file kết quả đã lưu](../../docs/evidence/pa6-gemini/2026-12-22-main/README.md). Chỉ ra bước chấm nhóm offline, rồi bước dev trên cùng image. Dùng lệnh chấm lại offline nếu cần. Không kích hoạt lượt Gemini mới khi demo.
+**Khi được hỏi F10** · Mở [job trên main `89a3686`](https://github.com/JakeConal/leetkob/actions/runs/51547787685/job/159312109225) và [bảng đối chiếu](../../docs/evidence/pa6-gemini/2026-12-24-main/README.md). Chỉ ra bước chấm nhóm offline, rồi bước dev trên cùng image. Dùng lệnh chấm lại offline nếu cần. Không kích hoạt lượt Gemini mới khi demo.
 
 Sau demo dành **4 phút** cho [quy trình AI](phase-02-llm-workflow.md) và khoảng **2 phút/người** cho [vấn đáp](phase-05-oral-preparation.md). Nhóm 3 người khoảng 18 phút, 2 người 16 phút, 1 người 14 phút. Giám khảo có thể hỏi ngay trong lúc demo, yêu cầu thêm input hoặc [ca lỗi](phase-01-build-audit.md).
 

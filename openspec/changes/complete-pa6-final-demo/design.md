@@ -36,6 +36,8 @@ The [CI provider configuration](../../../evaluation/README.md#gemini-configurati
 
 The driver rejects logs without a completed broker response for this run, lab and model. Gemini uses the conservative rates, bounds and pacing of the verified retest, preserves stricter limits and retains failed reservations. The accounting ceiling is independent of whether the provider project is on a free tier.
 
+[December 24 evidence](../../../docs/evidence/pa6-gemini/2026-12-24-main/README.md) covers required Test and one approved Gemini dispatch on `89a3686`. Both datasets passed independently. All 102 dev verdicts agreed, while nine evidence selections differed. The fixture still uses the December 23 record.
+
 The [verified main run](../../../docs/evidence/pa6-gemini/2026-12-22-main/README.md) used `ecb638088d9fb0ce0440e504cc97ed9e7a9cdd18` after PR #99. Both scores passed independently. The manual assessment is the live evidence. The automatic PR and push runs kept their existing pause.
 
 ### F1 · Class membership and account changes
