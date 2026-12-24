@@ -9,6 +9,23 @@ dependencies: [1, 2]
 
 [Kế hoạch](plan.md) · [Bảng bằng chứng](../../openspec/PA6.md) · [Đặc tả demo](../../openspec/changes/complete-pa6-final-demo/specs/final-build/spec.md)
 
+<a id="release-pa6"></a>
+
+## P0 · Chuẩn bị chuyển bản PA#5 sang PA#6
+
+[Runbook và lệnh](../../deploy/PA6.md) · [Script](../../deploy/pa6-recovery.sh) · [Kiểm tra điều kiện dừng](../../scripts/pa6/recovery.test.mjs)
+
+**Ngày 24/12 · môi trường cục bộ** · Checkout sạch `03df2caa6b73b9c472a7b73c2a03ead7e9ed7e65`, PA#5 `7786b4dc0fe3719bfe101d5fc580969223755315`. Đã chạy `bash deploy/pa6-recovery.sh drill`. Có 55 test Node đạt, không bỏ qua. Đây là bằng chứng chuẩn bị, chưa xác nhận triển khai.
+
+| Nội dung       | Đã kiểm chứng                                                                                                                                                                                                                                                                                          |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Chốt phiên bản | Schema, hai file Compose và bộ build sandbox C++ không đổi. Image web, analyzer và worker build riêng có đúng nhãn SHA. Web trong container trả đúng SHA qua `/version`.                                                                                                                               |
+| Sao lưu        | Script phát hiện job pending, leased và kết nối còn hoạt động. Dữ liệu giả gồm lớp, lab, bài nộp và job. Bản dump được khôi phục vào PostgreSQL tạm độc lập, đối chiếu số dòng từng bảng public, bốn migration, quyền worker và liên kết bài nộp với job. Thêm byte vào bản sao làm checksum thất bại. |
+| Rollback       | API PA#5 → PA#6 → PA#5 đều qua `/healthz`. Cùng database còn cả bản ghi trước và sau chuyển đổi. Database khôi phục chỉ có bản ghi trước chuyển đổi.                                                                                                                                                   |
+| Compose        | Ghép cấu hình giả lập cho hai phiên bản bằng Compose, kiểm tra tên ba image ứng dụng, DeepSeek và analyzer cách ly. Không chạy worker với model thật.                                                                                                                                                  |
+
+**Còn thực hiện trên host khi được duyệt sau 22:00 ngày 30/12** · Ghi người duyệt, SHA cũ và mới, thời gian UTC, cửa sổ bảo trì, trạng thái hàng đợi, kết quả phục hồi thử và xác minh bản sao ngoài VM. Ghi kết quả sandbox, preflight và quyết định giữ hoặc quay lại. Không đưa dump, đường dẫn riêng, khóa hay thông tin tài khoản vào biên bản công khai. Nếu thay đổi schema hoặc cấu hình nằm ngoài runbook, dừng và duyệt lại phương án.
+
 <a id="preflight"></a>
 
 ## P0 · Kiểm tra deployment trước demo

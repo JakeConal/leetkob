@@ -50,6 +50,9 @@ and three anonymous API denials. During the PA#5 marking window, use
 See the [pre-demo checklist](plans/pa6-final-demo/phase-04-demo-rehearsal.md#preflight)
 for exit codes, optional host checks and remaining live steps.
 
+Before an approved release, follow the [PA#6 backup and rollback runbook](deploy/PA6.md).
+Use `bash deploy/pa6-recovery.sh drill` for a disposable local PostgreSQL restore and API rollback.
+
 ## PA#3 prototype
 
 The current production prototype is the Go API/worker in `apps/backend` and the

@@ -15,6 +15,18 @@ The team SHALL keep the public PA#5 revision through 30 December 2026 at 22:00 U
 - **WHEN** the examiner checks the version, network traffic and state after a reload
 - **THEN** full credit requires the real backend and durable state in each signed-in role, half credit applies to incomplete, retry-only, recording-only or UI-only enforcement, and missing or simulated behavior earns zero
 
+#### Scenario: Release only after verifying recovery
+
+- **WHEN** an operator prepares to replace the protected PA#5 release
+- **THEN** the release SHALL wait for the marking window to end, explicit authorization, a reviewed pushed revision, compatible configuration, stopped writers and a drained queue
+- **AND** a private backup SHALL pass checksum verification and restore into a separate empty database with matching migration versions, public table counts and worker permissions before cutover
+
+#### Scenario: Application rollback keeps new data
+
+- **WHEN** the release fails health, version, isolation or role checks and both versions are compatible with the stored data
+- **THEN** the operator SHALL retain the original database and restore the previous application images, worker dependencies and overlays, then verify health and the PA#5 SHA
+- **AND** database recovery requires separate authorization and reconciliation of writes since the backup
+
 #### Scenario: Preflight before the live demo
 
 - **WHEN** each member runs the demo preflight after refreshing origin refs

@@ -1,5 +1,7 @@
 # Configure the deployed NVIDIA NIM worker
 
+For the current DeepSeek release, use [the PA#6 runbook](PA6.md). The NIM-only worker recreation example below omits the release and DeepSeek overlays. Do not run it on the PA#5 or PA#6 host.
+
 Run this setup yourself in a trusted terminal. If a token was pasted into a chat,
 revoke it in the NVIDIA account and generate a replacement before proceeding.
 Keep the replacement out of chat, Git, screenshots and Azure portal script text.

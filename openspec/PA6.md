@@ -10,6 +10,8 @@
 
 ## F1–F11 · Sản phẩm 60 điểm
 
+**24/12 · [P0 chuyển bản, backup và rollback](../plans/pa6-final-demo/phase-04-demo-rehearsal.md#release-pa6)** · Tại `03df2ca`, PostgreSQL cục bộ khôi phục thành công vào môi trường riêng. Khi quay lại API PA#5, dữ liệu ghi sau chuyển bản vẫn còn trên DB gốc. [Quy trình host](../deploy/PA6.md) chờ duyệt sau kỳ chấm. Chưa thay đổi VM.
+
 **24/12 · [P0 kiểm tra deployment](../plans/pa6-final-demo/phase-04-demo-rehearsal.md#preflight)** · Từ `4705891`, `npm run preflight:pa6 -- --pa5` xác nhận bản công khai `7786b4d` cùng trang đăng nhập, dashboard và ba API từ chối khách. `npm run preflight:pa6` báo sai SHA demo. [Điều kiện nghiệm thu](changes/complete-pa6-final-demo/specs/final-build/spec.md#scenario-preflight-before-the-live-demo) còn yêu cầu đối chiếu checkout từng thành viên. Kiểm tra host mới chạy với dữ liệu giả lập.
 
 **24/12 · [P0 rà soát hồi quy](../plans/pa6-final-demo/phase-01-build-audit.md#regression-pa6)** · Tại `1668198`, 88/88 ca Chromium với API giả lập và luồng E2E ngoại tuyến đều đạt. E2E đạt lại tại `e67fec7` với kiểm tra hai ID riêng biệt. Test tạo lab trên PostgreSQL đã chạy được `official_sort-merge` từ repo khi không đặt biến môi trường. Đã đồng bộ hai API đọc bài nộp của Admin và bổ sung kiểm tra cấm nộp thay. Xem [cách chạy](../scripts/LOCAL.md#browser-regression) và [điều kiện nghiệm thu](changes/complete-pa6-final-demo/specs/final-build/spec.md#scenario-repeatable-browser-and-integration-checks).
