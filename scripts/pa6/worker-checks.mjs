@@ -36,7 +36,8 @@ export function watchReceipts(pages, origin) {
 }
 
 function fixture(command, first) {
-  const name = command === "d1" ? (first ? "own-sort" : "sort") : first ? "merge" : "injection";
+  const pair = command === "d1" ? ["own-sort", "sort"] : ["merge", "injection"];
+  const name = pair[first ? 0 : 1];
   return readFileSync(new URL("../e2e/fixtures/" + name + ".cpp", import.meta.url), "utf8");
 }
 

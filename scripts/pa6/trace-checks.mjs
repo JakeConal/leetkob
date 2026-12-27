@@ -12,7 +12,7 @@ const parents = new Map([
   ["check.hard_rules", "check.run"],
   ["check.store", "check.run"],
 ]);
-const modelEvents = ["model.call", "model.offline", "model.budget"];
+const modelEvents = new Set(["model.call", "model.offline", "model.budget"]);
 const count = (n) => Number.isSafeInteger(n) && n >= 0;
 const display = (n) => (count(n) ? n : "unknown");
 const isId = (id) => typeof id === "string" && uuid.test(id);
@@ -35,6 +35,32 @@ function modelSummary(span) {
   );
 }
 
+function verifySpan(span, traceId, logs) {
+  const { name, status, service, attempt, modelAttempt } = span;
+  const http = name === "http.request";
+  requireState(
+    isId(span.spanId) &&
+      span.traceId === traceId &&
+      count(span.durationMs) &&
+      (http ? service === "api" : service === "worker" && attempt === 1),
+    "Unexpected trace, retry or incomplete worker timing.",
+  );
+  const matches = logs.filter(
+    (l) =>
+      l.traceId === traceId &&
+      l.event === name &&
+      l.service === service &&
+      l.status === status &&
+      l.attempt === attempt &&
+      l.modelAttempt === modelAttempt,
+  );
+  requireState(
+    matches.length === 1 &&
+      (!http || (matches[0].method === "POST" && matches[0].httpStatus === 202)),
+    "Missing matching log or accepted POST on the worker trace.",
+  );
+}
+
 export function inspectTrace(id, trace) {
   requireState(
     isId(id) && trace?.submissionId === id && trace.logs?.every((l) => l.submissionId === id),
@@ -52,30 +78,9 @@ export function inspectTrace(id, trace) {
   const steps = new Map();
   const models = [];
   for (const span of spans) {
-    const { name, status, service, attempt, modelAttempt } = span;
-    const http = name === "http.request";
-    requireState(
-      isId(span.spanId) &&
-        span.traceId === traceId &&
-        count(span.durationMs) &&
-        (http ? service === "api" : service === "worker" && attempt === 1),
-      "Unexpected trace, retry or incomplete worker timing.",
-    );
-    const matches = logs.filter(
-      (l) =>
-        l.traceId === traceId &&
-        l.event === name &&
-        l.service === service &&
-        l.status === status &&
-        l.attempt === attempt &&
-        l.modelAttempt === modelAttempt,
-    );
-    requireState(
-      matches.length === 1 &&
-        (!http || (matches[0].method === "POST" && matches[0].httpStatus === 202)),
-      "Missing matching log or accepted POST on the worker trace.",
-    );
-    if (modelEvents.includes(name)) {
+    verifySpan(span, traceId, logs);
+    const { name, status, modelAttempt } = span;
+    if (modelEvents.has(name)) {
       requireState(
         [1, 2].includes(modelAttempt) &&
           ["ok", "timeout", "error", "cancelled", "rejected"].includes(status),
@@ -115,6 +120,11 @@ export function inspectTrace(id, trace) {
   return { rows, models, traceId };
 }
 
+function expectedState(slo) {
+  if (slo.total === 0) return "no-data";
+  return slo.good / slo.total < 0.95 ? "firing" : "healthy";
+}
+
 export function checkDashboard(lab, metrics, alerts) {
   const { queue, judge, model } = metrics;
   const { slo, history } = alerts;
@@ -132,15 +142,15 @@ export function checkDashboard(lab, metrics, alerts) {
     "Missing lab metrics.",
   );
   requireState(
-    slo.target === 0.95 &&
+    Number.isFinite(slo.target) &&
+      Math.abs(slo.target - 0.95) < Number.EPSILON &&
       slo.thresholdSeconds === 60 &&
       slo.windowMinutes === 15 &&
       count(slo.good) &&
       count(slo.total) &&
       slo.good <= slo.total &&
       Array.isArray(history) &&
-      slo.state ===
-        (slo.total === 0 ? "no-data" : slo.good / slo.total < slo.target ? "firing" : "healthy"),
+      slo.state === expectedState(slo),
     "Unexpected SLO window, target or state.",
   );
   return [

@@ -150,7 +150,11 @@ test("synthetic DeepSeek attempts use the same accepted trace and the signed-in 
   assert.match((await run("trace 2")).join(" "), /no-data/);
   Object.assign(slo, { total: 4, good: 3, state: "firing" });
   assert.match((await run("trace")).join(" "), /firing · 3\/4/);
-  slo.state = "healthy";
+  Object.assign(slo, { total: 20, good: 19, state: "healthy" });
+  assert.match((await run("trace")).join(" "), /healthy · 19\/20/);
+  slo.target = 0.94;
+  await assert.rejects(run("trace"), /SLO/);
+  Object.assign(slo, { target: 0.95, good: 18 });
   await assert.rejects(run("trace"), /SLO/);
 });
 

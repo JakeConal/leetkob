@@ -45,17 +45,19 @@ async function send({ origin, path, post, expectedSource }) {
   const media = response.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
   const status = response.status;
   const data = await response.json().catch(() => null);
-  let body = null;
-  if (data) {
-    if (!response.ok) body = { status: data.status, type: data.type };
-    else if (!post && path === "/auth/me")
-      body = {
+  // Playwright serializes send into the page, so the projection stays inside it.
+  function project() {
+    if (!data) return null;
+    if (!response.ok) return { status: data.status, type: data.type };
+    if (post) return null;
+    if (path === "/auth/me")
+      return {
         user: { id: data.user?.id, role: data.user?.role },
         classes: data.classes?.map((c) => ({ id: c.id })),
       };
-    else if (!post && path.startsWith("/operations/")) body = data;
-    else if (!post && expectedSource) {
-      body = {
+    if (path.startsWith("/operations/")) return data;
+    if (expectedSource) {
+      return {
         processingPending: data.processingPending,
         nextCursor: data.nextCursor === null ? null : true,
         items: data.items.map((f) => ({
@@ -71,24 +73,24 @@ async function send({ origin, path, post, expectedSource }) {
           fixture: f.source === expectedSource,
         })),
       };
-    } else if (!post)
-      body = {
-        id: data.id,
-        state: data.state,
-        judge: data.judge,
-        classId: data.classId,
-        deadline: data.deadline,
-        processingPending: data.processingPending,
-        reviewPending: data.reviewPending,
-        labId: data.labId,
-        studentId: data.studentId,
-        deductions: data.deductions?.map((d) => ({
-          id: d.id,
-          appeal: d.appeal === null ? null : true,
-        })),
-      };
+    }
+    return {
+      id: data.id,
+      state: data.state,
+      judge: data.judge,
+      classId: data.classId,
+      deadline: data.deadline,
+      processingPending: data.processingPending,
+      reviewPending: data.reviewPending,
+      labId: data.labId,
+      studentId: data.studentId,
+      deductions: data.deductions?.map((d) => ({
+        id: d.id,
+        appeal: d.appeal === null ? null : true,
+      })),
+    };
   }
-  return { status, media, body };
+  return { status, media, body: project() };
 }
 
 export async function checkIdentity(page, origin, actor) {
@@ -136,7 +138,7 @@ export function watchLab(pages, origin, actors, worker) {
     };
     if (!id || !viewingLab())
       throw new CheckError("Open the latest lab created in this TA A window.");
-    async function call(who, path, post = false, expectedSource) {
+    async function call(who, path, post, expectedSource) {
       const page = pages[who];
       await checkIdentity(page, origin, actors[who]);
       if (!viewingLab()) throw new CheckError("TA A changed lab. Check its state.");
@@ -166,6 +168,21 @@ export function watchLab(pages, origin, actors, worker) {
   };
 }
 
+async function printResult(command, run) {
+  try {
+    const rows = await run(command);
+    if (!command.startsWith("q1")) console.log("PASS " + command.split(" ")[0].toUpperCase());
+    console.log(rows.join("\n"));
+  } catch (error) {
+    console.log(
+      error instanceof Confirmation ? "CONFIRM ·" : "NOT VERIFIED ·",
+      error instanceof CheckError
+        ? error.message
+        : "Request interrupted. Check the lab before continuing.",
+    );
+  }
+}
+
 export async function consoleChecks(browser, origin, pages, actors, worker) {
   const run = watchLab(pages, origin, actors, worker);
   const input = createInterface({ input: process.stdin, output: process.stdout, terminal: false });
@@ -185,18 +202,7 @@ export async function consoleChecks(browser, origin, pages, actors, worker) {
         console.log("Choose a listed command or quit.");
         continue;
       }
-      try {
-        const rows = await run(command);
-        if (!command.startsWith("q1")) console.log("PASS " + command.split(" ")[0].toUpperCase());
-        console.log(rows.join("\n"));
-      } catch (error) {
-        console.log(
-          error instanceof Confirmation ? "CONFIRM ·" : "NOT VERIFIED ·",
-          error instanceof CheckError
-            ? error.message
-            : "Request interrupted. Check the lab before continuing.",
-        );
-      }
+      await printResult(command, run);
     }
   } finally {
     input.close();
