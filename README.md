@@ -44,6 +44,11 @@ for Docker prerequisites and the separate deployment checks. Install full Chromi
 or `npm run demo:pa6` to keep the six signed-in windows open. Start with an empty lab list.
 Press Ctrl+C in the terminal to remove the local project and its volumes.
 
+Use the [API checks](plans/pa6-final-demo/phase-04-demo-rehearsal.md#api-checks) in the
+same terminal to demonstrate T1, A1, H2, H3 and A2 on a newly created lab. After an
+approved PA#6 deployment, `npm run demo:pa6:live` opens six isolated windows for manual
+sign-in. H2 sends a real Publish request after confirmation. Pause other reviewers first.
+
 ## PA#6 offline end-to-end check
 
 Run `npm run test:pa6` after [installing Chromium and checking Docker](scripts/LOCAL.md#pa6-offline-e2e).

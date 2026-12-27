@@ -1463,3 +1463,8 @@ This retrospective links earlier decisions to their commits. The project owner c
 
 - **Decision** — The project owner authorized a local synthetic roster and public examples. Codex separated the rehearsal seed from the E2E lab seed and the PA#5 load cohort. The PA#5 provisioner creates no Admin, so the operator needs to verify that session separately.
 - **Verified** — The [local check](plans/pa6-final-demo/phase-04-demo-rehearsal.md#demo-accounts) at `fb9afeb` confirmed six independent sign-ins, class visibility, observer-only metrics and an empty lab and submission history. No deployed account or live model was used.
+
+### 2026-12-27 – PA#6 API denial checks
+
+- **Changed** — Codex added [five checks](plans/pa6-final-demo/phase-04-demo-rehearsal.md#api-checks) for a newly created demo lab. The operator uses the signed-in windows and confirms a real H2 request once while other reviews are paused.
+- **Caught** — A student's Publish request can return the same 403 for a bad CSRF proof and a role denial. The runner first checks the proof on the appeal route. A regression test failed before this change. Local E2E passed on `b59f082`. Deployment sign-ins and live checks remain unverified.
