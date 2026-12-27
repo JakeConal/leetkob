@@ -36,7 +36,7 @@ export async function createLab(page, classId, { statement, constraints, tests }
   await page.locator("#lab-budget").fill("0.012345");
   await page.locator("#lab-constraints-file").setInputFiles(upload("constraints", constraints));
   await expect(page.getByRole("status", { name: "Imported constraints" })).toContainText(
-    "2 constraints",
+    constraints.length + " constraints",
   );
   await page.locator("#lab-tests-file").setInputFiles(upload("tests", tests));
   await expect(page.getByRole("status", { name: "Imported tests" })).toContainText("3 tests");

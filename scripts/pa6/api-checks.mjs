@@ -1,7 +1,7 @@
 // Only the five rubric cases. Commands never supply a URL, role, lab or deduction ID.
 import { randomUUID } from "node:crypto";
 
-const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
+export const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
 const problem = "https://leetkob.example/problems/";
 const names = { ta: "TA A", other: "TA B", first: "SV A1", second: "SV A2" };
 
@@ -23,7 +23,7 @@ export function matchesAccount(me, actor) {
 
 export class CheckError extends Error {}
 export class Confirmation extends CheckError {}
-function requireState(ok, message) {
+export function requireState(ok, message) {
   if (!ok) throw new CheckError(message);
 }
 

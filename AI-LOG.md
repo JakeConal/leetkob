@@ -1468,3 +1468,8 @@ This retrospective links earlier decisions to their commits. The project owner c
 
 - **Changed** — Codex added [five checks](plans/pa6-final-demo/phase-04-demo-rehearsal.md#api-checks) for a newly created demo lab. The operator uses the signed-in windows and confirms a real H2 request once while other reviews are paused.
 - **Caught** — A student's Publish request can return the same 403 for a bad CSRF proof and a role denial. The runner first checks the proof on the appeal route. A regression test failed before this change. Local E2E passed on `b59f082`. Deployment sign-ins and live checks remain unverified.
+
+### 2026-12-28 – PA#6 worker and trace checks
+
+- **Changed** — Codex linked each [demo check](plans/pa6-final-demo/phase-04-demo-rehearsal.md#worker-checks) to a new receipt and the signed-in student, TA and observer. The project owner approved local testing with synthetic DeepSeek data. Live sessions have no worker controller.
+- **Caught** — Starting the Compose service also reran one-shot dependencies during a trial. The runner now stops and starts only the identified local worker container. The first web image build timed out during npm installation. A clean checkout of `b2f60fb` passed both Q1 restarts, the D1 worker log comparison, trace checks and the existing browser workflow. The offline result failed the DeepSeek check as expected. No live request or VM operation was performed.

@@ -210,7 +210,7 @@ async function checkAppeals(ta, first, second, lab) {
   }
 }
 
-export async function runFlow(browser, origin, accounts, startWorker) {
+export async function runFlow(browser, origin, accounts, worker) {
   const sessions = await Promise.all(
     ["ta1", "ta2", "admin", "student1", "student2", "observer"].map((name) =>
       signIn(browser, origin, accounts[name]),
@@ -220,13 +220,21 @@ export async function runFlow(browser, origin, accounts, startWorker) {
   const [ta, other, admin, first, second, observer] = sessions;
   console.log("PASS six independent browser sign-ins");
   const runCheck = watchLab(
-    { ta: ta.page, other: other.page, first: first.page, second: second.page },
+    {
+      ta: ta.page,
+      other: other.page,
+      first: first.page,
+      second: second.page,
+      observer: observer.page,
+    },
     origin,
     roster(false),
+    worker,
   );
   async function demoCheck(command) {
     const rows = await runCheck(command);
-    console.log("PASS demo " + command.slice(0, 2) + " · " + rows.length + " checks");
+    console.log("PASS demo " + command.split(" ")[0] + " · " + rows.length + " checks");
+    return rows;
   }
   const created = await ui.createLab(ta.page, classA, { statement, constraints, tests });
   const deadline = Date.parse(created.deadline);
@@ -279,7 +287,10 @@ export async function runFlow(browser, origin, accounts, startWorker) {
   assert.equal(history.nextCursor, null);
   assert.deepEqual(await admin.get(submissions), history);
   console.log("PASS admin can list the two student receipts but cannot submit");
-  startWorker();
+  for (const command of ["q1 1", "q1"]) {
+    assert.match((await runCheck(command)).join(" "), /one pending job/);
+  }
+  await demoCheck("worker start");
   await Promise.all([a.judged(), b.judged()]);
   await verifySubmissionReads(admin, first, second, a, b);
   await ui.checkUnpublished(second.page, lab);
@@ -294,6 +305,16 @@ export async function runFlow(browser, origin, accounts, startWorker) {
   await first.get(reviews, 404);
   assert.deepEqual(await admin.get(reviews), queue);
   verifyFindings(queue, a, b);
+  await demoCheck("q1 1");
+  await demoCheck("q1");
+  await demoCheck("worker stop");
+  await demoCheck("worker start");
+  await demoCheck("q1 1");
+  await demoCheck("q1");
+  for (const command of ["trace 1", "trace"]) {
+    assert.match((await demoCheck(command)).join(" "), /model.offline/);
+  }
+  await assert.rejects(runCheck("deepseek 1"), /deepseek-flash/);
   await Promise.all([
     ui.openQueue(ta.page),
     ui.checkOtherClass(other.page, lab),
@@ -348,6 +369,27 @@ export async function runFlow(browser, origin, accounts, startWorker) {
   assert.equal(alerts.slo.windowMinutes, 15);
   assert(Array.isArray(alerts.history));
   console.log("PASS logs, traces, metrics, SLO and alerts, zero model calls");
+
+  const hard = JSON.parse(await fixture("fixtures/d1-constraints.json"));
+  const d1 = await ui.createLab(ta.page, classA, {
+    statement,
+    constraints: hard.constraints,
+    tests,
+  });
+  await assert.rejects(runCheck("trace"), /Submit from/);
+  await demoCheck("worker stop");
+  const path = "/labs/" + d1.id;
+  const pair = await Promise.all([
+    submit(first.page, path, "own-sort.cpp"),
+    submit(second.page, path, "sort.cpp"),
+  ]);
+  await demoCheck("worker start");
+  await Promise.all(pair.map((row) => row.judged()));
+  await expect
+    .poll(async () => (await ta.get(path + "/reviews")).processingPending, { timeout: 90000 })
+    .toBe(false);
+  const evidence = await demoCheck("d1");
+  assert.equal(evidence.filter((row) => row.startsWith("Offline worker log")).length, 2);
 }
 
 function verifyFindings(queue, a, b) {

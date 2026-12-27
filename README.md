@@ -49,6 +49,12 @@ same terminal to demonstrate T1, A1, H2, H3 and A2 on a newly created lab. After
 approved PA#6 deployment, `npm run demo:pa6:live` opens six isolated windows for manual
 sign-in. H2 sends a real Publish request after confirmation. Pause other reviewers first.
 
+In the same terminal, type `trace 1` or `trace 2` after the three sorting tests pass.
+The [worker and model checklist](plans/pa6-final-demo/phase-04-demo-rehearsal.md#worker-checks)
+covers the local Q1 restart, hard rules, DeepSeek usage and budget refusals.
+The checks read existing results. Submitting through the UI on a live worker can incur charges.
+Only the disposable local project accepts `worker stop` and `worker start`.
+
 ## PA#6 offline end-to-end check
 
 Run `npm run test:pa6` after [installing Chromium and checking Docker](scripts/LOCAL.md#pa6-offline-e2e).
