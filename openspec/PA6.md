@@ -10,6 +10,8 @@
 
 ## F1–F11 · Sản phẩm 60 điểm
 
+**28/12 · [Công cụ cho F3, F5–F7 và F11](../plans/pa6-final-demo/phase-04-demo-rehearsal.md#worker-checks)** · [E2E](../scripts/pa6/flow.mjs) trên checkout sạch `b2f60fb` đối chiếu job PostgreSQL, hai lần khởi động lại worker, log D1 và trace offline theo biên nhận mới. [Test giả lập](../scripts/pa6/worker-checks.test.mjs) kiểm tra phân biệt lượt DeepSeek, timeout và từ chối ngân sách. Còn kiểm chứng trên bản demo. Giữ riêng kết quả Gemini ở CI.
+
 **27/12 · [Kiểm tra trực tiếp F1, F8 và F9](../plans/pa6-final-demo/phase-04-demo-rehearsal.md#api-checks)** · [E2E](../scripts/pa6/flow.mjs) tại `b59f082` đã chạy T1, A1, H2, H3 và A2 trong các phiên Chromium cục bộ. [Công cụ](../scripts/pa6/api-checks.mjs) đối chiếu mã HTTP và loại lỗi, kiểm tra lại queue và trạng thái điểm sau khi thử Publish. Chưa chạy các lệnh này trên VM.
 
 **24/12 · [P0 tài khoản và dữ liệu demo](../plans/pa6-final-demo/phase-04-demo-rehearsal.md#demo-accounts)** · Tại `fb9afeb`, Chromium đăng nhập sáu phiên trên PostgreSQL tạm. Đã kiểm tra quyền xem lớp và metrics, hai lớp, bốn thành viên, không có lab hay bài nộp. [Bộ file](../scripts/pa6/files.mjs) tách khỏi thông tin đăng nhập. [VM tại `7786b4d`](../plans/pa6-final-demo/phase-04-demo-rehearsal.md#vm-accounts) có đủ 6/6 tài khoản đúng vai trò và lớp, gồm Admin và observer không thuộc lớp. Đã xác nhận cấu hình observer. Chưa thử đăng nhập trên VM.

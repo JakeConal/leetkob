@@ -56,7 +56,11 @@ during a run. The worker must use `MODEL_OFF=1` and the isolated analyzer.
    The observer filters the dashboard and inspects the second submission's trace,
    structured logs, SLO and alert history. Additional same-session API checks
    verify denials, replay, privacy and one sandbox run per submission.
-4. Check the exit status and console output. The runner removes its temporary
+4. The [worker checks](pa6/worker-checks.mjs) compare both Q1 jobs before and
+   after restart and again after a second restart. Both traces must show offline
+   processing. The DeepSeek check must reject this evidence. In a second lab,
+   compare the two D1 submissions, the TA findings and local worker log IDs.
+5. Check the exit status and console output. The runner removes its temporary
    account copies, project containers, project images and volumes on exit.
    The seed report lives only in the disposable volume. If forcibly interrupted,
    use the exact project name printed at startup to identify leftover resources.

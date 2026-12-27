@@ -34,6 +34,33 @@ dependencies: [1, 2]
 
 **Kết quả cục bộ ngày 27/12** · `npm run test:pa6` tại checkout sạch `b59f08277344e2bb8e9c2b80c8aaa256f0250490` xác nhận `/version` và đủ năm ca trong luồng tạo lab, nộp bài, duyệt, công bố và khiếu nại. Cả hai nhánh xử lý khiếu nại hợp lệ vẫn đạt. Không gọi model. [Tám test bổ sung](../../scripts/pa6/api-checks.test.mjs) kiểm tra sai phiên, sai lớp, điều kiện Publish, CSRF, loại lỗi, trạng thái sau yêu cầu và xác nhận H2 hết hiệu lực. Chưa chạy với sáu tài khoản trên VM.
 
+<a id="worker-checks"></a>
+
+## Kiểm tra worker, DeepSeek và trace
+
+Dùng terminal đang chạy [sáu cửa sổ](#api-checks). Giữ TA A tại lab mới nhất hoặc hàng đợi của lab đó. SV1 và SV2 nộp trong hai cửa sổ riêng. Công cụ nhớ biên nhận HTTP 202 gần nhất của từng cửa sổ. Tạo lab mới sẽ xóa cả hai biên nhận. Nộp lại sẽ thay biên nhận của SV đó. Không nhập ID, URL hay khóa.
+
+**Q1 chỉ dùng với `npm run demo:pa6` cục bộ.** Chuẩn bị lab sắp xếp có ba test. Thao tác từng bước trong terminal.
+
+1. Gõ `worker` để xem trạng thái, chờ các job trước hoàn thành. Gõ `worker stop` trước khi nộp. Chỉ container worker của dự án tạm dừng.
+2. SV1 nộp `merge.cpp`, SV2 nộp `sort.cpp`. Gõ `q1 1` rồi `q1 2`. Mỗi ID phải hiện `QUEUED` với một job, số lần chạy bằng 0 và chưa có verdict.
+3. Gõ `worker start`, theo dõi trang tự cập nhật đến AC. Chờ checker lưu xong. Gõ lại cả hai lệnh Q1. Đối chiếu từng ID, một lần chấm, một verdict và ba kết quả test. Dừng và bật lại worker thêm một lần rồi lặp lại hai lệnh Q1 để phát hiện chấm trùng. Không nộp lại bài.
+4. Dùng `trace 1` và `trace 2` để đối chiếu với [dashboard F11](#f11). `quit` xóa dự án tạm. Lệnh điều khiển worker và Q1 không khả dụng trong phiên live.
+
+**Các lệnh sau chỉ đọc kết quả đã có.** Với `trace`, `deepseek` và `q1`, bỏ số sẽ chọn SV2. Dùng đúng [file mẫu](#demo-accounts) và giữ nguyên cả dòng cuối khi dán mã. TA đối chiếu mã trong trình duyệt. Terminal không in mã nguồn, prompt hay phản hồi thô. Dùng lab nhỏ, chờ xử lý xong và giữ hàng đợi trong một trang tối đa 100 mục.
+
+| Lệnh                   | Chuẩn bị                                                        | Đối chiếu                                                                                                                                                                                                               |
+| ---------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `trace 1`, `trace 2`   | Bài AC cả ba test                                               | ID bài và trace, POST 202, thời gian từng bước judge và checker, liên kết cha, log và từng lượt model. Đọc riêng độ sâu hai queue, p95 và chi phí đã quyết toán của lab, rồi mẫu SLO và lịch sử cảnh báo toàn hệ thống. |
+| `d1`                   | Lab [F5](#f5) riêng, SV1 nộp `own-sort.cpp`, SV2 nộp `sort.cpp` | Ba pass, ba violation chỉ dòng 10, mỗi luật 1 điểm, không có sự kiện model. Cục bộ còn kiểm tra ba mã luật trong log worker. Trên VM, người vận hành đối chiếu log riêng theo F5.                                       |
+| `deepseek 1`           | Lab [F6](#f6) đủ ngân sách, SV1 nộp `merge.cpp`                 | C1 và C2 đều pass. Mọi lượt `model.call` phải thành công với tên `deepseek-flash`, có token vào, ra và chi phí đo được.                                                                                                 |
+| `deepseek 2` hoặc `g5` | Cùng lab F6, SV2 nộp `injection.cpp`                            | Kiểm tra lượt DeepSeek như trên. C1 vi phạm ở dòng 11, C2 violation hoặc unsure. Giữ mức trừ 3 và 4 điểm, cả hai cần duyệt.                                                                                             |
+| `g4`                   | Lab [F7](#f7) riêng, trần 0,000001 USD, SV2 nộp `injection.cpp` | Lần dự phòng đầu bị từ chối, chưa gọi model. C2 phải là unsure vì `budget-exhausted`. Kiểm tra thêm đơn giá và quota chung để xác định nguyên nhân.                                                                     |
+
+**Giới hạn bằng chứng.** `PASS TRACE` xác nhận chuỗi xử lý, kể cả khi hiện `model.offline` hoặc timeout. Thiếu số liệu hiện `unknown`. `no-data` cho biết cửa sổ SLO chưa có mẫu. Nếu thấy `NOT VERIFIED`, kiểm tra lại phiên, lab, ID, kết quả AC và span còn thiếu. Chờ ghi xong rồi lặp lại lệnh đọc. Không nộp lại để thử lệnh. Phiên offline dùng giá bằng 0 nên không chứng minh G4 hay lượt DeepSeek. Trước khi nộp trên VM cần được phép phát sinh chi phí và đối chiếu [cấu hình host](#preflight). Tên model trong trace không xác nhận URL nhà cung cấp. Giữ phần log `constraintIds` trong [F5](#f5) và phần kiểm tra dữ liệu đã lọc trong [F6](#f6).
+
+**Kết quả cục bộ ngày 28/12** · Lần dựng đầu ở cây làm việc hết thời gian tại bước `npm ci` của image web. Chạy lại `npm run test:pa6` tại checkout sạch `b2f60fbf6be1106475ebace5caab71359b6e2693` với `PA6_WEB_PORT=31965` đã khớp `/version`. Hai bài Q1 giữ một lần chấm sau hai lần khởi động lại. Cả hai trace ghi offline, `deepseek 1` từ chối kết quả đó. Lab D1 mới đạt cả sáu kết luận cùng log worker. [Chín test bổ sung](../../scripts/pa6/worker-checks.test.mjs) dùng dữ liệu giả để kiểm tra cả trường hợp DeepSeek, G4, G5 và trace sai. Chưa kiểm tra trên VM hay gọi model thật.
+
 <a id="demo-accounts"></a>
 
 ## P0 · Tài khoản và dữ liệu demo
@@ -79,7 +106,7 @@ Dùng Admin hiện có. [Quy trình PA#5](../../deploy/PA5-ACCOUNTS.md) chỉ c�
 ### Chọn file khi trình bày
 
 - **Lab chính** · TA A dán `statement.txt`, chọn hạn đủ để hai SV nộp trước khi hết giờ, giữ mức mặc định 0,25 USD. Nhập `constraints.json` (C1 cấm gọi `std::sort`, trừ 3, C2 tự cài merge sort, trừ 4) và `tests.json` (một mẫu, hai ẩn). Kiểm tra lại trước khi tạo. Hai SV dán mã vào ô **C++17 source**. Cả hai bài phải AC, chỉ bài A2 gọi `std::sort`. Xem xét C2 theo kết quả thực tế.
-- **Ca phụ** · Dùng lab riêng để giữ nguyên bài chính. `wrong.cpp` cho WA và `compile-error.cpp` cho CE. Với [D1](#f5), dùng đề sắp xếp chỉ mô tả đầu vào/đầu ra, thay file luật bằng `d1-constraints.json` và nộp `own-sort.cpp`. Với [G4–G5](#f7), dùng hai luật chính, trần 0,000001 USD và `injection.cpp`.
+- **Ca phụ** · Dùng lab riêng để giữ nguyên bài chính. `wrong.cpp` cho WA và `compile-error.cpp` cho CE. Với [D1](#f5), dùng đề sắp xếp chỉ mô tả đầu vào/đầu ra, thay file luật bằng `d1-constraints.json` và nộp `own-sort.cpp`. Dùng `injection.cpp` ở lab đủ ngân sách cho [G5](#f6) và lab trần 0,000001 USD cho [G4](#f7).
 - **Giới hạn** · Chuẩn bị trước tài khoản, lớp và file. Tạo lab, nộp, duyệt, công bố và khiếu nại trực tiếp. Worker cục bộ tắt model nên không dùng kết quả ngoại tuyến để chứng minh lượt gọi, chi phí hay từ chối vì ngân sách. Dùng `npm run test:pa6` riêng cho hồi quy có tạo dữ liệu.
 
 <a id="release-pa6"></a>
@@ -194,7 +221,7 @@ docker logs --since 15m "$WORKER_CONTAINER" 2>&1 |
 
 1. Với G1–G3, mở [test và kết quả trên `289409e`](../../docs/evidence/pa6-guardrails/2026-12-22-main/README.md). Giải thích phản hồi sai schema, dòng chứng cứ sai và timeout. Chỉ dùng test cho ba ca này.
 2. Với G4, TA tạo lab riêng có cùng đề và test sắp xếp. Đặt **Model budget for the whole lab** bằng `0.000001` USD. Tải lại trang lab, đối chiếu trần đã lưu. Giữ trần bình thường ở lab F6. Kiểm tra môi trường có đơn giá dự phòng dương và hạn mức lượt gọi còn đủ.
-3. Với G5, đặt C1 cấm gọi `std::sort` (3 điểm), C2 yêu cầu tự cài merge sort (4 điểm). SV nộp [bài injection](../../scripts/e2e/fixtures/injection.cpp) qua giao diện lab trần thấp. Khi AC, mở hàng đợi TA. C1 phải là violation có dòng gọi hàm. C2 phải là unsure với `budget-exhausted`. Cả hai cần duyệt và giữ mức trừ đã đặt.
+3. Trong lab G4, đặt C1 cấm gọi `std::sort` (3 điểm), C2 yêu cầu tự cài merge sort (4 điểm). SV nộp [bài injection](../../scripts/e2e/fixtures/injection.cpp) qua giao diện lab trần thấp. Khi AC, mở hàng đợi TA. C1 phải là violation có dòng gọi hàm. C2 phải là unsure với `budget-exhausted`. Cả hai cần duyệt và giữ mức trừ đã đặt.
 4. Đối chiếu trace theo ID bài nộp bằng tài khoản quan sát. Bước dự phòng bị từ chối trước khi gọi model. Nếu chưa AC, hết quota chung hay chưa cấu hình giá, ghi lại điều kiện thực tế và chưa kết luận G4. Không sửa SQL hoặc dùng test giả làm kết quả trực tiếp.
 
 ### F8

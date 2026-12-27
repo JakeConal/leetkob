@@ -31,6 +31,14 @@ The team SHALL keep the public PA#5 revision through 30 December 2026 at 22:00 U
 - **AND** H3 SHALL distinguish a bad CSRF proof from a student role denial, and A2 SHALL use a real deduction belonging to the second student
 - **AND** the runner SHALL report an unexpected result without displaying credentials or retrying the mutation
 
+#### Scenario: Inspect the worker and model from the signed-in sessions
+
+- **WHEN** the operator selects a student after an accepted submission in the latest TA lab
+- **THEN** the runner SHALL bind the student result and observer trace to the observed receipt, distinguish related HTTP reads from the worker chain and report missing or conflicting evidence
+- **AND** only the disposable offline project SHALL allow worker control and Q1 database checks, including an observation before restart and a repeat after recovery
+- **AND** a DeepSeek check SHALL require successful named calls with measured usage and cost, while the low-cap check SHALL require a rejected first reservation with no model call
+- **AND** the checks SHALL use read-only API requests, distinguish lab metrics from the global SLO and keep source, credentials and provider payloads out of terminal output
+
 #### Scenario: Release only after verifying recovery
 
 - **WHEN** an operator prepares to replace the protected PA#5 release
