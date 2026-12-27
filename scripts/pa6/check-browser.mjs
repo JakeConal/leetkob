@@ -2,6 +2,7 @@ import console from "node:console";
 import process from "node:process";
 import { createInterface } from "node:readline";
 import { URL } from "node:url";
+import { watchReceipts, probe, workerCommand } from "./worker-checks.mjs";
 import { approvedLab, CheckError, Confirmation, matchesAccount, runCheck } from "./api-checks.mjs";
 
 const local = "6f0c1a10-7b21-4a11-8c11-";
@@ -21,7 +22,7 @@ export function roster(deployed) {
 
 // Runs inside the signed-in tab. No cookie, session token, header or error detail
 // is returned to the terminal. Fetch does not follow redirects or retry.
-async function send({ origin, path, post }) {
+async function send({ origin, path, post, expectedSource }) {
   if (globalThis.location.origin !== origin) return null;
   const init = {
     method: post ? "POST" : "GET",
@@ -52,9 +53,29 @@ async function send({ origin, path, post }) {
         user: { id: data.user?.id, role: data.user?.role },
         classes: data.classes?.map((c) => ({ id: c.id })),
       };
-    else if (!post)
+    else if (!post && path.startsWith("/operations/")) body = data;
+    else if (!post && expectedSource) {
+      body = {
+        processingPending: data.processingPending,
+        nextCursor: data.nextCursor === null ? null : true,
+        items: data.items.map((f) => ({
+          submissionId: f.submissionId,
+          labId: f.labId,
+          constraintId: f.constraintId,
+          sourceKind: f.sourceKind,
+          checkerVerdict: f.checkerVerdict,
+          deduction: f.deduction,
+          unsureCause: f.unsureCause,
+          requiredReview: f.requiredReview,
+          lines: f.evidence?.map((e) => e.line) ?? [],
+          fixture: f.source === expectedSource,
+        })),
+      };
+    } else if (!post)
       body = {
         id: data.id,
+        state: data.state,
+        judge: data.judge,
         classId: data.classId,
         deadline: data.deadline,
         processingPending: data.processingPending,
@@ -76,7 +97,8 @@ export async function checkIdentity(page, origin, actor) {
     throw new CheckError("Check the signed-in account, role and class in each window.");
 }
 
-export function watchLab(pages, origin, actors) {
+export function watchLab(pages, origin, actors, worker) {
+  const receipts = pages.observer ? watchReceipts(pages, origin) : new Map();
   const [classId] = actors.ta.classes;
   const creation = origin + "/v2/classes/" + classId + "/labs";
   let latest = Promise.resolve(null);
@@ -86,6 +108,7 @@ export function watchLab(pages, origin, actors) {
       response.request().method() === "POST" &&
       response.status() === 201
     ) {
+      receipts.clear();
       latest = response
         .json()
         .then((data) => approvedLab(data, classId))
@@ -97,6 +120,10 @@ export function watchLab(pages, origin, actors) {
     const creationSeen = latest;
     const confirmed = confirmationFor === creationSeen;
     confirmationFor = undefined;
+    if (command === "worker" || command === "worker start" || command === "worker stop") {
+      if (!worker) throw new CheckError("Worker control is local only.");
+      return worker.control(command);
+    }
     const id = await creationSeen;
     const viewingLab = () => {
       const url = new URL(pages.ta.url());
@@ -109,13 +136,24 @@ export function watchLab(pages, origin, actors) {
     };
     if (!id || !viewingLab())
       throw new CheckError("Open the latest lab created in this TA A window.");
-    async function call(who, path, post = false) {
+    async function call(who, path, post = false, expectedSource) {
       const page = pages[who];
       await checkIdentity(page, origin, actors[who]);
       if (!viewingLab()) throw new CheckError("TA A changed lab. Check its state.");
-      const result = await page.evaluate(send, { origin, path, post });
+      const result = await page.evaluate(send, { origin, path, post, expectedSource });
+      if (!viewingLab()) throw new CheckError("TA A changed lab. Check its state.");
       if (!result) throw new CheckError("Wrong origin or missing session. Sign in again.");
       return result;
+    }
+    if (workerCommand.test(command)) {
+      const options = { id, call, worker, receipts };
+      if (command === "d1") {
+        const first = receipts.get("first");
+        const rows = [...(await probe("d1 1", options)), ...(await probe("d1 2", options))];
+        if (first !== receipts.get("first")) throw new CheckError("Submission changed. Repeat d1.");
+        return rows;
+      }
+      return probe(command, options);
     }
     if (command.startsWith("h2 ") && !confirmed)
       throw new CheckError("Type h2 first to inspect the current lab.");
@@ -128,25 +166,29 @@ export function watchLab(pages, origin, actors) {
   };
 }
 
-export async function consoleChecks(browser, origin, pages, actors) {
-  const run = watchLab(pages, origin, actors);
+export async function consoleChecks(browser, origin, pages, actors, worker) {
+  const run = watchLab(pages, origin, actors, worker);
   const input = createInterface({ input: process.stdin, output: process.stdout, terminal: false });
   browser.once("disconnected", () => input.close());
   console.log("Keep TA A on the new lab. Type one command at a time.");
   console.log(
     "t1  TA B reads · a1  early appeal · h2  pending reviews · h3  forbidden Publish · a2  peer appeal · quit",
   );
+  console.log("trace [1|2] · deepseek [1|2] · d1 · g4 · g5 · default SV2 · read-only");
+  if (worker)
+    console.log("Local only · worker · worker stop · q1 [1|2] · worker start · repeat q1");
   try {
     for await (const line of input) {
       const command = line.trim().toLowerCase();
       if (command === "quit") break;
-      if (!/^(?:t1|a1|h2(?: [a-f0-9]{6})?|h3|a2)$/.test(command)) {
-        console.log("Choose t1, a1, h2, h3, a2 or quit.");
+      if (!workerCommand.test(command) && !/^(?:t1|a1|h2(?: [a-f0-9]{6})?|h3|a2)$/.test(command)) {
+        console.log("Choose a listed command or quit.");
         continue;
       }
       try {
         const rows = await run(command);
-        console.log("PASS " + command.slice(0, 2).toUpperCase() + "\n" + rows.join("\n"));
+        if (!command.startsWith("q1")) console.log("PASS " + command.split(" ")[0].toUpperCase());
+        console.log(rows.join("\n"));
       } catch (error) {
         console.log(
           error instanceof Confirmation ? "CONFIRM ·" : "NOT VERIFIED ·",

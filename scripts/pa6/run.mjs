@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import process from "node:process";
 import { chromium } from "playwright";
+import { localWorker } from "./local-worker.mjs";
 import { openDemo } from "./demo.mjs";
 import { runFlow } from "./flow.mjs";
 
@@ -119,12 +120,16 @@ try {
   if (!response.ok() || (await response.json()).commit !== (revision || null))
     throw new Error("Unexpected web build");
   await version.close();
+  // Compose start can also restart one-shot dependencies, including the seed.
+  const container = compose("ps", "-q", "worker");
+  if (!/^[a-f0-9]{12,64}$/.test(container)) throw new Error("Missing project worker");
+  const worker = localWorker(compose, (action) => docker([action, container]));
   if (mode) {
     const path = join(dir, "demo.json");
     compose("cp", "seed:/seed/.env.pa6.json", path);
     const users = read(path);
     rmSync(dir, { recursive: true, force: true });
-    await openDemo(browser, origin, users, env.PA5_OBSERVER_IDS, compose, interactive);
+    await openDemo(browser, origin, users, env.PA5_OBSERVER_IDS, compose, interactive, worker);
   } else {
     console.log(
       docker(
@@ -145,10 +150,8 @@ try {
     );
     const users = accounts(dir);
     rmSync(dir, { recursive: true, force: true });
-    const worker = compose("ps", "-q", "worker");
-    if (!/^[a-f0-9]{12,64}$/.test(worker)) throw new Error("Missing project worker");
-    docker(["stop", worker]);
-    await runFlow(browser, origin, users, () => docker(["start", worker]));
+    worker.control("worker stop");
+    await runFlow(browser, origin, users, worker);
   }
 } finally {
   await cleanup();

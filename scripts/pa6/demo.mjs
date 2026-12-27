@@ -4,7 +4,7 @@ import { expect } from "playwright/test";
 import { consoleChecks, roster } from "./check-browser.mjs";
 import { signIn } from "./flow.mjs";
 
-export async function openDemo(browser, origin, users, observer, compose, interactive) {
+export async function openDemo(browser, origin, users, observer, compose, interactive, worker) {
   const actors = roster(false);
   assert.equal(actors.observer.id, observer);
   assert.equal(Object.keys(users).length, Object.keys(actors).length);
@@ -46,6 +46,6 @@ export async function openDemo(browser, origin, users, observer, compose, intera
   if (interactive) {
     await pages.ta.bringToFront();
     console.log("TA A ready. Press Ctrl+C here to remove this temporary stack.");
-    await consoleChecks(browser, origin, pages, actors);
+    await consoleChecks(browser, origin, pages, actors, worker);
   }
 }
