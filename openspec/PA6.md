@@ -10,6 +10,8 @@
 
 ## F1–F11 · Sản phẩm 60 điểm
 
+**27/12 · [Kiểm tra trực tiếp F1, F8 và F9](../plans/pa6-final-demo/phase-04-demo-rehearsal.md#api-checks)** · [E2E](../scripts/pa6/flow.mjs) tại `b59f082` đã chạy T1, A1, H2, H3 và A2 trong các phiên Chromium cục bộ. [Công cụ](../scripts/pa6/api-checks.mjs) đối chiếu mã HTTP và loại lỗi, kiểm tra lại queue và trạng thái điểm sau khi thử Publish. Chưa chạy các lệnh này trên VM.
+
 **24/12 · [P0 tài khoản và dữ liệu demo](../plans/pa6-final-demo/phase-04-demo-rehearsal.md#demo-accounts)** · Tại `fb9afeb`, Chromium đăng nhập sáu phiên trên PostgreSQL tạm. Đã kiểm tra quyền xem lớp và metrics, hai lớp, bốn thành viên, không có lab hay bài nộp. [Bộ file](../scripts/pa6/files.mjs) tách khỏi thông tin đăng nhập. [VM tại `7786b4d`](../plans/pa6-final-demo/phase-04-demo-rehearsal.md#vm-accounts) có đủ 6/6 tài khoản đúng vai trò và lớp, gồm Admin và observer không thuộc lớp. Đã xác nhận cấu hình observer. Chưa thử đăng nhập trên VM.
 
 **24/12 · [P0 chuyển bản, backup và rollback](../plans/pa6-final-demo/phase-04-demo-rehearsal.md#release-pa6)** · Tại `03df2ca`, PostgreSQL cục bộ khôi phục thành công vào môi trường riêng. Khi quay lại API PA#5, dữ liệu ghi sau chuyển bản vẫn còn trên DB gốc. [Quy trình host](../deploy/PA6.md) chờ duyệt sau kỳ chấm. Chưa thay đổi VM.

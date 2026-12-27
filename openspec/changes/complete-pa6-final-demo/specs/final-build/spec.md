@@ -23,6 +23,14 @@ The team SHALL keep the public PA#5 revision through 30 December 2026 at 22:00 U
 - **AND** the exported inputs SHALL contain only public examples, separate from synthetic login material
 - **AND** deployed sessions require an independent check before screen sharing and the assessed lab and submissions SHALL be created live
 
+#### Scenario: Check denials from the signed-in demo sessions
+
+- **WHEN** an operator selects T1, A1, H2, H3 or A2 for the new demonstration lab
+- **THEN** the runner SHALL use the expected synthetic identity, class and current lab, and verify both HTTP status and problem type
+- **AND** it SHALL refuse an unconfirmed H2, unfinished processing, a lab still open for submissions or an empty mandatory queue before the assigned TA attempts Publish
+- **AND** H3 SHALL distinguish a bad CSRF proof from a student role denial, and A2 SHALL use a real deduction belonging to the second student
+- **AND** the runner SHALL report an unexpected result without displaying credentials or retrying the mutation
+
 #### Scenario: Release only after verifying recovery
 
 - **WHEN** an operator prepares to replace the protected PA#5 release

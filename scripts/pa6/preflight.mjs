@@ -7,7 +7,7 @@ import { fileURLToPath, URL } from "node:url";
 import { parseArgs } from "node:util";
 
 const origin = "https://leetkob-pa3-21ae08a0.southeastasia.cloudapp.azure.com";
-const pa5Release = "7786b4dc0fe3719bfe101d5fc580969223755315";
+export const pa5Release = "7786b4dc0fe3719bfe101d5fc580969223755315";
 const sha = /^[a-f0-9]{40}$/;
 const timeout = 10000;
 const command = { encoding: "utf8", timeout, stdio: ["ignore", "pipe", "ignore"] };

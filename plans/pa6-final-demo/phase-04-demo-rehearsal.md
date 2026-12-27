@@ -9,6 +9,31 @@ dependencies: [1, 2]
 
 [Kế hoạch](plan.md) · [Bảng bằng chứng](../../openspec/PA6.md) · [Đặc tả demo](../../openspec/changes/complete-pa6-final-demo/specs/final-build/spec.md)
 
+<a id="api-checks"></a>
+
+## Kiểm tra trực tiếp quyền API · T1, A1, H2, H3, A2
+
+**Chọn một cách mở sáu cửa sổ trước khi chia sẻ màn hình.** Cài Chromium đầy đủ bằng `npx playwright install chromium`. Mở terminal ở gốc repo, giữ terminal cạnh trình duyệt để xem kết quả.
+
+- **Tập cục bộ** · Làm theo [hướng dẫn tài khoản](#demo-accounts). Chạy `npm run demo:pa6` và chờ `TA A ready`. Worker tắt model.
+- **Trên bản PA#6 đã triển khai và được phép sử dụng** · Cập nhật refs, checkout đúng SHA và chạy `npm run demo:pa6:live` một lần. Lệnh dùng [preflight](#preflight) để kiểm tra phiên bản và từ chối bản PA#5. Đăng nhập riêng trong từng cửa sổ Chromium theo thứ tự TA A (Walkthrough), TA B (Load Test), SV A1, SV A2, Admin, Observer. Mỗi cửa sổ có ba phút. Chờ `Ready` rồi mới bắt đầu. Không nhập mật khẩu vào terminal. `quit` đóng các cửa sổ, dữ liệu trên VM vẫn còn.
+
+**Tạo lab mới trong cửa sổ TA A**, bấm **Open lab**, giữ TA A tại lab này hoặc trang Review queue. [Công cụ](../../scripts/pa6/check-browser.mjs) chỉ nhận lab mới nhất do cửa sổ này tạo thành công trong lớp A. Không nhận URL, ID hoặc token từ bàn phím. Gõ từng lệnh dưới đây trong terminal rồi nhấn Enter. Mở Network tại cửa sổ người gửi nếu cần đối chiếu, tránh hiển thị header, cookie, nội dung riêng tư và phản hồi đăng nhập.
+
+| Lệnh | Khi nào dùng                                                    | Kết quả cần thấy                                                                                                                                            |
+| ---- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `t1` | Sau khi tạo lab                                                 | TA A đọc được lab và queue. TA B gọi GET trên cả hai, mỗi yêu cầu trả 404 `resource-not-found`.                                                             |
+| `a1` | Sau khi SV2 nộp, trước Publish                                  | SV2 thử khiếu nại với UUID mới vì chưa có ID khoản trừ. API trả 404 `deduction-not-found`. Điểm chưa công bố, TA chưa thể đọc danh sách khiếu nại.          |
+| `h2` | Đã qua hạn, xử lý xong, còn ít nhất một mục bắt buộc chưa duyệt | Đọc lời nhắc, dừng thao tác duyệt rồi nhập lại `h2` kèm sáu ký tự mà terminal hiển thị. TA A phải nhận 409 `reviews-pending`.                               |
+| `h3` | Đã duyệt hết, TA A chưa Publish                                 | Công cụ thử khiếu nại sớm bằng SV1 để kiểm tra CSRF. Sau đó SV1 thử Publish phải nhận 403 `role-required`, TA B nhận 404 `resource-not-found`.              |
+| `a2` | TA A đã Publish bằng giao diện, SV2 có khoản trừ chưa khiếu nại | SV1 thử khiếu nại khoản trừ thật của SV2, nhận 404 `deduction-not-found`. Khoản trừ vẫn chưa có khiếu nại. SV2 tiếp tục gửi khiếu nại hợp lệ qua giao diện. |
+
+**Cảnh báo H2** · Đây là POST Publish thật. Chỉ dùng trên lab demo khi không ai khác duyệt đồng thời. Nếu mục cuối được duyệt giữa lúc đọc queue và lúc gửi yêu cầu, máy chủ có thể công bố điểm. Lệnh xác nhận chỉ dùng một lần. Thử H2 trước khi duyệt mục cuối, H3 trước khi Publish hợp lệ.
+
+**Đọc kết quả** · `PASS` hiển thị vai trò, phương thức, đường dẫn, mã HTTP và loại lỗi đã đối chiếu với [kịch bản](../../scripts/pa6/api-checks.mjs). Sau H2 và H3, đối chiếu thêm số mục chờ và trạng thái điểm. Tải lại trang đúng vai trò để xác nhận dữ liệu giữ nguyên. Với `NOT VERIFIED`, dừng và kiểm tra trạng thái lab, phiên, hạn nộp và mã lỗi trước khi tiếp tục. Công cụ không tự gửi lại yêu cầu. Nếu tạo lab thứ hai để thử G4, hoàn tất năm ca trên lab chính trước.
+
+**Kết quả cục bộ ngày 27/12** · `npm run test:pa6` tại checkout sạch `b59f08277344e2bb8e9c2b80c8aaa256f0250490` xác nhận `/version` và đủ năm ca trong luồng tạo lab, nộp bài, duyệt, công bố và khiếu nại. Cả hai nhánh xử lý khiếu nại hợp lệ vẫn đạt. Không gọi model. [Tám test bổ sung](../../scripts/pa6/api-checks.test.mjs) kiểm tra sai phiên, sai lớp, điều kiện Publish, CSRF, loại lỗi, trạng thái sau yêu cầu và xác nhận H2 hết hiệu lực. Chưa chạy với sáu tài khoản trên VM.
+
 <a id="demo-accounts"></a>
 
 ## P0 · Tài khoản và dữ liệu demo

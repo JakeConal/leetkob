@@ -7,6 +7,8 @@ import { setTimeout as wait } from "node:timers/promises";
 import { URL } from "node:url";
 import { expect } from "playwright/test";
 import * as ui from "./ui.mjs";
+import { Confirmation } from "./api-checks.mjs";
+import { roster, watchLab } from "./check-browser.mjs";
 
 const fixture = (name) => readFile(new URL("../e2e/" + name, import.meta.url), "utf8");
 const { statement, constraints, tests } = JSON.parse(await fixture("data.json"));
@@ -217,6 +219,15 @@ export async function runFlow(browser, origin, accounts, startWorker) {
   assert.equal(new Set(sessions.map((session) => session.id)).size, 6);
   const [ta, other, admin, first, second, observer] = sessions;
   console.log("PASS six independent browser sign-ins");
+  const runCheck = watchLab(
+    { ta: ta.page, other: other.page, first: first.page, second: second.page },
+    origin,
+    roster(false),
+  );
+  async function demoCheck(command) {
+    const rows = await runCheck(command);
+    console.log("PASS demo " + command.slice(0, 2) + " · " + rows.length + " checks");
+  }
   const created = await ui.createLab(ta.page, classA, { statement, constraints, tests });
   const deadline = Date.parse(created.deadline);
   const lab = "/labs/" + created.id;
@@ -232,6 +243,7 @@ export async function runFlow(browser, origin, accounts, startWorker) {
     assert(!("tests" in view));
   }
   await other.get(lab, 404);
+  await demoCheck("t1");
   console.log("PASS lab creation, membership, hidden tests and private budget");
   const [a, b] = await Promise.all([
     submit(first.page, lab, "merge.cpp"),
@@ -245,6 +257,7 @@ export async function runFlow(browser, origin, accounts, startWorker) {
     (await second.get(grade, 404)).type,
     "https://leetkob.example/problems/grade-not-found",
   );
+  await demoCheck("a1");
   const early = await second.post(
     "/deductions/" + randomUUID() + "/appeals",
     { explanation: "Before Publish" },
@@ -294,6 +307,8 @@ export async function runFlow(browser, origin, accounts, startWorker) {
     (await ta.post(publish, undefined, 409)).type,
     "https://leetkob.example/problems/reviews-pending",
   );
+  await assert.rejects(runCheck("h2"), Confirmation);
+  await demoCheck("h2 " + created.id.slice(-6));
   for (const finding of queue.items) {
     await ui.review(ta.page, reviews, finding, finding.submissionId === b.id);
   }
@@ -311,11 +326,13 @@ export async function runFlow(browser, origin, accounts, startWorker) {
     );
     await second.get(grade, 404);
   }
+  await demoCheck("h3");
   const { data: published, key } = await ui.publish(ta.page, publish);
   assert.deepEqual(await ta.post(publish, undefined, 200, key), published);
   console.log("PASS checker findings, mandatory review, Publish permissions and replay");
   const sourceDenied = await admin.get("/submissions/" + b.id + "/source", 404);
   assert.equal(sourceDenied.type, "https://leetkob.example/problems/submission-not-found");
+  await demoCheck("a2");
   await checkAppeals(ta, first, second, lab);
   console.log("PASS own marks, both appeal outcomes and reloaded results");
   await second.get("/operations/submissions/" + b.id, 403);
