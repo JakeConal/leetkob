@@ -1,33 +1,38 @@
-# Swiss Minimalist practice workspace
+# LeeTKOB practice workspace — shared visual foundations
 
-The practice workspace uses Host Grotesk, white and pale-grey surfaces, black rules, square controls, and small red signals. Lab browsing and the description/editor split follow a coding-practice workflow. All existing `/live` assessment routes share this shell.
+The approved replacement direction is **The usual**, documented in [DESIGN.md](../../apps/web/DESIGN.md). Phase 2.1 introduces a cool-neutral canvas, navy ink, indigo actions and existing semantic status pairs, with the locally bundled Host Grotesk. Lab browsing and the description/editor split retain their existing workflows. The route-by-route redesign is staged; previously verified behavior below remains the intended contract, not a claim that all regression checks ran on the new styling.
 
 ## Implementation
 
-| Layer                          | File                                      | Responsibility                                                         |
-| ------------------------------ | ----------------------------------------- | ---------------------------------------------------------------------- |
-| Shared tokens and components   | `apps/web/app/globals.css`                | Host Grotesk, navigation, forms, catalog and split editor              |
-| Assessment component structure | `apps/web/app/live/live.css`              | Existing authoring, review, class and submission component structure   |
-| Assessment theme               | `apps/web/app/live/practice.css`          | Maps assessment tokens to the shared Swiss palette and square geometry |
-| Shared shell                   | `apps/web/components/app-shell.tsx`       | Masthead, persistent workspace index, reading order and footer         |
-| Session boundary               | `apps/web/components/live/live-shell.tsx` | Existing sign-in, sign-out and protected-query clearing                |
+| Layer                          | File                                      | Responsibility                                                       |
+| ------------------------------ | ----------------------------------------- | -------------------------------------------------------------------- |
+| Shared design tokens           | `apps/web/app/design-tokens.css`          | Theme colors, semantic states, type, spacing, radii and motion       |
+| Compatibility and components   | `apps/web/app/globals.css`                | Shared aliases, navigation, forms, catalog and split editor          |
+| Assessment component structure | `apps/web/app/live/live.css`              | Existing authoring, review, class and submission component structure |
+| Assessment theme               | `apps/web/app/live/practice.css`          | Existing practice route geometry and controlled migration exceptions |
+| Shared shell                   | `apps/web/components/app-shell.tsx`       | Masthead, persistent workspace index, reading order and footer       |
+| Session boundary               | `apps/web/components/live/live-shell.tsx` | Existing sign-in, sign-out and protected-query clearing              |
 
 `apps/web/app/live/theme.css` retains the earlier Press proof theme as an unimported historical implementation. It is not layered over the practice theme.
 
 ## Typography and palette
 
-Host Grotesk is bundled locally in `apps/web/public/fonts/` with its SIL Open Font License and bound to `SwissMinimalistHost`. Use heavy, tightly tracked display headings, readable body text, and explicit control sizes. Monospace is reserved for source code and structured data.
+Host Grotesk is bundled locally in `apps/web/public/fonts/` with its SIL Open Font License and registered as `LeeTKOB Host`. Use readable body text, explicit control sizes and the shared heading/metadata scale. Monospace is reserved for source code and structured data.
 
-| Token                  | Value                                      | Use                                             |
-| ---------------------- | ------------------------------------------ | ----------------------------------------------- |
-| `--dp-color-ground`    | `#ffffff`                                  | Main canvas                                     |
-| `--dp-color-ink`       | `#000000`                                  | Text, strong rules and primary actions          |
-| `--dp-color-surface`   | `#f0f0f0`                                  | Supporting surfaces                             |
-| `--dp-color-accent`    | `#c90000`                                  | Selected emphasis, errors and attention markers |
-| `--dp-typography-face` | `"SwissMinimalistHost", Arial, sans-serif` | Interface typography                            |
-| `--dp-radius-control`  | `0`                                        | Square controls                                 |
-| `--dp-border-rule`     | `2px`                                      | Strong dividing rules                           |
-| `--dp-motion-feedback` | `0s`                                       | Immediate state feedback                        |
+| Token                    | Value                               | Use                                            |
+| ------------------------ | ----------------------------------- | ---------------------------------------------- |
+| `--lk-canvas`            | `#fafbfc`                           | Page canvas                                    |
+| `--lk-surface`           | `#ffffff`                           | Working surface and legacy `--dp-color-ground` |
+| `--lk-ink`               | `#162039`                           | Text and strong rules                          |
+| `--lk-surface-subtle`    | `#eaeff7`                           | Supporting surfaces                            |
+| `--lk-primary`           | `#3658cf`                           | Primary actions, selection and focus           |
+| `--lk-muted`             | `#56637a`                           | Secondary text                                 |
+| `--lk-control-border`    | `#718198`                           | Interactive control boundary                   |
+| `--lk-font-sans`         | `"LeeTKOB Host", Arial, sans-serif` | Interface typography                           |
+| `--lk-radius-control`    | `8px`                               | Shared controls                                |
+| `--lk-radius-panel`      | `14px`                              | Representative public/account panels           |
+| `--lk-control-height`    | `44px`                              | Minimum target                                 |
+| `--lk-duration-feedback` | `150ms` / `0s` reduced motion       | Quiet state feedback                           |
 
 Avoid floating cards, shadows, gradients, translucent layers, ornamental backgrounds and decorative fonts. Status must carry readable text as well as a marker or color.
 
@@ -35,7 +40,7 @@ Pair each `--dp-status-*` text color with its light `-surface` token. Use green 
 
 ## Layout and behavior
 
-- Every route uses the same Swiss UI contract: Host Grotesk, black/red/white tokens, semantic page headings, readable 14px+ controls, 44px primary control height, generous grouping and visible keyboard focus. Workspace routes retain role-specific navigation. Existing API/authorization states remain the source of truth.
+- All routes inherit the shared design foundations. The legacy `--dp-*` and live workspace aliases bridge existing styles to the new tokens; new styles should prefer the `--lk-*` roles. Preserve semantic page headings, readable controls, 44px target height, generous grouping and visible keyboard focus. Workspace routes retain role-specific navigation. Existing API/authorization states remain the source of truth.
 - Sign-in and registration use a standalone, single-column card. Switching between them animates the card when motion is enabled. Verification, invitation recovery and invitation acceptance use the account frame with guidance alongside on wide screens and below on mobile.
 - Classes are presented as readable class links; compact class rows pair a clear identity with the next action. Catalog lab rows become labelled stacked records on narrow screens. Admin TA and invitation tables retain labels, wrap long email addresses and keep actions visible rather than clipping columns.
 - Create lab has a four-step section index and clear problem, schedule, constraints and tests groups. Its submit action follows the form in document flow; it never floats over fields while the user is editing.
@@ -48,7 +53,7 @@ Pair each `--dp-status-*` text color with its light `-surface` token. Use green 
 - On wider screens, show the description, constraints and samples beside a line-numbered C++17 editor. Reuse the existing submission projection and polling for inline results and the dedicated submission route.
 - At narrower widths, stack the problem and editor, turn the index into navigation above the content, and keep verdicts and timings readable without page overflow.
 - Keep keyboard focus visible, preserve reading order, label every form field and honor reduced-motion preferences. Never trap Tab inside the editor.
-- The lab workspace retains the red/black Swiss palette, white editor and black primary action when integrating PR #79. Syntax colors are confined to source display; they do not introduce a second interface theme.
+- PR #79 established the white editor, black submission action and red lab summary rule. Phase 2.1 retains the explicitly asserted submission/summary colors and landing preview interaction until the respective route migrations can update their visual specifications. Syntax colors are confined to source display. The legacy visual assertions and all functional tests remain unchanged.
 - Problem sections use linked ARIA tabs/panels with Arrow Left/Right and Home/End navigation. The visible title and deadline remain outside the tabs. Students get a published-grade link and, on stacked layouts, a shortcut that focuses the editor.
 - The C++17 editor mirrors plain textarea input with display-only syntax spans and synchronized line numbers. React escapes source text; it is never inserted as HTML or executed. Forced colors hide the mirror and keep native textarea text visible. Clear code has a one-step undo, editing disables that undo, and source over 65,536 UTF-8 bytes is visibly marked and cannot be submitted.
 - Accepted submissions focus the inline result heading. Embedded results reuse the existing safe student projection without duplicating the page heading. The dedicated submission view retains administrator observation and TA role guidance.
@@ -95,7 +100,7 @@ Release-page test design and local real-API verification:
 - Run `node --test scripts/browser/onboarding.test.mjs` with the browser setup above. The synthetic fixtures cover registration, fragment-token verification, invitation acceptance, TA issue/revoke and admin assign/remove.
 - `/onboarding`, `/invitations` and `/admin` wrap their pages in the same `live-workspace practice-tools` shell and import `live.css`/`practice.css`, so public forms and admin tables keep the workspace typography, controls and focus styles.
 - The admin screen uses a two-column class/email grid that stacks below 720px, keeps student/TA counts visible, renders verification provenance as a status marker, and fixes table column widths so the email, timestamp and Remove action remain visible without horizontal scrolling. Empty TA/invitation lists explain the next action.
-- Auth/invalid-link screens use a bounded panel with a top rule; incomplete verification/invitation links offer a direct recovery action instead of a bare error line.
+- Auth screens use a bounded panel; incomplete verification/invitation links offer a direct recovery action instead of a bare error line.
 
 ## Role-based workspace
 
