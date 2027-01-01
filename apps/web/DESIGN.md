@@ -60,7 +60,7 @@ spacing:
   step-8: "64px"
 ---
 
-<!-- Phase 2.4: tokens, controls, shared data surfaces and contextual feedback reflect the staged implementation. The remaining component inventory, sidecar and final system audit are due after shared component migration. -->
+<!-- Phase 2.6: tokens, controls, data surfaces, feedback, workspace chrome and recovery reflect the staged implementation. Phase 2.7 must finish the canonical component inventory, generate and verify the Impeccable sidecar, and check the shared layer; the final whole-product audit remains due in Phase 8. -->
 
 # Design System: LeeTKOB
 
@@ -163,6 +163,14 @@ Keep field errors connected to their input and do not announce the same message 
 `lib/live/workspace-navigation.ts` retains the permitted destinations and determines whether the current URL is the destination page or a nested location. `WorkspaceNavView` renders one native list of links, with at most one `aria-current`. The selected indigo border and tint carry across ordinary and lab routes; the existing editor-specific red accent remains confined to its own practice content. Selection does not change the font metrics. Direct links still depend on the route's server authorization, not the rail.
 
 `AccountControls` uses an inline account group rather than a hidden popup. The dashboard identity link displays the name, role and a decorative initial; the full name remains in the link and its title for long names. Sign out remains a separate, visible 44px native button; a recognized account without CSRF proof instead gets Sign in again. A pending/closing or failed identity read cannot display an obsolete signed-in role. The client adapter observes the existing current-user query and calls the existing session logout; no request or cache contract changes. This does not confer access or introduce observer navigation.
+
+## Components: route loading and recovery
+
+Use `RecoveryPanel` in `components/ui/recovery.tsx` for a whole-page or named inline recovery region. It supplies one real heading, an optional short state label, the explanation, and native recovery actions. Full route failures use an `h1`; existing page sections choose an `h2` or `h3`. The tokenized `app/recovery.css` keeps the panel at a readable width, wraps long detail text, and stacks 44px-minimum actions at narrow sizes. No generic full-page modal or decorative error illustration is needed.
+
+`PageLoading` exposes one polite status followed by a static, accessibility-hidden skeleton. It does not invent an identity, record, score or action. Small in-place waits retain `LoadingState`. Loading must not hide an uncaught mutation failure or replace real populated content during a normal background read.
+
+`LiveReadError`, `SignInRecovery`, `NotFoundRecovery` and `RolePanel` compose the primitive with real route destinations. A failed identity read or 401/403/concealed 404 must not render previously visible protected content or private problem detail. An ordinary transport failure on a later page can retain previously authorized records with a retry. A retry is opt-in and only re-reads data; mutation confirmation, idempotency, publication readiness, token handling and server authorization remain with their existing owners. Missing verification/invitation links provide only their safe recovery actions, without exposing a token or a form.
 
 ## Do's and Don'ts
 

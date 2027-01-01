@@ -12,6 +12,7 @@ The approved replacement direction is **The usual**, documented in [DESIGN.md](.
 | Shared data presentation       | `apps/web/app/data-surfaces.css`          | Panels, lists, status cues, table/scroll regions and tabs            |
 | Reusable data components       | `apps/web/components/ui/`                 | Native record, table, code, pagination and tab primitives            |
 | Workspace chrome               | `apps/web/app/workspace-shell.css`        | Masthead, role navigation, account actions, responsive frame         |
+| Route recovery                 | `apps/web/app/recovery.css`               | Named error regions, safe actions and static loading skeletons       |
 | Compatibility and components   | `apps/web/app/globals.css`                | Shared aliases, forms, catalog and split editor                      |
 | Assessment component structure | `apps/web/app/live/live.css`              | Existing authoring, review, class and submission component structure |
 | Assessment theme               | `apps/web/app/live/practice.css`          | Existing practice route geometry and controlled migration exceptions |
@@ -74,6 +75,12 @@ For ordinary form controls, use the typed native components documented in [DESIG
 Phase 2.4 adds `apps/web/app/feedback.css` and the `Feedback` / `InlineConfirmation` primitives under `apps/web/components/ui/`. The same semantic token pairs and full-border message treatment now cover account recovery, lab authoring, submission feedback, reviews, grade adjustments and operations. Read and mutation failures remain visible with their existing recovery actions. Use announcement urgency independently from color. Do not use an auto-dismissed toast for important or ambiguous outcomes.
 
 The publication group is intentionally inline and non-modal, not a focus trap. Cancel receives initial focus; Escape cancels while idle. Once submitted, the two controls disable and focus moves to the visible waiting status. On cancellation focus returns to the opening button if enabled; on a changed gate it goes to the blocking description; on a confirmed publication it goes to the completion status. A missing or ambiguous reply is not success. Retry the same attempt with its existing idempotency key under the existing API rules. See [Phase 2.4 verification](../../openspec/changes/redesign-web-experience/phase-02-feedback.md) for component evidence and remaining authenticated checks.
+
+## Route recovery
+
+- Use `RecoveryPanel` and `PageLoading` for initial loading, whole-region read failure, 404, access denial, and invalid or missing link recovery. Keep inline feedback for active forms and mutations.
+- Preserve the heading hierarchy, role-appropriate destinations and generic concealed-resource messages. Loading exposes status text, not fictitious data; recovery actions remain native links or read-only retry buttons.
+- For access-related read errors, replace the protected list/controls instead of rendering them beside the error. Transient pagination failures can retain previously authorized items. The UI is not an authorization boundary, and an unknown publication outcome must still use the existing idempotency and readiness rules.
 
 ## Functional boundaries
 
