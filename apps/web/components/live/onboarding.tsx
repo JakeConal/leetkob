@@ -1,5 +1,6 @@
 "use client";
 
+import { Feedback } from "../ui/feedback";
 import { LoadMore } from "../ui/pagination";
 import { DataRegion, DataTable } from "../ui/data-region";
 import { StatusCue, EmptyState, LoadingState } from "../ui/surfaces";
@@ -124,9 +125,9 @@ export function RegisterForm() {
         <>
           {error ? <LiveError error={error} /> : null}
           {resent ? (
-            <StatusCue as="p" tone="ok" role="status">
+            <Feedback tone="info" announce="polite">
               If this address is eligible, another verification email has been sent.
-            </StatusCue>
+            </Feedback>
           ) : null}
           <ActionButton block type="button" disabled={pending} onClick={() => void resend()}>
             {pending ? "Sending…" : "Resend verification email"}
@@ -557,9 +558,9 @@ export function ClassInvitations({ classId }: Readonly<{ classId: string }>) {
           <h2 id="issue-invitation-heading">Invite a student</h2>
           {error ? <LiveError error={error} /> : null}
           {notice ? (
-            <StatusCue as="p" tone="ok" role="status">
+            <Feedback tone="success" announce="polite">
               {notice}
-            </StatusCue>
+            </Feedback>
           ) : null}
           <div className="enrollment-fields">
             <InputField
@@ -829,9 +830,9 @@ export function AdminClasses() {
             ) : null}
             {error ? <LiveError error={error} /> : null}
             {notice ? (
-              <StatusCue as="p" tone="ok" role="status">
+              <Feedback tone="success" announce="polite">
                 {notice}
-              </StatusCue>
+              </Feedback>
             ) : null}
           </form>
           {tas.isPending ? <LoadingState>Loading TAs…</LoadingState> : null}
