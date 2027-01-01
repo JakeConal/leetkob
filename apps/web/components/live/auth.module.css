@@ -1,12 +1,12 @@
 .screen {
-  --border-strong: color-mix(in srgb, var(--workspace-muted) 75%, var(--dp-color-ground));
+  --border-strong: var(--lk-control-border);
   --auth-inset: clamp(20px, 4vw, 36px);
-  --auth-control-height: 48px;
+  --auth-control-height: var(--lk-control-height-comfortable);
   display: grid;
   min-block-size: 100svh;
   place-items: center;
   padding: clamp(var(--dp-space-control), 4vw, var(--dp-space-page));
-  background: var(--dp-color-surface);
+  background: var(--lk-canvas);
 }
 
 .card {
@@ -16,8 +16,8 @@
   min-width: 0;
   padding: var(--auth-inset);
   border: 1px solid var(--workspace-rule);
-  border-block-start: var(--dp-border-rule) solid var(--dp-color-ink);
-  background: var(--dp-color-ground);
+  border-radius: var(--lk-radius-panel);
+  background: var(--lk-surface);
 }
 
 .masthead {
@@ -35,7 +35,7 @@
   margin: 0;
   font-size: clamp(2.25rem, 5vw, 3rem);
   line-height: 1;
-  letter-spacing: -0.045em;
+  letter-spacing: var(--lk-tracking-display);
 }
 
 .card :global(.auth-heading) p {
@@ -100,12 +100,17 @@
 }
 
 .card :global(.auth-form) input[aria-invalid="true"] {
-  border-color: var(--dp-color-accent);
+  border-color: var(--dp-status-danger);
 }
 
 .passwordControl {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.passwordControl input {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
 }
 
 .screen .passwordToggle {
@@ -114,6 +119,8 @@
   margin-inline-start: -1px;
   padding-inline: var(--dp-space-control);
   border-color: var(--border-strong);
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
   background: var(--dp-color-ground);
   color: var(--workspace-muted);
   font-weight: var(--dp-typography-strong);
