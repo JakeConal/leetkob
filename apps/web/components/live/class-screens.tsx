@@ -12,6 +12,7 @@ import { useEffect } from "react";
 
 import { ActionLink } from "../ui/actions";
 import { ApiProblem, getCurrentUser, listClasses, listLabs } from "../../lib/live/api";
+import { currentUserKey } from "../../lib/live/session";
 import { useReplaceNotFound } from "./live-feedback";
 import {
   isReadAccessError,
@@ -39,7 +40,7 @@ function useRedirectSignedOut(error: unknown) {
 export function ClassList() {
   const session = useLiveSession();
   const me = useQuery({
-    queryKey: ["live", "me"],
+    queryKey: currentUserKey(session.cacheScope),
     queryFn: getCurrentUser,
     enabled: session.ready && !session.closing,
     ...queryOptions,
@@ -151,7 +152,7 @@ export function ClassList() {
 export function ClassLabs({ classId }: { readonly classId: string }) {
   const session = useLiveSession();
   const me = useQuery({
-    queryKey: ["live", "me"],
+    queryKey: currentUserKey(session.cacheScope),
     queryFn: getCurrentUser,
     enabled: session.ready && !session.closing,
     ...queryOptions,

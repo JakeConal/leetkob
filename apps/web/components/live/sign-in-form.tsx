@@ -11,6 +11,7 @@ import { ActionButton, ActionLink } from "../ui/actions";
 import { InputField } from "../ui/fields";
 import { ApiProblem, getCurrentUser, login } from "../../lib/live/api";
 import { dashboardPath, roleLabel } from "../../lib/live/roles";
+import { currentUserKey, visibleSessionUser } from "../../lib/live/session";
 import { Icon } from "../icon";
 import styles from "./auth.module.css";
 import { LiveError } from "./live-status";
@@ -26,7 +27,7 @@ export function SignInForm() {
   const [pending, setPending] = useState(false);
   const hasCsrf = session.csrfToken !== null;
   const me = useQuery({
-    queryKey: ["live", "me"],
+    queryKey: currentUserKey(session.cacheScope),
     queryFn: getCurrentUser,
     enabled: session.ready && !session.closing && hasCsrf,
     retry: false,
@@ -52,7 +53,7 @@ export function SignInForm() {
 
   const signedOut = me.error instanceof ApiProblem && me.error.status === 401;
   const checking = !session.ready || session.closing || (hasCsrf && me.isPending);
-  const user = checking || !hasCsrf ? undefined : me.data?.user;
+  const user = !hasCsrf ? undefined : visibleSessionUser(session, me);
   const invalidCredentials = formError instanceof ApiProblem && formError.status === 401;
 
   return (

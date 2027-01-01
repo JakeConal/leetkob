@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
 import { ApiProblem, getCurrentUser } from "../../lib/live/api";
+import { currentUserKey } from "../../lib/live/session";
 import { roleDestinations, roleLabel } from "../../lib/live/roles";
 import type { Role } from "../../lib/live/roles";
 import { LiveReadError, SignInRecovery } from "./live-status";
@@ -83,7 +84,7 @@ export function RoleGateView({
 export function RoleGate({ allow, title, detail, children }: RoleGateProps) {
   const session = useLiveSession();
   const me = useQuery({
-    queryKey: ["live", "me"],
+    queryKey: currentUserKey(session.cacheScope),
     queryFn: getCurrentUser,
     enabled: session.ready && !session.closing,
     retry: false,
