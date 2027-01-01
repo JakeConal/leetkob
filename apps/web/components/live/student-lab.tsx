@@ -3,7 +3,7 @@
 import { Feedback } from "../ui/feedback";
 import { TabList, TabPanel } from "../ui/tabs";
 import { CodeRegion } from "../ui/data-region";
-import { LoadingState } from "../ui/surfaces";
+import { PageLoading } from "../ui/recovery";
 import Link from "next/link";
 import { labBudgetLabel } from "../../lib/live/guardrails";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -23,7 +23,7 @@ import { submissionStatusKey } from "../../lib/live/submission-polling";
 import { projectStudentLab } from "../../lib/live/view-rules";
 import type { StudentLabView } from "../../lib/live/view-rules";
 import { useReplaceNotFound } from "./live-feedback";
-import { LiveError, LiveNotFound } from "./live-status";
+import { LiveError, LiveNotFound, LiveReadError } from "./live-status";
 import { formatDateTime } from "../../lib/live/format";
 import { useLiveSession } from "./live-shell";
 import { Icon } from "../icon";
@@ -71,12 +71,28 @@ export function StudentLab({ labId }: { readonly labId: string }) {
     ...queryOptions,
   });
   const notFound = useReplaceNotFound(lab.error);
-  if (!session.ready || session.closing) return <LoadingState>Loading…</LoadingState>;
-  if (me.isPending) return <LoadingState>Checking your role…</LoadingState>;
-  if (me.isError) return <LiveError error={me.error} />;
+  if (!session.ready || session.closing) return <PageLoading>Loading…</PageLoading>;
+  if (me.isPending) return <PageLoading>Checking your role…</PageLoading>;
+  if (me.isError)
+    return (
+      <LiveReadError
+        title="Lab unavailable"
+        error={me.error}
+        retry={() => void me.refetch()}
+        pending={me.isFetching}
+      />
+    );
   if (notFound) return <LiveNotFound />;
-  if (lab.isPending) return <LoadingState>Loading lab…</LoadingState>;
-  if (lab.isError) return <LiveError error={lab.error} />;
+  if (lab.isPending) return <PageLoading>Loading lab…</PageLoading>;
+  if (lab.isError)
+    return (
+      <LiveReadError
+        title="Lab unavailable"
+        error={lab.error}
+        retry={() => void lab.refetch()}
+        pending={lab.isFetching}
+      />
+    );
   if (!lab.data) return null;
   return (
     <LabBody

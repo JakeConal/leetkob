@@ -1,12 +1,15 @@
 "use client";
 
+import { PageLoading } from "../ui/recovery";
+import { LoadingState } from "../ui/surfaces";
+
 import { useQuery } from "@tanstack/react-query";
 
 import { ContractError, getCurrentUser, readSubmission } from "../../lib/live/api";
 import { submissionPollInterval, submissionStatusKey } from "../../lib/live/submission-polling";
 import { projectStudentStatus } from "../../lib/live/view-rules";
 import { useReplaceNotFound } from "./live-feedback";
-import { LiveError, LiveNotFound } from "./live-status";
+import { LiveNotFound, LiveReadError } from "./live-status";
 import { RolePanel } from "./role-gate";
 import { useLiveSession } from "./live-shell";
 import { StudentSubmissionStatus } from "./student-submission-status";
@@ -20,6 +23,7 @@ export function SubmissionScreen({
   readonly labId?: string;
   readonly embedded?: boolean;
 }) {
+  const Loading = embedded ? LoadingState : PageLoading;
   const session = useLiveSession();
   const me = useQuery({
     queryKey: ["live", "me", session.cacheScope],
@@ -52,9 +56,18 @@ export function SubmissionScreen({
     refetchInterval: (query) => submissionPollInterval(query.state.data, query.state.error),
   });
   const notFound = useReplaceNotFound(submission.error);
-  if (!session.ready || session.closing) return <p className="live-loading">Loading…</p>;
-  if (me.isPending) return <p className="live-loading">Checking your role…</p>;
-  if (me.isError) return <LiveError error={me.error} />;
+  if (!session.ready || session.closing) return <Loading>Loading…</Loading>;
+  if (me.isPending) return <Loading>Checking your role…</Loading>;
+  if (me.isError)
+    return (
+      <LiveReadError
+        title="Submission status unavailable"
+        error={me.error}
+        retry={() => void me.refetch()}
+        pending={me.isFetching}
+        headingLevel={embedded ? 2 : 1}
+      />
+    );
   if (me.data.user.role !== "student" && me.data.user.role !== "admin") {
     return (
       <RolePanel
@@ -65,10 +78,19 @@ export function SubmissionScreen({
     );
   }
   if (notFound) return <LiveNotFound />;
-  if (submission.isPending) return <p className="live-loading">Loading submission status…</p>;
+  if (submission.isPending) return <Loading>Loading submission status…</Loading>;
   const reconnecting =
     submission.isError && submissionPollInterval(submission.data, submission.error) !== false;
-  if (submission.isError && !reconnecting) return <LiveError error={submission.error} />;
+  if (submission.isError && !reconnecting)
+    return (
+      <LiveReadError
+        title="Submission status unavailable"
+        error={submission.error}
+        retry={() => void submission.refetch()}
+        pending={submission.isFetching}
+        headingLevel={embedded ? 2 : 1}
+      />
+    );
   const refreshStatus = (
     <button
       className="live-button live-button-secondary"

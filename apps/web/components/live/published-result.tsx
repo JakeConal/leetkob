@@ -1,5 +1,7 @@
 "use client";
 
+import { PageLoading, RecoveryPanel } from "../ui/recovery";
+
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -9,7 +11,7 @@ import { ApiProblem, ContractError, getCurrentUser, isGradeNotFound } from "../.
 import { myGradeDetailKey, readMyGradeDetail } from "../../lib/live/appeals";
 import { formatDateTime } from "../../lib/live/format";
 import { AdjustmentDetails } from "./appeal-details";
-import { LiveError, LiveNotFound } from "./live-status";
+import { LiveError, LiveNotFound, LiveReadError, SignInRecovery } from "./live-status";
 import { RolePanel } from "./role-gate";
 import { useLiveSession } from "./live-shell";
 import { StudentAppeals } from "./student-appeals";
@@ -49,31 +51,36 @@ export function PublishedResult({ labId }: { readonly labId: string }) {
     else if (labNotFound) router.replace("/live/not-found");
   }, [labNotFound, meSignedOut, router, signedOut]);
 
-  if (!session.ready || session.closing) return <p className="live-loading">Loading…</p>;
-  if (me.isPending) return <p className="live-loading">Checking your role…</p>;
-  if (meSignedOut) return <p className="live-muted">Sign in required.</p>;
-  if (me.isError) return <LiveError error={me.error} />;
+  if (!session.ready || session.closing) return <PageLoading>Loading…</PageLoading>;
+  if (me.isPending) return <PageLoading>Checking your role…</PageLoading>;
+  if (meSignedOut) return <SignInRecovery />;
+  if (me.isError)
+    return (
+      <LiveReadError
+        title="Published result unavailable"
+        error={me.error}
+        retry={() => void me.refetch()}
+        pending={me.isFetching}
+      />
+    );
   if (me.data.user.role === "admin") {
     return (
-      <section className="live-page" aria-labelledby="admin-result-heading">
-        <header className="live-page-head">
-          <div className="live-heading-group">
-            <p className="live-role-badge">Administrator view</p>
-            <h1 id="admin-result-heading">Published result</h1>
-            <p className="live-muted">
-              Students can view their own final marks and confirmed deductions.
-            </p>
-          </div>
-          <div className="live-release-actions">
+      <RecoveryPanel
+        headingId="admin-result-heading"
+        title="Published result"
+        context="Administrator view"
+        detail="Students can view their own final marks and confirmed deductions."
+        actions={
+          <>
             <Link className="live-button" href={`/live/labs/${labId}/reviews`}>
               Open review queue
             </Link>
             <Link className="live-button live-button-secondary" href="/live/classes">
               Back to classes
             </Link>
-          </div>
-        </header>
-      </section>
+          </>
+        }
+      />
     );
   }
   if (me.data.user.role !== "student") {
@@ -85,9 +92,9 @@ export function PublishedResult({ labId }: { readonly labId: string }) {
       />
     );
   }
-  if (signedOut) return <p className="live-muted">Sign in required.</p>;
+  if (signedOut) return <SignInRecovery />;
   if (labNotFound) return <LiveNotFound />;
-  if (grade.isPending) return <p className="live-loading">Loading published result…</p>;
+  if (grade.isPending) return <PageLoading>Loading published result…</PageLoading>;
   const refreshResult = (
     <button
       className="live-button live-button-secondary"
@@ -101,14 +108,12 @@ export function PublishedResult({ labId }: { readonly labId: string }) {
   if (isGradeNotFound(grade.error)) {
     return <PublishedResultView labId={labId} grade={null} refresh={refreshResult} />;
   }
-  if (
-    !grade.data ||
-    grade.error instanceof ContractError ||
-    (grade.error instanceof ApiProblem && grade.error.status === 403)
-  ) {
+  if (grade.error instanceof ApiProblem && grade.error.status === 403)
+    return <LiveReadError title="Published result unavailable" error={grade.error} />;
+  if (!grade.data || grade.error instanceof ContractError) {
     return (
       <>
-        <LiveError error={grade.error} />
+        <LiveReadError title="Published result unavailable" error={grade.error} />
         {refreshResult}
       </>
     );
