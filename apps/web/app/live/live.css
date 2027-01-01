@@ -369,15 +369,6 @@
 
 /* ---------- Status and messages ---------- */
 
-.live-alert {
-  margin: 0;
-  border: 1px solid var(--dp-status-danger);
-  border-radius: var(--radius);
-  background: var(--dp-status-danger-surface);
-  color: var(--dp-status-danger);
-  padding: var(--s-3) var(--s-4);
-}
-
 .live-callout {
   font-size: var(--text-sm);
 }
@@ -640,7 +631,7 @@
   font-size: var(--text-md);
 }
 
-.live-gate p {
+.live-gate p:not(.lk-feedback, .lk-confirmation p) {
   color: var(--muted);
   font-size: var(--text-sm);
 }
@@ -696,34 +687,6 @@
 .live-gate > .live-publish-actions {
   flex: 0 0 auto;
   align-items: flex-end;
-}
-
-.live-gate .live-alert {
-  color: var(--bad);
-}
-
-.live-publish-confirm {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-2);
-  max-width: 380px;
-  border-left: 2px solid var(--accent);
-  padding-left: var(--s-4);
-  text-align: left;
-}
-
-.live-publish-confirm h3 {
-  font-size: var(--text-md);
-}
-
-.live-publish-confirm-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-2);
-}
-
-.live-publish-confirm-actions .live-button {
-  min-height: var(--control-h);
 }
 
 .live-result-summary {
@@ -1138,23 +1101,10 @@
   }
 
   .live-publish-actions > .live-button,
-  .live-publish-actions > .live-status {
+  .live-publish-actions > .lk-feedback {
     width: 100%;
     justify-content: center;
     text-align: center;
-  }
-
-  .live-publish-confirm {
-    max-width: none;
-    border-top: 2px solid var(--accent);
-    border-left: 0;
-    padding-top: var(--s-3);
-    padding-left: 0;
-  }
-
-  .live-publish-confirm-actions .live-button {
-    flex: 1 1 100%;
-    min-height: 44px;
   }
 
   .live-auth-panel,

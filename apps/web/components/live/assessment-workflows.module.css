@@ -153,11 +153,6 @@
   color: var(--ok);
 }
 
-.review :global(.live-finding .live-callout[role="status"]) {
-  background: var(--ok-soft);
-  color: var(--ok);
-}
-
 .review :global(.live-loaded-findings) {
   display: grid;
   gap: var(--dp-space-section);
@@ -296,19 +291,23 @@
   align-items: start;
   padding: var(--workflow-inset);
   border: 1px solid var(--border);
-  border-top: var(--dp-border-rule) solid var(--info);
+  border-color: var(--info);
 }
 
 :is(.review, .publication) :global(.live-gate[data-state="error"]) {
-  border-top-color: var(--bad);
+  border-color: var(--bad);
 }
 
 :is(.review, .publication) :global(.live-gate[data-state="blocked"]) {
-  border-top-color: var(--warn);
+  border-color: var(--warn);
 }
 
-:is(.review, .publication) :global(.live-gate:is([data-state="ready"], [data-state="published"])) {
-  border-top-color: var(--ok);
+:is(.review, .publication) :global(.live-gate[data-state="ready"]) {
+  border-color: var(--lk-primary);
+}
+
+:is(.review, .publication) :global(.live-gate[data-state="published"]) {
+  border-color: var(--ok);
 }
 
 :is(.review, .publication) :global(.live-publish h2) {
@@ -361,13 +360,9 @@
   grid-column: 2;
 }
 
-:is(.review, .publication) :global(.live-publish-confirm) {
+:is(.review, .publication) :global(.lk-confirmation) {
   align-self: stretch;
   max-width: none;
-  padding: var(--workflow-inset);
-  border: 1px solid var(--border);
-  border-top: var(--dp-border-rule) solid var(--dp-color-accent);
-  background: var(--sunken);
 }
 
 @container (min-width: 32rem) {

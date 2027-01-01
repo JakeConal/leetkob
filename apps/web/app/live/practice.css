@@ -473,23 +473,11 @@
 .practice-tools .live-gate {
   gap: 24px;
   padding: 24px;
-  border-left: 3px solid var(--text);
-}
-.practice-tools .live-gate[data-state="error"] {
-  border-left-color: var(--bad);
 }
 .practice-tools .live-gate-facts {
   gap: 12px 20px;
   margin-top: 16px;
   line-height: 1.5;
-}
-.practice-tools .live-alert {
-  border: 0;
-  border-left: 3px solid var(--bad);
-  padding: 16px 20px;
-  background: var(--bad-soft);
-  line-height: 1.6;
-  overflow-wrap: anywhere;
 }
 .practice-tools .live-count {
   padding: 8px 12px;
