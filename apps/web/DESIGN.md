@@ -58,9 +58,60 @@ spacing:
   step-6: "32px"
   step-7: "48px"
   step-8: "64px"
+components:
+  button-primary:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.on-primary}"
+    typography: "{typography.metadata}"
+    rounded: "{rounded.control}"
+    padding: "8px 16px"
+  button-primary-hover:
+    backgroundColor: "{colors.primary-hover}"
+  button-primary-active:
+    backgroundColor: "{colors.primary-pressed}"
+  button-secondary:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    typography: "{typography.metadata}"
+    rounded: "{rounded.control}"
+    padding: "8px 16px"
+  field-control:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    typography: "{typography.body}"
+    rounded: "{rounded.control}"
+    padding: "8px 12px"
+  status-success:
+    backgroundColor: "{colors.success-soft}"
+    textColor: "{colors.success}"
+    typography: "{typography.metadata}"
+    rounded: "{rounded.small}"
+    padding: "4px 8px"
+  navigation-active:
+    backgroundColor: "{colors.primary-soft}"
+    textColor: "{colors.primary-pressed}"
+    typography: "{typography.metadata}"
+    rounded: "{rounded.control}"
+    padding: "8px 12px"
+  feedback-error:
+    backgroundColor: "{colors.danger-soft}"
+    textColor: "{colors.danger}"
+    typography: "{typography.body}"
+    rounded: "{rounded.control}"
+    padding: "12px 16px"
+  confirmation:
+    backgroundColor: "{colors.warning-soft}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.control}"
+    padding: "16px"
+  recovery-panel:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.panel}"
+    padding: "32px"
 ---
 
-<!-- Phase 2.6: tokens, controls, data surfaces, feedback, workspace chrome and recovery reflect the staged implementation. Phase 2.7 must finish the canonical component inventory, generate and verify the Impeccable sidecar, and check the shared layer; the final whole-product audit remains due in Phase 8. -->
+<!-- Phase 2.7: token and component documentation reflects the shared implementation, with the Impeccable design sidecar generated from it. The complete route-family and final whole-product audit remain due later. -->
 
 # Design System: LeeTKOB
 
@@ -113,7 +164,9 @@ Use tonal separation and thin structural rules for most regions. Use low, quiet 
 
 Use consistent modest rounding and ordinary, recognizable interactive shapes. The shared control radius is 8px and the representative landing/account panel radius is 14px. Control heights are 44px minimum and 48px comfortable. The existing landing preview border interaction and Student editor submission/summary colors remain explicitly transitional until their route-specific migrations can update the legacy visual assertions. Do not treat these exceptions as new primitives. Use borders and readable state labels, not color alone.
 
-## Components: native controls
+## Components
+
+### Native controls
 
 `app/controls.css` provides the shared interactive treatment; the familiar `.live-button`, `.live-field`, `.primary-action` and `.secondary-action` styles are compatibility aliases, not additional palettes. The base button and field sizes are 44px and 48px respectively. Compact actions reduce inline padding, not target height. Use the tokenized focus outline, primary hover/pressed colors, and neutral disabled surface. Place real actions in natural keyboard order; do not add `tabIndex` to native controls.
 
@@ -127,7 +180,7 @@ Use consistent modest rounding and ordinary, recognizable interactive shapes. Th
 
 Each field supports optional `description`, `error` and `fieldClassName`. Descriptions and errors live outside the label and are related through `aria-describedby`; errors set `aria-invalid` and render an alert. Existing form-level error IDs are retained and deduplicated. Do not repeat an already-announced error as a second alert or invent field-specific failure information when a response is form-level. Use required, disabled and readonly as native attributes. The native review-filter checkbox uses the shared `.lk-checkbox` label: a 44px-high input and clickable wrapping label preserve native keyboard selection and focus. Password segments, file imports, review choice groups, source editors, navigation and publication confirmations retain their specialized semantics; their layout or workflow redesign belongs to subsequent phases.
 
-## Components: data surfaces
+### Data surfaces
 
 `app/data-surfaces.css` is the shared data presentation layer. Existing `.live-panel`, `.live-status`, `.live-table`, `.live-rows` and `.problem-tabs` classes remain compatibility aliases. Prefer contextual headings, full text and native lists/tables to a grid of decorative cards.
 
@@ -145,7 +198,7 @@ Each field supports optional `description`, `error` and `fieldClassName`. Descri
 
 Stack records without dropping fields; keep only wide table/source content in scroll regions. The tab panel must have a zero minimum inline size to prevent long source content from widening surrounding grid tracks. Import tables retain the full data, including text states and byte counts. The static development preview (`node --import tsx apps/web/scripts/preview-data-surfaces.tsx` from the repository root) renders these real components at `http://127.0.0.1:31064/` without a user session or API. It verifies presentation only; it is not a replacement for the existing authenticated browser tests.
 
-## Components: feedback and confirmation
+### Feedback and confirmation
 
 `app/feedback.css` pairs the existing semantic foregrounds with their light surfaces, a full border, the shared 8px radius and 16px body text. Long messages wrap without clipping. Feedback stays beside the action or data that produced it rather than disappearing in a global toast. Do not infer success from a ready state, an HTTP connection, a queued receipt or a model finding.
 
@@ -156,15 +209,15 @@ Stack records without dropping fields; keep only wide table/source content in sc
 
 Keep field errors connected to their input and do not announce the same message twice. Keep record statuses in `StatusCue`, data loading in `LoadingState` and specialized draft/editor state in its task region. For a confirmation, the caller restores focus to the original enabled control on cancellation, the blocking explanation if it becomes unavailable, or the actual completion status after a confirmed result. If a fresh readiness read fails, omit every publication action and stale readiness fact until a successful read. A failed confirmation retains the established “Publication not completed” region; the explicit “Publication not confirmed” warning distinguishes an unknown server outcome from a definitive refusal. The caller is responsible for authorization, request guards, idempotency, retries, and truthful messages; neither primitive sends a request. Phase 2.4 keeps the existing inline publication flow rather than adding a modal or timed toast. A future modal, if actually needed, must use native dialog semantics and define initial and returned focus.
 
-## Components: workspace navigation and account
+### Workspace navigation and account
 
 `app/workspace-shell.css` owns the responsive chrome instead of mixing navigation rules into the catalog and editor styles. `WorkspaceFrame` in `components/app-shell.tsx` defines the single reading order: skip link, masthead, navigation, main task, optional context rail, footer. The masthead remains sticky; desktop navigation stays below it with its own bounded scroll when necessary. The rail is 224px at full desktop width and 176px at narrower desktops. Below 700px the links form a wrapping grid, and the wide lab workspace uses the full content width below 1050px. At 375px and smaller, an odd final item spans both navigation columns to avoid an orphaned, cramped destination.
 
 `lib/live/workspace-navigation.ts` retains the permitted destinations and determines whether the current URL is the destination page or a nested location. `WorkspaceNavView` renders one native list of links, with at most one `aria-current`. The selected indigo border and tint carry across ordinary and lab routes; the existing editor-specific red accent remains confined to its own practice content. Selection does not change the font metrics. Direct links still depend on the route's server authorization, not the rail.
 
-`AccountControls` uses an inline account group rather than a hidden popup. The dashboard identity link displays the name, role and a decorative initial; the full name remains in the link and its title for long names. Sign out remains a separate, visible 44px native button; a recognized account without CSRF proof instead gets Sign in again. A pending/closing or failed identity read cannot display an obsolete signed-in role. The client adapter observes the existing current-user query and calls the existing session logout; no request or cache contract changes. This does not confer access or introduce observer navigation.
+`AccountControls` uses an inline account group rather than a hidden popup. The dashboard identity link displays the name, role and a decorative initial; the full name remains in the link and its title for long names. Sign out remains a separate, visible 44px native button; a recognized account without CSRF proof instead gets Sign in again. A pending/closing or failed identity read cannot display an obsolete signed-in role. The client adapter uses the same session-scoped current-user query key as protected routes and calls the existing session logout; no API contract changes. This does not confer access or introduce observer navigation.
 
-## Components: route loading and recovery
+### Route loading and recovery
 
 Use `RecoveryPanel` in `components/ui/recovery.tsx` for a whole-page or named inline recovery region. It supplies one real heading, an optional short state label, the explanation, and native recovery actions. Full route failures use an `h1`; existing page sections choose an `h2` or `h3`. The tokenized `app/recovery.css` keeps the panel at a readable width, wraps long detail text, and stacks 44px-minimum actions at narrow sizes. No generic full-page modal or decorative error illustration is needed.
 

@@ -1,0 +1,577 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2027-01-01T19:09:56.047Z",
+  "title": "Design System: LeeTKOB",
+  "extensions": {
+    "colorMeta": {
+      "canvas": {
+        "role": "Surface",
+        "displayName": "Cool canvas",
+        "canonical": "#fafbfc",
+        "tonalRamp": [
+          "oklch(0.15 0.0006 247.8)",
+          "oklch(0.26 0.0011 247.8)",
+          "oklch(0.38 0.0015 247.8)",
+          "oklch(0.50 0.0017 247.8)",
+          "oklch(0.62 0.0017 247.8)",
+          "oklch(0.74 0.0015 247.8)",
+          "oklch(0.86 0.0011 247.8)",
+          "oklch(0.95 0.0006 247.8)"
+        ]
+      },
+      "surface": {
+        "role": "Surface",
+        "displayName": "Working white",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(0.15 0.0000 0)",
+          "oklch(0.26 0.0000 0)",
+          "oklch(0.38 0.0000 0)",
+          "oklch(0.50 0.0000 0)",
+          "oklch(0.62 0.0000 0)",
+          "oklch(0.74 0.0000 0)",
+          "oklch(0.86 0.0000 0)",
+          "oklch(0.95 0.0000 0)"
+        ]
+      },
+      "surface-subtle": {
+        "role": "Surface",
+        "displayName": "Pale slate",
+        "canonical": "#eaeff7",
+        "tonalRamp": [
+          "oklch(0.15 0.0046 259.8)",
+          "oklch(0.26 0.0078 259.8)",
+          "oklch(0.38 0.0104 259.8)",
+          "oklch(0.50 0.0118 259.8)",
+          "oklch(0.62 0.0118 259.8)",
+          "oklch(0.74 0.0104 259.8)",
+          "oklch(0.86 0.0078 259.8)",
+          "oklch(0.95 0.0046 259.8)"
+        ]
+      },
+      "surface-code": {
+        "role": "Surface",
+        "displayName": "Code surface",
+        "canonical": "#f2f5fa",
+        "tonalRamp": [
+          "oklch(0.15 0.0028 260.7)",
+          "oklch(0.26 0.0048 260.7)",
+          "oklch(0.38 0.0064 260.7)",
+          "oklch(0.50 0.0073 260.7)",
+          "oklch(0.62 0.0073 260.7)",
+          "oklch(0.74 0.0064 260.7)",
+          "oklch(0.86 0.0048 260.7)",
+          "oklch(0.95 0.0028 260.7)"
+        ]
+      },
+      "ink": {
+        "role": "Text",
+        "displayName": "Navy ink",
+        "canonical": "#162039",
+        "tonalRamp": [
+          "oklch(0.15 0.0189 266.3)",
+          "oklch(0.26 0.0324 266.3)",
+          "oklch(0.38 0.0431 266.3)",
+          "oklch(0.50 0.0491 266.3)",
+          "oklch(0.62 0.0491 266.3)",
+          "oklch(0.74 0.0431 266.3)",
+          "oklch(0.86 0.0324 266.3)",
+          "oklch(0.95 0.0189 266.3)"
+        ]
+      },
+      "muted": {
+        "role": "Text",
+        "displayName": "Secondary slate",
+        "canonical": "#56637a",
+        "tonalRamp": [
+          "oklch(0.15 0.0153 261.8)",
+          "oklch(0.26 0.0261 261.8)",
+          "oklch(0.38 0.0348 261.8)",
+          "oklch(0.50 0.0396 261.8)",
+          "oklch(0.62 0.0396 261.8)",
+          "oklch(0.74 0.0348 261.8)",
+          "oklch(0.86 0.0261 261.8)",
+          "oklch(0.95 0.0153 261.8)"
+        ]
+      },
+      "rule": {
+        "role": "Boundary",
+        "displayName": "Structural rule",
+        "canonical": "#dce3ec",
+        "tonalRamp": [
+          "oklch(0.15 0.0055 254.6)",
+          "oklch(0.26 0.0093 254.6)",
+          "oklch(0.38 0.0125 254.6)",
+          "oklch(0.50 0.0142 254.6)",
+          "oklch(0.62 0.0142 254.6)",
+          "oklch(0.74 0.0125 254.6)",
+          "oklch(0.86 0.0093 254.6)",
+          "oklch(0.95 0.0055 254.6)"
+        ]
+      },
+      "control-border": {
+        "role": "Boundary",
+        "displayName": "Control boundary",
+        "canonical": "#718198",
+        "tonalRamp": [
+          "oklch(0.15 0.0152 257.4)",
+          "oklch(0.26 0.0259 257.4)",
+          "oklch(0.38 0.0345 257.4)",
+          "oklch(0.50 0.0393 257.4)",
+          "oklch(0.62 0.0393 257.4)",
+          "oklch(0.74 0.0345 257.4)",
+          "oklch(0.86 0.0259 257.4)",
+          "oklch(0.95 0.0152 257.4)"
+        ]
+      },
+      "primary": {
+        "role": "Interaction",
+        "displayName": "Action indigo",
+        "canonical": "#3658cf",
+        "tonalRamp": [
+          "oklch(0.15 0.0714 267.2)",
+          "oklch(0.26 0.1220 267.2)",
+          "oklch(0.38 0.1626 267.2)",
+          "oklch(0.50 0.1851 267.2)",
+          "oklch(0.62 0.1851 267.2)",
+          "oklch(0.74 0.1324 267.2)",
+          "oklch(0.86 0.0659 267.2)",
+          "oklch(0.95 0.0231 267.2)"
+        ]
+      },
+      "primary-hover": {
+        "role": "Interaction",
+        "displayName": "Hover indigo",
+        "canonical": "#2c49b1",
+        "tonalRamp": [
+          "oklch(0.15 0.0642 267.2)",
+          "oklch(0.26 0.1096 267.2)",
+          "oklch(0.38 0.1461 267.2)",
+          "oklch(0.50 0.1663 267.2)",
+          "oklch(0.62 0.1663 267.2)",
+          "oklch(0.74 0.1318 267.2)",
+          "oklch(0.86 0.0656 267.2)",
+          "oklch(0.95 0.0230 267.2)"
+        ]
+      },
+      "primary-pressed": {
+        "role": "Interaction",
+        "displayName": "Pressed indigo",
+        "canonical": "#233b93",
+        "tonalRamp": [
+          "oklch(0.15 0.0561 267.4)",
+          "oklch(0.26 0.0959 267.4)",
+          "oklch(0.38 0.1278 267.4)",
+          "oklch(0.50 0.1455 267.4)",
+          "oklch(0.62 0.1455 267.4)",
+          "oklch(0.74 0.1278 267.4)",
+          "oklch(0.86 0.0670 267.4)",
+          "oklch(0.95 0.0235 267.4)"
+        ]
+      },
+      "primary-soft": {
+        "role": "Interaction",
+        "displayName": "Selected tint",
+        "canonical": "#e8eefc",
+        "tonalRamp": [
+          "oklch(0.15 0.0076 267.3)",
+          "oklch(0.26 0.0129 267.3)",
+          "oklch(0.38 0.0172 267.3)",
+          "oklch(0.50 0.0196 267.3)",
+          "oklch(0.62 0.0196 267.3)",
+          "oklch(0.74 0.0172 267.3)",
+          "oklch(0.86 0.0129 267.3)",
+          "oklch(0.95 0.0076 267.3)"
+        ]
+      },
+      "on-primary": {
+        "role": "Interaction",
+        "displayName": "Action text",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(0.15 0.0000 0)",
+          "oklch(0.26 0.0000 0)",
+          "oklch(0.38 0.0000 0)",
+          "oklch(0.50 0.0000 0)",
+          "oklch(0.62 0.0000 0)",
+          "oklch(0.74 0.0000 0)",
+          "oklch(0.86 0.0000 0)",
+          "oklch(0.95 0.0000 0)"
+        ]
+      },
+      "focus": {
+        "role": "Interaction",
+        "displayName": "Focus indigo",
+        "canonical": "#3658cf",
+        "tonalRamp": [
+          "oklch(0.15 0.0714 267.2)",
+          "oklch(0.26 0.1220 267.2)",
+          "oklch(0.38 0.1626 267.2)",
+          "oklch(0.50 0.1851 267.2)",
+          "oklch(0.62 0.1851 267.2)",
+          "oklch(0.74 0.1324 267.2)",
+          "oklch(0.86 0.0659 267.2)",
+          "oklch(0.95 0.0231 267.2)"
+        ]
+      },
+      "selection": {
+        "role": "Interaction",
+        "displayName": "Text selection",
+        "canonical": "#dce6ff",
+        "tonalRamp": [
+          "oklch(0.15 0.0136 268.3)",
+          "oklch(0.26 0.0232 268.3)",
+          "oklch(0.38 0.0309 268.3)",
+          "oklch(0.50 0.0351 268.3)",
+          "oklch(0.62 0.0351 268.3)",
+          "oklch(0.74 0.0309 268.3)",
+          "oklch(0.86 0.0232 268.3)",
+          "oklch(0.95 0.0136 268.3)"
+        ]
+      },
+      "success": {
+        "role": "Semantic state",
+        "displayName": "Success green",
+        "canonical": "#166534",
+        "tonalRamp": [
+          "oklch(0.15 0.0391 151.3)",
+          "oklch(0.26 0.0668 151.3)",
+          "oklch(0.38 0.0937 151.3)",
+          "oklch(0.50 0.1066 151.3)",
+          "oklch(0.62 0.1066 151.3)",
+          "oklch(0.74 0.0937 151.3)",
+          "oklch(0.86 0.0703 151.3)",
+          "oklch(0.95 0.0412 151.3)"
+        ]
+      },
+      "success-soft": {
+        "role": "Semantic state",
+        "displayName": "Success tint",
+        "canonical": "#e8f5ec",
+        "tonalRamp": [
+          "oklch(0.15 0.0069 155.8)",
+          "oklch(0.26 0.0118 155.8)",
+          "oklch(0.38 0.0157 155.8)",
+          "oklch(0.50 0.0179 155.8)",
+          "oklch(0.62 0.0179 155.8)",
+          "oklch(0.74 0.0157 155.8)",
+          "oklch(0.86 0.0118 155.8)",
+          "oklch(0.95 0.0069 155.8)"
+        ]
+      },
+      "warning": {
+        "role": "Semantic state",
+        "displayName": "Warning amber",
+        "canonical": "#8a4a05",
+        "tonalRamp": [
+          "oklch(0.15 0.0346 58.3)",
+          "oklch(0.26 0.0590 58.3)",
+          "oklch(0.38 0.0872 58.3)",
+          "oklch(0.50 0.1099 58.3)",
+          "oklch(0.62 0.1099 58.3)",
+          "oklch(0.74 0.0966 58.3)",
+          "oklch(0.86 0.0725 58.3)",
+          "oklch(0.95 0.0296 58.3)"
+        ]
+      },
+      "warning-soft": {
+        "role": "Semantic state",
+        "displayName": "Warning tint",
+        "canonical": "#fff3dc",
+        "tonalRamp": [
+          "oklch(0.15 0.0125 83.7)",
+          "oklch(0.26 0.0213 83.7)",
+          "oklch(0.38 0.0284 83.7)",
+          "oklch(0.50 0.0323 83.7)",
+          "oklch(0.62 0.0323 83.7)",
+          "oklch(0.74 0.0284 83.7)",
+          "oklch(0.86 0.0213 83.7)",
+          "oklch(0.95 0.0125 83.7)"
+        ]
+      },
+      "info": {
+        "role": "Semantic state",
+        "displayName": "Information blue",
+        "canonical": "#1e4f8a",
+        "tonalRamp": [
+          "oklch(0.15 0.0422 255.1)",
+          "oklch(0.26 0.0721 255.1)",
+          "oklch(0.38 0.0961 255.1)",
+          "oklch(0.50 0.1094 255.1)",
+          "oklch(0.62 0.1094 255.1)",
+          "oklch(0.74 0.0961 255.1)",
+          "oklch(0.86 0.0685 255.1)",
+          "oklch(0.95 0.0240 255.1)"
+        ]
+      },
+      "info-soft": {
+        "role": "Semantic state",
+        "displayName": "Information tint",
+        "canonical": "#eaf3ff",
+        "tonalRamp": [
+          "oklch(0.15 0.0071 255.5)",
+          "oklch(0.26 0.0122 255.5)",
+          "oklch(0.38 0.0162 255.5)",
+          "oklch(0.50 0.0185 255.5)",
+          "oklch(0.62 0.0185 255.5)",
+          "oklch(0.74 0.0162 255.5)",
+          "oklch(0.86 0.0122 255.5)",
+          "oklch(0.95 0.0071 255.5)"
+        ]
+      },
+      "danger": {
+        "role": "Semantic state",
+        "displayName": "Error red",
+        "canonical": "#a32936",
+        "tonalRamp": [
+          "oklch(0.15 0.0598 19.9)",
+          "oklch(0.26 0.1022 19.9)",
+          "oklch(0.38 0.1361 19.9)",
+          "oklch(0.50 0.1550 19.9)",
+          "oklch(0.62 0.1550 19.9)",
+          "oklch(0.74 0.1361 19.9)",
+          "oklch(0.86 0.0751 19.9)",
+          "oklch(0.95 0.0238 19.9)"
+        ]
+      },
+      "danger-soft": {
+        "role": "Semantic state",
+        "displayName": "Error tint",
+        "canonical": "#fcecef",
+        "tonalRamp": [
+          "oklch(0.15 0.0067 4.5)",
+          "oklch(0.26 0.0115 4.5)",
+          "oklch(0.38 0.0154 4.5)",
+          "oklch(0.50 0.0175 4.5)",
+          "oklch(0.62 0.0175 4.5)",
+          "oklch(0.74 0.0154 4.5)",
+          "oklch(0.86 0.0115 4.5)",
+          "oklch(0.95 0.0067 4.5)"
+        ]
+      },
+      "neutral": {
+        "role": "Semantic state",
+        "displayName": "Neutral state",
+        "canonical": "#4b5563",
+        "tonalRamp": [
+          "oklch(0.15 0.0100 256.8)",
+          "oklch(0.26 0.0171 256.8)",
+          "oklch(0.38 0.0228 256.8)",
+          "oklch(0.50 0.0259 256.8)",
+          "oklch(0.62 0.0259 256.8)",
+          "oklch(0.74 0.0228 256.8)",
+          "oklch(0.86 0.0171 256.8)",
+          "oklch(0.95 0.0100 256.8)"
+        ]
+      },
+      "neutral-soft": {
+        "role": "Semantic state",
+        "displayName": "Neutral tint",
+        "canonical": "#eff2f5",
+        "tonalRamp": [
+          "oklch(0.15 0.0020 247.9)",
+          "oklch(0.26 0.0033 247.9)",
+          "oklch(0.38 0.0045 247.9)",
+          "oklch(0.50 0.0051 247.9)",
+          "oklch(0.62 0.0051 247.9)",
+          "oklch(0.74 0.0045 247.9)",
+          "oklch(0.86 0.0033 247.9)",
+          "oklch(0.95 0.0020 247.9)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "body": {
+        "displayName": "Body",
+        "purpose": "Principal reading and form text."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Compact supporting labels."
+      },
+      "metadata": {
+        "displayName": "Metadata",
+        "purpose": "Navigation, controls and record details."
+      },
+      "lead": {
+        "displayName": "Lead",
+        "purpose": "Primary task introductions."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Region headings."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Source code, sample input and output."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "feedback-duration",
+        "value": "150ms",
+        "purpose": "Short control and navigation state transitions; zero with reduced motion."
+      },
+      {
+        "name": "feedback-ease",
+        "value": "cubic-bezier(0.25, 1, 0.5, 1)",
+        "purpose": "Standard interaction easing."
+      },
+      {
+        "name": "inline-loading",
+        "value": "0.8s linear infinite",
+        "purpose": "Compact activity indicator only; static for reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "narrow-desktop",
+        "value": "1200px"
+      },
+      {
+        "name": "workspace-stack",
+        "value": "1050px"
+      },
+      {
+        "name": "navigation-stack",
+        "value": "700px"
+      },
+      {
+        "name": "table-stack",
+        "value": "640px"
+      },
+      {
+        "name": "confirmation-stack",
+        "value": "600px"
+      },
+      {
+        "name": "recovery-stack",
+        "value": "540px"
+      },
+      {
+        "name": "tab-compact",
+        "value": "480px"
+      },
+      {
+        "name": "narrow-phone",
+        "value": "375px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary action",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "ActionButton: explicit primary action, native button type; pending state disables it.",
+      "html": "<div class=\"ds-preview\"><div class=\"ds-preview-row\"><button class=\"ds-live-button\" type=\"button\">Open lab</button><button class=\"ds-live-button\" type=\"button\" disabled=\"\" aria-busy=\"true\">Loading…</button></div></div>",
+      "css": ".ds-preview {--lk-font-sans:\"LeeTKOB Host\", Arial, sans-serif;--lk-text-body:1rem;--lk-leading-body:1.5;--lk-ink:#162039;--lk-canvas:#fafbfc;--lk-space-3:12px;--lk-space-2:8px;--lk-focus-width:3px;--lk-focus:#3658cf;--lk-focus-offset:3px;--lk-control-height:44px;--lk-space-4:16px;--lk-rule-width:1px;--lk-primary:#3658cf;--lk-radius-control:8px;--lk-on-primary:#ffffff;--lk-text-small:0.875rem;--lk-weight-semibold:650;--lk-duration-feedback:150ms;--lk-ease-feedback:cubic-bezier(0.25, 1, 0.5, 1);--lk-primary-hover:#2c49b1;--lk-primary-pressed:#233b93;--lk-rule:#dce3ec;--lk-surface-subtle:#eaeff7;--lk-muted:#56637a;}\n.ds-preview { font-family:var(--lk-font-sans);font-size:var(--lk-text-body);line-height:var(--lk-leading-body);color:var(--lk-ink);background:var(--lk-canvas);min-width:0;padding:var(--lk-space-3); } .ds-preview-row {display:flex;gap:var(--lk-space-2);flex-wrap:wrap;align-items:center;} .ds-preview :is(a,button,input,select,section,div,nav) {box-sizing:border-box;} .ds-preview [hidden]{display:none;} .ds-preview :focus-visible {outline:var(--lk-focus-width) solid var(--lk-focus);outline-offset:var(--lk-focus-offset);} .ds-live-button,\n.ds-live-workspace button,\n.ds-primary-action,\n.ds-secondary-action {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  align-self: flex-start;\n  gap: var(--lk-space-2);\n  min-height: var(--lk-control-height);\n  min-width: 0;\n  max-width: 100%;\n  padding: var(--lk-space-2) var(--lk-space-4);\n  border: var(--lk-rule-width) solid var(--lk-primary);\n  border-radius: var(--lk-radius-control);\n  background: var(--lk-primary);\n  color: var(--lk-on-primary);\n  font: inherit;\n  font-size: var(--lk-text-small);\n  font-weight: var(--lk-weight-semibold);\n  line-height: 1.4;\n  text-align: center;\n  text-decoration: none;\n  white-space: normal;\n  overflow-wrap: break-word;\n  cursor: pointer;\n  transition:\n    background-color var(--lk-duration-feedback) var(--lk-ease-feedback),\n    border-color var(--lk-duration-feedback) var(--lk-ease-feedback),\n    color var(--lk-duration-feedback) var(--lk-ease-feedback);\n}\n\n.ds-live-workspace a.ds-live-button {\n  color: var(--lk-on-primary);\n}\n\n.ds-live-button:hover:not(:disabled),\n.ds-live-workspace button:hover:not(:disabled),\n.ds-primary-action:hover:not(:disabled) {\n  border-color: var(--lk-primary-hover);\n  background: var(--lk-primary-hover);\n}\n\n.ds-live-button:active:not(:disabled),\n.ds-primary-action:active:not(:disabled) {\n  border-color: var(--lk-primary-pressed);\n  background: var(--lk-primary-pressed);\n}\n\n.ds-live-button:focus-visible,\n.ds-live-workspace .ds-live-button:focus-visible,\n.ds-primary-action:focus-visible,\n.ds-secondary-action:focus-visible {\n  outline: var(--lk-focus-width) solid var(--lk-focus);\n  outline-offset: var(--lk-focus-offset);\n}\n\n.ds-live-button:disabled,\n.ds-live-workspace button:disabled,\n.ds-primary-action:disabled,\n.ds-secondary-action:disabled {\n  cursor: not-allowed;\n  border-color: var(--lk-rule);\n  background: var(--lk-surface-subtle);\n  color: var(--lk-muted);\n}\n\n@media (forced-colors: active) {\n  .ds-lk-control:focus-visible,\n  .ds-lk-checkbox > input:focus-visible,\n  .ds-live-button:focus-visible,\n  .ds-primary-action:focus-visible,\n  .ds-secondary-action:focus-visible {\n    outline-color: Highlight;\n  }\n}\n\n@media (max-width: 640px) {\n\n  .ds-live-table--stack .ds-live-cell-action .ds-live-button {\n    width: 100%;\n    min-height: var(--lk-control-height);\n  }\n}\n.ds-lk-confirmation-actions > .ds-live-button {\n  min-width: 0;\n}\n\n@media (max-width: 600px) {\n  .ds-lk-confirmation-actions > .ds-live-button {\n    flex: 1 1 100%;\n  }\n}\n\n.ds-workspace-masthead .ds-live-button {\n  align-self: center;\n  justify-self: end;\n  flex: 0 0 auto;\n  white-space: nowrap;\n}\n\n@media (max-width: 1050px) {\n}\n\n@media (max-width: 540px) {\n}\n\n@media(prefers-reduced-motion:reduce){.ds-preview{--lk-duration-feedback:0s;}}"
+    },
+    {
+      "name": "Secondary action",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "ActionButton: secondary or recovery action with neutral outline.",
+      "html": "<div class=\"ds-preview\"><div class=\"ds-preview-row\"><button class=\"ds-live-button ds-live-button-secondary\" type=\"button\">Refresh</button><button class=\"ds-live-button ds-live-button-secondary\" type=\"button\" disabled=\"\">Refresh</button></div></div>",
+      "css": ".ds-preview {--lk-font-sans:\"LeeTKOB Host\", Arial, sans-serif;--lk-text-body:1rem;--lk-leading-body:1.5;--lk-ink:#162039;--lk-canvas:#fafbfc;--lk-space-3:12px;--lk-space-2:8px;--lk-focus-width:3px;--lk-focus:#3658cf;--lk-focus-offset:3px;--lk-control-height:44px;--lk-space-4:16px;--lk-rule-width:1px;--lk-primary:#3658cf;--lk-radius-control:8px;--lk-on-primary:#ffffff;--lk-text-small:0.875rem;--lk-weight-semibold:650;--lk-duration-feedback:150ms;--lk-ease-feedback:cubic-bezier(0.25, 1, 0.5, 1);--lk-primary-hover:#2c49b1;--lk-primary-pressed:#233b93;--lk-control-border:#718198;--lk-surface:#ffffff;--lk-muted:#56637a;--lk-surface-subtle:#eaeff7;--lk-primary-soft:#e8eefc;--lk-rule:#dce3ec;}\n.ds-preview { font-family:var(--lk-font-sans);font-size:var(--lk-text-body);line-height:var(--lk-leading-body);color:var(--lk-ink);background:var(--lk-canvas);min-width:0;padding:var(--lk-space-3); } .ds-preview-row {display:flex;gap:var(--lk-space-2);flex-wrap:wrap;align-items:center;} .ds-preview :is(a,button,input,select,section,div,nav) {box-sizing:border-box;} .ds-preview [hidden]{display:none;} .ds-preview :focus-visible {outline:var(--lk-focus-width) solid var(--lk-focus);outline-offset:var(--lk-focus-offset);} .ds-live-button,\n.ds-live-workspace button,\n.ds-primary-action,\n.ds-secondary-action {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  align-self: flex-start;\n  gap: var(--lk-space-2);\n  min-height: var(--lk-control-height);\n  min-width: 0;\n  max-width: 100%;\n  padding: var(--lk-space-2) var(--lk-space-4);\n  border: var(--lk-rule-width) solid var(--lk-primary);\n  border-radius: var(--lk-radius-control);\n  background: var(--lk-primary);\n  color: var(--lk-on-primary);\n  font: inherit;\n  font-size: var(--lk-text-small);\n  font-weight: var(--lk-weight-semibold);\n  line-height: 1.4;\n  text-align: center;\n  text-decoration: none;\n  white-space: normal;\n  overflow-wrap: break-word;\n  cursor: pointer;\n  transition:\n    background-color var(--lk-duration-feedback) var(--lk-ease-feedback),\n    border-color var(--lk-duration-feedback) var(--lk-ease-feedback),\n    color var(--lk-duration-feedback) var(--lk-ease-feedback);\n}\n\n.ds-live-workspace a.ds-live-button {\n  color: var(--lk-on-primary);\n}\n\n.ds-live-button:hover:not(:disabled),\n.ds-live-workspace button:hover:not(:disabled),\n.ds-primary-action:hover:not(:disabled) {\n  border-color: var(--lk-primary-hover);\n  background: var(--lk-primary-hover);\n}\n\n.ds-live-button:active:not(:disabled),\n.ds-primary-action:active:not(:disabled) {\n  border-color: var(--lk-primary-pressed);\n  background: var(--lk-primary-pressed);\n}\n\n.ds-live-button-secondary,\n.ds-live-workspace .ds-live-button-secondary,\n.ds-secondary-action {\n  border-color: var(--lk-control-border);\n  background: var(--lk-surface);\n  color: var(--lk-ink);\n}\n\n.ds-live-workspace a.ds-live-button-secondary {\n  color: var(--lk-ink);\n}\n\n.ds-live-button-secondary:hover:not(:disabled),\n.ds-live-workspace .ds-live-button-secondary:hover:not(:disabled),\n.ds-secondary-action:hover:not(:disabled) {\n  border-color: var(--lk-muted);\n  background: var(--lk-surface-subtle);\n  color: var(--lk-ink);\n}\n\n.ds-live-button-secondary:active:not(:disabled),\n.ds-live-workspace .ds-live-button-secondary:active:not(:disabled),\n.ds-secondary-action:active:not(:disabled) {\n  border-color: var(--lk-primary);\n  background: var(--lk-primary-soft);\n  color: var(--lk-ink);\n}\n\n.ds-live-button:focus-visible,\n.ds-live-workspace .ds-live-button:focus-visible,\n.ds-primary-action:focus-visible,\n.ds-secondary-action:focus-visible {\n  outline: var(--lk-focus-width) solid var(--lk-focus);\n  outline-offset: var(--lk-focus-offset);\n}\n\n.ds-live-button:disabled,\n.ds-live-workspace button:disabled,\n.ds-primary-action:disabled,\n.ds-secondary-action:disabled {\n  cursor: not-allowed;\n  border-color: var(--lk-rule);\n  background: var(--lk-surface-subtle);\n  color: var(--lk-muted);\n}\n\n@media (forced-colors: active) {\n  .ds-lk-control:focus-visible,\n  .ds-lk-checkbox > input:focus-visible,\n  .ds-live-button:focus-visible,\n  .ds-primary-action:focus-visible,\n  .ds-secondary-action:focus-visible {\n    outline-color: Highlight;\n  }\n}\n\n@media (max-width: 640px) {\n\n  .ds-live-table--stack .ds-live-cell-action .ds-live-button {\n    width: 100%;\n    min-height: var(--lk-control-height);\n  }\n}\n.ds-lk-confirmation-actions > .ds-live-button {\n  min-width: 0;\n}\n\n@media (max-width: 600px) {\n  .ds-lk-confirmation-actions > .ds-live-button {\n    flex: 1 1 100%;\n  }\n}\n\n.ds-workspace-masthead .ds-live-button {\n  align-self: center;\n  justify-self: end;\n  flex: 0 0 auto;\n  white-space: nowrap;\n}\n\n@media (max-width: 1050px) {\n}\n\n@media (max-width: 540px) {\n}\n\n@media(prefers-reduced-motion:reduce){.ds-preview{--lk-duration-feedback:0s;}}"
+    },
+    {
+      "name": "Text field",
+      "kind": "input",
+      "refersTo": "field-control",
+      "description": "InputField: native label, helper, invalid state and error message; sample values only.",
+      "html": "<div class=\"ds-preview\"><div class=\"ds-live-field ds-lk-field\"><label for=\"preview-email\">Email</label><input type=\"email\" id=\"preview-email\" class=\"ds-lk-control\" aria-describedby=\"preview-email-error\" aria-invalid=\"true\" value=\"student\"/><p id=\"preview-email-error\" class=\"ds-lk-field-error\" role=\"alert\">Enter a valid email address.</p></div></div>",
+      "css": ".ds-preview {--lk-font-sans:\"LeeTKOB Host\", Arial, sans-serif;--lk-text-body:1rem;--lk-leading-body:1.5;--lk-ink:#162039;--lk-canvas:#fafbfc;--lk-space-3:12px;--lk-space-2:8px;--lk-focus-width:3px;--lk-focus:#3658cf;--lk-focus-offset:3px;--lk-text-small:0.875rem;--lk-weight-medium:500;--lk-weight-regular:400;--lk-danger:#a32936;--lk-control-height-comfortable:48px;--lk-rule-width:1px;--lk-control-border:#718198;--lk-radius-control:8px;--lk-surface:#ffffff;--lk-primary:#3658cf;--lk-duration-feedback:150ms;--lk-ease-feedback:cubic-bezier(0.25, 1, 0.5, 1);--lk-muted:#56637a;--lk-surface-subtle:#eaeff7;}\n.ds-preview { font-family:var(--lk-font-sans);font-size:var(--lk-text-body);line-height:var(--lk-leading-body);color:var(--lk-ink);background:var(--lk-canvas);min-width:0;padding:var(--lk-space-3); } .ds-preview-row {display:flex;gap:var(--lk-space-2);flex-wrap:wrap;align-items:center;} .ds-preview :is(a,button,input,select,section,div,nav) {box-sizing:border-box;} .ds-preview [hidden]{display:none;} .ds-preview :focus-visible {outline:var(--lk-focus-width) solid var(--lk-focus);outline-offset:var(--lk-focus-offset);} .ds-live-field,\n.ds-lk-field {\n  display: flex;\n  flex-direction: column;\n  gap: var(--lk-space-2);\n  min-width: 0;\n  font-size: var(--lk-text-small);\n  font-weight: var(--lk-weight-medium);\n  line-height: var(--lk-leading-body);\n}\n\n.ds-lk-field-description,\n.ds-lk-field-error {\n  margin: 0;\n  font-size: var(--lk-text-small);\n  font-weight: var(--lk-weight-regular);\n  overflow-wrap: anywhere;\n}\n\n.ds-lk-field-error {\n  color: var(--lk-danger);\n}\n\n.ds-lk-field {\n  width: 100%;\n}\n\n.ds-lk-control,\n.ds-field :is(input, textarea, select),\n.ds-catalog-filters select,\n.ds-live-workspace\n  :is(\n    input:not(:where([type=\"radio\"], [type=\"checkbox\"], [type=\"file\"], [type=\"hidden\"])),\n    textarea,\n    select\n  ) {\n  width: 100%;\n  min-width: 0;\n  max-width: 100%;\n  min-height: var(--lk-control-height-comfortable);\n  padding: var(--lk-space-2) var(--lk-space-3);\n  border: var(--lk-rule-width) solid var(--lk-control-border);\n  border-radius: var(--lk-radius-control);\n  background: var(--lk-surface);\n  color: var(--lk-ink);\n  font: inherit;\n  font-size: var(--lk-text-body);\n  font-weight: var(--lk-weight-regular);\n  line-height: var(--lk-leading-body);\n  caret-color: var(--lk-primary);\n  transition: border-color var(--lk-duration-feedback) var(--lk-ease-feedback);\n}\n\n.ds-lk-control::placeholder,\n.ds-field :is(input, textarea)::placeholder,\n.ds-live-workspace :is(input, textarea)::placeholder {\n  color: var(--lk-muted);\n  opacity: 1;\n}\n\n.ds-lk-control:where(:hover:not(:disabled)),\n.ds-field :is(input, textarea, select):where(:hover:not(:disabled)),\n.ds-catalog-filters select:where(:hover:not(:disabled)),\n.ds-live-workspace\n  :is(\n    input:not(:where([type=\"radio\"], [type=\"checkbox\"], [type=\"file\"], [type=\"hidden\"])),\n    textarea,\n    select\n  ):where(:hover:not(:disabled)) {\n  border-color: var(--lk-muted);\n}\n\n.ds-lk-control:focus-visible,\n.ds-field :is(input, textarea, select):focus-visible,\n.ds-catalog-filters select:focus-visible,\n.ds-live-workspace\n  :is(\n    input:not(:where([type=\"radio\"], [type=\"checkbox\"], [type=\"file\"], [type=\"hidden\"])),\n    textarea,\n    select\n  ):focus-visible {\n  outline: var(--lk-focus-width) solid var(--lk-focus);\n  outline-offset: var(--lk-focus-offset);\n  border-color: var(--lk-primary);\n}\n\n.ds-lk-control[aria-invalid=\"true\"],\n.ds-field :is(input, textarea, select)[aria-invalid=\"true\"],\n.ds-live-workspace :is(input, textarea, select)[aria-invalid=\"true\"] {\n  border-color: var(--lk-danger);\n}\n\n.ds-lk-control:disabled,\n.ds-field :is(input, textarea, select):disabled,\n.ds-catalog-filters select:disabled,\n.ds-live-workspace\n  :is(\n    input:not(:where([type=\"radio\"], [type=\"checkbox\"], [type=\"file\"], [type=\"hidden\"])),\n    textarea,\n    select\n  ):disabled {\n  background: var(--lk-surface-subtle);\n  color: var(--lk-muted);\n  cursor: not-allowed;\n  opacity: 1;\n}\n\n.ds-lk-control[readonly],\n.ds-live-workspace :is(input, textarea)[readonly] {\n  background: var(--lk-surface-subtle);\n  color: var(--lk-ink);\n}\n\ntextarea.ds-lk-control,\n.ds-field textarea,\n.ds-live-workspace textarea:not(.ds-live-editor) {\n  resize: vertical;\n}\n\n@media (forced-colors: active) {\n  .ds-lk-control[aria-invalid=\"true\"],\n  .ds-live-workspace :is(input, textarea, select)[aria-invalid=\"true\"] {\n    border: 2px solid Mark;\n  }\n  .ds-lk-control:focus-visible,\n  .ds-lk-checkbox > input:focus-visible,\n  .ds-live-button:focus-visible,\n  .ds-primary-action:focus-visible,\n  .ds-secondary-action:focus-visible {\n    outline-color: Highlight;\n  }\n}\n\n@media (max-width: 1050px) {\n}\n\n@media (max-width: 540px) {\n}\n\n@media(prefers-reduced-motion:reduce){.ds-preview{--lk-duration-feedback:0s;}}"
+    },
+    {
+      "name": "Select field",
+      "kind": "input",
+      "refersTo": "field-control",
+      "description": "SelectField: native choice and type-ahead, preserving real option semantics.",
+      "html": "<div class=\"ds-preview\"><div class=\"ds-live-field ds-lk-field\"><label for=\"preview-class\">Class</label><select id=\"preview-class\" class=\"ds-lk-control\"><option value=\"synthetic\" selected=\"\">Algorithms class</option></select></div></div>",
+      "css": ".ds-preview {--lk-font-sans:\"LeeTKOB Host\", Arial, sans-serif;--lk-text-body:1rem;--lk-leading-body:1.5;--lk-ink:#162039;--lk-canvas:#fafbfc;--lk-space-3:12px;--lk-space-2:8px;--lk-focus-width:3px;--lk-focus:#3658cf;--lk-focus-offset:3px;--lk-text-small:0.875rem;--lk-weight-medium:500;--lk-control-height-comfortable:48px;--lk-rule-width:1px;--lk-control-border:#718198;--lk-radius-control:8px;--lk-surface:#ffffff;--lk-weight-regular:400;--lk-primary:#3658cf;--lk-duration-feedback:150ms;--lk-ease-feedback:cubic-bezier(0.25, 1, 0.5, 1);--lk-muted:#56637a;--lk-danger:#a32936;--lk-surface-subtle:#eaeff7;}\n.ds-preview { font-family:var(--lk-font-sans);font-size:var(--lk-text-body);line-height:var(--lk-leading-body);color:var(--lk-ink);background:var(--lk-canvas);min-width:0;padding:var(--lk-space-3); } .ds-preview-row {display:flex;gap:var(--lk-space-2);flex-wrap:wrap;align-items:center;} .ds-preview :is(a,button,input,select,section,div,nav) {box-sizing:border-box;} .ds-preview [hidden]{display:none;} .ds-preview :focus-visible {outline:var(--lk-focus-width) solid var(--lk-focus);outline-offset:var(--lk-focus-offset);} .ds-live-field,\n.ds-lk-field {\n  display: flex;\n  flex-direction: column;\n  gap: var(--lk-space-2);\n  min-width: 0;\n  font-size: var(--lk-text-small);\n  font-weight: var(--lk-weight-medium);\n  line-height: var(--lk-leading-body);\n}\n\n.ds-lk-field {\n  width: 100%;\n}\n\n.ds-lk-control,\n.ds-field :is(input, textarea, select),\n.ds-catalog-filters select,\n.ds-live-workspace\n  :is(\n    input:not(:where([type=\"radio\"], [type=\"checkbox\"], [type=\"file\"], [type=\"hidden\"])),\n    textarea,\n    select\n  ) {\n  width: 100%;\n  min-width: 0;\n  max-width: 100%;\n  min-height: var(--lk-control-height-comfortable);\n  padding: var(--lk-space-2) var(--lk-space-3);\n  border: var(--lk-rule-width) solid var(--lk-control-border);\n  border-radius: var(--lk-radius-control);\n  background: var(--lk-surface);\n  color: var(--lk-ink);\n  font: inherit;\n  font-size: var(--lk-text-body);\n  font-weight: var(--lk-weight-regular);\n  line-height: var(--lk-leading-body);\n  caret-color: var(--lk-primary);\n  transition: border-color var(--lk-duration-feedback) var(--lk-ease-feedback);\n}\n\n.ds-lk-control::placeholder,\n.ds-field :is(input, textarea)::placeholder,\n.ds-live-workspace :is(input, textarea)::placeholder {\n  color: var(--lk-muted);\n  opacity: 1;\n}\n\n.ds-lk-control:where(:hover:not(:disabled)),\n.ds-field :is(input, textarea, select):where(:hover:not(:disabled)),\n.ds-catalog-filters select:where(:hover:not(:disabled)),\n.ds-live-workspace\n  :is(\n    input:not(:where([type=\"radio\"], [type=\"checkbox\"], [type=\"file\"], [type=\"hidden\"])),\n    textarea,\n    select\n  ):where(:hover:not(:disabled)) {\n  border-color: var(--lk-muted);\n}\n\n.ds-lk-control:focus-visible,\n.ds-field :is(input, textarea, select):focus-visible,\n.ds-catalog-filters select:focus-visible,\n.ds-live-workspace\n  :is(\n    input:not(:where([type=\"radio\"], [type=\"checkbox\"], [type=\"file\"], [type=\"hidden\"])),\n    textarea,\n    select\n  ):focus-visible {\n  outline: var(--lk-focus-width) solid var(--lk-focus);\n  outline-offset: var(--lk-focus-offset);\n  border-color: var(--lk-primary);\n}\n\n.ds-lk-control[aria-invalid=\"true\"],\n.ds-field :is(input, textarea, select)[aria-invalid=\"true\"],\n.ds-live-workspace :is(input, textarea, select)[aria-invalid=\"true\"] {\n  border-color: var(--lk-danger);\n}\n\n.ds-lk-control:disabled,\n.ds-field :is(input, textarea, select):disabled,\n.ds-catalog-filters select:disabled,\n.ds-live-workspace\n  :is(\n    input:not(:where([type=\"radio\"], [type=\"checkbox\"], [type=\"file\"], [type=\"hidden\"])),\n    textarea,\n    select\n  ):disabled {\n  background: var(--lk-surface-subtle);\n  color: var(--lk-muted);\n  cursor: not-allowed;\n  opacity: 1;\n}\n\n.ds-lk-control[readonly],\n.ds-live-workspace :is(input, textarea)[readonly] {\n  background: var(--lk-surface-subtle);\n  color: var(--lk-ink);\n}\n\ntextarea.ds-lk-control,\n.ds-field textarea,\n.ds-live-workspace textarea:not(.ds-live-editor) {\n  resize: vertical;\n}\n\n@media (forced-colors: active) {\n  .ds-lk-control[aria-invalid=\"true\"],\n  .ds-live-workspace :is(input, textarea, select)[aria-invalid=\"true\"] {\n    border: 2px solid Mark;\n  }\n  .ds-lk-control:focus-visible,\n  .ds-lk-checkbox > input:focus-visible,\n  .ds-live-button:focus-visible,\n  .ds-primary-action:focus-visible,\n  .ds-secondary-action:focus-visible {\n    outline-color: Highlight;\n  }\n}\n\n@media (max-width: 1050px) {\n}\n\n@media (max-width: 540px) {\n}\n\n@media(prefers-reduced-motion:reduce){.ds-preview{--lk-duration-feedback:0s;}}"
+    },
+    {
+      "name": "Status cue",
+      "kind": "chip",
+      "refersTo": "status-success",
+      "description": "StatusCue: explicit text pairs with a semantic tone; not an inferred grade.",
+      "html": "<div class=\"ds-preview\"><div class=\"ds-preview-row\"><span class=\"ds-live-status ds-live-status--ok\">Accepted</span><span class=\"ds-live-status ds-live-status--warn\">Review pending</span><span class=\"ds-live-status\">Not published</span></div></div>",
+      "css": ".ds-preview {--lk-font-sans:\"LeeTKOB Host\", Arial, sans-serif;--lk-text-body:1rem;--lk-leading-body:1.5;--lk-ink:#162039;--lk-canvas:#fafbfc;--lk-space-3:12px;--lk-space-2:8px;--lk-focus-width:3px;--lk-focus:#3658cf;--lk-focus-offset:3px;--lk-radius-small:6px;--lk-neutral-soft:#eff2f5;--lk-neutral:#4b5563;--lk-space-1:4px;--lk-text-small:0.875rem;--lk-weight-medium:500;--lk-success-soft:#e8f5ec;--lk-success:#166534;--lk-warning-soft:#fff3dc;--lk-warning:#8a4a05;}\n.ds-preview { font-family:var(--lk-font-sans);font-size:var(--lk-text-body);line-height:var(--lk-leading-body);color:var(--lk-ink);background:var(--lk-canvas);min-width:0;padding:var(--lk-space-3); } .ds-preview-row {display:flex;gap:var(--lk-space-2);flex-wrap:wrap;align-items:center;} .ds-preview :is(a,button,input,select,section,div,nav) {box-sizing:border-box;} .ds-preview [hidden]{display:none;} .ds-preview :focus-visible {outline:var(--lk-focus-width) solid var(--lk-focus);outline-offset:var(--lk-focus-offset);} .ds-live-status {\n  display: inline-flex;\n  align-items: center;\n  gap: var(--lk-space-2);\n  min-width: 0;\n  max-width: 100%;\n  border-radius: var(--lk-radius-small);\n  background: var(--lk-neutral-soft);\n  color: var(--lk-neutral);\n  padding: var(--lk-space-1) var(--lk-space-2);\n  font-size: var(--lk-text-small);\n  font-weight: var(--lk-weight-medium);\n  line-height: 1.4;\n  white-space: normal;\n  overflow-wrap: anywhere;\n}\n\n.ds-live-status::before {\n  content: \"\";\n  flex: 0 0 6px;\n  height: 6px;\n  border-radius: 50%;\n  background: currentColor;\n}\n\n.ds-live-status--ok {\n  background: var(--lk-success-soft);\n  color: var(--lk-success);\n}\n\n.ds-live-status--warn {\n  background: var(--lk-warning-soft);\n  color: var(--lk-warning);\n}\n\n@media (forced-colors: active) {\n\n  .ds-live-status {\n    border: 1px solid CanvasText;\n  }\n}\n\n@media (max-width: 1050px) {\n}\n\n@media (max-width: 540px) {\n}\n\n@media(prefers-reduced-motion:reduce){.ds-preview{--lk-duration-feedback:0s;}}"
+    },
+    {
+      "name": "Workspace navigation",
+      "kind": "nav",
+      "refersTo": "navigation-active",
+      "description": "WorkspaceNavView: role-specific links with one selected location, shown for a Student.",
+      "html": "<div class=\"ds-preview\"><nav class=\"ds-workspace-nav\" aria-label=\"Workspace\"><p class=\"ds-nav-label\">Workspace</p><ul class=\"ds-workspace-nav-list\" role=\"list\"><li><a class=\"ds-workspace-nav-item\" href=\"/live/dashboard\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><path d=\"M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z\"></path></svg><span>Overview</span></a></li><li><a class=\"ds-workspace-nav-item ds-is-active\" aria-current=\"page\" href=\"/labs\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><path d=\"M5 3h14v18H5zM9 7h6M9 11h6M9 15h3\"></path></svg><span>Labs</span></a></li><li><a class=\"ds-workspace-nav-item\" href=\"/live/classes\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><path d=\"M3 4h7l2 2h9v14H3z\"></path></svg><span>Classes</span></a></li></ul></nav></div>",
+      "css": ".ds-preview {--lk-font-sans:\"LeeTKOB Host\", Arial, sans-serif;--lk-text-body:1rem;--lk-leading-body:1.5;--lk-ink:#162039;--lk-canvas:#fafbfc;--lk-space-3:12px;--lk-space-2:8px;--lk-focus-width:3px;--lk-focus:#3658cf;--lk-focus-offset:3px;--lk-masthead-height:72px;--lk-space-5:24px;--lk-muted:#56637a;--lk-text-label:0.75rem;--lk-weight-semibold:650;--lk-space-1:4px;--lk-control-height-comfortable:48px;--lk-rule-width:1px;--lk-radius-control:8px;--lk-text-small:0.875rem;--lk-duration-feedback:150ms;--lk-ease-feedback:cubic-bezier(0.25, 1, 0.5, 1);--lk-surface-subtle:#eaeff7;--lk-primary:#3658cf;--lk-primary-soft:#e8eefc;--lk-primary-pressed:#233b93;--lk-space-4:16px;}\n.ds-preview { font-family:var(--lk-font-sans);font-size:var(--lk-text-body);line-height:var(--lk-leading-body);color:var(--lk-ink);background:var(--lk-canvas);min-width:0;padding:var(--lk-space-3); } .ds-preview-row {display:flex;gap:var(--lk-space-2);flex-wrap:wrap;align-items:center;} .ds-preview :is(a,button,input,select,section,div,nav) {box-sizing:border-box;} .ds-preview [hidden]{display:none;} .ds-preview :focus-visible {outline:var(--lk-focus-width) solid var(--lk-focus);outline-offset:var(--lk-focus-offset);} .ds-workspace-nav {\n  position: sticky;\n  inset-block-start: var(--lk-masthead-height);\n  max-block-size: calc(100dvh - var(--lk-masthead-height));\n  overflow-y: auto;\n  padding: var(--lk-space-5) var(--lk-space-3);\n  scroll-padding-block: var(--lk-space-3);\n}\n\n.ds-nav-label {\n  margin: 0 var(--lk-space-3) var(--lk-space-3);\n  color: var(--lk-muted);\n  font-size: var(--lk-text-label);\n  font-weight: var(--lk-weight-semibold);\n}\n\n.ds-workspace-nav-list {\n  display: grid;\n  gap: var(--lk-space-1);\n  margin: 0;\n  padding: 0;\n  list-style: none;\n}\n\n.ds-workspace-nav-list > li {\n  display: flex;\n  min-width: 0;\n}\n\n.ds-workspace-nav-item {\n  display: flex;\n  flex: 1 1 auto;\n  align-items: center;\n  gap: var(--lk-space-2);\n  min-width: 0;\n  min-height: var(--lk-control-height-comfortable);\n  padding: var(--lk-space-2) var(--lk-space-3);\n  border: var(--lk-rule-width) solid transparent;\n  border-radius: var(--lk-radius-control);\n  color: var(--lk-muted);\n  font-size: var(--lk-text-small);\n  font-weight: var(--lk-weight-semibold);\n  text-decoration: none;\n  overflow-wrap: anywhere;\n  transition:\n    background-color var(--lk-duration-feedback) var(--lk-ease-feedback),\n    color var(--lk-duration-feedback) var(--lk-ease-feedback);\n}\n\n.ds-workspace-nav-item span {\n  min-width: 0;\n}\n\n.ds-workspace-nav-item svg {\n  flex: none;\n}\n\n.ds-workspace-nav-item:hover {\n  background: var(--lk-surface-subtle);\n  color: var(--lk-ink);\n}\n\n.ds-workspace-nav-item.ds-is-active,\n.ds-workspace-nav-item.ds-is-active:hover {\n  border-color: var(--lk-primary);\n  background: var(--lk-primary-soft);\n  color: var(--lk-primary-pressed);\n}\n\n.ds-workspace-nav-item:focus-visible {\n  outline-offset: -3px;\n}\n\n@media (max-width: 1200px) {\n  .ds-workspace-nav {\n    padding-inline: var(--lk-space-2);\n  }\n}\n\n@media (max-width: 1050px) {\n  .ds-page-shell--wide .ds-workspace-nav {\n    position: static;\n    max-block-size: none;\n    overflow: visible;\n    padding: var(--lk-space-2) var(--lk-space-4);\n  }\n  .ds-page-shell--wide .ds-workspace-nav-list {\n    grid-template-columns: repeat(auto-fit, minmax(116px, 1fr));\n  }\n  .ds-page-shell--wide .ds-nav-label {\n    display: none;\n  }\n}\n\n@media (max-width: 700px) {\n  .ds-workspace-nav,\n  .ds-page-shell--wide .ds-workspace-nav {\n    position: static;\n    max-block-size: none;\n    overflow: visible;\n    padding: var(--lk-space-2) var(--lk-space-3);\n  }\n  .ds-workspace-nav-list,\n  .ds-page-shell--wide .ds-workspace-nav-list {\n    grid-template-columns: repeat(auto-fit, minmax(116px, 1fr));\n  }\n  .ds-nav-label {\n    display: none;\n  }\n  .ds-workspace-nav-item {\n    padding-inline: var(--lk-space-2);\n  }\n}\n\n@media (max-width: 540px) {\n}\n\n@media (max-width: 375px) {\n  .ds-workspace-nav-list,\n  .ds-page-shell--wide .ds-workspace-nav-list {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n  }\n  .ds-workspace-nav-list > li:last-child:nth-child(odd) {\n    grid-column: 1 / -1;\n  }\n}\n\n@media (forced-colors: active) {\n  .ds-workspace-nav-item.ds-is-active {\n    border-color: Highlight;\n    color: LinkText;\n  }\n}\n\n@media(prefers-reduced-motion:reduce){.ds-preview{--lk-duration-feedback:0s;}}"
+    },
+    {
+      "name": "Workspace tabs",
+      "kind": "custom",
+      "description": "TabList and TabPanel: one selected task context, linked native semantics and visible focus.",
+      "html": "<div class=\"ds-preview\"><div><div aria-label=\"Lab information\" class=\"ds-lk-tabs\" role=\"tablist\"><button type=\"button\" role=\"tab\" id=\"preview-tabs-tab-problem\" aria-controls=\"preview-tabs-panel-problem\" aria-selected=\"true\" tabindex=\"0\">Problem</button><button type=\"button\" role=\"tab\" id=\"preview-tabs-tab-history\" aria-controls=\"preview-tabs-panel-history\" aria-selected=\"false\" tabindex=\"-1\">History</button></div><section class=\"ds-lk-tab-panel\" role=\"tabpanel\" id=\"preview-tabs-panel-problem\" aria-labelledby=\"preview-tabs-tab-problem\" tabindex=\"0\">Read the problem statement.</section><section class=\"ds-lk-tab-panel\" role=\"tabpanel\" id=\"preview-tabs-panel-history\" aria-labelledby=\"preview-tabs-tab-history\" hidden=\"\" tabindex=\"0\">No submissions yet.</section></div></div>",
+      "css": ".ds-preview {--lk-font-sans:\"LeeTKOB Host\", Arial, sans-serif;--lk-text-body:1rem;--lk-leading-body:1.5;--lk-ink:#162039;--lk-canvas:#fafbfc;--lk-space-3:12px;--lk-space-2:8px;--lk-focus-width:3px;--lk-focus:#3658cf;--lk-focus-offset:3px;--lk-rule-width:1px;--lk-rule:#dce3ec;--lk-control-height:44px;--lk-rule-emphasis:2px;--lk-muted:#56637a;--lk-text-small:0.875rem;--lk-weight-semibold:650;--lk-surface-subtle:#eaeff7;--lk-primary:#3658cf;--lk-primary-soft:#e8eefc;--lk-primary-pressed:#233b93;}\n.ds-preview { font-family:var(--lk-font-sans);font-size:var(--lk-text-body);line-height:var(--lk-leading-body);color:var(--lk-ink);background:var(--lk-canvas);min-width:0;padding:var(--lk-space-3); } .ds-preview-row {display:flex;gap:var(--lk-space-2);flex-wrap:wrap;align-items:center;} .ds-preview :is(a,button,input,select,section,div,nav) {box-sizing:border-box;} .ds-preview [hidden]{display:none;} .ds-preview :focus-visible {outline:var(--lk-focus-width) solid var(--lk-focus);outline-offset:var(--lk-focus-offset);} .ds-lk-tabs,\n.ds-problem-tabs {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));\n  min-width: 0;\n  max-width: 100%;\n  border-bottom: var(--lk-rule-width) solid var(--lk-rule);\n}\n.ds-lk-tab-panel {\n  min-width: 0;\n  max-width: 100%;\n  overflow-wrap: anywhere;\n}\n\n:is(.ds-lk-tabs, .ds-problem-tabs) [role=\"tab\"],\n.ds-live-workspace :is(.ds-lk-tabs, .ds-problem-tabs) [role=\"tab\"] {\n  flex: 1 1 auto;\n  width: 100%;\n  align-self: stretch;\n  min-height: var(--lk-control-height);\n  padding: var(--lk-space-2);\n  border: 0;\n  border-bottom: var(--lk-rule-emphasis) solid transparent;\n  border-radius: 0;\n  background: transparent;\n  color: var(--lk-muted);\n  font-size: var(--lk-text-small);\n  font-weight: var(--lk-weight-semibold);\n  white-space: normal;\n  overflow-wrap: anywhere;\n}\n\n:is(.ds-lk-tabs, .ds-problem-tabs) [role=\"tab\"]:hover:not(:disabled),\n.ds-live-workspace :is(.ds-lk-tabs, .ds-problem-tabs) [role=\"tab\"]:hover:not(:disabled) {\n  background: var(--lk-surface-subtle);\n  color: var(--lk-ink);\n}\n\n:is(.ds-lk-tabs, .ds-problem-tabs) [role=\"tab\"][aria-selected=\"true\"],\n.ds-live-workspace :is(.ds-lk-tabs, .ds-problem-tabs) [role=\"tab\"][aria-selected=\"true\"] {\n  border-bottom-color: var(--lk-primary);\n  background: var(--lk-primary-soft);\n  color: var(--lk-primary-pressed);\n}\n\n:is(.ds-lk-tabs, .ds-problem-tabs) [role=\"tab\"]:focus-visible {\n  outline: var(--lk-focus-width) solid var(--lk-focus);\n  outline-offset: calc(-1 * var(--lk-focus-width));\n}\n\n@media (forced-colors: active) {\n  :is(.ds-lk-tabs, .ds-problem-tabs) [role=\"tab\"][aria-selected=\"true\"] {\n    border-bottom: 3px solid Highlight;\n  }\n}\n\n@media (max-width: 1050px) {\n}\n\n@media (max-width: 540px) {\n}\n\n@media(prefers-reduced-motion:reduce){.ds-preview{--lk-duration-feedback:0s;}}"
+    },
+    {
+      "name": "Persistent error feedback",
+      "kind": "custom",
+      "refersTo": "feedback-error",
+      "description": "Feedback: caller-owned error with an assertive announcement near the affected task.",
+      "html": "<div class=\"ds-preview\"><p class=\"ds-lk-feedback\" data-tone=\"error\" role=\"alert\">Could not load your labs. Try again.</p></div>",
+      "css": ".ds-preview {--lk-font-sans:\"LeeTKOB Host\", Arial, sans-serif;--lk-text-body:1rem;--lk-leading-body:1.5;--lk-ink:#162039;--lk-canvas:#fafbfc;--lk-space-3:12px;--lk-space-2:8px;--lk-focus-width:3px;--lk-focus:#3658cf;--lk-focus-offset:3px;--lk-neutral:#4b5563;--lk-neutral-soft:#eff2f5;--lk-space-4:16px;--lk-rule-width:1px;--lk-radius-control:8px;--lk-info:#1e4f8a;--lk-info-soft:#eaf3ff;--lk-success:#166534;--lk-success-soft:#e8f5ec;--lk-warning:#8a4a05;--lk-warning-soft:#fff3dc;--lk-danger:#a32936;--lk-danger-soft:#fcecef;}\n.ds-preview { font-family:var(--lk-font-sans);font-size:var(--lk-text-body);line-height:var(--lk-leading-body);color:var(--lk-ink);background:var(--lk-canvas);min-width:0;padding:var(--lk-space-3); } .ds-preview-row {display:flex;gap:var(--lk-space-2);flex-wrap:wrap;align-items:center;} .ds-preview :is(a,button,input,select,section,div,nav) {box-sizing:border-box;} .ds-preview [hidden]{display:none;} .ds-preview :focus-visible {outline:var(--lk-focus-width) solid var(--lk-focus);outline-offset:var(--lk-focus-offset);} .ds-lk-feedback {\n  --feedback-ink: var(--lk-neutral);\n  --feedback-ground: var(--lk-neutral-soft);\n  display: block;\n  min-width: 0;\n  max-width: 100%;\n  margin: 0;\n  padding: var(--lk-space-3) var(--lk-space-4);\n  border: var(--lk-rule-width) solid var(--feedback-ink);\n  border-radius: var(--lk-radius-control);\n  background: var(--feedback-ground);\n  color: var(--feedback-ink);\n  font-size: var(--lk-text-body);\n  overflow-wrap: anywhere;\n}\n\n.ds-lk-feedback[data-tone=\"info\"] {\n  --feedback-ink: var(--lk-info);\n  --feedback-ground: var(--lk-info-soft);\n}\n.ds-lk-feedback[data-tone=\"success\"] {\n  --feedback-ink: var(--lk-success);\n  --feedback-ground: var(--lk-success-soft);\n}\n.ds-lk-feedback[data-tone=\"warning\"] {\n  --feedback-ink: var(--lk-warning);\n  --feedback-ground: var(--lk-warning-soft);\n}\n.ds-lk-feedback[data-tone=\"error\"] {\n  --feedback-ink: var(--lk-danger);\n  --feedback-ground: var(--lk-danger-soft);\n}\n\n.ds-lk-feedback > :is(p, h3) {\n  margin: 0;\n  color: inherit;\n}\n.ds-lk-feedback > * + * {\n  margin-block-start: var(--lk-space-2);\n}\n.ds-lk-confirmation [tabindex=\"-1\"]:focus,\n.ds-lk-feedback[tabindex=\"-1\"]:focus,\n.ds-lk-confirmation-return:focus {\n  outline: var(--lk-focus-width) solid var(--lk-focus);\n  outline-offset: var(--lk-focus-offset);\n}\n\n@media (max-width: 1050px) {\n}\n\n@media (max-width: 540px) {\n}\n\n@media(prefers-reduced-motion:reduce){.ds-preview{--lk-duration-feedback:0s;}}"
+    },
+    {
+      "name": "Inline confirmation",
+      "kind": "card",
+      "refersTo": "confirmation",
+      "description": "InlineConfirmation: a named non-modal group, safe cancel first, explicit confirm.",
+      "html": "<div class=\"ds-preview\"><div class=\"ds-lk-confirmation\" role=\"group\" aria-labelledby=\"_R_0_-title\" aria-describedby=\"_R_0_-description\"><h3 id=\"_R_0_-title\">Confirm publication</h3><p id=\"_R_0_-description\">Publishing releases final grades to students.</p><div class=\"ds-lk-confirmation-actions\"><button class=\"ds-live-button ds-live-button-secondary\" type=\"button\">Cancel</button><button class=\"ds-live-button\" type=\"button\">Publish final grades</button></div><p class=\"ds-lk-confirmation-hint\">Press Escape to cancel.</p></div></div>",
+      "css": ".ds-preview {--lk-font-sans:\"LeeTKOB Host\", Arial, sans-serif;--lk-text-body:1rem;--lk-leading-body:1.5;--lk-ink:#162039;--lk-canvas:#fafbfc;--lk-space-3:12px;--lk-space-2:8px;--lk-focus-width:3px;--lk-focus:#3658cf;--lk-focus-offset:3px;--lk-control-height:44px;--lk-space-4:16px;--lk-rule-width:1px;--lk-primary:#3658cf;--lk-radius-control:8px;--lk-on-primary:#ffffff;--lk-text-small:0.875rem;--lk-weight-semibold:650;--lk-duration-feedback:150ms;--lk-ease-feedback:cubic-bezier(0.25, 1, 0.5, 1);--lk-primary-hover:#2c49b1;--lk-primary-pressed:#233b93;--lk-control-border:#718198;--lk-surface:#ffffff;--lk-muted:#56637a;--lk-surface-subtle:#eaeff7;--lk-primary-soft:#e8eefc;--lk-rule:#dce3ec;--lk-warning:#8a4a05;--lk-warning-soft:#fff3dc;--lk-weight-strong:700;}\n.ds-preview { font-family:var(--lk-font-sans);font-size:var(--lk-text-body);line-height:var(--lk-leading-body);color:var(--lk-ink);background:var(--lk-canvas);min-width:0;padding:var(--lk-space-3); } .ds-preview-row {display:flex;gap:var(--lk-space-2);flex-wrap:wrap;align-items:center;} .ds-preview :is(a,button,input,select,section,div,nav) {box-sizing:border-box;} .ds-preview [hidden]{display:none;} .ds-preview :focus-visible {outline:var(--lk-focus-width) solid var(--lk-focus);outline-offset:var(--lk-focus-offset);} .ds-live-button,\n.ds-live-workspace button,\n.ds-primary-action,\n.ds-secondary-action {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  align-self: flex-start;\n  gap: var(--lk-space-2);\n  min-height: var(--lk-control-height);\n  min-width: 0;\n  max-width: 100%;\n  padding: var(--lk-space-2) var(--lk-space-4);\n  border: var(--lk-rule-width) solid var(--lk-primary);\n  border-radius: var(--lk-radius-control);\n  background: var(--lk-primary);\n  color: var(--lk-on-primary);\n  font: inherit;\n  font-size: var(--lk-text-small);\n  font-weight: var(--lk-weight-semibold);\n  line-height: 1.4;\n  text-align: center;\n  text-decoration: none;\n  white-space: normal;\n  overflow-wrap: break-word;\n  cursor: pointer;\n  transition:\n    background-color var(--lk-duration-feedback) var(--lk-ease-feedback),\n    border-color var(--lk-duration-feedback) var(--lk-ease-feedback),\n    color var(--lk-duration-feedback) var(--lk-ease-feedback);\n}\n\n.ds-live-workspace a.ds-live-button {\n  color: var(--lk-on-primary);\n}\n\n.ds-live-button:hover:not(:disabled),\n.ds-live-workspace button:hover:not(:disabled),\n.ds-primary-action:hover:not(:disabled) {\n  border-color: var(--lk-primary-hover);\n  background: var(--lk-primary-hover);\n}\n\n.ds-live-button:active:not(:disabled),\n.ds-primary-action:active:not(:disabled) {\n  border-color: var(--lk-primary-pressed);\n  background: var(--lk-primary-pressed);\n}\n\n.ds-live-button-secondary,\n.ds-live-workspace .ds-live-button-secondary,\n.ds-secondary-action {\n  border-color: var(--lk-control-border);\n  background: var(--lk-surface);\n  color: var(--lk-ink);\n}\n\n.ds-live-workspace a.ds-live-button-secondary {\n  color: var(--lk-ink);\n}\n\n.ds-live-button-secondary:hover:not(:disabled),\n.ds-live-workspace .ds-live-button-secondary:hover:not(:disabled),\n.ds-secondary-action:hover:not(:disabled) {\n  border-color: var(--lk-muted);\n  background: var(--lk-surface-subtle);\n  color: var(--lk-ink);\n}\n\n.ds-live-button-secondary:active:not(:disabled),\n.ds-live-workspace .ds-live-button-secondary:active:not(:disabled),\n.ds-secondary-action:active:not(:disabled) {\n  border-color: var(--lk-primary);\n  background: var(--lk-primary-soft);\n  color: var(--lk-ink);\n}\n\n.ds-live-button:focus-visible,\n.ds-live-workspace .ds-live-button:focus-visible,\n.ds-primary-action:focus-visible,\n.ds-secondary-action:focus-visible {\n  outline: var(--lk-focus-width) solid var(--lk-focus);\n  outline-offset: var(--lk-focus-offset);\n}\n\n.ds-live-button:disabled,\n.ds-live-workspace button:disabled,\n.ds-primary-action:disabled,\n.ds-secondary-action:disabled {\n  cursor: not-allowed;\n  border-color: var(--lk-rule);\n  background: var(--lk-surface-subtle);\n  color: var(--lk-muted);\n}\n\n@media (forced-colors: active) {\n  .ds-lk-control:focus-visible,\n  .ds-lk-checkbox > input:focus-visible,\n  .ds-live-button:focus-visible,\n  .ds-primary-action:focus-visible,\n  .ds-secondary-action:focus-visible {\n    outline-color: Highlight;\n  }\n}\n\n@media (max-width: 640px) {\n\n  .ds-live-table--stack .ds-live-cell-action .ds-live-button {\n    width: 100%;\n    min-height: var(--lk-control-height);\n  }\n}\n\n.ds-lk-confirmation {\n  display: grid;\n  gap: var(--lk-space-3);\n  min-width: 0;\n  max-width: 34rem;\n  padding: var(--lk-space-4);\n  border: var(--lk-rule-width) solid var(--lk-warning);\n  border-radius: var(--lk-radius-control);\n  background: var(--lk-warning-soft);\n  color: var(--lk-ink);\n  overflow-wrap: anywhere;\n}\n.ds-lk-confirmation > :is(h3, p) {\n  margin: 0;\n}\n.ds-lk-confirmation h3 {\n  font-size: var(--lk-text-body);\n  font-weight: var(--lk-weight-strong);\n}\n.ds-lk-confirmation-actions {\n  display: flex;\n  flex-wrap: wrap;\n  gap: var(--lk-space-2);\n}\n.ds-lk-confirmation-actions > .ds-live-button {\n  min-width: 0;\n}\n.ds-lk-confirmation-hint {\n  font-size: var(--lk-text-small);\n  color: var(--lk-muted);\n}\n.ds-lk-confirmation [tabindex=\"-1\"]:focus,\n.ds-lk-feedback[tabindex=\"-1\"]:focus,\n.ds-lk-confirmation-return:focus {\n  outline: var(--lk-focus-width) solid var(--lk-focus);\n  outline-offset: var(--lk-focus-offset);\n}\n\n@media (max-width: 600px) {\n  .ds-lk-confirmation {\n    max-width: none;\n    padding: var(--lk-space-3);\n  }\n  .ds-lk-confirmation-actions > .ds-live-button {\n    flex: 1 1 100%;\n  }\n}\n\n.ds-workspace-masthead .ds-live-button {\n  align-self: center;\n  justify-self: end;\n  flex: 0 0 auto;\n  white-space: nowrap;\n}\n\n@media (max-width: 1050px) {\n}\n\n@media (max-width: 540px) {\n}\n\n@media(prefers-reduced-motion:reduce){.ds-preview{--lk-duration-feedback:0s;}}"
+    },
+    {
+      "name": "Recovery panel",
+      "kind": "card",
+      "refersTo": "recovery-panel",
+      "description": "RecoveryPanel: named, generic failure and legitimate recovery control; the example is synthetic.",
+      "html": "<div class=\"ds-preview\"><section class=\"ds-lk-recovery ds-lk-recovery--page\" aria-labelledby=\"_R_0_\"><div class=\"ds-lk-recovery-copy\"><h1 id=\"_R_0_\">Labs unavailable</h1><div class=\"ds-lk-recovery-detail\" role=\"alert\">Could not reach the API. The request was not completed.</div></div><div class=\"ds-lk-recovery-actions\"><button class=\"ds-live-button ds-live-button-secondary\" type=\"button\">Retry</button></div></section></div>",
+      "css": ".ds-preview {--lk-font-sans:\"LeeTKOB Host\", Arial, sans-serif;--lk-text-body:1rem;--lk-leading-body:1.5;--lk-ink:#162039;--lk-canvas:#fafbfc;--lk-space-3:12px;--lk-space-2:8px;--lk-focus-width:3px;--lk-focus:#3658cf;--lk-focus-offset:3px;--lk-control-height:44px;--lk-space-4:16px;--lk-rule-width:1px;--lk-primary:#3658cf;--lk-radius-control:8px;--lk-on-primary:#ffffff;--lk-text-small:0.875rem;--lk-weight-semibold:650;--lk-duration-feedback:150ms;--lk-ease-feedback:cubic-bezier(0.25, 1, 0.5, 1);--lk-primary-hover:#2c49b1;--lk-primary-pressed:#233b93;--lk-control-border:#718198;--lk-surface:#ffffff;--lk-muted:#56637a;--lk-surface-subtle:#eaeff7;--lk-primary-soft:#e8eefc;--lk-rule:#dce3ec;--lk-space-5:24px;--lk-space-6:32px;--lk-radius-panel:14px;--lk-space-7:48px;--lk-text-title:1.5rem;--lk-weight-strong:700;--lk-tracking-heading:-0.015em;}\n.ds-preview { font-family:var(--lk-font-sans);font-size:var(--lk-text-body);line-height:var(--lk-leading-body);color:var(--lk-ink);background:var(--lk-canvas);min-width:0;padding:var(--lk-space-3); } .ds-preview-row {display:flex;gap:var(--lk-space-2);flex-wrap:wrap;align-items:center;} .ds-preview :is(a,button,input,select,section,div,nav) {box-sizing:border-box;} .ds-preview [hidden]{display:none;} .ds-preview :focus-visible {outline:var(--lk-focus-width) solid var(--lk-focus);outline-offset:var(--lk-focus-offset);} .ds-live-button,\n.ds-live-workspace button,\n.ds-primary-action,\n.ds-secondary-action {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  align-self: flex-start;\n  gap: var(--lk-space-2);\n  min-height: var(--lk-control-height);\n  min-width: 0;\n  max-width: 100%;\n  padding: var(--lk-space-2) var(--lk-space-4);\n  border: var(--lk-rule-width) solid var(--lk-primary);\n  border-radius: var(--lk-radius-control);\n  background: var(--lk-primary);\n  color: var(--lk-on-primary);\n  font: inherit;\n  font-size: var(--lk-text-small);\n  font-weight: var(--lk-weight-semibold);\n  line-height: 1.4;\n  text-align: center;\n  text-decoration: none;\n  white-space: normal;\n  overflow-wrap: break-word;\n  cursor: pointer;\n  transition:\n    background-color var(--lk-duration-feedback) var(--lk-ease-feedback),\n    border-color var(--lk-duration-feedback) var(--lk-ease-feedback),\n    color var(--lk-duration-feedback) var(--lk-ease-feedback);\n}\n\n.ds-live-workspace a.ds-live-button {\n  color: var(--lk-on-primary);\n}\n\n.ds-live-button:hover:not(:disabled),\n.ds-live-workspace button:hover:not(:disabled),\n.ds-primary-action:hover:not(:disabled) {\n  border-color: var(--lk-primary-hover);\n  background: var(--lk-primary-hover);\n}\n\n.ds-live-button:active:not(:disabled),\n.ds-primary-action:active:not(:disabled) {\n  border-color: var(--lk-primary-pressed);\n  background: var(--lk-primary-pressed);\n}\n\n.ds-live-button-secondary,\n.ds-live-workspace .ds-live-button-secondary,\n.ds-secondary-action {\n  border-color: var(--lk-control-border);\n  background: var(--lk-surface);\n  color: var(--lk-ink);\n}\n\n.ds-live-workspace a.ds-live-button-secondary {\n  color: var(--lk-ink);\n}\n\n.ds-live-button-secondary:hover:not(:disabled),\n.ds-live-workspace .ds-live-button-secondary:hover:not(:disabled),\n.ds-secondary-action:hover:not(:disabled) {\n  border-color: var(--lk-muted);\n  background: var(--lk-surface-subtle);\n  color: var(--lk-ink);\n}\n\n.ds-live-button-secondary:active:not(:disabled),\n.ds-live-workspace .ds-live-button-secondary:active:not(:disabled),\n.ds-secondary-action:active:not(:disabled) {\n  border-color: var(--lk-primary);\n  background: var(--lk-primary-soft);\n  color: var(--lk-ink);\n}\n\n.ds-live-button:focus-visible,\n.ds-live-workspace .ds-live-button:focus-visible,\n.ds-primary-action:focus-visible,\n.ds-secondary-action:focus-visible {\n  outline: var(--lk-focus-width) solid var(--lk-focus);\n  outline-offset: var(--lk-focus-offset);\n}\n\n.ds-live-button:disabled,\n.ds-live-workspace button:disabled,\n.ds-primary-action:disabled,\n.ds-secondary-action:disabled {\n  cursor: not-allowed;\n  border-color: var(--lk-rule);\n  background: var(--lk-surface-subtle);\n  color: var(--lk-muted);\n}\n\n@media (forced-colors: active) {\n  .ds-lk-control:focus-visible,\n  .ds-lk-checkbox > input:focus-visible,\n  .ds-live-button:focus-visible,\n  .ds-primary-action:focus-visible,\n  .ds-secondary-action:focus-visible {\n    outline-color: Highlight;\n  }\n}\n\n@media (max-width: 640px) {\n\n  .ds-live-table--stack .ds-live-cell-action .ds-live-button {\n    width: 100%;\n    min-height: var(--lk-control-height);\n  }\n}\n.ds-lk-confirmation-actions > .ds-live-button {\n  min-width: 0;\n}\n\n@media (max-width: 600px) {\n  .ds-lk-confirmation-actions > .ds-live-button {\n    flex: 1 1 100%;\n  }\n}\n\n.ds-workspace-masthead .ds-live-button {\n  align-self: center;\n  justify-self: end;\n  flex: 0 0 auto;\n  white-space: nowrap;\n}\n\n@media (max-width: 1050px) {\n}\n\n@media (max-width: 540px) {\n}\n.ds-lk-recovery,\n.ds-lk-page-loading {\n  display: grid;\n  align-items: start;\n  justify-items: start;\n  gap: var(--lk-space-5);\n  min-width: 0;\n  width: min(100%, 42rem);\n  padding: var(--lk-space-6);\n  border: var(--lk-rule-width) solid var(--lk-rule);\n  border-radius: var(--lk-radius-panel);\n  background: var(--lk-surface);\n  color: var(--lk-ink);\n  overflow-wrap: anywhere;\n}\n\n.ds-lk-recovery--page,\n.ds-lk-page-loading {\n  margin-block: var(--lk-space-7);\n}\n\n.ds-lk-recovery-copy {\n  display: grid;\n  gap: var(--lk-space-2);\n  width: 100%;\n  min-width: 0;\n}\n\n.ds-lk-recovery .ds-lk-recovery-copy > :is(h1, h2, h3) {\n  margin: 0;\n  font-size: var(--lk-text-title);\n  font-weight: var(--lk-weight-strong);\n  letter-spacing: var(--lk-tracking-heading);\n  line-height: 1.25;\n  color: var(--lk-ink);\n}\n\n.ds-lk-recovery--page .ds-lk-recovery-copy > h1 {\n  font-size: 2rem;\n}\n\n.ds-lk-recovery-detail {\n  max-width: 62ch;\n  color: var(--lk-muted);\n  font-size: var(--lk-text-body);\n  line-height: var(--lk-leading-body);\n}\n\n.ds-lk-recovery-detail > p {\n  margin: 0;\n}\n\n.ds-lk-recovery-actions {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: var(--lk-space-3);\n  min-width: 0;\n  max-width: 100%;\n}\n\n.ds-lk-recovery-actions > :is(a, button) {\n  min-height: var(--lk-control-height);\n  max-width: 100%;\n}\n\n@media (max-width: 540px) {\n  .ds-lk-recovery,\n  .ds-lk-page-loading {\n    gap: var(--lk-space-4);\n    padding: var(--lk-space-5);\n    margin-block: var(--lk-space-5);\n  }\n\n  .ds-lk-recovery-actions {\n    display: grid;\n    width: 100%;\n  }\n}\n\n@media (forced-colors: active) {\n  .ds-lk-recovery,\n  .ds-lk-page-loading {\n    border-color: CanvasText;\n  }\n}\n\n@media(prefers-reduced-motion:reduce){.ds-preview{--lk-duration-feedback:0s;}}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The usual",
+    "overview": "Students use the platform in classrooms and on their own laptops, while TAs and administrators may spend extended sessions reading code, evidence and dense records. Prefer a bright, cool-neutral working surface with restrained indigo for meaningful actions. The familiar conventions should feel deliberate: labels are concrete, controls are unmistakable, and work can continue without switching visual vocabulary between roles.\r\n\r\nThe approved visual reference is `.impeccable/mocks/decision/canon.html` (byte-identical archived copy: `openspec/changes/redesign-web-experience/landing-reference.html`, relative to the repository root). GitHub Classroom (historic), CodeGrade and Gradescope set the owner's craft bar for course organization, code/evidence clarity and assessment workflows; LeeTKOB retains its own layout and behavior. No third-party interface is to be copied.",
+    "keyCharacteristics": [
+      "Cool white and pale neutral surfaces, high-contrast dark text and a focused indigo accent.",
+      "Typography leads hierarchy; spacing and rules group related content before decoration.",
+      "A readable, task-specific code/evidence workspace; a familiar navigation model for role-specific screens.",
+      "Status text remains explicit, including processing, unknown, review, blocked and released states."
+    ],
+    "rules": [
+      {
+        "name": "The Action Rule.",
+        "body": "Indigo marks primary actions and the active destination, not every panel or label. Reserve semantic hues for genuine states; pair them with text and, where useful, an icon. A passed sample does not mean an assignment has a released grade.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "Do retain the selected familiar academic visual language and the LeeTKOB identity.",
+      "Do give each role its legitimate next task, preserve keyboard focus, and keep the source/evidence context close to its interaction.",
+      "Do test contrast, error recovery, long content, responsive stacking and reduced motion with real-shaped synthetic data.",
+      "Do distinguish sample verdicts, checker findings, TA decisions and published grades."
+    ],
+    "donts": [
+      "Don't copy an existing product's proprietary screen arrangement, branding or custom artwork.",
+      "Don't replace meaningful evidence or blocked/no-data states with decoration or fabricated metrics.",
+      "Don't introduce a new service capability, change authorization or expose private evidence through a presentation redesign.",
+      "Don't imply publishing is automatic or a Student action; keep the assigned-TA publication gate intact."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "04427f3cb3fc261f86c2aafa253011c1c9c2138e8d33801c3475c9a8d86eb0aa"
+  }
+}
