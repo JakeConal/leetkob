@@ -7,6 +7,7 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 import { ApiProblem, getCurrentUser, listLabs } from "../lib/live/api";
+import { currentUserKey, visibleSessionUser } from "../lib/live/session";
 import { formatDateTime as formatTimestamp } from "../lib/live/format";
 import { filterLabs, labAvailability } from "../lib/lab-catalog";
 import { useLiveSession } from "./live/live-shell";
@@ -23,21 +24,22 @@ export function LabBrowser() {
   const [reload, setReload] = useState(0);
   const [now, setNow] = useState(0);
   const me = useQuery({
-    queryKey: ["live", "me"],
+    queryKey: currentUserKey(auth.cacheScope),
     queryFn: getCurrentUser,
     enabled: auth.ready && !auth.closing,
     retry: false,
     gcTime: 0,
     staleTime: 30_000,
   });
-  const session = !auth.ready || auth.closing || !me.isSuccess ? null : { user: me.data.user };
+  const user = visibleSessionUser(auth, me);
+  const session = user ? { user } : null;
   const role = session?.user.role;
   const classes = me.data?.classes ?? [];
   const classId = classes.some((item) => item.id === selectedClass)
     ? selectedClass
     : (classes[0]?.id ?? "");
   const labPages = useInfiniteQuery({
-    queryKey: ["live", "catalog", session?.user.id, classId, reload],
+    queryKey: ["live", "catalog", auth.cacheScope, session?.user.id, classId, reload],
     queryFn: ({ pageParam }) => listLabs(classId, pageParam),
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.nextCursor,

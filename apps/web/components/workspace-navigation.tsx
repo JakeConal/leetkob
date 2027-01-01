@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { getCurrentUser } from "../lib/live/api";
+import { currentUserKey, visibleSessionUser } from "../lib/live/session";
 import { useLiveSession } from "./live/live-shell";
 import { AccountControls, WorkspaceNavView } from "./ui/workspace-chrome";
 
@@ -11,14 +12,14 @@ import { AccountControls, WorkspaceNavView } from "./ui/workspace-chrome";
 function useWorkspaceIdentity() {
   const session = useLiveSession();
   const me = useQuery({
-    queryKey: ["live", "me"],
+    queryKey: currentUserKey(session.cacheScope),
     queryFn: getCurrentUser,
     enabled: session.ready && !session.closing,
     retry: false,
     gcTime: 0,
     staleTime: 30_000,
   });
-  const user = session.ready && !session.closing && !me.isError ? me.data?.user : undefined;
+  const user = visibleSessionUser(session, me);
   return { user, session };
 }
 

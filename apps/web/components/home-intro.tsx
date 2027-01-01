@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { getCurrentUser } from "../lib/live/api";
+import { currentUserKey, visibleSessionUser } from "../lib/live/session";
 import { useLiveSession } from "./live/live-shell";
 const studentCopy = {
   lead: "A little practice.",
@@ -28,14 +29,14 @@ const copyByRole = {
 export function HomeIntro() {
   const session = useLiveSession();
   const me = useQuery({
-    queryKey: ["live", "me"],
+    queryKey: currentUserKey(session.cacheScope),
     queryFn: getCurrentUser,
     enabled: session.ready && !session.closing,
     retry: false,
     gcTime: 0,
     staleTime: 30_000,
   });
-  const role = me.data?.user.role ?? "guest";
+  const role = visibleSessionUser(session, me)?.role ?? "guest";
   const copy = copyByRole[role];
   return (
     <section className="catalog-intro" aria-labelledby="page-heading">
