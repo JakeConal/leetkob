@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
@@ -11,6 +10,8 @@ import {
   listLabs,
   readLabReadiness,
 } from "../../lib/live/api";
+import { ActionButton, ActionLink } from "../ui/actions";
+import { SelectField } from "../ui/fields";
 import type { ClassSummary, LabSummary, User } from "../../lib/live/api";
 import { formatDateTime } from "../../lib/live/format";
 import { livePublicationGate } from "../../lib/live/view-rules";
@@ -24,9 +25,7 @@ function SignInRequired() {
   return (
     <div className="live-empty">
       <p>Sign in to manage or view lab results.</p>
-      <Link className="live-button" href="/live">
-        Sign in
-      </Link>
+      <ActionLink href="/live">Sign in</ActionLink>
     </div>
   );
 }
@@ -59,9 +58,7 @@ export function ReleaseResults() {
     return (
       <>
         <LiveError error={me.error} />
-        <button className="live-button" onClick={() => void me.refetch()}>
-          Retry
-        </button>
+        <ActionButton onClick={() => void me.refetch()}>Retry</ActionButton>
       </>
     );
   if (me.data.classes.length === 0)
@@ -113,42 +110,38 @@ function ReleaseCatalog({
       ) : null}
       <fieldset className="live-release-selectors">
         <legend>Select a lab</legend>
-        <div className="live-field">
-          <label htmlFor="release-class">Class</label>
-          <select
-            id="release-class"
-            value={classId}
-            onChange={(event) => {
-              setSelectedClass(event.target.value);
-              setSelectedLab("");
-            }}
-          >
-            {classes.map((item) => (
+        <SelectField
+          id="release-class"
+          label="Class"
+          value={classId}
+          onChange={(event) => {
+            setSelectedClass(event.target.value);
+            setSelectedLab("");
+          }}
+        >
+          {classes.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.name}
+            </option>
+          ))}
+        </SelectField>
+        <SelectField
+          id="release-lab"
+          label="Lab"
+          value={lab?.id ?? ""}
+          disabled={labs.isPending || labs.isError || items.length === 0}
+          onChange={(event) => setSelectedLab(event.target.value)}
+        >
+          {items.length === 0 ? (
+            <option value="">Choose a lab</option>
+          ) : (
+            items.map((item) => (
               <option key={item.id} value={item.id}>
-                {item.name}
+                {item.title}
               </option>
-            ))}
-          </select>
-        </div>
-        <div className="live-field">
-          <label htmlFor="release-lab">Lab</label>
-          <select
-            id="release-lab"
-            value={lab?.id ?? ""}
-            disabled={labs.isPending || labs.isError || items.length === 0}
-            onChange={(event) => setSelectedLab(event.target.value)}
-          >
-            {items.length === 0 ? (
-              <option value="">Choose a lab</option>
-            ) : (
-              items.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.title}
-                </option>
-              ))
-            )}
-          </select>
-        </div>
+            ))
+          )}
+        </SelectField>
       </fieldset>
       {labs.isPending ? (
         <p className="live-loading" role="status">
@@ -158,22 +151,20 @@ function ReleaseCatalog({
       {labs.isError ? (
         <>
           <LiveError error={labs.error} />
-          <button className="live-button" onClick={() => void labs.refetch()}>
-            Retry labs
-          </button>
+          <ActionButton onClick={() => void labs.refetch()}>Retry labs</ActionButton>
         </>
       ) : null}
       {!labs.isPending && !labs.isError && lab === undefined ? (
         <p className="live-empty">No labs in this class yet.</p>
       ) : null}
       {labs.hasNextPage ? (
-        <button
-          className="live-button live-button-secondary"
+        <ActionButton
+          variant="secondary"
           disabled={labs.isFetchingNextPage}
           onClick={() => void labs.fetchNextPage()}
         >
           {labs.isFetchingNextPage ? "Loading…" : "Load more labs"}
-        </button>
+        </ActionButton>
       ) : null}
       {lab !== undefined && !labs.isError ? (
         <section key={lab.id} className="live-release-lab" aria-labelledby="selected-lab-heading">
@@ -185,9 +176,9 @@ function ReleaseCatalog({
                 <time dateTime={lab.deadline}>{formatDateTime(lab.deadline)}</time>
               </p>
             </div>
-            <Link className="live-button live-button-secondary" href={`/live/labs/${lab.id}`}>
+            <ActionLink variant="secondary" href={`/live/labs/${lab.id}`}>
               Open lab
-            </Link>
+            </ActionLink>
           </header>
           {user.role === "ta" || user.role === "admin" ? (
             <LabReadiness
@@ -202,9 +193,7 @@ function ReleaseCatalog({
                 Your final grade and confirmed deductions appear only after your TA releases
                 results.
               </p>
-              <Link className="live-button" href={`/live/labs/${lab.id}/result`}>
-                View my result
-              </Link>
+              <ActionLink href={`/live/labs/${lab.id}/result`}>View my result</ActionLink>
             </div>
           )}
         </section>
@@ -240,16 +229,16 @@ function LabReadiness({
   return (
     <>
       <div className="live-release-actions">
-        <Link className="live-button live-button-secondary" href={`/live/labs/${lab.id}/reviews`}>
+        <ActionLink variant="secondary" href={`/live/labs/${lab.id}/reviews`}>
           Open review queue
-        </Link>
-        <button
-          className="live-button live-button-secondary"
+        </ActionLink>
+        <ActionButton
+          variant="secondary"
           disabled={readiness.isFetching}
           onClick={() => void readiness.refetch()}
         >
           {readiness.isFetching ? "Checking readiness…" : "Refresh readiness"}
-        </button>
+        </ActionButton>
       </div>
       {readOnly ? (
         readiness.isPending ? (
