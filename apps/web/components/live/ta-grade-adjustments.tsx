@@ -1,5 +1,6 @@
 "use client";
 
+import { Feedback } from "../ui/feedback";
 import { LoadMore } from "../ui/pagination";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useRef, useState } from "react";
@@ -229,7 +230,11 @@ function GradeAdjustmentForm({
               />
             </label>
             {error ? <LiveError error={error} /> : null}
-            {saved ? <p role="status">Grade adjustment saved.</p> : null}
+            {saved ? (
+              <Feedback tone="success" announce="polite">
+                Grade adjustment saved.
+              </Feedback>
+            ) : null}
             <ActionButton
               type="submit"
               disabled={busy || grade.isError || !target.trim() || !reason.trim()}

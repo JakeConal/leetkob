@@ -1,5 +1,6 @@
 "use client";
 
+import { Feedback } from "../ui/feedback";
 import { LoadMore } from "../ui/pagination";
 import { CodeRegion } from "../ui/data-region";
 import { Panel, StatusCue, EmptyState, LoadingState } from "../ui/surfaces";
@@ -501,9 +502,9 @@ function FindingReview({
             />
             {message ? <LiveError error={message} /> : null}
             {saved ? (
-              <p className="live-callout" role="status">
+              <Feedback tone="success" announce="polite">
                 Decision saved.
-              </p>
+              </Feedback>
             ) : null}
             <ActionButton type="submit" pending={pending}>
               {pending ? "Saving…" : "Save decision"}

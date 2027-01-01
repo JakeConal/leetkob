@@ -1,3 +1,4 @@
+import { Feedback } from "../ui/feedback";
 import React from "react";
 
 import type { Finding } from "../../lib/live/api";
@@ -48,11 +49,11 @@ export function ReviewSummary({
         unsure verdict requires review.
       </p>
       {reviewPending > scope.pending ? (
-        <p role="status" className="live-callout">
+        <Feedback tone="info" announce="polite">
           {hasMore
             ? "More reviews are pending. Load more to find them."
             : "The queue changed. Refresh reviews to see the remaining items."}
-        </p>
+        </Feedback>
       ) : null}
     </>
   );
