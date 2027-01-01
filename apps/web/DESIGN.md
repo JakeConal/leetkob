@@ -60,7 +60,7 @@ spacing:
   step-8: "64px"
 ---
 
-<!-- Phase 2.3: tokens, controls and shared data surfaces reflect the staged implementation. The remaining component inventory, sidecar and final system audit are due after shared component migration. -->
+<!-- Phase 2.4: tokens, controls, shared data surfaces and contextual feedback reflect the staged implementation. The remaining component inventory, sidecar and final system audit are due after shared component migration. -->
 
 # Design System: LeeTKOB
 
@@ -144,6 +144,17 @@ Each field supports optional `description`, `error` and `fieldClassName`. Descri
 | `TabList`, `TabPanel`        | `components/ui/tabs.tsx`             | Controlled tabs with linked IDs, selected state, roving tab index, Arrow Left/Right, Home/End and one visible panel. Caller supplies the allowed tabs and owns data loading or lazy mount rules.                               |
 
 Stack records without dropping fields; keep only wide table/source content in scroll regions. The tab panel must have a zero minimum inline size to prevent long source content from widening surrounding grid tracks. Import tables retain the full data, including text states and byte counts. The static development preview (`node --import tsx apps/web/scripts/preview-data-surfaces.tsx` from the repository root) renders these real components at `http://127.0.0.1:31064/` without a user session or API. It verifies presentation only; it is not a replacement for the existing authenticated browser tests.
+
+## Components: feedback and confirmation
+
+`app/feedback.css` pairs the existing semantic foregrounds with their light surfaces, a full border, the shared 8px radius and 16px body text. Long messages wrap without clipping. Feedback stays beside the action or data that produced it rather than disappearing in a global toast. Do not infer success from a ready state, an HTTP connection, a queued receipt or a model finding.
+
+| Component            | Import path (relative to `apps/web`)    | Use                                                                                                                                                                                                                                                                                                                    |
+| -------------------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Feedback`           | `components/ui/feedback.tsx`            | Persistent message, paragraph by default or `as="div"` for structured content. Select `neutral`, `info`, `success`, `warning` or `error` from the actual outcome. Announcement is independent: `none` for existing context, `polite` for progress or confirmed success, `assertive` for a failure requiring attention. |
+| `InlineConfirmation` | `components/ui/inline-confirmation.tsx` | Non-modal, named and described group for a consequential action. Cancel receives focus first, confirmation follows in native Tab order. Escape cancels only while idle; both actions disable while pending and the wait message receives focus. At narrow widths the actions stack with 44px minimum height.           |
+
+Keep field errors connected to their input and do not announce the same message twice. Keep record statuses in `StatusCue`, data loading in `LoadingState` and specialized draft/editor state in its task region. For a confirmation, the caller restores focus to the original enabled control on cancellation, the blocking explanation if it becomes unavailable, or the actual completion status after a confirmed result. The caller is responsible for authorization, request guards, idempotency, retries, and truthful messages; neither primitive sends a request. Phase 2.4 keeps the existing inline publication flow rather than adding a modal or timed toast. A future modal, if actually needed, must use native dialog semantics and define initial and returned focus.
 
 ## Do's and Don'ts
 

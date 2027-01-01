@@ -68,6 +68,12 @@ For ordinary form controls, use the typed native components documented in [DESIG
 - The compact lab navigation adapts to the current role's item count. Staff retain the read-only lab panel and links to review evidence/class labs, never a student editor or another student's grade link.
 - `/publication` loads the signed-in user's actual classes and paginated labs. Assigned TAs see live processing/review blockers, a review-queue link, refresh and the shared deliberate Publish confirmation. Students get an owner-only result link without private queue reads. Administrators can observe readiness and review evidence, but receive no Publish controls or student result links. Completing reviews never releases grades automatically.
 
+## Contextual feedback and confirmation
+
+Phase 2.4 adds `apps/web/app/feedback.css` and the `Feedback` / `InlineConfirmation` primitives under `apps/web/components/ui/`. The same semantic token pairs and full-border message treatment now cover account recovery, lab authoring, submission feedback, reviews, grade adjustments and operations. Read and mutation failures remain visible with their existing recovery actions. Use announcement urgency independently from color. Do not use an auto-dismissed toast for important or ambiguous outcomes.
+
+The publication group is intentionally inline and non-modal, not a focus trap. Cancel receives initial focus; Escape cancels while idle. Once submitted, the two controls disable and focus moves to the visible waiting status. On cancellation focus returns to the opening button if enabled; on a changed gate it goes to the blocking description; on a confirmed publication it goes to the completion status. A missing or ambiguous reply is not success. Retry the same attempt with its existing idempotency key under the existing API rules. See [Phase 2.4 verification](../../openspec/changes/redesign-web-experience/phase-02-feedback.md) for component evidence and remaining authenticated checks.
+
 ## Functional boundaries
 
 The redesign keeps the existing API, session, authorization, hidden-test projections, TA review decisions and production publication gate. The live review queue adds a deliberate Publish confirmation, and the owner-only published result view reads `grades/me`. Judge DTOs and submission projections are unchanged: provisional deductions, checker findings, evidence, unsure history and sample membership never enter the student result projection. It adds no runtime dependency or model call. Tests and evaluation labels remain authoritative.
