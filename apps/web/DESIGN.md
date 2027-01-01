@@ -60,7 +60,7 @@ spacing:
   step-8: "64px"
 ---
 
-<!-- Phase 2.2: tokens and the native controls below reflect the staged implementation. The remaining component inventory, sidecar and final system audit are due after shared component migration. -->
+<!-- Phase 2.3: tokens, controls and shared data surfaces reflect the staged implementation. The remaining component inventory, sidecar and final system audit are due after shared component migration. -->
 
 # Design System: LeeTKOB
 
@@ -126,6 +126,24 @@ Use consistent modest rounding and ordinary, recognizable interactive shapes. Th
 | `TextareaField` | `components/ui/fields.tsx`           | Native multiline prose input with rows, value, maxLength and vertical resize. Do not use this for the highlighted code editor.                                                                                                                                                     |
 
 Each field supports optional `description`, `error` and `fieldClassName`. Descriptions and errors live outside the label and are related through `aria-describedby`; errors set `aria-invalid` and render an alert. Existing form-level error IDs are retained and deduplicated. Do not repeat an already-announced error as a second alert or invent field-specific failure information when a response is form-level. Use required, disabled and readonly as native attributes. Password segments, file imports, review choice groups, source editors, navigation and publication confirmations retain their specialized semantics; their layout or workflow redesign belongs to subsequent phases.
+
+## Components: data surfaces
+
+`app/data-surfaces.css` is the shared data presentation layer. Existing `.live-panel`, `.live-status`, `.live-table`, `.live-rows` and `.problem-tabs` classes remain compatibility aliases. Prefer contextual headings, full text and native lists/tables to a grid of decorative cards.
+
+| Component                    | Import path (relative to `apps/web`) | Use                                                                                                                                                                                                                            |
+| ---------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Panel`                      | `components/ui/surfaces.tsx`         | Tokenized working surface, `section` by default. Set `as="article"`, `as="aside"` or `as="div"` to retain the content's meaning. Supply the existing heading and label.                                                        |
+| `RecordList`                 | `components/ui/surfaces.tsx`         | Native list with full record text and existing links or controls inside `li` elements. Keep the list's task-specific row arrangement.                                                                                          |
+| `StatusCue`                  | `components/ui/surfaces.tsx`         | Label plus semantic tone: neutral, ok, bad, warn, info. Use `role="status"` only for an actual announcement, not every table cell. Preserve existing outcome labels; the component never infers a verdict.                     |
+| `EmptyState`, `LoadingState` | `components/ui/surfaces.tsx`         | Actual data absence and in-progress reads are different messages. Loading announces the caller's label; empty state should explain the absence and provide existing next steps where appropriate.                              |
+| `DataRegion`                 | `components/ui/data-region.tsx`      | Named, keyboard-focusable scroll container; `panel` adds the shared surface and `bounded` limits block size to 20rem.                                                                                                          |
+| `DataTable`                  | `components/ui/data-region.tsx`      | Native table with caption/header scopes; default stack layout uses meaningful `data-label` values on mobile. `layout="wide"` keeps the grid for imports and other intrinsically wide data (36rem minimum inside `DataRegion`). |
+| `CodeRegion`                 | `components/ui/data-region.tsx`      | Native preformatted, escaped and independently scrollable code or sample I/O. Supply a meaningful accessible label. Never use for editing.                                                                                     |
+| `LoadMore`                   | `components/ui/pagination.tsx`       | Secondary native action for caller-owned cursors; use actual pending and idle labels. Preserve the caller's existing request and disable guards.                                                                               |
+| `TabList`, `TabPanel`        | `components/ui/tabs.tsx`             | Controlled tabs with linked IDs, selected state, roving tab index, Arrow Left/Right, Home/End and one visible panel. Caller supplies the allowed tabs and owns data loading or lazy mount rules.                               |
+
+Stack records without dropping fields; keep only wide table/source content in scroll regions. The tab panel must have a zero minimum inline size to prevent long source content from widening surrounding grid tracks. Import tables retain the full data, including text states and byte counts. The static development preview (`node --import tsx apps/web/scripts/preview-data-surfaces.tsx` from the repository root) renders these real components at `http://127.0.0.1:31064/` without a user session or API. It verifies presentation only; it is not a replacement for the existing authenticated browser tests.
 
 ## Do's and Don'ts
 

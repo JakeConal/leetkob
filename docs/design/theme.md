@@ -9,6 +9,8 @@ The approved replacement direction is **The usual**, documented in [DESIGN.md](.
 | Shared design tokens           | `apps/web/app/design-tokens.css`          | Theme colors, semantic states, type, spacing, radii and motion       |
 | Shared native controls         | `apps/web/app/controls.css`               | Common button, link, field, focus, invalid and disabled treatments   |
 | Reusable React controls        | `apps/web/components/ui/`                 | ActionButton, ActionLink, InputField, SelectField, TextareaField     |
+| Shared data presentation       | `apps/web/app/data-surfaces.css`          | Panels, lists, status cues, table/scroll regions and tabs            |
+| Reusable data components       | `apps/web/components/ui/`                 | Native record, table, code, pagination and tab primitives            |
 | Compatibility and components   | `apps/web/app/globals.css`                | Shared aliases, navigation, forms, catalog and split editor          |
 | Assessment component structure | `apps/web/app/live/live.css`              | Existing authoring, review, class and submission component structure |
 | Assessment theme               | `apps/web/app/live/practice.css`          | Existing practice route geometry and controlled migration exceptions |
