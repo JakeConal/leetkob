@@ -1,5 +1,6 @@
 "use client";
 
+import { Feedback } from "../ui/feedback";
 import { TabList, TabPanel } from "../ui/tabs";
 import { CodeRegion } from "../ui/data-region";
 import { LoadingState } from "../ui/surfaces";
@@ -451,12 +452,12 @@ function LabBody({
                     ) : null}
                     {formError ? <LiveError error={formError} /> : null}
                     {unconfirmed && !pending ? (
-                      <p className="live-alert" role="alert">
+                      <Feedback tone="warning" announce={formError ? "none" : "assertive"}>
                         We could not confirm your submission. Check Submissions for a receipt.{" "}
                         {retry
                           ? "Retrying this code uses the same request ID."
                           : "Submitting edited code creates a new attempt."}
-                      </p>
+                      </Feedback>
                     ) : null}
                     <div className="editor-submit-bar">
                       <p className="field-hint" id="submission-source-hint">

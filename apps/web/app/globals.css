@@ -820,25 +820,6 @@ html:has(.sticky-masthead) {
   font-size: 11px;
   color: #666;
 }
-.problem-alert {
-  max-width: 760px;
-  margin: 18px 0;
-  border-left: 3px solid var(--dp-status-danger);
-  padding: 16px 18px;
-  background: var(--dp-color-surface);
-  overflow-wrap: anywhere;
-}
-.problem-alert p {
-  margin: 0;
-  font-size: 12px;
-}
-.problem-alert p + p {
-  margin-top: 7px;
-}
-.problem-alert-title {
-  font-weight: 700;
-  color: var(--dp-status-danger);
-}
 .problem-meta {
   display: flex;
   flex-wrap: wrap;
@@ -1464,7 +1445,7 @@ pre {
   margin: 0;
   padding: 12px var(--lab-inset) 20px;
 }
-.editor-form > .problem-alert {
+.editor-form > .lk-feedback {
   margin: 12px var(--lab-inset) 0;
 }
 .embedded-submission {

@@ -1,3 +1,4 @@
+import { Feedback } from "../ui/feedback";
 import { DataRegion, DataTable } from "../ui/data-region";
 import { StatusCue } from "../ui/surfaces";
 import React from "react";
@@ -71,7 +72,7 @@ export function StudentSubmissionStatus({
           ))}
         </ol>
         {infraFailed ? (
-          <div className="live-callout" role="alert" data-state={status.state}>
+          <Feedback as="div" tone="warning" announce="assertive" data-state={status.state}>
             <p>
               <strong>Judging service unavailable</strong>{" "}
               <StatusCue tone="warn">{STEP_LABELS[status.state]}</StatusCue>
@@ -81,7 +82,7 @@ export function StudentSubmissionStatus({
               a system error, not an error in your code. Submit your solution again while the lab is
               open, or contact your teaching assistant if it persists.
             </p>
-          </div>
+          </Feedback>
         ) : (
           <div
             className="judge-summary"
@@ -152,9 +153,9 @@ export function StudentSubmissionStatus({
   } catch {
     return (
       <>
-        <p className="live-alert" role="alert">
+        <Feedback tone="error" announce="assertive">
           This result cannot be shown.
-        </p>
+        </Feedback>
         {refresh}
       </>
     );
