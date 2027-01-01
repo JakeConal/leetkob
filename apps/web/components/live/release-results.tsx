@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadMore } from "../ui/pagination";
+import { EmptyState, LoadingState } from "../ui/surfaces";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
@@ -39,21 +41,11 @@ export function ReleaseResults() {
     enabled,
     ...queryOptions,
   });
-  if (!session.ready)
-    return (
-      <p className="live-loading" role="status">
-        Loading session…
-      </p>
-    );
+  if (!session.ready) return <LoadingState>Loading session…</LoadingState>;
   if (!enabled || (me.error instanceof ApiProblem && me.error.status === 401)) {
     return <SignInRequired />;
   }
-  if (me.isPending)
-    return (
-      <p className="live-loading" role="status">
-        Loading your classes…
-      </p>
-    );
+  if (me.isPending) return <LoadingState>Loading your classes…</LoadingState>;
   if (me.isError)
     return (
       <>
@@ -63,11 +55,11 @@ export function ReleaseResults() {
     );
   if (me.data.classes.length === 0)
     return (
-      <p className="live-empty">
+      <EmptyState>
         {me.data.user.role === "admin"
           ? "No classes are available."
           : "No classes are assigned to this account."}
-      </p>
+      </EmptyState>
     );
   return (
     <ReleaseCatalog
@@ -143,11 +135,7 @@ function ReleaseCatalog({
           )}
         </SelectField>
       </fieldset>
-      {labs.isPending ? (
-        <p className="live-loading" role="status">
-          Loading labs…
-        </p>
-      ) : null}
+      {labs.isPending ? <LoadingState>Loading labs…</LoadingState> : null}
       {labs.isError ? (
         <>
           <LiveError error={labs.error} />
@@ -155,16 +143,16 @@ function ReleaseCatalog({
         </>
       ) : null}
       {!labs.isPending && !labs.isError && lab === undefined ? (
-        <p className="live-empty">No labs in this class yet.</p>
+        <EmptyState>No labs in this class yet.</EmptyState>
       ) : null}
       {labs.hasNextPage ? (
-        <ActionButton
-          variant="secondary"
-          disabled={labs.isFetchingNextPage}
+        <LoadMore
           onClick={() => void labs.fetchNextPage()}
-        >
-          {labs.isFetchingNextPage ? "Loading…" : "Load more labs"}
-        </ActionButton>
+          disabled={labs.isFetchingNextPage}
+          pending={labs.isFetchingNextPage}
+          label="Load more labs"
+          pendingLabel="Loading…"
+        />
       ) : null}
       {lab !== undefined && !labs.isError ? (
         <section key={lab.id} className="live-release-lab" aria-labelledby="selected-lab-heading">
