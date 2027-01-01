@@ -93,6 +93,7 @@ test("ambiguous publication is not a successful or definitively refused publicat
       error: new Error("Connection lost."),
     }),
   );
+  assert.match(html, /Publication not completed/);
   assert.match(html, /Publication not confirmed/);
   assert.match(html, /outcome is unknown/);
   assert.match(html, /retrying the same publication/);
@@ -108,6 +109,9 @@ test("ambiguous publication is not a successful or definitively refused publicat
     }),
   );
   assert.match(stale, /latest readiness checks could not be verified/);
-  assert.match(stale, /<button[^>]*disabled[^>]*>Publish lab<\/button>/);
+  // Unavailable readiness is a stricter fail-closed state than known blockers.
+  // Do not expose a publication control, even disabled, until a read succeeds.
+  assert.doesNotMatch(stale, /<button\b|Publish lab/);
+  assert.match(stale, /role="alert"[^>]*>Readiness could not be loaded\./);
   assert.doesNotMatch(stale, /Processing complete|Confirm publication|Publication complete/);
 });

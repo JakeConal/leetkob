@@ -21,6 +21,15 @@ void React;
 const HEADING_ID = "publication-heading";
 const EXPLANATION_ID = "publication-explanation";
 
+function PublicationOutcomeNotice() {
+  return (
+    <Feedback tone="warning" announce="polite">
+      <strong>Publication not confirmed.</strong> The publication outcome is unknown. Checking again
+      or retrying the same publication request will not start a new attempt.
+    </Feedback>
+  );
+}
+
 export function PublishGate({
   gate,
   pending = false,
@@ -106,8 +115,9 @@ export function PublishGate({
               : "Publication blocked. The review queue is still loading."}
           </p>
           {readinessUnavailable && error ? <LiveError error={error} /> : null}
+          {outcomeUnknown && !completed ? <PublicationOutcomeNotice /> : null}
         </div>
-        {readOnly ? null : (
+        {readOnly || readinessUnavailable ? null : (
           <div className="live-publish-actions">
             <ActionButton disabled aria-describedby={EXPLANATION_ID}>
               Publish lab
@@ -142,13 +152,11 @@ export function PublishGate({
             ? "Already published"
             : published !== null
               ? "Published"
-              : outcomeUnknown
-                ? "Publication not confirmed"
-                : error
-                  ? "Publication not completed"
-                  : readOnly && gate.publishable
-                    ? "Readiness checks complete"
-                    : gate.title}
+              : error || outcomeUnknown
+                ? "Publication not completed"
+                : readOnly && gate.publishable
+                  ? "Readiness checks complete"
+                  : gate.title}
         </h2>
         <p
           id={EXPLANATION_ID}
@@ -181,12 +189,7 @@ export function PublishGate({
           </li>
         </ul>
         {error ? <LiveError error={error} /> : null}
-        {outcomeUnknown && !completed ? (
-          <Feedback tone="warning" announce="polite">
-            The publication outcome is unknown. Checking again or retrying the same publication
-            request will not start a new attempt.
-          </Feedback>
-        ) : null}
+        {outcomeUnknown && !completed ? <PublicationOutcomeNotice /> : null}
       </div>
       {readOnly ? null : (
         <div className="live-publish-actions">
