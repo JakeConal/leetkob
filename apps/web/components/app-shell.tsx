@@ -1,23 +1,24 @@
+import React from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
 
 import { Icon } from "./icon";
 import { AccountNavigation, WorkspaceNavigation } from "./workspace-navigation";
 
-/**
- * Shared Swiss-minimalist page frame: masthead, workspace navigation,
- * primary reading column, optional supporting rail and a divided footer. The DOM
- * order is the reading order, so stacked narrow layouts keep the same order.
- */
-export function AppShell({
+void React;
+
+/** The frame owns layout only. The supplied chrome owns session navigation. */
+export function WorkspaceFrame({
   children,
   rail,
-  environment = "Assessment workspace",
+  navigation,
+  account,
   wide = false,
 }: Readonly<{
   children: ReactNode;
   rail?: ReactNode;
-  environment?: string;
+  navigation: ReactNode;
+  account: ReactNode;
   wide?: boolean;
 }>) {
   return (
@@ -25,20 +26,17 @@ export function AppShell({
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>
-      <header className="masthead sticky-masthead">
+      <header className="masthead workspace-masthead sticky-masthead">
         <Link className="wordmark" href="/" aria-label="LeeTKOB home">
           <span className="brand-mark">
             <Icon name="code" size={22} />
           </span>
           LeeTKOB<span className="brand-period">.</span>
         </Link>
-        <p className="environment">{environment}</p>
-        <AccountNavigation />
+        {account}
       </header>
       <div className="app-frame">
-        <div className="workspace-rail">
-          <WorkspaceNavigation />
-        </div>
+        <div className="workspace-rail">{navigation}</div>
         <main
           className={`workspace${rail === undefined ? " workspace--full" : ""}`}
           id="main-content"
@@ -55,5 +53,27 @@ export function AppShell({
         </p>
       </footer>
     </div>
+  );
+}
+
+/** Keep the existing session boundary and route content unchanged. */
+export function AppShell({
+  children,
+  rail,
+  wide,
+}: Readonly<{
+  children: ReactNode;
+  rail?: ReactNode;
+  wide?: boolean | undefined;
+}>) {
+  return (
+    <WorkspaceFrame
+      rail={rail}
+      wide={wide ?? false}
+      navigation={<WorkspaceNavigation />}
+      account={<AccountNavigation />}
+    >
+      {children}
+    </WorkspaceFrame>
   );
 }

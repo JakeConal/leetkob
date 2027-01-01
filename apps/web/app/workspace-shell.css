@@ -1,0 +1,373 @@
+/* Workspace chrome. Public landing and standalone account cards retain their
+   own layouts; the shell never changes the role or authorization of a route. */
+.page-shell {
+  --shell-rail-width: 224px;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  container-type: inline-size;
+  background: var(--lk-canvas);
+}
+
+.workspace-masthead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+  align-items: center;
+  gap: var(--lk-space-4);
+  min-height: var(--lk-masthead-height);
+  padding-inline: var(--lk-page-gutter);
+  border-block-end: var(--lk-rule-width) solid var(--lk-rule);
+  background: var(--lk-surface);
+}
+
+.workspace-masthead .wordmark {
+  justify-self: start;
+  min-height: var(--lk-control-height);
+  font-size: 1.375rem;
+  letter-spacing: var(--lk-tracking-display);
+}
+
+.workspace-masthead .brand-mark {
+  margin-inline-end: var(--lk-space-2);
+}
+
+.account-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--lk-space-3);
+  min-width: 0;
+}
+
+.account-navigation {
+  display: flex;
+  align-items: center;
+  gap: var(--lk-space-2);
+  min-width: 0;
+  min-height: var(--lk-control-height);
+  padding: var(--lk-space-1);
+  border-radius: var(--lk-radius-control);
+  color: var(--lk-ink);
+  text-decoration: none;
+}
+
+.account-navigation:hover {
+  background: var(--lk-surface-subtle);
+}
+
+.account-navigation:hover .account-name {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.account-avatar {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: calc(var(--lk-space-6) + var(--lk-space-1));
+  height: calc(var(--lk-space-6) + var(--lk-space-1));
+  border-radius: 50%;
+  background: var(--lk-primary-soft);
+  color: var(--lk-primary-pressed);
+  font-size: var(--lk-text-body);
+  font-weight: var(--lk-weight-strong);
+}
+
+.account-identity {
+  display: grid;
+  min-width: 0;
+  max-width: 16rem;
+}
+
+.account-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--lk-text-small);
+  font-weight: var(--lk-weight-strong);
+}
+
+.account-identity small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--lk-muted);
+  font-size: var(--lk-text-label);
+}
+
+.workspace-masthead .live-button {
+  align-self: center;
+  justify-self: end;
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.app-frame {
+  display: grid;
+  flex: 1 0 auto;
+  grid-template-columns: var(--shell-rail-width) minmax(0, 1fr);
+  min-width: 0;
+}
+
+.workspace-rail {
+  min-width: 0;
+  border-inline-end: var(--lk-rule-width) solid var(--lk-rule);
+  background: var(--lk-surface);
+}
+
+.workspace-nav {
+  position: sticky;
+  inset-block-start: var(--lk-masthead-height);
+  max-block-size: calc(100dvh - var(--lk-masthead-height));
+  overflow-y: auto;
+  padding: var(--lk-space-5) var(--lk-space-3);
+  scroll-padding-block: var(--lk-space-3);
+}
+
+.nav-label {
+  margin: 0 var(--lk-space-3) var(--lk-space-3);
+  color: var(--lk-muted);
+  font-size: var(--lk-text-label);
+  font-weight: var(--lk-weight-semibold);
+}
+
+.workspace-nav-list {
+  display: grid;
+  gap: var(--lk-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.workspace-nav-list > li {
+  display: flex;
+  min-width: 0;
+}
+
+.workspace-nav-item {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--lk-space-2);
+  min-width: 0;
+  min-height: var(--lk-control-height-comfortable);
+  padding: var(--lk-space-2) var(--lk-space-3);
+  border: var(--lk-rule-width) solid transparent;
+  border-radius: var(--lk-radius-control);
+  color: var(--lk-muted);
+  font-size: var(--lk-text-small);
+  font-weight: var(--lk-weight-semibold);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition:
+    background-color var(--lk-duration-feedback) var(--lk-ease-feedback),
+    color var(--lk-duration-feedback) var(--lk-ease-feedback);
+}
+
+.workspace-nav-item span {
+  min-width: 0;
+}
+
+.workspace-nav-item svg {
+  flex: none;
+}
+
+.workspace-nav-item:hover {
+  background: var(--lk-surface-subtle);
+  color: var(--lk-ink);
+}
+
+.workspace-nav-item.is-active,
+.workspace-nav-item.is-active:hover {
+  border-color: var(--lk-primary);
+  background: var(--lk-primary-soft);
+  color: var(--lk-primary-pressed);
+}
+
+.workspace-nav-item:focus-visible {
+  outline-offset: -3px;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 250px;
+  align-items: start;
+  gap: var(--lk-space-6);
+  min-width: 0;
+  padding: 0 var(--lk-page-gutter) var(--lk-space-7);
+}
+
+.workspace--full {
+  display: block;
+}
+
+.primary-column {
+  min-width: 0;
+}
+
+.workspace--full > .primary-column {
+  max-width: 1280px;
+  margin-inline: auto;
+}
+
+.page-shell--wide .workspace {
+  padding: 0 clamp(var(--lk-space-4), 2.5cqw, 40px) var(--lk-space-6);
+  background: var(--lab-canvas);
+}
+
+.page-shell--wide .primary-column {
+  max-width: none;
+}
+
+.status-rail {
+  min-width: 0;
+  padding-block-start: var(--lk-space-7);
+}
+
+.page-shell > .footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lk-space-4);
+  min-height: 64px;
+  padding: var(--lk-space-4) var(--lk-page-gutter);
+  border-block-start: var(--lk-rule-width) solid var(--lk-rule);
+  background: var(--lk-surface);
+  color: var(--lk-muted);
+  font-size: var(--lk-text-label);
+}
+
+.page-shell > .footer p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.footer-brand {
+  color: var(--lk-ink);
+  font-weight: var(--lk-weight-strong);
+}
+
+@media (max-width: 1200px) {
+  .page-shell {
+    --shell-rail-width: 176px;
+  }
+  .workspace-nav {
+    padding-inline: var(--lk-space-2);
+  }
+  .workspace {
+    grid-template-columns: minmax(0, 1fr) 215px;
+    gap: var(--lk-space-5);
+  }
+}
+
+@media (max-width: 1050px) {
+  .workspace {
+    display: block;
+  }
+  .status-rail {
+    margin-block-start: var(--lk-space-6);
+    padding-block-start: var(--lk-space-5);
+    border-block-start: var(--lk-rule-width) solid var(--lk-rule);
+  }
+  .status-rail .check-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--lk-space-4);
+  }
+  /* The code workspace needs the whole available width at tablet sizes. */
+  .page-shell--wide .app-frame {
+    display: block;
+  }
+  .page-shell--wide .workspace-rail {
+    border-inline-end: none;
+    border-block-end: var(--lk-rule-width) solid var(--lk-rule);
+  }
+  .page-shell--wide .workspace-nav {
+    position: static;
+    max-block-size: none;
+    overflow: visible;
+    padding: var(--lk-space-2) var(--lk-space-4);
+  }
+  .page-shell--wide .workspace-nav-list {
+    grid-template-columns: repeat(auto-fit, minmax(116px, 1fr));
+  }
+  .page-shell--wide .nav-label {
+    display: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .app-frame {
+    display: block;
+  }
+  .workspace-rail {
+    border-inline-end: none;
+    border-block-end: var(--lk-rule-width) solid var(--lk-rule);
+  }
+  .workspace-nav,
+  .page-shell--wide .workspace-nav {
+    position: static;
+    max-block-size: none;
+    overflow: visible;
+    padding: var(--lk-space-2) var(--lk-space-3);
+  }
+  .workspace-nav-list,
+  .page-shell--wide .workspace-nav-list {
+    grid-template-columns: repeat(auto-fit, minmax(116px, 1fr));
+  }
+  .nav-label {
+    display: none;
+  }
+  .workspace-nav-item {
+    padding-inline: var(--lk-space-2);
+  }
+  .workspace {
+    padding: 0 var(--lk-space-4) var(--lk-space-6);
+  }
+  .status-rail .check-list {
+    display: block;
+  }
+  .page-shell > .footer {
+    flex-wrap: wrap;
+    gap: var(--lk-space-2);
+  }
+}
+
+@media (max-width: 540px) {
+  .workspace-masthead {
+    gap: var(--lk-space-1) var(--lk-space-2);
+    padding: var(--lk-space-2) var(--lk-space-4);
+  }
+  .workspace-masthead:has(.account-controls) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .account-controls {
+    justify-content: space-between;
+  }
+  .account-avatar {
+    width: 32px;
+    height: 32px;
+  }
+  /* A signed-in masthead occupies two fixed-height control rows. Keep
+     anchors below both rows, including on the longest supported role. */
+  html:has(.workspace-masthead .account-controls) {
+    scroll-padding-block-start: calc(2 * var(--lk-control-height) + 40px);
+  }
+}
+
+@media (max-width: 375px) {
+  .workspace-nav-list,
+  .page-shell--wide .workspace-nav-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .workspace-nav-list > li:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (forced-colors: active) {
+  .workspace-nav-item.is-active {
+    border-color: Highlight;
+    color: LinkText;
+  }
+}

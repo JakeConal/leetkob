@@ -7,6 +7,7 @@ import "./globals.css";
 import "./controls.css";
 import "./data-surfaces.css";
 import "./feedback.css";
+import "./workspace-shell.css";
 import { Providers } from "./providers";
 
 export const metadata: Metadata = {
