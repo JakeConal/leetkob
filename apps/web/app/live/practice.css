@@ -41,31 +41,8 @@
   }
 }
 .live-workspace.practice-tools {
-  --bg: #fff;
-  --surface: #fff;
-  --sunken: #f0f0f0;
-  --border: #dedede;
-  --border-strong: #bdbdbd;
-  --text: #000;
-  --muted: #666;
-  --accent: #000;
-  --accent-hover: #333;
-  --accent-soft: #f0f0f0;
-  --accent-text: #000;
-  --on-accent: #fff;
-  --code-bg: #f0f0f0;
-  --code-text: #000;
-  --code-gutter: #777;
-  --code-hit: #e4e4e4;
-  --code-hit-num: #c90000;
-  --font-sans: var(--dp-typography-face);
-  --font-display: var(--dp-typography-face);
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --radius: 0;
-  --radius-sm: 0;
-  --duration: 0s;
   min-height: 0;
-  background: #fff;
+  background: var(--bg);
 }
 .practice-tools .live-page {
   max-width: none;
@@ -184,11 +161,12 @@
   outline: none;
 }
 .practice-tools .editor-submit-bar .primary-action {
+  /* The Student workspace migration owns this existing submission control. */
   min-height: var(--lab-control);
-  border-color: var(--dp-color-ink);
+  border-color: #000;
   border-radius: 0;
-  background: var(--dp-color-ink);
-  color: var(--dp-color-ground);
+  background: #000;
+  color: #fff;
   font-size: var(--dp-typography-metadata);
 }
 .practice-tools .editor-submit-bar .primary-action:hover:not(:disabled) {
@@ -443,15 +421,7 @@
   width: 29%;
 }
 
-/* Unified live-page rhythm. The Swiss palette and flat, ruled surfaces remain authoritative. */
-.live-workspace.practice-tools {
-  --text-xs: 0.75rem;
-  --text-sm: 0.875rem;
-  --text-md: 1rem;
-  --control-h: 44px;
-  --control-h-sm: 44px;
-  --weight-semibold: 650;
-}
+/* Keep the existing live-page rhythm while migrating route layouts in place. */
 .practice-tools .live-page {
   gap: 28px;
   padding-block: 40px;
@@ -486,8 +456,8 @@
 .practice-tools .live-button,
 .practice-tools button,
 .practice-tools select {
-  min-height: 44px;
-  font-size: 14px;
+  min-height: var(--lk-control-height);
+  font-size: var(--lk-text-small);
 }
 .practice-tools .live-button,
 .practice-tools button {
@@ -501,7 +471,7 @@
   max-width: 100%;
   padding: 10px 12px;
   border: 1px solid var(--border-strong);
-  border-radius: 0;
+  border-radius: var(--lk-radius-control);
   background: var(--surface);
   color: var(--text);
   font: inherit;
@@ -522,7 +492,7 @@
 }
 .practice-tools input:not([type="radio"]):not([type="file"]),
 .practice-tools textarea {
-  min-height: 48px;
+  min-height: var(--lk-control-height-comfortable);
   line-height: 1.5;
 }
 .practice-tools input:not([type="radio"]):focus-visible,

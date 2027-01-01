@@ -1,24 +1,23 @@
 /*
  * Live workspace. Product register: a quiet grading tool.
- * Depth comes from hairlines and surface tints only; one 8px radius system;
- * the accent marks primary actions, selection and focus, nothing else.
- * Neutrals carry a faint tint toward the accent hue so greys stay one family.
+ * Shared design-token roles keep the assessment workspace and public
+ * surfaces in the same visual system without changing their task layouts.
  */
 
 .live-workspace {
   /* colour */
-  --bg: oklch(0.982 0.003 60);
-  --surface: oklch(1 0 0);
-  --sunken: oklch(0.965 0.004 60);
-  --border: oklch(0.91 0.005 60);
-  --border-strong: oklch(0.83 0.007 60);
-  --text: oklch(0.21 0.012 60);
-  --muted: oklch(0.46 0.012 60);
-  --accent: oklch(0.55 0.17 40);
-  --accent-hover: oklch(0.49 0.16 38);
-  --accent-soft: oklch(0.95 0.03 50);
-  --accent-text: oklch(0.5 0.16 40);
-  --on-accent: oklch(0.99 0.004 60);
+  --bg: var(--lk-canvas);
+  --surface: var(--lk-surface);
+  --sunken: var(--lk-surface-subtle);
+  --border: var(--lk-rule);
+  --border-strong: var(--lk-control-border);
+  --text: var(--lk-ink);
+  --muted: var(--lk-muted);
+  --accent: var(--lk-primary);
+  --accent-hover: var(--lk-primary-hover);
+  --accent-soft: var(--lk-primary-soft);
+  --accent-text: var(--lk-primary);
+  --on-accent: var(--lk-on-primary);
   --ok: var(--dp-status-success);
   --ok-soft: var(--dp-status-success-surface);
   --bad: var(--dp-status-danger);
@@ -27,51 +26,51 @@
   --warn-soft: var(--dp-status-warning-surface);
   --info: var(--dp-status-info);
   --info-soft: var(--dp-status-info-surface);
-  --rail: oklch(0.2 0.01 60);
-  --rail-raised: oklch(0.27 0.012 60);
-  --rail-line: oklch(0.31 0.01 60);
-  --rail-text: oklch(0.8 0.008 60);
-  --rail-muted: oklch(0.64 0.01 60);
-  --rail-strong: oklch(0.99 0.004 60);
-  --code-bg: oklch(0.21 0.01 60);
-  --code-text: oklch(0.91 0.005 60);
-  --code-gutter: oklch(0.67 0.01 60);
-  --code-hit: oklch(0.33 0.07 45);
-  --code-hit-num: oklch(0.8 0.12 55);
+  --rail: var(--lk-ink);
+  --rail-raised: color-mix(in srgb, var(--lk-ink) 90%, var(--lk-surface));
+  --rail-line: color-mix(in srgb, var(--lk-ink) 78%, var(--lk-surface));
+  --rail-text: var(--lk-surface-subtle);
+  --rail-muted: color-mix(in srgb, var(--lk-ink) 20%, var(--lk-surface));
+  --rail-strong: var(--lk-surface);
+  --code-bg: var(--lk-surface-code);
+  --code-text: var(--lk-ink);
+  --code-gutter: var(--lk-muted);
+  --code-hit: var(--lk-code-highlight);
+  --code-hit-num: var(--lk-primary);
 
   /* type: one family, ratio ~1.2 */
-  --font-sans: var(--live-font-sans), system-ui, sans-serif;
-  --font-mono: var(--live-font-mono), ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --font-sans: var(--lk-font-sans);
+  --font-mono: var(--lk-font-mono);
   --font-display: var(--font-sans);
-  --text-xs: 0.75rem;
-  --text-sm: 0.8125rem;
-  --text-md: 0.9375rem;
-  --text-input: 1rem;
+  --text-xs: var(--lk-text-label);
+  --text-sm: var(--lk-text-small);
+  --text-md: var(--lk-text-body);
+  --text-input: var(--lk-text-body);
   --text-lg: 1.125rem;
   --text-xl: 1.375rem;
   --text-2xl: 1.75rem;
-  --weight-regular: 400;
-  --weight-medium: 500;
-  --weight-semibold: 600;
+  --weight-regular: var(--lk-weight-regular);
+  --weight-medium: var(--lk-weight-medium);
+  --weight-semibold: var(--lk-weight-semibold);
 
   /* space: 4pt */
-  --s-1: 4px;
-  --s-2: 8px;
-  --s-3: 12px;
-  --s-4: 16px;
-  --s-5: 24px;
-  --s-6: 32px;
-  --s-7: 48px;
-  --s-8: 64px;
+  --s-1: var(--lk-space-1);
+  --s-2: var(--lk-space-2);
+  --s-3: var(--lk-space-3);
+  --s-4: var(--lk-space-4);
+  --s-5: var(--lk-space-5);
+  --s-6: var(--lk-space-6);
+  --s-7: var(--lk-space-7);
+  --s-8: var(--lk-space-8);
 
-  --radius: 8px;
-  --radius-sm: 6px;
-  --control-h: 40px;
-  --control-h-sm: 32px;
+  --radius: var(--lk-radius-control);
+  --radius-sm: var(--lk-radius-small);
+  --control-h: var(--lk-control-height);
+  --control-h-sm: var(--lk-control-height);
   --rail-w: 232px;
   --content-w: 1160px;
-  --duration: 150ms;
-  --ease: cubic-bezier(0.25, 1, 0.5, 1);
+  --duration: var(--lk-duration-feedback);
+  --ease: var(--lk-ease-feedback);
 
   position: relative;
   min-height: 100dvh;

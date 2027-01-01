@@ -338,7 +338,7 @@
 }
 
 .waterfall span[data-failed="true"] {
-  background: var(--dp-color-accent);
+  background: var(--dp-status-danger);
 }
 
 .spanDetails {
