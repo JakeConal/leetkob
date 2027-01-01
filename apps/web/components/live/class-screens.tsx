@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 
+import { ActionButton, ActionLink } from "../ui/actions";
 import { ApiProblem, getCurrentUser, listClasses, listLabs } from "../../lib/live/api";
 import { useReplaceNotFound } from "./live-feedback";
 import { LiveError, LiveNotFound } from "./live-status";
@@ -106,14 +107,14 @@ export function ClassList() {
           </ul>
           {classes.isFetchNextPageError ? <LiveError error={classes.error} /> : null}
           {classes.hasNextPage ? (
-            <button
-              className="live-button live-button-secondary"
+            <ActionButton
+              variant="secondary"
               type="button"
               disabled={classes.isFetchingNextPage}
               onClick={() => void classes.fetchNextPage()}
             >
               {classes.isFetchingNextPage ? "Loading…" : "Load more classes"}
-            </button>
+            </ActionButton>
           ) : null}
         </>
       )}
@@ -180,16 +181,11 @@ export function ClassLabs({ classId }: { readonly classId: string }) {
         {isStaff ? (
           <div className="live-release-actions">
             {isTa ? (
-              <Link className="live-button" href={`/live/classes/${classId}/labs/new`}>
-                Create lab
-              </Link>
+              <ActionLink href={`/live/classes/${classId}/labs/new`}>Create lab</ActionLink>
             ) : null}
-            <Link
-              className="live-button live-button-secondary"
-              href={`/live/classes/${classId}/invitations`}
-            >
+            <ActionLink variant="secondary" href={`/live/classes/${classId}/invitations`}>
               {isTa ? "Invite students" : "View invitations"}
-            </Link>
+            </ActionLink>
           </div>
         ) : null}
       </header>
@@ -249,12 +245,13 @@ export function ClassLabs({ classId }: { readonly classId: string }) {
                       </td>
                       {isStaff ? (
                         <td className="live-cell-action">
-                          <Link
-                            className="live-button live-button-secondary live-button-sm"
+                          <ActionLink
+                            variant="secondary"
+                            compact
                             href={`/live/labs/${lab.id}/reviews`}
                           >
                             Review
-                          </Link>
+                          </ActionLink>
                         </td>
                       ) : null}
                     </tr>
@@ -265,14 +262,14 @@ export function ClassLabs({ classId }: { readonly classId: string }) {
           </div>
           {labs.isFetchNextPageError ? <LiveError error={labs.error} /> : null}
           {labs.hasNextPage ? (
-            <button
-              className="live-button live-button-secondary"
+            <ActionButton
+              variant="secondary"
               type="button"
               disabled={labs.isFetchingNextPage}
               onClick={() => void labs.fetchNextPage()}
             >
               {labs.isFetchingNextPage ? "Loading…" : "Load more labs"}
-            </button>
+            </ActionButton>
           ) : null}
         </>
       )}

@@ -11,6 +11,8 @@ import {
   listLabs,
   readLabReadiness,
 } from "../../lib/live/api";
+import { ActionButton, ActionLink } from "../ui/actions";
+import { SelectField } from "../ui/fields";
 import type { ClassSummary, LabSummary, User } from "../../lib/live/api";
 import { readDraft } from "../../lib/live/drafts";
 import { formatDateTime } from "../../lib/live/format";
@@ -65,9 +67,7 @@ export function Dashboard() {
       <section className="live-page">
         <h1>Workspace overview</h1>
         <p>Sign in to see your classes and labs.</p>
-        <Link className="live-button" href="/live">
-          Sign in
-        </Link>
+        <ActionLink href="/live">Sign in</ActionLink>
       </section>
     );
   }
@@ -76,13 +76,9 @@ export function Dashboard() {
       <section className="live-page">
         <h1>Workspace overview</h1>
         <LiveError error={me.error} />
-        <button
-          type="button"
-          className="live-button live-button-secondary"
-          onClick={() => void me.refetch()}
-        >
+        <ActionButton type="button" variant="secondary" onClick={() => void me.refetch()}>
           Retry
-        </button>
+        </ActionButton>
       </section>
     );
   }
@@ -117,28 +113,31 @@ function DashboardContent({
           <p className="live-muted">{user.displayName}</p>
         </div>
         <div className={styles["actions"]}>
-          <Link className="live-button live-button-secondary" href={destination.href}>
+          <ActionLink variant="secondary" href={destination.href}>
             {destination.action} <Icon name="arrow" size={16} />
-          </Link>
+          </ActionLink>
           {user.role !== "student" ? (
-            <Link className="live-button live-button-secondary" href="/publication">
+            <ActionLink variant="secondary" href="/publication">
               Release results
-            </Link>
+            </ActionLink>
           ) : null}
         </div>
       </header>
       {current ? (
         <>
-          <label className={`live-field ${styles["classPicker"]}`}>
-            Class
-            <select value={current.id} onChange={(event) => setSelected(event.target.value)}>
-              {classes.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            id="dashboard-class"
+            label="Class"
+            fieldClassName={styles["classPicker"]}
+            value={current.id}
+            onChange={(event) => setSelected(event.target.value)}
+          >
+            {classes.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+          </SelectField>
           <DashboardClass key={current.id} classId={current.id} user={user} scope={scope} />
         </>
       ) : (
@@ -181,13 +180,9 @@ function DashboardClass({
     return (
       <div className={styles["section"]}>
         <LiveError error={labs.error} />
-        <button
-          type="button"
-          className="live-button live-button-secondary"
-          onClick={() => void labs.refetch()}
-        >
+        <ActionButton type="button" variant="secondary" onClick={() => void labs.refetch()}>
           Retry labs
-        </button>
+        </ActionButton>
       </div>
     );
   }
@@ -240,10 +235,10 @@ function StudentOverview({
           <div className={styles["draft"]}>
             <span className="live-status live-status--info">Draft on this browser</span>
             <h3>{draftLab.title}</h3>
-            <Link className="live-button" href={labHref(draftLab.id)}>
+            <ActionLink href={labHref(draftLab.id)}>
               {Date.parse(draftLab.deadline) > now ? "Resume draft" : "View draft"}
               <Icon name="arrow" size={16} />
-            </Link>
+            </ActionLink>
           </div>
         ) : (
           <p className="live-muted">Your latest saved draft for this class will appear here.</p>
@@ -266,13 +261,13 @@ function StudentOverview({
           </p>
         )}
         {due.length > visible ? (
-          <button
-            className="live-button live-button-secondary"
+          <ActionButton
+            variant="secondary"
             type="button"
             onClick={() => setVisible(visible + visibleLabCount)}
           >
             Show more deadlines
-          </button>
+          </ActionButton>
         ) : null}
       </section>
     </div>
@@ -306,13 +301,13 @@ function StaffOverview({
         ))}
       </ul>
       {recent.length > visible ? (
-        <button
-          className="live-button live-button-secondary"
+        <ActionButton
+          variant="secondary"
           type="button"
           onClick={() => setVisible(visible + visibleLabCount)}
         >
           Show more labs
-        </button>
+        </ActionButton>
       ) : null}
     </section>
   );
@@ -338,13 +333,9 @@ function Readiness({
     return <span className="live-status live-status--info">Checking readiness…</span>;
   if (readiness.isError) {
     return (
-      <button
-        type="button"
-        className="live-button live-button-secondary"
-        onClick={() => void readiness.refetch()}
-      >
+      <ActionButton type="button" variant="secondary" onClick={() => void readiness.refetch()}>
         Retry readiness <span className="sr-only">for {lab.title}</span>
-      </button>
+      </ActionButton>
     );
   }
   if (!readiness.data) return null;
