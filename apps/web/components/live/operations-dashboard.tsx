@@ -1,5 +1,7 @@
 "use client";
 
+import { PageLoading, RecoveryPanel } from "../ui/recovery";
+
 import { Feedback } from "../ui/feedback";
 import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
@@ -161,7 +163,7 @@ function MetricFilters({
 export function OperationsDashboard() {
   const session = useLiveSession();
   if (!session.ready || session.closing) {
-    return <p role="status">Checking monitoring access…</p>;
+    return <PageLoading>Checking monitoring access.</PageLoading>;
   }
   return <OperationsScope key={session.cacheScope} scope={session.cacheScope} />;
 }
@@ -200,20 +202,18 @@ function OperationsScope({ scope }: { readonly scope: number }) {
   const denied = [metrics.error, alerts.error, trace.error].find(accessError);
   if (denied) {
     return (
-      <section className={styles["accessPanel"]}>
-        <h2>{denied.status === 401 ? "Sign in to monitor LeeTKOB" : "Observer access required"}</h2>
-        <p>Use the dedicated observer account to view operational data.</p>
-        {denied.status === 401 ? (
-          <ActionLink className={styles["action"]} href="/live">
-            Sign in
-          </ActionLink>
-        ) : null}
-      </section>
+      <RecoveryPanel
+        headingLevel={2}
+        variant="inline"
+        title={denied.status === 401 ? "Sign in to monitor LeeTKOB" : "Observer access required"}
+        detail="Use the dedicated observer account to view operational data."
+        actions={denied.status === 401 ? <ActionLink href="/live">Sign in</ActionLink> : null}
+      />
     );
   }
   if (!metrics.data && !alerts.data) {
     if (metrics.isPending || alerts.isPending)
-      return <p role="status">Checking monitoring access…</p>;
+      return <PageLoading>Checking monitoring access.</PageLoading>;
     return (
       <ReadError
         error={metrics.error}

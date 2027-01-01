@@ -1,5 +1,7 @@
 "use client";
 
+import { PageLoading, RecoveryPanel } from "../ui/recovery";
+
 import { Feedback } from "../ui/feedback";
 import { LoadMore } from "../ui/pagination";
 import { DataRegion, DataTable } from "../ui/data-region";
@@ -32,13 +34,34 @@ import { InputField } from "../ui/fields";
 import type { Invitation } from "../../lib/live/api";
 import { formatDateTime } from "../../lib/live/format";
 import { useReplaceNotFound } from "./live-feedback";
-import { LiveError, LiveNotFound } from "./live-status";
+import { isReadAccessError, LiveError, LiveNotFound, LiveReadError } from "./live-status";
 import { RolePanel } from "./role-gate";
 import { useLiveSession } from "./live-shell";
 
 void React;
 
 const queryOptions = { retry: false, gcTime: 0, staleTime: 0 } as const;
+
+/** Missing links contain no token or account-specific information. */
+export function OnboardingLinkRecovery({ kind }: { readonly kind: "verification" | "invitation" }) {
+  const verification = kind === "verification";
+  return (
+    <RecoveryPanel
+      headingId={verification ? "verify-missing-heading" : "invite-missing-heading"}
+      title={verification ? "Verification link" : "Invitation link"}
+      detail={
+        verification
+          ? "Open the full verification link from your email. If you need a new one, start registration again."
+          : "Open the full invitation from your email to join. If you've already joined, sign in to see your classes."
+      }
+      actions={
+        <ActionLink href={verification ? "/onboarding/register" : "/live"}>
+          {verification ? "Start registration" : "Sign in"}
+        </ActionLink>
+      }
+    />
+  );
+}
 
 function useFragmentToken() {
   const [token, setToken] = useState<string | null>(null);
@@ -206,18 +229,9 @@ export function VerifyForm() {
     }
   }
 
-  if (token === null) return <LoadingState>Opening verification link…</LoadingState>;
+  if (token === null) return <PageLoading>Opening verification link…</PageLoading>;
   if (token === "") {
-    return (
-      <section className="live-panel live-auth-panel" aria-labelledby="verify-missing-heading">
-        <h1 id="verify-missing-heading">Verification link</h1>
-        <p className="live-muted">
-          Open the full verification link from your email. If you need a new one, start registration
-          again.
-        </p>
-        <ActionLink href="/onboarding/register">Start registration</ActionLink>
-      </section>
-    );
+    return <OnboardingLinkRecovery kind="verification" />;
   }
   return (
     <form
@@ -325,18 +339,9 @@ export function InvitationAccept() {
     }
   }
 
-  if (token === null) return <LoadingState>Opening invitation link…</LoadingState>;
+  if (token === null) return <PageLoading>Opening invitation link…</PageLoading>;
   if (token === "") {
-    return (
-      <section className="live-panel live-auth-panel" aria-labelledby="invite-missing-heading">
-        <h1 id="invite-missing-heading">Invitation link</h1>
-        <p className="live-muted">
-          Open the full invitation from your email to join. If you’ve already joined, sign in to see
-          your classes.
-        </p>
-        <ActionLink href="/live">Sign in</ActionLink>
-      </section>
-    );
+    return <OnboardingLinkRecovery kind="invitation" />;
   }
   if (message !== null) {
     return (
@@ -389,8 +394,16 @@ export function InvitationAccept() {
       </form>
     );
   }
-  if (me.isPending) return <LoadingState>Loading your account…</LoadingState>;
-  if (me.isError) return <LiveError error={me.error} />;
+  if (me.isPending) return <PageLoading>Loading your account…</PageLoading>;
+  if (me.isError)
+    return (
+      <LiveReadError
+        title="Account unavailable"
+        error={me.error}
+        retry={() => void me.refetch()}
+        pending={me.isFetching}
+      />
+    );
   if (me.data.user.role !== "student") {
     return (
       <RolePanel
@@ -512,8 +525,16 @@ export function ClassInvitations({ classId }: Readonly<{ classId: string }>) {
     }
   }
 
-  if (me.isPending) return <LoadingState>Loading…</LoadingState>;
-  if (me.isError) return <LiveError error={me.error} />;
+  if (!session.ready || session.closing || me.isPending) return <PageLoading>Loading…</PageLoading>;
+  if (me.isError)
+    return (
+      <LiveReadError
+        title="Account unavailable"
+        error={me.error}
+        retry={() => void me.refetch()}
+        pending={me.isFetching}
+      />
+    );
   if (me.data.user.role !== "ta" && me.data.user.role !== "admin") {
     return (
       <RolePanel
@@ -524,6 +545,8 @@ export function ClassInvitations({ classId }: Readonly<{ classId: string }>) {
     );
   }
   if (!currentClass || notFound) return <LiveNotFound />;
+  if (isReadAccessError(invitations.error))
+    return <LiveReadError title="Invitations unavailable" error={invitations.error} />;
   const readOnly = me.data.user.role === "admin";
 
   const invitationItems = invitations.data?.pages.flatMap((page) => page.items) ?? [];
@@ -745,8 +768,16 @@ export function AdminClasses() {
 
   const currentClass = classItems.find((item) => item.id === classId);
 
-  if (me.isPending) return <LoadingState>Loading…</LoadingState>;
-  if (me.isError) return <LiveError error={me.error} />;
+  if (!session.ready || session.closing || me.isPending) return <PageLoading>Loading…</PageLoading>;
+  if (me.isError)
+    return (
+      <LiveReadError
+        title="Account unavailable"
+        error={me.error}
+        retry={() => void me.refetch()}
+        pending={me.isFetching}
+      />
+    );
   if (me.data.user.role !== "admin") {
     return (
       <RolePanel
@@ -756,6 +787,13 @@ export function AdminClasses() {
       />
     );
   }
+  if (isReadAccessError(classes.error) || isReadAccessError(tas.error))
+    return (
+      <LiveReadError
+        title="TA administration unavailable"
+        error={isReadAccessError(classes.error) ? classes.error : tas.error}
+      />
+    );
   return (
     <section className="live-page" aria-labelledby="admin-heading">
       <header className="live-page-head">

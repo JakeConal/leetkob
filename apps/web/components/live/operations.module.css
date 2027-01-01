@@ -53,8 +53,7 @@
 }
 
 .section,
-.telemetry,
-.accessPanel {
+.telemetry {
   display: grid;
   min-width: 0;
   gap: var(--dp-space-control);
