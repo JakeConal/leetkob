@@ -1,3 +1,4 @@
+import { Feedback } from "../ui/feedback";
 import React from "react";
 import Link from "next/link";
 
@@ -32,18 +33,18 @@ export function LiveError({ error }: { readonly error: unknown }) {
   }
   if (problem?.status === 401) {
     return (
-      <div className="live-alert" role="alert">
+      <Feedback as="div" tone="error" announce="assertive">
         <p>{message}</p>
         <Link className="live-button live-button-secondary live-button-sm" href="/live">
           Sign in
         </Link>
-      </div>
+      </Feedback>
     );
   }
   return (
-    <p className="live-alert" role="alert">
+    <Feedback tone="error" announce="assertive">
       {message}
-    </p>
+    </Feedback>
   );
 }
 

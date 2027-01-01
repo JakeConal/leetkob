@@ -1,5 +1,6 @@
 "use client";
 
+import { Feedback } from "../ui/feedback";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -63,9 +64,9 @@ export function SignInForm() {
         ) : null}
       </div>
       {session.closing ? (
-        <p className={styles["sessionNotice"]} role="status">
+        <Feedback tone="info" announce="polite">
           Signing out…
-        </p>
+        </Feedback>
       ) : (
         <>
           {session.banner ? <LiveError error={session.banner} /> : null}
@@ -114,9 +115,9 @@ export function SignInForm() {
                 {formError ? (
                   <div id="sign-in-error">
                     {invalidCredentials ? (
-                      <p className="live-alert" role="alert">
+                      <Feedback tone="error" announce="assertive">
                         The email or password is incorrect. Check both and try again.
-                      </p>
+                      </Feedback>
                     ) : (
                       <LiveError error={formError} />
                     )}
