@@ -1,5 +1,6 @@
 "use client";
 
+import { Feedback } from "../ui/feedback";
 import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -32,7 +33,15 @@ function accessError(error: unknown): error is ApiProblem {
   return error instanceof ApiProblem && (error.status === 401 || error.status === 403);
 }
 
-function ReadError({ error, retry }: { readonly error: unknown; readonly retry?: () => void }) {
+function ReadError({
+  error,
+  retry,
+  pending = false,
+}: {
+  readonly error: unknown;
+  readonly retry?: () => void;
+  readonly pending?: boolean;
+}) {
   let message = "Monitoring data is temporarily unavailable.";
   if (error instanceof ApiProblem && error.status === 404)
     message = "No telemetry was found for this ID.";
@@ -41,7 +50,7 @@ function ReadError({ error, retry }: { readonly error: unknown; readonly retry?:
   if (error instanceof ApiConnectionError) message = "Could not reach the monitoring API.";
   if (error instanceof ContractError) message = "The monitoring API returned an invalid response.";
   return (
-    <div className={styles["error"]}>
+    <Feedback as="div" tone="error">
       <p role="alert">{message}</p>
       {retry ? (
         <ActionButton
@@ -49,11 +58,12 @@ function ReadError({ error, retry }: { readonly error: unknown; readonly retry?:
           variant="secondary"
           className={styles["action"]}
           onClick={retry}
+          pending={pending}
         >
-          Retry
+          {pending ? "Refreshing…" : "Retry"}
         </ActionButton>
       ) : null}
-    </div>
+    </Feedback>
   );
 }
 
@@ -140,9 +150,9 @@ function MetricFilters({
         Apply filters
       </ActionButton>
       {error ? (
-        <p className={styles["formError"]} role="alert">
+        <Feedback tone="error" announce="assertive" className={styles["formError"]}>
           {error}
-        </p>
+        </Feedback>
       ) : null}
     </form>
   );
@@ -322,7 +332,11 @@ function OperationsScope({ scope }: { readonly scope: number }) {
         <h2 id="operations-alerts">SLO and alerts</h2>
         <p className={styles["muted"]}>Evaluated across all labs.</p>
         {alerts.isError ? (
-          <ReadError error={alerts.error} retry={() => void alerts.refetch()} />
+          <ReadError
+            error={alerts.error}
+            retry={() => void alerts.refetch()}
+            pending={alerts.isFetching}
+          />
         ) : alerts.data ? (
           <AlertsOverview alerts={alerts.data} onViewWindow={viewAlertWindow} />
         ) : (

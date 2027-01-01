@@ -347,14 +347,6 @@
 }
 
 .status[data-tone="danger"],
-.error,
-.formError {
-  background: var(--dp-status-danger-surface);
-  color: var(--dp-status-danger);
-}
-
-.error,
-.formError,
 .objective {
   display: grid;
   justify-items: start;
