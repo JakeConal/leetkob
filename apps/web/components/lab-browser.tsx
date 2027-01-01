@@ -9,6 +9,9 @@ import { formatDateTime as formatTimestamp } from "../lib/live/format";
 import { filterLabs, labAvailability } from "../lib/lab-catalog";
 import { useLiveSession } from "./live/live-shell";
 import { Icon } from "./icon";
+import { DataRegion } from "./ui/data-region";
+import { LoadMore } from "./ui/pagination";
+import { LoadingState, StatusCue } from "./ui/surfaces";
 
 export function LabBrowser() {
   const auth = useLiveSession();
@@ -176,9 +179,7 @@ export function LabBrowser() {
               </button>
             </div>
           ) : view.status === "loading" ? (
-            <p className="catalog-empty" role="status">
-              Loading your labs…
-            </p>
+            <LoadingState className="catalog-empty">Loading your labs…</LoadingState>
           ) : (
             <>
               <div className="catalog-results">
@@ -218,7 +219,7 @@ export function LabBrowser() {
                   </p>
                 </div>
               ) : (
-                <div className="table-region catalog-table-region">
+                <DataRegion label="Class labs" className="table-region catalog-table-region">
                   <table className="data-table catalog-table" aria-label="Class labs">
                     <thead>
                       <tr>
@@ -240,10 +241,17 @@ export function LabBrowser() {
                               </Link>
                             </td>
                             <td data-label="Availability">
-                              <span className={`availability availability--${state.toLowerCase()}`}>
-                                <i />
+                              <StatusCue
+                                tone={
+                                  state === "Open"
+                                    ? "ok"
+                                    : state === "Upcoming"
+                                      ? "warn"
+                                      : "neutral"
+                                }
+                              >
                                 {state}
-                              </span>
+                              </StatusCue>
                             </td>
                             <td data-label="Deadline">
                               <time dateTime={lab.deadline}>{formatTimestamp(lab.deadline)}</time>
@@ -254,7 +262,7 @@ export function LabBrowser() {
                       })}
                     </tbody>
                   </table>
-                </div>
+                </DataRegion>
               )}
               {moreError !== null ? (
                 <p className="problem-alert" role="alert">
@@ -263,14 +271,13 @@ export function LabBrowser() {
               ) : null}
               {hasMore ? (
                 <div className="catalog-pagination">
-                  <button
-                    type="button"
-                    className="secondary-action"
+                  <LoadMore
                     disabled={morePending}
+                    pending={morePending}
                     onClick={() => void loadMore()}
-                  >
-                    {morePending ? "Loading…" : "Load more labs"}
-                  </button>
+                    label="Load more labs"
+                    pendingLabel="Loading…"
+                  />
                 </div>
               ) : null}
             </>

@@ -1,5 +1,6 @@
 "use client";
 
+import { RecordList, StatusCue, EmptyState, LoadingState } from "../ui/surfaces";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -56,11 +57,7 @@ export function Dashboard() {
   });
 
   if (!session.ready || session.closing || me.isPending) {
-    return (
-      <p className="live-loading" role="status">
-        Loading your dashboard…
-      </p>
-    );
+    return <LoadingState>Loading your dashboard…</LoadingState>;
   }
   if (me.error instanceof ApiProblem && me.error.status === 401) {
     return (
@@ -141,11 +138,11 @@ function DashboardContent({
           <DashboardClass key={current.id} classId={current.id} user={user} scope={scope} />
         </>
       ) : (
-        <p className="live-empty">
+        <EmptyState>
           {user.role === "student"
             ? "Your labs will appear here when you join a class."
             : "No classes are available to this account."}
-        </p>
+        </EmptyState>
       )}
     </div>
   );
@@ -170,12 +167,7 @@ function DashboardClass({
     const timer = window.setInterval(() => setNow(Date.now()), 15_000);
     return () => window.clearInterval(timer);
   }, []);
-  if (labs.isPending)
-    return (
-      <p className="live-loading" role="status">
-        Loading labs…
-      </p>
-    );
+  if (labs.isPending) return <LoadingState>Loading labs…</LoadingState>;
   if (labs.isError) {
     return (
       <div className={styles["section"]}>
@@ -187,7 +179,7 @@ function DashboardClass({
     );
   }
   if (labs.data.length === 0)
-    return <p className="live-empty">No labs are available in this class yet.</p>;
+    return <EmptyState>No labs are available in this class yet.</EmptyState>;
 
   return user.role === "student" ? (
     <StudentOverview labs={labs.data} userId={user.id} now={now} />
@@ -233,7 +225,7 @@ function StudentOverview({
         <h2 id="draft-heading">Continue working</h2>
         {draftLab ? (
           <div className={styles["draft"]}>
-            <span className="live-status live-status--info">Draft on this browser</span>
+            <StatusCue tone="info">Draft on this browser</StatusCue>
             <h3>{draftLab.title}</h3>
             <ActionLink href={labHref(draftLab.id)}>
               {Date.parse(draftLab.deadline) > now ? "Resume draft" : "View draft"}
@@ -247,14 +239,14 @@ function StudentOverview({
       <section className={styles["section"]} aria-labelledby="deadlines-heading">
         <h2 id="deadlines-heading">Upcoming deadlines</h2>
         {due.length ? (
-          <ul className={styles["list"]}>
+          <RecordList className={styles["list"]}>
             {due.slice(0, visible).map((lab) => (
               <li key={lab.id}>
                 <Link href={labHref(lab.id)}>{lab.title}</Link>
                 <time dateTime={lab.deadline}>{formatDateTime(lab.deadline)}</time>
               </li>
             ))}
-          </ul>
+          </RecordList>
         ) : (
           <p className="live-muted">
             There are no open labs with an upcoming deadline in this class.
@@ -292,14 +284,14 @@ function StaffOverview({
   return (
     <section className={styles["section"]} aria-labelledby="review-overview-heading">
       <h2 id="review-overview-heading">Review and release</h2>
-      <ul className={styles["list"]}>
+      <RecordList className={styles["list"]}>
         {recent.slice(0, visible).map((lab) => (
           <li key={lab.id}>
             <Link href={`${labHref(lab.id)}/reviews`}>{lab.title}</Link>
             <Readiness lab={lab} userId={userId} scope={scope} now={now} />
           </li>
         ))}
-      </ul>
+      </RecordList>
       {recent.length > visible ? (
         <ActionButton
           variant="secondary"
@@ -329,8 +321,7 @@ function Readiness({
     queryFn: ({ signal }) => readLabReadiness(lab.id, signal),
     ...queryOptions,
   });
-  if (readiness.isFetching)
-    return <span className="live-status live-status--info">Checking readiness…</span>;
+  if (readiness.isFetching) return <StatusCue tone="info">Checking readiness…</StatusCue>;
   if (readiness.isError) {
     return (
       <ActionButton type="button" variant="secondary" onClick={() => void readiness.refetch()}>
@@ -344,19 +335,18 @@ function Readiness({
     ...readiness.data,
     deadlinePassed: Number.isNaN(deadline) ? null : deadline <= now,
   });
-  if (gate.publishable) return <span className="live-status live-status--ok">Checks complete</span>;
+  if (gate.publishable) return <StatusCue tone="ok">Checks complete</StatusCue>;
   if (gate.reviewPending > 0) {
     return (
-      <span className="live-status live-status--warn">
+      <StatusCue tone="warn">
         {gate.reviewPending} {gate.reviewPending === 1 ? "review" : "reviews"} pending
-      </span>
+      </StatusCue>
     );
   }
-  if (gate.processingPending)
-    return <span className="live-status live-status--info">Processing</span>;
+  if (gate.processingPending) return <StatusCue tone="info">Processing</StatusCue>;
   return (
-    <span className="live-status">
+    <StatusCue>
       {gate.deadlinePassed === null ? "Deadline unavailable" : "Deadline pending"}
-    </span>
+    </StatusCue>
   );
 }

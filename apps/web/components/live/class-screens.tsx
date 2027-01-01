@@ -1,11 +1,14 @@
 "use client";
 
+import { LoadMore } from "../ui/pagination";
+import { DataRegion, DataTable } from "../ui/data-region";
+import { RecordList, StatusCue, EmptyState, LoadingState } from "../ui/surfaces";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 
-import { ActionButton, ActionLink } from "../ui/actions";
+import { ActionLink } from "../ui/actions";
 import { ApiProblem, getCurrentUser, listClasses, listLabs } from "../../lib/live/api";
 import { useReplaceNotFound } from "./live-feedback";
 import { LiveError, LiveNotFound } from "./live-status";
@@ -45,14 +48,14 @@ export function ClassList() {
   const signedOut = useRedirectSignedOut(me.error ?? classes.error);
   const notFound = useReplaceNotFound(classes.error);
 
-  if (!session.ready || session.closing) return <p className="live-loading">Loading…</p>;
-  if (me.isPending) return <p className="live-loading">Checking your role…</p>;
+  if (!session.ready || session.closing) return <LoadingState>Loading…</LoadingState>;
+  if (me.isPending) return <LoadingState>Checking your role…</LoadingState>;
   if (signedOut) return <p className="live-muted">Sign in required.</p>;
   if (me.isError) return <LiveError error={me.error} />;
   if (!me.data) return null;
   const role = me.data.user.role;
   if (notFound) return <LiveNotFound />;
-  if (classes.isPending) return <p className="live-loading">Loading classes…</p>;
+  if (classes.isPending) return <LoadingState>Loading classes…</LoadingState>;
   if (classes.isError && !classes.isFetchNextPageError) return <LiveError error={classes.error} />;
   if (!classes.data) return null;
   const classItems = classes.data.pages.flatMap((page) => page.items);
@@ -78,16 +81,16 @@ export function ClassList() {
         ) : null}
       </header>
       {classItems.length === 0 ? (
-        <p className="live-empty">
+        <EmptyState>
           {role === "admin"
             ? "No classes exist yet."
             : role === "ta"
               ? "No classes are assigned to this account yet. An administrator assigns TA access."
               : "You haven’t joined a class yet. Open the invitation in your email to join."}
-        </p>
+        </EmptyState>
       ) : (
         <>
-          <ul className="live-panel live-rows">
+          <RecordList className="live-panel live-rows">
             {classItems.map((item) => (
               <li key={item.id}>
                 <Link className="live-row-link" href={`/live/classes/${item.id}`}>
@@ -104,17 +107,16 @@ export function ClassList() {
                 </Link>
               </li>
             ))}
-          </ul>
+          </RecordList>
           {classes.isFetchNextPageError ? <LiveError error={classes.error} /> : null}
           {classes.hasNextPage ? (
-            <ActionButton
-              variant="secondary"
-              type="button"
-              disabled={classes.isFetchingNextPage}
+            <LoadMore
               onClick={() => void classes.fetchNextPage()}
-            >
-              {classes.isFetchingNextPage ? "Loading…" : "Load more classes"}
-            </ActionButton>
+              disabled={classes.isFetchingNextPage}
+              pending={classes.isFetchingNextPage}
+              label="Load more classes"
+              pendingLabel="Loading…"
+            />
           ) : null}
         </>
       )}
@@ -142,15 +144,15 @@ export function ClassLabs({ classId }: { readonly classId: string }) {
   const signedOut = useRedirectSignedOut(me.error ?? labs.error);
   const notFound = useReplaceNotFound(labs.error);
 
-  if (!session.ready || session.closing) return <p className="live-loading">Loading…</p>;
-  if (me.isPending) return <p className="live-loading">Checking your role…</p>;
+  if (!session.ready || session.closing) return <LoadingState>Loading…</LoadingState>;
+  if (me.isPending) return <LoadingState>Checking your role…</LoadingState>;
   if (signedOut) return <p className="live-muted">Sign in required.</p>;
   if (me.isError) return <LiveError error={me.error} />;
   if (!me.data) return null;
 
   const role = me.data.user.role;
   if (notFound) return <LiveNotFound />;
-  if (labs.isPending) return <p className="live-loading">Loading labs…</p>;
+  if (labs.isPending) return <LoadingState>Loading labs…</LoadingState>;
   if (labs.isError && !labs.isFetchNextPageError) return <LiveError error={labs.error} />;
   if (!labs.data) return null;
   const labItems = labs.data.pages.flatMap((page) => page.items);
@@ -190,15 +192,15 @@ export function ClassLabs({ classId }: { readonly classId: string }) {
         ) : null}
       </header>
       {labItems.length === 0 ? (
-        <p className="live-empty">
+        <EmptyState>
           {isTa
             ? "No labs yet. Create a lab to add it to this class."
             : "No labs are available yet."}
-        </p>
+        </EmptyState>
       ) : (
         <>
-          <div className={`live-panel live-table-wrap ${styles["records"]}`}>
-            <table className="live-table live-table--stack">
+          <DataRegion panel label="Class labs" className={styles["records"]}>
+            <DataTable>
               <thead>
                 <tr>
                   <th scope="col">Lab</th>
@@ -234,11 +236,9 @@ export function ClassLabs({ classId }: { readonly classId: string }) {
                         <time dateTime={lab.deadline}>{formatDateTime(lab.deadline)}</time>
                       </td>
                       <td data-label="Status">
-                        <span
-                          className={`live-status ${closed ? "" : upcoming ? "live-status--warn" : "live-status--ok"}`}
-                        >
+                        <StatusCue tone={closed ? "neutral" : upcoming ? "warn" : "ok"}>
                           {status}
-                        </span>
+                        </StatusCue>
                       </td>
                       <td data-label="Revision" className="live-num">
                         {lab.revision}
@@ -258,18 +258,17 @@ export function ClassLabs({ classId }: { readonly classId: string }) {
                   );
                 })}
               </tbody>
-            </table>
-          </div>
+            </DataTable>
+          </DataRegion>
           {labs.isFetchNextPageError ? <LiveError error={labs.error} /> : null}
           {labs.hasNextPage ? (
-            <ActionButton
-              variant="secondary"
-              type="button"
-              disabled={labs.isFetchingNextPage}
+            <LoadMore
               onClick={() => void labs.fetchNextPage()}
-            >
-              {labs.isFetchingNextPage ? "Loading…" : "Load more labs"}
-            </ActionButton>
+              disabled={labs.isFetchingNextPage}
+              pending={labs.isFetchingNextPage}
+              label="Load more labs"
+              pendingLabel="Loading…"
+            />
           ) : null}
         </>
       )}
