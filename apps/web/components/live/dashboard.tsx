@@ -1,5 +1,7 @@
 "use client";
 
+import { PageLoading } from "../ui/recovery";
+
 import { RecordList, StatusCue, EmptyState, LoadingState } from "../ui/surfaces";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
@@ -21,7 +23,7 @@ import { roleDestinations, roleLabel } from "../../lib/live/roles";
 import { livePublicationGate } from "../../lib/live/view-rules";
 import { Icon } from "../icon";
 import { useLiveSession } from "./live-shell";
-import { LiveError } from "./live-status";
+import { isReadAccessError, LiveError, LiveReadError, SignInRecovery } from "./live-status";
 import styles from "./dashboard.module.css";
 
 const queryOptions = { retry: false, gcTime: 0 } as const;
@@ -57,26 +59,25 @@ export function Dashboard() {
   });
 
   if (!session.ready || session.closing || me.isPending) {
-    return <LoadingState>Loading your dashboard…</LoadingState>;
+    return <PageLoading>Loading your dashboard…</PageLoading>;
   }
   if (me.error instanceof ApiProblem && me.error.status === 401) {
     return (
-      <section className="live-page">
-        <h1>Workspace overview</h1>
-        <p>Sign in to see your classes and labs.</p>
-        <ActionLink href="/live">Sign in</ActionLink>
-      </section>
+      <SignInRecovery
+        title="Workspace overview"
+        detail="Sign in to see your classes and labs."
+        action="Sign in"
+      />
     );
   }
   if (me.isError) {
     return (
-      <section className="live-page">
-        <h1>Workspace overview</h1>
-        <LiveError error={me.error} />
-        <ActionButton type="button" variant="secondary" onClick={() => void me.refetch()}>
-          Retry
-        </ActionButton>
-      </section>
+      <LiveReadError
+        title="Workspace overview"
+        error={me.error}
+        retry={() => void me.refetch()}
+        pending={me.isFetching}
+      />
     );
   }
   return (
@@ -168,6 +169,8 @@ function DashboardClass({
     return () => window.clearInterval(timer);
   }, []);
   if (labs.isPending) return <LoadingState>Loading labs…</LoadingState>;
+  if (isReadAccessError(labs.error))
+    return <LiveReadError title="Labs unavailable" error={labs.error} headingLevel={2} />;
   if (labs.isError) {
     return (
       <div className={styles["section"]}>
@@ -322,6 +325,7 @@ function Readiness({
     ...queryOptions,
   });
   if (readiness.isFetching) return <StatusCue tone="info">Checking readiness…</StatusCue>;
+  if (isReadAccessError(readiness.error)) return <StatusCue>Readiness unavailable</StatusCue>;
   if (readiness.isError) {
     return (
       <ActionButton type="button" variant="secondary" onClick={() => void readiness.refetch()}>

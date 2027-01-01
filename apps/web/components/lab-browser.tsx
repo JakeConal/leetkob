@@ -1,6 +1,7 @@
 "use client";
 
 import { Feedback } from "./ui/feedback";
+import { isReadAccessError, LiveReadError } from "./live/live-status";
 import Link from "next/link";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -29,7 +30,7 @@ export function LabBrowser() {
     gcTime: 0,
     staleTime: 30_000,
   });
-  const session = me.data === undefined || auth.closing ? null : { user: me.data.user };
+  const session = !auth.ready || auth.closing || !me.isSuccess ? null : { user: me.data.user };
   const role = session?.user.role;
   const classes = me.data?.classes ?? [];
   const classId = classes.some((item) => item.id === selectedClass)
@@ -49,13 +50,6 @@ export function LabBrowser() {
     labPages.isError && labPages.data === undefined
       ? {
           status: "error" as const,
-          problem: {
-            title: "Labs unavailable",
-            detail:
-              labPages.error instanceof ApiProblem
-                ? labPages.error.problem.detail
-                : "We could not load your labs. Please try again.",
-          },
         }
       : labPages.data === undefined && classId !== ""
         ? { status: "loading" as const }
@@ -80,8 +74,22 @@ export function LabBrowser() {
     return () => clearInterval(timer);
   }, []);
 
-  if (auth.ready && me.isPending) {
-    return <p className="live-loading">Checking your workspace…</p>;
+  if (!auth.ready || auth.closing || me.isPending) {
+    return <LoadingState>Checking your workspace.</LoadingState>;
+  }
+  if (me.isError && !(me.error instanceof ApiProblem && me.error.status === 401)) {
+    return (
+      <LiveReadError
+        title="Labs unavailable"
+        error={me.error}
+        retry={() => void me.refetch()}
+        pending={me.isFetching}
+        headingLevel={2}
+      />
+    );
+  }
+  if (session !== null && isReadAccessError(labPages.error)) {
+    return <LiveReadError title="Labs unavailable" error={labPages.error} headingLevel={2} />;
   }
 
   const filtersActive = query.trim() !== "" || availability !== "All labs";
@@ -168,17 +176,13 @@ export function LabBrowser() {
               </p>
             </div>
           ) : view.status === "error" ? (
-            <Feedback as="div" tone="error" announce="assertive">
-              <h3>{view.problem.title}</h3>
-              <p>{view.problem.detail}</p>
-              <button
-                type="button"
-                className="secondary-action"
-                onClick={() => setReload((value) => value + 1)}
-              >
-                Retry
-              </button>
-            </Feedback>
+            <LiveReadError
+              title="Labs unavailable"
+              error={labPages.error}
+              retry={() => setReload((value) => value + 1)}
+              pending={labPages.isFetching}
+              headingLevel={3}
+            />
           ) : view.status === "loading" ? (
             <LoadingState className="catalog-empty">Loading your labs…</LoadingState>
           ) : (

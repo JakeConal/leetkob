@@ -1,8 +1,10 @@
 "use client";
 
+import { PageLoading } from "../ui/recovery";
+
 import { LoadMore } from "../ui/pagination";
 import { DataRegion, DataTable } from "../ui/data-region";
-import { RecordList, StatusCue, EmptyState, LoadingState } from "../ui/surfaces";
+import { RecordList, StatusCue, EmptyState } from "../ui/surfaces";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
@@ -11,7 +13,13 @@ import { useEffect } from "react";
 import { ActionLink } from "../ui/actions";
 import { ApiProblem, getCurrentUser, listClasses, listLabs } from "../../lib/live/api";
 import { useReplaceNotFound } from "./live-feedback";
-import { LiveError, LiveNotFound } from "./live-status";
+import {
+  isReadAccessError,
+  LiveError,
+  LiveNotFound,
+  LiveReadError,
+  SignInRecovery,
+} from "./live-status";
 import { formatDateTime } from "../../lib/live/format";
 import { useLiveSession } from "./live-shell";
 import { Icon } from "../icon";
@@ -48,15 +56,31 @@ export function ClassList() {
   const signedOut = useRedirectSignedOut(me.error ?? classes.error);
   const notFound = useReplaceNotFound(classes.error);
 
-  if (!session.ready || session.closing) return <LoadingState>Loading…</LoadingState>;
-  if (me.isPending) return <LoadingState>Checking your role…</LoadingState>;
-  if (signedOut) return <p className="live-muted">Sign in required.</p>;
-  if (me.isError) return <LiveError error={me.error} />;
+  if (!session.ready || session.closing) return <PageLoading>Loading…</PageLoading>;
+  if (me.isPending) return <PageLoading>Checking your role…</PageLoading>;
+  if (signedOut) return <SignInRecovery />;
+  if (me.isError)
+    return (
+      <LiveReadError
+        title="Classes unavailable"
+        error={me.error}
+        retry={() => void me.refetch()}
+        pending={me.isFetching}
+      />
+    );
   if (!me.data) return null;
   const role = me.data.user.role;
   if (notFound) return <LiveNotFound />;
-  if (classes.isPending) return <LoadingState>Loading classes…</LoadingState>;
-  if (classes.isError && !classes.isFetchNextPageError) return <LiveError error={classes.error} />;
+  if (classes.isPending) return <PageLoading>Loading classes…</PageLoading>;
+  if (classes.isError && (!classes.isFetchNextPageError || isReadAccessError(classes.error)))
+    return (
+      <LiveReadError
+        title="Classes unavailable"
+        error={classes.error}
+        retry={() => void classes.refetch()}
+        pending={classes.isFetching}
+      />
+    );
   if (!classes.data) return null;
   const classItems = classes.data.pages.flatMap((page) => page.items);
 
@@ -144,16 +168,32 @@ export function ClassLabs({ classId }: { readonly classId: string }) {
   const signedOut = useRedirectSignedOut(me.error ?? labs.error);
   const notFound = useReplaceNotFound(labs.error);
 
-  if (!session.ready || session.closing) return <LoadingState>Loading…</LoadingState>;
-  if (me.isPending) return <LoadingState>Checking your role…</LoadingState>;
-  if (signedOut) return <p className="live-muted">Sign in required.</p>;
-  if (me.isError) return <LiveError error={me.error} />;
+  if (!session.ready || session.closing) return <PageLoading>Loading…</PageLoading>;
+  if (me.isPending) return <PageLoading>Checking your role…</PageLoading>;
+  if (signedOut) return <SignInRecovery />;
+  if (me.isError)
+    return (
+      <LiveReadError
+        title="Classes unavailable"
+        error={me.error}
+        retry={() => void me.refetch()}
+        pending={me.isFetching}
+      />
+    );
   if (!me.data) return null;
 
   const role = me.data.user.role;
   if (notFound) return <LiveNotFound />;
-  if (labs.isPending) return <LoadingState>Loading labs…</LoadingState>;
-  if (labs.isError && !labs.isFetchNextPageError) return <LiveError error={labs.error} />;
+  if (labs.isPending) return <PageLoading>Loading labs…</PageLoading>;
+  if (labs.isError && (!labs.isFetchNextPageError || isReadAccessError(labs.error)))
+    return (
+      <LiveReadError
+        title="Class labs unavailable"
+        error={labs.error}
+        retry={() => void labs.refetch()}
+        pending={labs.isFetching}
+      />
+    );
   if (!labs.data) return null;
   const labItems = labs.data.pages.flatMap((page) => page.items);
   const isTa = role === "ta";
