@@ -16,7 +16,12 @@ import type { ReactNode } from "react";
 import { ApiProblem, logout as logoutRequest } from "../../lib/live/api";
 import type { UserSession } from "../../lib/live/api";
 import { AppShell } from "../app-shell";
-import { clearProtectedSession, readCsrfToken, writeCsrfToken } from "../../lib/live/session";
+import {
+  availableSessionStorage,
+  clearProtectedSession,
+  readCsrfToken,
+  writeCsrfToken,
+} from "../../lib/live/session";
 
 interface LiveSessionValue {
   readonly ready: boolean;
@@ -58,7 +63,10 @@ export function LiveShell({ children }: { readonly children: ReactNode }) {
   const lastSessionChange = useRef<string | null>(null);
 
   const resetSessionCache = useCallback(() => {
-    clearProtectedSession(window.sessionStorage, queryClient);
+    clearProtectedSession(
+      availableSessionStorage(() => window.sessionStorage),
+      queryClient,
+    );
     setCsrfToken(null);
     setCacheScope((scope) => scope + 1);
   }, [queryClient]);
@@ -76,7 +84,7 @@ export function LiveShell({ children }: { readonly children: ReactNode }) {
 
   useEffect(() => {
     lastSessionChange.current = readSessionChange();
-    setCsrfToken(readCsrfToken(window.sessionStorage));
+    setCsrfToken(readCsrfToken(availableSessionStorage(() => window.sessionStorage)));
     setReady(true);
     function syncSessionChange() {
       const latest = readSessionChange();
@@ -101,7 +109,10 @@ export function LiveShell({ children }: { readonly children: ReactNode }) {
     (session: UserSession) => {
       queryClient.clear();
       setCacheScope((scope) => scope + 1);
-      writeCsrfToken(window.sessionStorage, session.csrfToken);
+      writeCsrfToken(
+        availableSessionStorage(() => window.sessionStorage),
+        session.csrfToken,
+      );
       setCsrfToken(session.csrfToken);
       setBanner(null);
       setClosing(false);
@@ -111,7 +122,7 @@ export function LiveShell({ children }: { readonly children: ReactNode }) {
   );
 
   const logout = useCallback(async () => {
-    const token = csrfToken ?? readCsrfToken(window.sessionStorage);
+    const token = csrfToken ?? readCsrfToken(availableSessionStorage(() => window.sessionStorage));
     setClosing(true);
     resetSessionCache();
     router.replace("/live");
