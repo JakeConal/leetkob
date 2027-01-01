@@ -236,12 +236,43 @@ textarea.lk-control,
   accent-color: var(--lk-primary);
 }
 
+/* Native checkbox and its linked label share a comfortable touch target.
+   Keep the glyph narrow while the input and entire label remain clickable. */
+.lk-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lk-space-2);
+  min-width: 0;
+  min-height: var(--lk-control-height);
+  font-size: var(--lk-text-body);
+  cursor: pointer;
+}
+
+.lk-checkbox > input[type="checkbox"] {
+  flex: none;
+  inline-size: var(--lk-space-5);
+  block-size: var(--lk-control-height);
+  margin: 0;
+  cursor: inherit;
+}
+
+.lk-checkbox > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lk-checkbox > input:focus-visible {
+  outline: var(--lk-focus-width) solid var(--lk-focus);
+  outline-offset: var(--lk-focus-offset);
+}
+
 @media (forced-colors: active) {
   .lk-control[aria-invalid="true"],
   .live-workspace :is(input, textarea, select)[aria-invalid="true"] {
     border: 2px solid Mark;
   }
   .lk-control:focus-visible,
+  .lk-checkbox > input:focus-visible,
   .live-button:focus-visible,
   .primary-action:focus-visible,
   .secondary-action:focus-visible {

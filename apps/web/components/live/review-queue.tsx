@@ -162,13 +162,13 @@ export function ReviewQueue({ labId }: { readonly labId: string }) {
       )}
       {readOnly ? null : <TaAppeals key={`${session.cacheScope}:${labId}`} labId={labId} />}
       <div className="live-submit-bar">
-        <label>
+        <label className="lk-checkbox">
           <input
             type="checkbox"
             checked={includeOptional}
             onChange={(event) => setIncludeOptional(event.target.checked)}
-          />{" "}
-          Show passes outside the sample
+          />
+          <span>Show passes outside the sample</span>
         </label>
         <ActionButton
           variant="secondary"
