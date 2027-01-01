@@ -1,10 +1,13 @@
 "use client";
 
+import { TabList, TabPanel } from "../ui/tabs";
+import { CodeRegion } from "../ui/data-region";
+import { LoadingState } from "../ui/surfaces";
 import Link from "next/link";
 import { labBudgetLabel } from "../../lib/live/guardrails";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import type { FormEvent, KeyboardEvent } from "react";
+import type { FormEvent } from "react";
 
 import {
   ApiConnectionError,
@@ -67,11 +70,11 @@ export function StudentLab({ labId }: { readonly labId: string }) {
     ...queryOptions,
   });
   const notFound = useReplaceNotFound(lab.error);
-  if (!session.ready || session.closing) return <p className="live-loading">Loading…</p>;
-  if (me.isPending) return <p className="live-loading">Checking your role…</p>;
+  if (!session.ready || session.closing) return <LoadingState>Loading…</LoadingState>;
+  if (me.isPending) return <LoadingState>Checking your role…</LoadingState>;
   if (me.isError) return <LiveError error={me.error} />;
   if (notFound) return <LiveNotFound />;
-  if (lab.isPending) return <p className="live-loading">Loading lab…</p>;
+  if (lab.isPending) return <LoadingState>Loading lab…</LoadingState>;
   if (lab.isError) return <LiveError error={lab.error} />;
   if (!lab.data) return null;
   return (
@@ -110,7 +113,6 @@ function LabBody({
   const sourceRef = useRef<HTMLTextAreaElement>(null);
   const savedDraft = useRef<ReturnType<typeof readDraft>>(null);
   const resultHeading = useRef<HTMLHeadingElement>(null);
-  const problemTabs = useRef<HTMLDivElement>(null);
   const [formError, setFormError] = useState<unknown>(null);
   const [pending, setPending] = useState(false);
   const submitting = useRef(false);
@@ -168,29 +170,6 @@ function LabBody({
     } catch {
       setDraft({ source, status: "failed" });
     }
-  }
-
-  function moveTab(event: KeyboardEvent<HTMLButtonElement>) {
-    let next: number;
-    switch (event.key) {
-      case "ArrowLeft":
-        next = (activeTab + sections.length - 1) % sections.length;
-        break;
-      case "ArrowRight":
-        next = (activeTab + 1) % sections.length;
-        break;
-      case "Home":
-        next = 0;
-        break;
-      case "End":
-        next = sections.length - 1;
-        break;
-      default:
-        return;
-    }
-    event.preventDefault();
-    setActiveTab(next);
-    problemTabs.current?.querySelectorAll("button")[next]?.focus();
   }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -267,37 +246,16 @@ function LabBody({
           <div className="lab-problem-heading">
             <h2>Problem</h2>
           </div>
-          <div
+          <TabList
             className="problem-tabs"
             data-history={isStudent}
-            ref={problemTabs}
-            role="tablist"
+            prefix="problem"
             aria-label="Problem sections"
-          >
-            {sections.map(({ id, label }, index) => (
-              <button
-                type="button"
-                key={id}
-                role="tab"
-                id={`problem-tab-${id}`}
-                aria-controls={`problem-panel-${id}`}
-                aria-selected={activeTab === index}
-                tabIndex={activeTab === index ? 0 : -1}
-                onClick={() => setActiveTab(index)}
-                onKeyDown={moveTab}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <section
-            className="panel"
-            role="tabpanel"
-            id="problem-panel-description"
-            aria-labelledby="problem-tab-description"
-            hidden={activeTab !== 0}
-            tabIndex={0}
-          >
+            tabs={sections}
+            active={activeTab}
+            onSelect={setActiveTab}
+          />
+          <TabPanel className="panel" prefix="problem" tab="description" selected={activeTab === 0}>
             <div className="panel-heading">
               <h3>Statement</h3>
               <p className="statement">{lab.statement}</p>
@@ -333,15 +291,8 @@ function LabBody({
               <p>{lab.modelNotice}</p>
               <p>Model output never publishes a deduction or a mark.</p>
             </aside>
-          </section>
-          <section
-            className="panel"
-            role="tabpanel"
-            id="problem-panel-constraints"
-            aria-labelledby="problem-tab-constraints"
-            hidden={activeTab !== 1}
-            tabIndex={0}
-          >
+          </TabPanel>
+          <TabPanel className="panel" prefix="problem" tab="constraints" selected={activeTab === 1}>
             <div className="panel-heading">
               <h3>Constraints & deductions</h3>
               <p>Review each rule and its possible deduction.</p>
@@ -355,15 +306,8 @@ function LabBody({
                 </li>
               ))}
             </ul>
-          </section>
-          <section
-            className="panel"
-            role="tabpanel"
-            id="problem-panel-samples"
-            aria-labelledby="problem-tab-samples"
-            hidden={activeTab !== 2}
-            tabIndex={0}
-          >
+          </TabPanel>
+          <TabPanel className="panel" prefix="problem" tab="samples" selected={activeTab === 2}>
             <div className="panel-heading">
               <h3>Sample tests</h3>
               <p>Hidden inputs and expected outputs stay on the server.</p>
@@ -377,38 +321,32 @@ function LabBody({
                   <div className="sample-comparison">
                     <div>
                       <p className="panel-label">Input</p>
-                      <pre className="code-block" tabIndex={0} aria-label={`${test.id} input`}>
+                      <CodeRegion className="code-block" aria-label={`${test.id} input`}>
                         {test.input}
-                      </pre>
+                      </CodeRegion>
                     </div>
                     <div>
                       <p className="panel-label">Expected output</p>
-                      <pre
-                        className="code-block"
-                        tabIndex={0}
-                        aria-label={`${test.id} expected output`}
-                      >
+                      <CodeRegion className="code-block" aria-label={`${test.id} expected output`}>
                         {test.expectedOutput}
-                      </pre>
+                      </CodeRegion>
                     </div>
                   </div>
                 </article>
               ))
             )}
-          </section>
+          </TabPanel>
           {isStudent ? (
-            <section
+            <TabPanel
               className="panel"
-              role="tabpanel"
-              id="problem-panel-submissions"
-              aria-labelledby="problem-tab-submissions"
-              hidden={activeTab !== 3}
-              tabIndex={0}
+              prefix="problem"
+              tab="submissions"
+              selected={activeTab === 3}
             >
               {activeTab === 3 ? (
                 <SubmissionHistory labId={labId} userId={userId} scope={session.cacheScope} />
               ) : null}
-            </section>
+            </TabPanel>
           ) : null}
         </div>
         <div className="solution-pane">

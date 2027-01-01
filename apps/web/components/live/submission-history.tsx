@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadMore } from "../ui/pagination";
+import { RecordList, StatusCue, EmptyState, LoadingState } from "../ui/surfaces";
 import Link from "next/link";
 import { useInfiniteQuery } from "@tanstack/react-query";
 
@@ -17,21 +19,15 @@ export function submissionHistoryKey(labId: string, userId: string, scope: numbe
 function Verdict({ item }: { readonly item: SubmissionSummary }) {
   if (item.verdict) {
     return (
-      <span
-        className={`live-status ${item.verdict === "AC" ? "live-status--ok" : "live-status--bad"}`}
-      >
+      <StatusCue tone={item.verdict === "AC" ? "ok" : "bad"}>
         {verdictLabels[item.verdict]}
-      </span>
+      </StatusCue>
     );
   }
   if (item.state === "infrastructure-failed") {
-    return <span className="live-status live-status--warn">System error</span>;
+    return <StatusCue tone="warn">System error</StatusCue>;
   }
-  return (
-    <span className="live-status live-status--info">
-      {item.state === "queued" ? "Queued" : "Judging"}
-    </span>
-  );
+  return <StatusCue tone="info">{item.state === "queued" ? "Queued" : "Judging"}</StatusCue>;
 }
 
 export function SubmissionHistory({
@@ -66,17 +62,13 @@ export function SubmissionHistory({
       <div className="panel-heading">
         <h3>Submission history</h3>
       </div>
-      {history.isPending ? (
-        <p className="live-loading" role="status">
-          Loading submissions…
-        </p>
-      ) : null}
+      {history.isPending ? <LoadingState>Loading submissions…</LoadingState> : null}
       {history.isError ? <LiveError error={history.error} /> : null}
       {history.isSuccess && rows.length === 0 ? (
-        <p className="live-empty">You have not submitted a solution for this lab yet.</p>
+        <EmptyState>You have not submitted a solution for this lab yet.</EmptyState>
       ) : null}
       {rows.length > 0 ? (
-        <ul className="lab-history-list" aria-label="Your submissions">
+        <RecordList className="lab-history-list" aria-label="Your submissions">
           {rows.map((item) => (
             <li key={item.id}>
               <Link href={`/live/submissions/${encodeURIComponent(item.id)}`}>
@@ -86,7 +78,7 @@ export function SubmissionHistory({
               <Verdict item={item} />
             </li>
           ))}
-        </ul>
+        </RecordList>
       ) : null}
       {!history.isPending ? (
         <div className="live-release-actions">
@@ -103,14 +95,13 @@ export function SubmissionHistory({
                 : "Refresh history"}
           </button>
           {history.hasNextPage ? (
-            <button
-              type="button"
-              className="live-button live-button-secondary"
-              disabled={history.isFetching}
+            <LoadMore
               onClick={() => void history.fetchNextPage()}
-            >
-              {history.isFetchingNextPage ? "Loading…" : "Load older submissions"}
-            </button>
+              disabled={history.isFetching}
+              pending={history.isFetchingNextPage}
+              label="Load older submissions"
+              pendingLabel="Loading…"
+            />
           ) : null}
         </div>
       ) : null}
