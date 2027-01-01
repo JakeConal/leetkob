@@ -1,5 +1,6 @@
 "use client";
 
+import { Feedback } from "./ui/feedback";
 import Link from "next/link";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -167,7 +168,7 @@ export function LabBrowser() {
               </p>
             </div>
           ) : view.status === "error" ? (
-            <div className="catalog-empty" role="alert">
+            <Feedback as="div" tone="error" announce="assertive">
               <h3>{view.problem.title}</h3>
               <p>{view.problem.detail}</p>
               <button
@@ -177,7 +178,7 @@ export function LabBrowser() {
               >
                 Retry
               </button>
-            </div>
+            </Feedback>
           ) : view.status === "loading" ? (
             <LoadingState className="catalog-empty">Loading your labs…</LoadingState>
           ) : (
@@ -265,9 +266,9 @@ export function LabBrowser() {
                 </DataRegion>
               )}
               {moreError !== null ? (
-                <p className="problem-alert" role="alert">
+                <Feedback tone="error" announce="assertive">
                   {moreError}
-                </p>
+                </Feedback>
               ) : null}
               {hasMore ? (
                 <div className="catalog-pagination">

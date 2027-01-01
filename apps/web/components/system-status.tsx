@@ -1,5 +1,7 @@
 "use client";
 
+import { Feedback } from "./ui/feedback";
+import { ActionButton } from "./ui/actions";
 import { Panel, StatusCue, LoadingState } from "./ui/surfaces";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
@@ -52,16 +54,17 @@ export function SystemStatus() {
   } else if (health.isError) {
     problemDetails = (
       <div className="live-stack-sm">
-        <p className="live-alert" role="alert">
+        <Feedback tone="error" announce="assertive">
           Failed to connect to API.
-        </p>
-        <button
-          className="live-button live-button-secondary live-button-sm"
-          type="button"
+        </Feedback>
+        <ActionButton
+          variant="secondary"
+          compact
+          pending={health.isFetching}
           onClick={() => void health.refetch()}
         >
-          Retry
-        </button>
+          {health.isFetching ? "Checking." : "Retry"}
+        </ActionButton>
       </div>
     );
   }
