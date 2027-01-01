@@ -1,0 +1,103 @@
+/* LeeTKOB — shared visual foundations.
+ * Route-specific presentation may compose these roles, but must not give a
+ * brand color the meaning of an assessment state.
+ */
+@font-face {
+  font-family: "LeeTKOB Host";
+  src: url("/fonts/host-grotesk-latin.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+
+  /* Surfaces, text and interaction */
+  --lk-canvas: #fafbfc;
+  --lk-surface: #ffffff;
+  --lk-surface-subtle: #eaeff7;
+  --lk-surface-code: #f2f5fa;
+  --lk-ink: #162039;
+  --lk-muted: #56637a;
+  --lk-rule: #dce3ec;
+  /* Interactive boundaries need stronger contrast than decorative rules. */
+  --lk-control-border: #718198;
+  --lk-primary: #3658cf;
+  --lk-primary-hover: #2c49b1;
+  --lk-primary-pressed: #233b93;
+  --lk-primary-soft: #e8eefc;
+  --lk-on-primary: #ffffff;
+  --lk-focus: #3658cf;
+  --lk-selection: #dce6ff;
+
+  /* Assessment and operational states: preserve the incumbent meanings. */
+  --lk-success: #166534;
+  --lk-success-soft: #e8f5ec;
+  --lk-warning: #8a4a05;
+  --lk-warning-soft: #fff3dc;
+  --lk-info: #1e4f8a;
+  --lk-info-soft: #eaf3ff;
+  --lk-danger: #a32936;
+  --lk-danger-soft: #fcecef;
+  --lk-neutral: #4b5563;
+  --lk-neutral-soft: #eff2f5;
+
+  /* Source highlighting is independent of the verdict palette.
+   * Both the editable source and the highlighted mirror use the same metrics.
+   */
+  --lk-syntax-comment: var(--lk-muted);
+  --lk-syntax-directive: #9a3412;
+  --lk-syntax-keyword: #9e0000;
+  --lk-syntax-number: #225a94;
+  --lk-syntax-string: #166534;
+  --lk-syntax-property: #5b3e92;
+  --lk-code-highlight: #dce6ff;
+
+  /* Typography. The bundled Host Grotesk font avoids a network dependency. */
+  --lk-font-sans: "LeeTKOB Host", Arial, sans-serif;
+  --lk-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --lk-text-label: 0.75rem;
+  --lk-text-small: 0.875rem;
+  --lk-text-body: 1rem;
+  --lk-text-lead: 1.0625rem;
+  --lk-text-title: 1.5rem;
+  --lk-weight-regular: 400;
+  --lk-weight-medium: 500;
+  --lk-weight-semibold: 650;
+  --lk-weight-strong: 700;
+  --lk-weight-display: 750;
+  --lk-leading-body: 1.5;
+  --lk-tracking-heading: -0.015em;
+  --lk-tracking-display: -0.025em;
+  --lk-tracking-label: 0.04em;
+
+  /* Four-point spacing scale; density is chosen by the task. */
+  --lk-space-1: 4px;
+  --lk-space-2: 8px;
+  --lk-space-3: 12px;
+  --lk-space-4: 16px;
+  --lk-space-5: 24px;
+  --lk-space-6: 32px;
+  --lk-space-7: 48px;
+  --lk-space-8: 64px;
+  --lk-page-gutter: clamp(20px, 3vw, 40px);
+  --lk-radius-small: 6px;
+  --lk-radius-control: 8px;
+  --lk-radius-panel: 14px;
+  --lk-rule-width: 1px;
+  --lk-rule-emphasis: 2px;
+  --lk-control-height: 44px;
+  --lk-control-height-comfortable: 48px;
+  --lk-masthead-height: 72px;
+  --lk-focus-width: 3px;
+  --lk-focus-offset: 3px;
+  --lk-duration-feedback: 150ms;
+  --lk-ease-feedback: cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --lk-duration-feedback: 0s;
+  }
+}

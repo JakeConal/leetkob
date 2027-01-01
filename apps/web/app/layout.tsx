@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 import { LiveShell } from "../components/live/live-shell";
+import "./design-tokens.css";
 import "./globals.css";
 import { Providers } from "./providers";
 
