@@ -1,4 +1,7 @@
+import React from "react";
 import type { CSSProperties } from "react";
+
+void React;
 
 const paths = {
   arrow: "M5 12h14m-6-6 6 6-6 6",
