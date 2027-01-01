@@ -3,10 +3,15 @@
   --landing-gutter: clamp(var(--dp-space-control), 5vw, 80px);
   --landing-hero-space: clamp(36px, 6vw, 88px);
   --landing-grid-gap: clamp(32px, 5vw, 72px);
-  --landing-control-height: 48px;
+  --landing-control-height: var(--lk-control-height-comfortable);
   --landing-display: clamp(2.625rem, 5.8vw, 5.25rem);
-  --landing-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+  --landing-mono: var(--lk-font-mono);
+  /* Keep the existing preview interaction contract until the public-page
+     migration replaces its visual specification alongside its tests. */
+  --landing-preview-idle: #000000;
+  --landing-preview-engaged: #c90000;
   min-height: 100svh;
+  background: var(--lk-canvas);
 }
 
 .container,
@@ -16,7 +21,7 @@
 }
 
 .header {
-  border-bottom: var(--dp-border-rule) solid var(--dp-color-ink);
+  border-bottom: var(--lk-rule-width) solid var(--lk-rule);
 }
 
 .headerInner {
@@ -92,11 +97,12 @@
   font-size: var(--landing-display);
   font-weight: var(--dp-typography-display);
   line-height: 0.98;
-  letter-spacing: -0.05em;
+  letter-spacing: var(--lk-tracking-display);
 }
 
 .hero h1 span {
   display: block;
+  color: var(--lk-primary);
 }
 
 .lead {
@@ -117,20 +123,21 @@
   justify-content: space-between;
   gap: var(--dp-space-section);
   padding-inline: var(--dp-space-section);
-  border: var(--dp-border-rule) solid var(--dp-color-ink);
-  background: var(--dp-color-ink);
-  color: var(--dp-color-ground);
+  border: var(--lk-rule-width) solid var(--lk-primary);
+  border-radius: var(--lk-radius-control);
+  background: var(--lk-primary);
+  color: var(--lk-on-primary);
 }
 
 .primaryAction:hover {
-  border-color: var(--dp-color-accent);
-  background: var(--dp-color-accent);
+  border-color: var(--lk-primary-hover);
+  background: var(--lk-primary-hover);
 }
 
 .primaryAction:active {
-  border-color: var(--dp-color-ink);
-  background: var(--dp-color-ground);
-  color: var(--dp-color-ink);
+  border-color: var(--lk-primary-pressed);
+  background: var(--lk-primary-pressed);
+  color: var(--lk-on-primary);
 }
 
 .sectionLink svg {
@@ -142,13 +149,17 @@
 }
 
 .previewSlot:focus-within {
-  --landing-preview-accent: var(--dp-color-accent);
+  --landing-preview-accent: var(--landing-preview-engaged);
 }
 
 .preview {
   margin: 0;
   border: 1px solid var(--workspace-rule);
-  border-block-start: var(--dp-border-rule) solid var(--landing-preview-accent, var(--dp-color-ink));
+  border-block-start: var(--dp-border-rule) solid
+    var(--landing-preview-accent, var(--landing-preview-idle));
+  background: var(--lk-surface);
+  border-radius: var(--lk-radius-panel);
+  overflow: clip;
 }
 
 .previewHeader,
@@ -260,7 +271,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .previewSlot:hover {
-    --landing-preview-accent: var(--dp-color-accent);
+    --landing-preview-accent: var(--landing-preview-engaged);
   }
 
   .sourceLine:hover {
