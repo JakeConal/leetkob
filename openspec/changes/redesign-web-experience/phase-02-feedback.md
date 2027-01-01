@@ -52,3 +52,21 @@ From the repository root, stage only the paths in each group. The repository met
 | `docs(ai-log): record phase 2.4 feedback and confirmation` | `AI-LOG.md` |
 
 No package, API contract, Go/Nest implementation, official input, verifier, required CI check or existing browser suite is changed.
+
+
+## Follow-up: first owner-run integrated regression
+
+The owner installed the pinned Playwright 1.66.0 and Chromium, rebuilt the local Next app and reported the complete existing browser suite: **84 passed, 4 failed, 88 total**, with no skipped or cancelled tests. The report is owner-supplied console output; no exact running-server SHA or CI run was independently verified. This supersedes the earlier local missing-package blocker, not the still-open acceptance gates.
+
+| Failed existing assertion | Correction |
+| --- | --- |
+| Readiness refresh handles server refusal and unavailable reads fail closed | When readiness is unavailable, retain the explanatory error and hide all publication controls rather than displaying a disabled Publish action. Known, successfully read blockers still present a disabled action. |
+| Ambiguous 503 response retains the publication key without claiming success | Restore the established accessible error-region heading, “Publication not completed”. Retain “Publication not confirmed” as the explicit warning inside that region. Same-attempt retry and server-confirmed success rules are unchanged. |
+| Ambiguous malformed response retains the publication key without claiming success | Same correction; keep the contract error and unknown-outcome warning together, without claiming success. |
+| Reviews: readable, touch-friendly layout at phone, tablet and desktop widths | Add a reusable native checkbox label, with a 44px-high input and a wrapping, clickable text label. |
+
+The new Phase 2.4 supplemental unit test had incorrectly expected a disabled button on failed readiness reads, in contradiction to the pre-existing integrated requirement. Strengthened the supplemental test to require **no** Publish control and an actual error; assert both established error-region wording and the explicit unknown-outcome text. All eight existing browser suite files are unchanged.
+
+Verification on the corrected working tree: all 101 frontend unit tests, TypeScript and web-wide ESLint passed. A standalone Playwright/Chromium component fixture with production shared styles checked the native checkbox at 320, 768 and 1440 CSS px: input and label measured 44px high, control text 16px, zero horizontal overflow, Space toggled it and clicking the label toggled it back. This is component evidence, not a full route. The agent attempted to run an existing Playwright release test against the local Next server, but sandbox navigation returned `ERR_NETWORK_ACCESS_DENIED`; the owner must rebuild and rerun the existing suites locally. Do not mark the integrated verification gate complete until that evidence is available.
+
+The actual source workspace's production build directory was left for the owner. The agent successfully compiled the complete Next.js production app from an isolated copy of the corrected source under the Git-ignored `.local-dev/` directory, avoiding changing file ownership or interrupting the owner's server. No API, backend, runtime dependency, official input or existing browser test has changed.
