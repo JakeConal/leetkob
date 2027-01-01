@@ -333,44 +333,6 @@
   text-align: right;
 }
 
-.live-panel {
-  min-width: 0;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-
-.live-empty {
-  border: 1px dashed var(--border-strong);
-  border-radius: var(--radius);
-  color: var(--muted);
-  padding: var(--s-6) var(--s-5);
-  text-align: center;
-}
-
-.live-loading {
-  display: flex;
-  align-items: center;
-  gap: var(--s-2);
-  color: var(--info);
-}
-
-.live-loading::before {
-  content: "";
-  width: 14px;
-  height: 14px;
-  border: 2px solid var(--border-strong);
-  border-top-color: var(--info);
-  border-radius: 50%;
-  animation: live-spin 0.8s linear infinite;
-}
-
-@keyframes live-spin {
-  to {
-    transform: rotate(1turn);
-  }
-}
-
 /* ---------- Controls ---------- */
 
 .live-form {
@@ -406,47 +368,6 @@
 }
 
 /* ---------- Status and messages ---------- */
-
-.live-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border-radius: var(--radius-sm);
-  background: var(--dp-status-neutral-surface);
-  color: var(--dp-status-neutral);
-  padding: 2px var(--s-2);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  white-space: nowrap;
-}
-
-.live-status::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.live-status--ok {
-  background: var(--ok-soft);
-  color: var(--ok);
-}
-
-.live-status--bad {
-  background: var(--bad-soft);
-  color: var(--bad);
-}
-
-.live-status--warn {
-  background: var(--warn-soft);
-  color: var(--warn);
-}
-
-.live-status--info {
-  background: var(--info-soft);
-  color: var(--info);
-}
 
 .live-alert {
   margin: 0;
@@ -501,16 +422,6 @@
 
 /* ---------- Classes and labs ---------- */
 
-.live-rows {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.live-rows li + li {
-  border-top: 1px solid var(--border);
-}
-
 .live-workspace .live-row-link {
   display: flex;
   align-items: center;
@@ -542,55 +453,6 @@
 .live-workspace .live-strong-link:hover {
   color: var(--accent-text);
   text-decoration: underline;
-}
-
-.live-table-wrap {
-  overflow-x: auto;
-}
-
-.live-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
-}
-
-.live-table caption {
-  padding: var(--s-3) var(--s-4) 0;
-  color: var(--muted);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  text-align: left;
-}
-
-.live-table thead th {
-  border-bottom: 1px solid var(--border);
-  color: var(--muted);
-  padding: var(--s-3) var(--s-4);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  text-align: left;
-  white-space: nowrap;
-}
-
-.live-table tbody th,
-.live-table td {
-  border-bottom: 1px solid var(--border);
-  padding: var(--s-3) var(--s-4);
-  font-weight: var(--weight-regular);
-  text-align: left;
-  vertical-align: middle;
-}
-
-.live-table tbody tr:last-child > * {
-  border-bottom: 0;
-}
-
-.live-table tbody tr:hover {
-  background: var(--sunken);
-}
-
-.live-table .live-num {
-  text-align: right;
 }
 
 .live-cell-action {
@@ -1312,58 +1174,6 @@
     flex-basis: 100%;
   }
 
-  .live-table--stack thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
-  .live-table--stack tbody tr {
-    display: flex;
-    flex-direction: column;
-    gap: var(--s-1);
-    border-bottom: 1px solid var(--border);
-    padding: var(--s-3) var(--s-4);
-  }
-
-  .live-table--stack tbody tr:last-child {
-    border-bottom: 0;
-  }
-
-  .live-table--stack tbody th,
-  .live-table--stack tbody td {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: var(--s-3);
-    border: 0;
-    padding: 0;
-    text-align: right;
-  }
-
-  .live-table--stack tbody th {
-    padding-bottom: var(--s-1);
-    text-align: left;
-  }
-
-  .live-table--stack td[data-label]::before {
-    content: attr(data-label);
-    color: var(--muted);
-    font-size: var(--text-sm);
-    text-align: left;
-  }
-
-  .live-table--stack .live-cell-action {
-    padding-top: var(--s-2);
-  }
-
-  .live-table--stack .live-cell-action .live-button {
-    width: 100%;
-    min-height: 44px;
-  }
-
   .live-workspace .live-crumbs a,
   .live-workspace .live-strong-link {
     display: inline-flex;
@@ -1379,10 +1189,6 @@
 @media (prefers-reduced-motion: reduce) {
   .live-workspace * {
     transition: none !important;
-  }
-
-  .live-loading::before {
-    animation: none;
   }
 }
 

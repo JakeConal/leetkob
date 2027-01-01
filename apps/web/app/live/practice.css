@@ -48,10 +48,6 @@
   font-size: 24px;
   letter-spacing: var(--dp-typography-heading-tracking);
 }
-.practice-tools .live-panel {
-  box-shadow: none;
-  border-radius: 0;
-}
 .practice-tools .live-auth {
   max-width: 760px;
   margin-inline: 0;
@@ -68,10 +64,6 @@
 .practice-tools .live-note {
   border-left: 2px solid #000;
 }
-.practice-tools .live-status {
-  border-radius: 0;
-  font-size: 11px;
-}
 .practice-tools .live-facts {
   border-radius: 0;
 }
@@ -81,20 +73,9 @@
 .practice-tools .live-crumbs a {
   color: #000;
 }
-.practice-tools .live-table th {
-  background: #f0f0f0;
-}
-.practice-tools .live-table td,
-.practice-tools .live-table th {
-  border-bottom-color: #dedede;
-}
-.practice-tools .live-empty {
-  border-radius: 0;
-}
 .practice-tools .problem-pane .panel-heading h2 {
   font-size: 22px;
 }
-.practice-tools .problem-tabs button,
 .practice-tools .editor-heading button {
   min-height: var(--lab-control);
   border: 0;
@@ -103,27 +84,6 @@
   color: var(--workspace-muted);
   border-radius: 0;
   font-size: var(--dp-typography-metadata);
-}
-.practice-tools .problem-tabs button {
-  width: 100%;
-  align-self: stretch;
-  border-bottom: 2px solid transparent;
-  font-weight: var(--workspace-tab-weight);
-  white-space: normal;
-}
-.practice-tools .problem-tabs button[aria-selected="true"] {
-  color: var(--lab-accent-ink);
-  background: var(--lab-accent-tint);
-  border-bottom-color: var(--lab-accent);
-}
-.practice-tools .problem-tabs button:hover,
-.practice-tools .problem-tabs button:active {
-  background: var(--lab-accent-tint);
-  color: var(--lab-accent-ink);
-  transform: none;
-}
-.practice-tools .problem-tabs button:focus-visible {
-  outline-offset: -4px;
 }
 .practice-tools .editor-heading button {
   color: var(--editor-muted);
@@ -361,10 +321,6 @@
 .practice-tools .live-import-summary strong {
   font-size: var(--text-md, 16px);
 }
-.practice-tools .live-import-preview {
-  max-height: 320px;
-  overflow: auto;
-}
 .practice-tools .live-import-preview .live-table {
   font-size: var(--text-sm, 14px);
 }
@@ -395,13 +351,13 @@
   width: 28%;
 }
 .practice-tools .live-tests-preview th:nth-child(2) {
-  width: 14%;
+  width: 20%;
 }
 .practice-tools .live-tests-preview th:nth-child(3) {
-  width: 29%;
+  width: 26%;
 }
 .practice-tools .live-tests-preview th:nth-child(4) {
-  width: 29%;
+  width: 26%;
 }
 
 /* Keep the existing live-page rhythm while migrating route layouts in place. */
@@ -527,15 +483,6 @@
   margin-top: 16px;
   line-height: 1.5;
 }
-.practice-tools .live-status {
-  max-width: 100%;
-  padding: 5px 10px;
-  font-size: 12px;
-  white-space: normal;
-}
-.practice-tools .live-status::before {
-  flex: 0 0 6px;
-}
 .practice-tools .live-alert {
   border: 0;
   border-left: 3px solid var(--bad);
@@ -543,12 +490,6 @@
   background: var(--bad-soft);
   line-height: 1.6;
   overflow-wrap: anywhere;
-}
-.practice-tools .live-empty {
-  padding: 28px 24px;
-  border: 1px solid var(--border);
-  background: var(--sunken);
-  line-height: 1.7;
 }
 .practice-tools .live-count {
   padding: 8px 12px;
@@ -611,18 +552,6 @@
   font-size: 20px;
   font-weight: 650;
   overflow-wrap: anywhere;
-}
-.practice-tools .live-table {
-  font-size: 14px;
-}
-.practice-tools .live-table tbody th,
-.practice-tools .live-table td {
-  line-height: 1.6;
-  overflow-wrap: anywhere;
-}
-.practice-tools .live-table thead th {
-  padding-block: 14px;
-  font-size: 12px;
 }
 .practice-tools .live-result-summary,
 .practice-tools .live-result-empty {
@@ -807,15 +736,6 @@
     overflow: visible;
     text-overflow: clip;
     overflow-wrap: anywhere;
-  }
-  .practice-tools .live-table--stack tbody td[data-label] {
-    display: grid;
-    grid-template-columns: 84px minmax(0, 1fr);
-    gap: 12px;
-    padding-block: 5px;
-  }
-  .practice-tools .live-table--stack td[data-label]::before {
-    font-size: 12px;
   }
   .practice-tools .live-row-link {
     flex-wrap: wrap;

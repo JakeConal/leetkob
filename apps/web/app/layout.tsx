@@ -5,6 +5,7 @@ import { LiveShell } from "../components/live/live-shell";
 import "./design-tokens.css";
 import "./globals.css";
 import "./controls.css";
+import "./data-surfaces.css";
 import { Providers } from "./providers";
 
 export const metadata: Metadata = {
