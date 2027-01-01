@@ -124,6 +124,8 @@
   background: var(--dp-color-ground);
   color: var(--workspace-muted);
   font-weight: var(--dp-typography-strong);
+  white-space: nowrap;
+  overflow-wrap: normal;
 }
 
 .screen .passwordToggle:hover:not(:disabled) {

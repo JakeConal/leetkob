@@ -1,0 +1,250 @@
+/* Shared native controls. Existing route classes remain aliases while the
+ * task-specific layouts migrate. Keep the code editor, tabs and file-drop
+ * targets in their own styles; their semantics and sizing differ. */
+.live-button,
+.live-workspace button,
+.primary-action,
+.secondary-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  gap: var(--lk-space-2);
+  min-height: var(--lk-control-height);
+  min-width: 0;
+  max-width: 100%;
+  padding: var(--lk-space-2) var(--lk-space-4);
+  border: var(--lk-rule-width) solid var(--lk-primary);
+  border-radius: var(--lk-radius-control);
+  background: var(--lk-primary);
+  color: var(--lk-on-primary);
+  font: inherit;
+  font-size: var(--lk-text-small);
+  font-weight: var(--lk-weight-semibold);
+  line-height: 1.4;
+  text-align: center;
+  text-decoration: none;
+  white-space: normal;
+  overflow-wrap: break-word;
+  cursor: pointer;
+  transition:
+    background-color var(--lk-duration-feedback) var(--lk-ease-feedback),
+    border-color var(--lk-duration-feedback) var(--lk-ease-feedback),
+    color var(--lk-duration-feedback) var(--lk-ease-feedback);
+}
+
+.live-workspace a.live-button {
+  color: var(--lk-on-primary);
+}
+
+.live-button:hover:not(:disabled),
+.live-workspace button:hover:not(:disabled),
+.primary-action:hover:not(:disabled) {
+  border-color: var(--lk-primary-hover);
+  background: var(--lk-primary-hover);
+}
+
+.live-button:active:not(:disabled),
+.primary-action:active:not(:disabled) {
+  border-color: var(--lk-primary-pressed);
+  background: var(--lk-primary-pressed);
+}
+
+.live-button-secondary,
+.live-workspace .live-button-secondary,
+.secondary-action {
+  border-color: var(--lk-control-border);
+  background: var(--lk-surface);
+  color: var(--lk-ink);
+}
+
+.live-workspace a.live-button-secondary {
+  color: var(--lk-ink);
+}
+
+.live-button-secondary:hover:not(:disabled),
+.live-workspace .live-button-secondary:hover:not(:disabled),
+.secondary-action:hover:not(:disabled) {
+  border-color: var(--lk-muted);
+  background: var(--lk-surface-subtle);
+  color: var(--lk-ink);
+}
+
+.live-button-secondary:active:not(:disabled),
+.live-workspace .live-button-secondary:active:not(:disabled),
+.secondary-action:active:not(:disabled) {
+  border-color: var(--lk-primary);
+  background: var(--lk-primary-soft);
+  color: var(--lk-ink);
+}
+
+.live-button-sm,
+.live-workspace .live-button-sm {
+  padding-inline: var(--lk-space-3);
+}
+
+.live-button-block,
+.live-workspace .live-button-block {
+  align-self: stretch;
+  width: 100%;
+}
+
+.live-button:focus-visible,
+.live-workspace .live-button:focus-visible,
+.primary-action:focus-visible,
+.secondary-action:focus-visible {
+  outline: var(--lk-focus-width) solid var(--lk-focus);
+  outline-offset: var(--lk-focus-offset);
+}
+
+.live-button:disabled,
+.live-workspace button:disabled,
+.primary-action:disabled,
+.secondary-action:disabled {
+  cursor: not-allowed;
+  border-color: var(--lk-rule);
+  background: var(--lk-surface-subtle);
+  color: var(--lk-muted);
+}
+
+/* Field layout and label are separate from the control to avoid including
+ * help or error messages in the control's accessible name. */
+.live-field,
+.lk-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lk-space-2);
+  min-width: 0;
+  font-size: var(--lk-text-small);
+  font-weight: var(--lk-weight-medium);
+  line-height: var(--lk-leading-body);
+}
+
+.lk-field-description,
+.lk-field-error {
+  margin: 0;
+  font-size: var(--lk-text-small);
+  font-weight: var(--lk-weight-regular);
+  overflow-wrap: anywhere;
+}
+
+.lk-field-description {
+  color: var(--lk-muted);
+}
+
+.lk-field-error {
+  color: var(--lk-danger);
+}
+
+.lk-field {
+  width: 100%;
+}
+
+.lk-control,
+.field :is(input, textarea, select),
+.catalog-filters select,
+.live-workspace
+  :is(
+    input:not(:where([type="radio"], [type="checkbox"], [type="file"], [type="hidden"])),
+    textarea,
+    select
+  ) {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--lk-control-height-comfortable);
+  padding: var(--lk-space-2) var(--lk-space-3);
+  border: var(--lk-rule-width) solid var(--lk-control-border);
+  border-radius: var(--lk-radius-control);
+  background: var(--lk-surface);
+  color: var(--lk-ink);
+  font: inherit;
+  font-size: var(--lk-text-body);
+  font-weight: var(--lk-weight-regular);
+  line-height: var(--lk-leading-body);
+  caret-color: var(--lk-primary);
+  transition: border-color var(--lk-duration-feedback) var(--lk-ease-feedback);
+}
+
+.lk-control::placeholder,
+.field :is(input, textarea)::placeholder,
+.live-workspace :is(input, textarea)::placeholder {
+  color: var(--lk-muted);
+  opacity: 1;
+}
+
+.lk-control:where(:hover:not(:disabled)),
+.field :is(input, textarea, select):where(:hover:not(:disabled)),
+.catalog-filters select:where(:hover:not(:disabled)),
+.live-workspace
+  :is(
+    input:not(:where([type="radio"], [type="checkbox"], [type="file"], [type="hidden"])),
+    textarea,
+    select
+  ):where(:hover:not(:disabled)) {
+  border-color: var(--lk-muted);
+}
+
+.lk-control:focus-visible,
+.field :is(input, textarea, select):focus-visible,
+.catalog-filters select:focus-visible,
+.live-workspace
+  :is(
+    input:not(:where([type="radio"], [type="checkbox"], [type="file"], [type="hidden"])),
+    textarea,
+    select
+  ):focus-visible {
+  outline: var(--lk-focus-width) solid var(--lk-focus);
+  outline-offset: var(--lk-focus-offset);
+  border-color: var(--lk-primary);
+}
+
+.lk-control[aria-invalid="true"],
+.field :is(input, textarea, select)[aria-invalid="true"],
+.live-workspace :is(input, textarea, select)[aria-invalid="true"] {
+  border-color: var(--lk-danger);
+}
+
+.lk-control:disabled,
+.field :is(input, textarea, select):disabled,
+.catalog-filters select:disabled,
+.live-workspace
+  :is(
+    input:not(:where([type="radio"], [type="checkbox"], [type="file"], [type="hidden"])),
+    textarea,
+    select
+  ):disabled {
+  background: var(--lk-surface-subtle);
+  color: var(--lk-muted);
+  cursor: not-allowed;
+  opacity: 1;
+}
+
+.lk-control[readonly],
+.live-workspace :is(input, textarea)[readonly] {
+  background: var(--lk-surface-subtle);
+  color: var(--lk-ink);
+}
+
+textarea.lk-control,
+.field textarea,
+.live-workspace textarea:not(.live-editor) {
+  resize: vertical;
+}
+
+.live-workspace input:is([type="radio"], [type="checkbox"]) {
+  accent-color: var(--lk-primary);
+}
+
+@media (forced-colors: active) {
+  .lk-control[aria-invalid="true"],
+  .live-workspace :is(input, textarea, select)[aria-invalid="true"] {
+    border: 2px solid Mark;
+  }
+  .lk-control:focus-visible,
+  .live-button:focus-visible,
+  .primary-action:focus-visible,
+  .secondary-action:focus-visible {
+    outline-color: Highlight;
+  }
+}
