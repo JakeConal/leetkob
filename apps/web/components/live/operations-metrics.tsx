@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { ActionButton } from "../ui/actions";
 import type { OperationsAlerts, OperationsMetrics } from "../../lib/live/operations-api";
 import {
   formatCount,
@@ -246,13 +247,14 @@ export function AlertsOverview({
                   </OperationsFact>
                 ) : null}
               </dl>
-              <button
-                className={styles["secondaryButton"]}
+              <ActionButton
+                variant="secondary"
+                className={styles["action"]}
                 type="button"
                 onClick={() => onViewWindow(alert.windowStart, alert.windowEnd)}
               >
                 View metrics for this window
-              </button>
+              </ActionButton>
             </li>
           ))}
         </ul>

@@ -96,14 +96,14 @@
 }
 
 .filterForm label,
-.lookupForm label {
+.lookupField {
   flex: 1 1 180px;
   min-width: 0;
-  font-size: var(--dp-typography-metadata);
-  font-weight: 600;
+  font-size: var(--lk-text-small);
+  font-weight: var(--lk-weight-medium);
 }
 
-.lookupForm label {
+.lookupField {
   max-width: 420px;
 }
 
@@ -111,61 +111,28 @@
   flex: 1 1 100%;
 }
 
-.page :is(input, select) {
+.page .filterForm :is(input, select) {
   display: block;
-  width: 100%;
-  min-width: 0;
-  min-height: 44px;
-  margin-top: 4px;
-  padding: 6px 10px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--dp-radius-control);
-  background: var(--dp-color-ground);
-  color: var(--dp-color-ink);
-  font-size: var(--dp-typography-metadata);
-  font-weight: var(--dp-typography-regular);
+  margin-top: var(--lk-space-1);
 }
 
-.page .primaryButton,
-.page .secondaryButton {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+.page .action {
   justify-self: start;
-  min-height: 44px;
-  padding: 7px 14px;
-  border: 1px solid var(--dp-color-ink);
-  border-radius: var(--dp-radius-control);
-  font-size: var(--dp-typography-metadata);
-  font-weight: 600;
-  text-decoration: none;
 }
 
-.page .primaryButton {
-  background: var(--dp-color-ink);
-  color: var(--dp-color-ground);
+.filterForm .action,
+.lookupForm .action {
+  align-self: flex-end;
+  min-height: var(--lk-control-height-comfortable);
 }
 
-.page .secondaryButton {
-  background: var(--dp-color-ground);
-  color: var(--dp-color-ink);
+.lookupForm:has([aria-invalid="true"]) .action {
+  align-self: flex-start;
+  margin-top: calc(var(--lk-text-small) * 1.5 + var(--lk-space-2));
 }
 
-.page .primaryButton:hover {
-  border-color: #292929;
-  background: #292929;
-  color: var(--dp-color-ground);
-}
-
-.page .secondaryButton:hover:not(:disabled) {
-  border-color: var(--dp-color-ink);
-  background: var(--dp-color-surface);
-}
-
-.page .secondaryButton:disabled {
-  background: var(--dp-color-ground);
-  color: var(--workspace-muted);
-  border-color: var(--border-strong);
+.lookupForm .lookupField label {
+  margin: 0;
 }
 
 .snapshot {

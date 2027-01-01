@@ -1,10 +1,11 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 
+import { ActionButton, ActionLink } from "../ui/actions";
+import { InputField } from "../ui/fields";
 import { ApiConnectionError, ApiProblem, ContractError } from "../../lib/live/api";
 import {
   readOperationsAlerts,
@@ -43,9 +44,14 @@ function ReadError({ error, retry }: { readonly error: unknown; readonly retry?:
     <div className={styles["error"]}>
       <p role="alert">{message}</p>
       {retry ? (
-        <button type="button" className={styles["secondaryButton"]} onClick={retry}>
+        <ActionButton
+          type="button"
+          variant="secondary"
+          className={styles["action"]}
+          onClick={retry}
+        >
           Retry
-        </button>
+        </ActionButton>
       ) : null}
     </div>
   );
@@ -130,9 +136,9 @@ function MetricFilters({
           </label>
         </div>
       ) : null}
-      <button type="submit" className={styles["primaryButton"]}>
+      <ActionButton type="submit" className={styles["action"]}>
         Apply filters
-      </button>
+      </ActionButton>
       {error ? (
         <p className={styles["formError"]} role="alert">
           {error}
@@ -188,9 +194,9 @@ function OperationsScope({ scope }: { readonly scope: number }) {
         <h2>{denied.status === 401 ? "Sign in to monitor LeeTKOB" : "Observer access required"}</h2>
         <p>Use the dedicated observer account to view operational data.</p>
         {denied.status === 401 ? (
-          <Link className={styles["primaryButton"]} href="/live">
+          <ActionLink className={styles["action"]} href="/live">
             Sign in
-          </Link>
+          </ActionLink>
         ) : null}
       </section>
     );
@@ -257,14 +263,15 @@ function OperationsScope({ scope }: { readonly scope: number }) {
           <h2 id="operations-metrics" ref={metricsHeading} tabIndex={-1}>
             Service metrics
           </h2>
-          <button
+          <ActionButton
             type="button"
-            className={styles["secondaryButton"]}
+            variant="secondary"
+            className={styles["action"]}
             disabled={metrics.isFetching}
             onClick={() => void metrics.refetch()}
           >
             {metrics.isFetching ? "Refreshing…" : "Refresh metrics"}
-          </button>
+          </ActionButton>
         </div>
         <MetricFilters draft={draftFilters} onChange={setDraftFilters} onApply={applyFilters} />
         {metrics.isError ? (
@@ -278,28 +285,24 @@ function OperationsScope({ scope }: { readonly scope: number }) {
       <section className={styles["section"]} aria-labelledby="operations-submission">
         <h2 id="operations-submission">Submission lookup</h2>
         <form className={styles["lookupForm"]} onSubmit={search}>
-          <label>
-            Submission ID
-            <input
-              value={draftId}
-              required
-              maxLength={64}
-              spellCheck={false}
-              autoComplete="off"
-              onChange={(event) => {
-                setDraftId(event.target.value);
-                setLookupError(null);
-              }}
-            />
-          </label>
-          <button type="submit" className={styles["primaryButton"]}>
+          <InputField
+            id="operations-submission-id"
+            label="Submission ID"
+            fieldClassName={styles["lookupField"]}
+            value={draftId}
+            required
+            maxLength={64}
+            spellCheck={false}
+            autoComplete="off"
+            error={lookupError ?? undefined}
+            onChange={(event) => {
+              setDraftId(event.target.value);
+              setLookupError(null);
+            }}
+          />
+          <ActionButton type="submit" className={styles["action"]}>
             {submissionId && draftId === submissionId ? "Refresh trace" : "Find submission"}
-          </button>
-          {lookupError ? (
-            <p className={styles["formError"]} role="alert">
-              {lookupError}
-            </p>
-          ) : null}
+          </ActionButton>
         </form>
         {submissionId ? (
           trace.isPending ? (
