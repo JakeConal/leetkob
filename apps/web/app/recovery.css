@@ -1,0 +1,138 @@
+/* Shared route recovery and initial-read loading. Never represent synthetic
+   skeleton marks as a real grade, record, role or actionable control. */
+.lk-recovery,
+.lk-page-loading {
+  display: grid;
+  align-items: start;
+  justify-items: start;
+  gap: var(--lk-space-5);
+  min-width: 0;
+  width: min(100%, 42rem);
+  padding: var(--lk-space-6);
+  border: var(--lk-rule-width) solid var(--lk-rule);
+  border-radius: var(--lk-radius-panel);
+  background: var(--lk-surface);
+  color: var(--lk-ink);
+  overflow-wrap: anywhere;
+}
+
+.lk-recovery--page,
+.lk-page-loading {
+  margin-block: var(--lk-space-7);
+}
+
+.lk-recovery--inline {
+  margin-block: var(--lk-space-3);
+  width: 100%;
+  padding: var(--lk-space-5);
+}
+
+.lk-recovery-copy {
+  display: grid;
+  gap: var(--lk-space-2);
+  width: 100%;
+  min-width: 0;
+}
+
+.lk-recovery .lk-recovery-copy > :is(h1, h2, h3) {
+  margin: 0;
+  font-size: var(--lk-text-title);
+  font-weight: var(--lk-weight-strong);
+  letter-spacing: var(--lk-tracking-heading);
+  line-height: 1.25;
+  color: var(--lk-ink);
+}
+
+.lk-recovery--page .lk-recovery-copy > h1 {
+  font-size: 2rem;
+}
+
+.lk-recovery-context {
+  margin: 0;
+  color: var(--lk-muted);
+  font-size: var(--lk-text-small);
+  font-weight: var(--lk-weight-semibold);
+}
+
+.lk-recovery-detail {
+  max-width: 62ch;
+  color: var(--lk-muted);
+  font-size: var(--lk-text-body);
+  line-height: var(--lk-leading-body);
+}
+
+.lk-recovery-detail > p {
+  margin: 0;
+}
+
+.lk-recovery-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lk-space-3);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.lk-recovery-actions > :is(a, button) {
+  min-height: var(--lk-control-height);
+  max-width: 100%;
+}
+
+.lk-page-loading .live-loading {
+  margin: 0;
+  color: var(--lk-muted);
+  font-size: var(--lk-text-body);
+}
+
+/* Page-level loading uses a quiet static skeleton; compact inline reads keep
+   the existing small activity indicator. No decorative shimmer. */
+.lk-page-loading .live-loading::before {
+  display: none;
+}
+
+.lk-loading-skeleton {
+  display: grid;
+  gap: var(--lk-space-3);
+  width: 100%;
+}
+
+.lk-loading-skeleton span {
+  height: var(--lk-space-3);
+  border-radius: var(--lk-radius-small);
+  background: var(--lk-surface-subtle);
+}
+
+.lk-loading-skeleton span:first-child {
+  width: 48%;
+  height: var(--lk-space-5);
+}
+
+.lk-loading-skeleton span:last-child {
+  width: 72%;
+}
+
+@media (max-width: 540px) {
+  .lk-recovery,
+  .lk-page-loading {
+    gap: var(--lk-space-4);
+    padding: var(--lk-space-5);
+    margin-block: var(--lk-space-5);
+  }
+
+  .lk-recovery-actions {
+    display: grid;
+    width: 100%;
+  }
+}
+
+@media (forced-colors: active) {
+  .lk-recovery,
+  .lk-page-loading {
+    border-color: CanvasText;
+  }
+
+  .lk-loading-skeleton span {
+    border: 1px solid GrayText;
+  }
+}
