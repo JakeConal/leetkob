@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadMore } from "../ui/pagination";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -68,14 +69,13 @@ export function TaGradeAdjustments({ labId }: { readonly labId: string }) {
             </select>
           </div>
           {roster.hasNextPage ? (
-            <ActionButton
-              type="button"
-              variant="secondary"
-              disabled={roster.isFetching}
+            <LoadMore
               onClick={() => void roster.fetchNextPage()}
-            >
-              {roster.isFetchingNextPage ? "Loading…" : "Load more students"}
-            </ActionButton>
+              disabled={roster.isFetching}
+              pending={roster.isFetchingNextPage}
+              label="Load more students"
+              pendingLabel="Loading…"
+            />
           ) : null}
         </div>
       ) : null}

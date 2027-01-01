@@ -1,3 +1,5 @@
+import { DataRegion, DataTable } from "../ui/data-region";
+import { StatusCue } from "../ui/surfaces";
 import React from "react";
 import type { ReactNode } from "react";
 
@@ -72,7 +74,7 @@ export function StudentSubmissionStatus({
           <div className="live-callout" role="alert" data-state={status.state}>
             <p>
               <strong>Judging service unavailable</strong>{" "}
-              <span className="live-status live-status--warn">{STEP_LABELS[status.state]}</span>
+              <StatusCue tone="warn">{STEP_LABELS[status.state]}</StatusCue>
             </p>
             <p className="live-muted">
               The judging system could not evaluate this submission after automatic retries. This is
@@ -92,11 +94,7 @@ export function StudentSubmissionStatus({
                 <span className="judge-label">Overall verdict</span>
                 <p>
                   <strong>{verdictLabels[verdict]}</strong>
-                  <span
-                    className={`live-status ${verdict === "AC" ? "live-status--ok" : "live-status--bad"}`}
-                  >
-                    {verdict}
-                  </span>
+                  <StatusCue tone={verdict === "AC" ? "ok" : "bad"}>{verdict}</StatusCue>
                 </p>
               </>
             ) : (
@@ -109,8 +107,8 @@ export function StudentSubmissionStatus({
           </div>
         )}
         {status.judge ? (
-          <div className="live-panel live-table-wrap">
-            <table className="live-table live-table--stack">
+          <DataRegion panel label="Test timing">
+            <DataTable>
               <caption>Test timing</caption>
               <thead>
                 <tr>
@@ -134,11 +132,9 @@ export function StudentSubmissionStatus({
                     </td>
                     <td data-label="Judge result">
                       <span className="test-verdict">
-                        <span
-                          className={`live-status ${test.verdict === "AC" ? "live-status--ok" : "live-status--bad"}`}
-                        >
+                        <StatusCue tone={test.verdict === "AC" ? "ok" : "bad"}>
                           {test.verdict}
-                        </span>
+                        </StatusCue>
                         <span>{verdictLabels[test.verdict]}</span>
                       </span>
                     </td>
@@ -148,8 +144,8 @@ export function StudentSubmissionStatus({
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+            </DataTable>
+          </DataRegion>
         ) : null}
       </article>
     );

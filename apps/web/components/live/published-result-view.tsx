@@ -1,3 +1,5 @@
+import { DataRegion, DataTable } from "../ui/data-region";
+import { Panel } from "../ui/surfaces";
 import React from "react";
 import type { ReactNode } from "react";
 
@@ -36,14 +38,14 @@ export function PublishedResultView({
           </div>
           {actions}
         </header>
-        <section className="live-panel live-result-empty" aria-labelledby="pending-heading">
+        <Panel className="live-result-empty" aria-labelledby="pending-heading">
           <h2 id="pending-heading">No published grade yet</h2>
           <p>
             Your grade and confirmed deductions appear only after the assigned teaching assistant
             publishes this lab. Nothing is deducted before publication.
           </p>
           <p className="live-muted">You can appeal a deduction once it is published.</p>
-        </section>
+        </Panel>
       </section>
     );
   }
@@ -57,7 +59,7 @@ export function PublishedResultView({
         </div>
         {actions}
       </header>
-      <section className="live-panel live-result-summary" aria-labelledby="grade-heading">
+      <Panel className="live-result-summary" aria-labelledby="grade-heading">
         <div className="published-grade">
           <h2 id="grade-heading" className="live-label">
             Final grade
@@ -78,14 +80,14 @@ export function PublishedResultView({
           </div>
           {publicationDetails}
         </dl>
-      </section>
-      <section className="live-panel published-deductions" aria-labelledby="deductions-heading">
+      </Panel>
+      <Panel className="published-deductions" aria-labelledby="deductions-heading">
         <h2 id="deductions-heading">Confirmed deductions</h2>
         {grade.deductions.length === 0 ? (
           <p>No confirmed deductions.</p>
         ) : (
-          <div className="live-table-wrap">
-            <table className="live-table live-table--stack">
+          <DataRegion label="Confirmed deductions">
+            <DataTable>
               <caption>Only deductions confirmed by a teaching assistant are listed.</caption>
               <thead>
                 <tr>
@@ -109,10 +111,10 @@ export function PublishedResultView({
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+            </DataTable>
+          </DataRegion>
         )}
-      </section>
+      </Panel>
       {children}
     </section>
   );

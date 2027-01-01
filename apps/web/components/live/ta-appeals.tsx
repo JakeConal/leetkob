@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadMore } from "../ui/pagination";
 import { useQueryClient } from "@tanstack/react-query";
 import type { InfiniteData } from "@tanstack/react-query";
 import { useId, useRef, useState } from "react";
@@ -84,14 +85,13 @@ export function TaAppeals({ labId }: { readonly labId: string }) {
           </article>
         ))}
         {appeals.isSuccess && appeals.hasNextPage ? (
-          <ActionButton
-            type="button"
-            variant="secondary"
-            disabled={appeals.isFetching}
+          <LoadMore
             onClick={() => void appeals.fetchNextPage()}
-          >
-            {appeals.isFetchingNextPage ? "Loading more…" : "Load more appeals"}
-          </ActionButton>
+            disabled={appeals.isFetching}
+            pending={appeals.isFetchingNextPage}
+            label="Load more appeals"
+            pendingLabel="Loading more…"
+          />
         ) : null}
       </section>
       {appeals.isSuccess ? <TaGradeAdjustments labId={labId} /> : null}

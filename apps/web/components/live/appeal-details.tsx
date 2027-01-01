@@ -1,3 +1,4 @@
+import { StatusCue } from "../ui/surfaces";
 import { formatDateTime } from "../../lib/live/format";
 import type { Appeal, ManualAdjustment } from "../../lib/live/appeals";
 import styles from "./appeals.module.css";
@@ -12,9 +13,9 @@ const statusTone = { pending: "warn", accepted: "ok", rejected: "bad" } as const
 
 export function AppealStatus({ appeal }: { readonly appeal: Appeal }) {
   return (
-    <span className={`live-status live-status--${statusTone[appeal.status]}`} role="status">
+    <StatusCue tone={statusTone[appeal.status]} role="status">
       {statusText[appeal.status]}
-    </span>
+    </StatusCue>
   );
 }
 
