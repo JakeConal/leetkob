@@ -222,10 +222,6 @@
   white-space: nowrap;
 }
 
-.practice-tools .live-role-layout {
-  max-width: 760px;
-  margin-top: 32px;
-}
 .practice-tools .live-role-panel {
   display: flex;
   flex-direction: column;
@@ -575,24 +571,6 @@
 .practice-tools .live-evidence-pick label {
   min-height: 44px;
 }
-.practice-tools .live-not-found {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 20px;
-  width: min(100%, 640px);
-  max-width: 640px;
-  margin: 48px 0;
-  padding: 32px;
-  border-top: 2px solid var(--text);
-  background: var(--sunken);
-}
-.practice-tools .live-not-found a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  font-weight: 650;
-}
 .account-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(240px, 0.8fr);
@@ -738,9 +716,5 @@
   }
   .practice-tools .account-main .live-auth-panel {
     padding: 24px 20px;
-  }
-  .practice-tools .live-not-found {
-    margin-block: 28px;
-    padding: 24px;
   }
 }
