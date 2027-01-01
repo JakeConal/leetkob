@@ -1,0 +1,90 @@
+/* Persistent feedback: use explicit text and a semantic state pair, not
+   a toast that disappears while a learner is reading or a TA is reviewing. */
+.lk-feedback {
+  --feedback-ink: var(--lk-neutral);
+  --feedback-ground: var(--lk-neutral-soft);
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: var(--lk-space-3) var(--lk-space-4);
+  border: var(--lk-rule-width) solid var(--feedback-ink);
+  border-radius: var(--lk-radius-control);
+  background: var(--feedback-ground);
+  color: var(--feedback-ink);
+  font-size: var(--lk-text-body);
+  overflow-wrap: anywhere;
+}
+
+.lk-feedback[data-tone="info"] {
+  --feedback-ink: var(--lk-info);
+  --feedback-ground: var(--lk-info-soft);
+}
+.lk-feedback[data-tone="success"] {
+  --feedback-ink: var(--lk-success);
+  --feedback-ground: var(--lk-success-soft);
+}
+.lk-feedback[data-tone="warning"] {
+  --feedback-ink: var(--lk-warning);
+  --feedback-ground: var(--lk-warning-soft);
+}
+.lk-feedback[data-tone="error"] {
+  --feedback-ink: var(--lk-danger);
+  --feedback-ground: var(--lk-danger-soft);
+}
+
+.lk-feedback > :is(p, h3) {
+  margin: 0;
+  color: inherit;
+}
+.lk-feedback > * + * {
+  margin-block-start: var(--lk-space-2);
+}
+
+.lk-confirmation {
+  display: grid;
+  gap: var(--lk-space-3);
+  min-width: 0;
+  max-width: 34rem;
+  padding: var(--lk-space-4);
+  border: var(--lk-rule-width) solid var(--lk-warning);
+  border-radius: var(--lk-radius-control);
+  background: var(--lk-warning-soft);
+  color: var(--lk-ink);
+  overflow-wrap: anywhere;
+}
+.lk-confirmation > :is(h3, p) {
+  margin: 0;
+}
+.lk-confirmation h3 {
+  font-size: var(--lk-text-body);
+  font-weight: var(--lk-weight-strong);
+}
+.lk-confirmation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lk-space-2);
+}
+.lk-confirmation-actions > .live-button {
+  min-width: 0;
+}
+.lk-confirmation-hint {
+  font-size: var(--lk-text-small);
+  color: var(--lk-muted);
+}
+.lk-confirmation [tabindex="-1"]:focus,
+.lk-feedback[tabindex="-1"]:focus,
+.lk-confirmation-return:focus {
+  outline: var(--lk-focus-width) solid var(--lk-focus);
+  outline-offset: var(--lk-focus-offset);
+}
+
+@media (max-width: 600px) {
+  .lk-confirmation {
+    max-width: none;
+    padding: var(--lk-space-3);
+  }
+  .lk-confirmation-actions > .live-button {
+    flex: 1 1 100%;
+  }
+}
