@@ -60,7 +60,7 @@ spacing:
   step-8: "64px"
 ---
 
-<!-- Phase 2.1: foundational tokens now reflect app/design-tokens.css. This is a staged implementation, not the final system audit. Component documentation and the Impeccable sidecar are due after shared component migration. -->
+<!-- Phase 2.2: tokens and the native controls below reflect the staged implementation. The remaining component inventory, sidecar and final system audit are due after shared component migration. -->
 
 # Design System: LeeTKOB
 
@@ -112,6 +112,20 @@ Use tonal separation and thin structural rules for most regions. Use low, quiet 
 ## Shapes
 
 Use consistent modest rounding and ordinary, recognizable interactive shapes. The shared control radius is 8px and the representative landing/account panel radius is 14px. Control heights are 44px minimum and 48px comfortable. The existing landing preview border interaction and Student editor submission/summary colors remain explicitly transitional until their route-specific migrations can update the legacy visual assertions. Do not treat these exceptions as new primitives. Use borders and readable state labels, not color alone.
+
+## Components: native controls
+
+`app/controls.css` provides the shared interactive treatment; the familiar `.live-button`, `.live-field`, `.primary-action` and `.secondary-action` styles are compatibility aliases, not additional palettes. The base button and field sizes are 44px and 48px respectively. Compact actions reduce inline padding, not target height. Use the tokenized focus outline, primary hover/pressed colors, and neutral disabled surface. Place real actions in natural keyboard order; do not add `tabIndex` to native controls.
+
+| Component       | Import path (relative to `apps/web`) | Use                                                                                                                                                                                                                                                                                |
+| --------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ActionButton`  | `components/ui/actions.tsx`          | Native button, `type="button"` by default. Set `type="submit"` for deliberate form submission. `variant="secondary"`, `compact`, `block` and `pending` are supported. Pending disables the action and sets `aria-busy`; caller owns the request, guard and truthful visible label. |
+| `ActionLink`    | `components/ui/actions.tsx`          | Next.js link with the same visual variants. Use a link only for navigation and keep its actual `href`, including internal transitions.                                                                                                                                             |
+| `InputField`    | `components/ui/fields.tsx`           | Native typed input with explicit `id` and `label`. Pass the existing name, type, inputMode, autocomplete, constraints, value and handler as native props.                                                                                                                          |
+| `SelectField`   | `components/ui/fields.tsx`           | Native select with actual option children, including disabled and required states. Keep the browser's keyboard and type-ahead behavior.                                                                                                                                            |
+| `TextareaField` | `components/ui/fields.tsx`           | Native multiline prose input with rows, value, maxLength and vertical resize. Do not use this for the highlighted code editor.                                                                                                                                                     |
+
+Each field supports optional `description`, `error` and `fieldClassName`. Descriptions and errors live outside the label and are related through `aria-describedby`; errors set `aria-invalid` and render an alert. Existing form-level error IDs are retained and deduplicated. Do not repeat an already-announced error as a second alert or invent field-specific failure information when a response is form-level. Use required, disabled and readonly as native attributes. Password segments, file imports, review choice groups, source editors, navigation and publication confirmations retain their specialized semantics; their layout or workflow redesign belongs to subsequent phases.
 
 ## Do's and Don'ts
 

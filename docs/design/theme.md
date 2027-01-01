@@ -7,6 +7,8 @@ The approved replacement direction is **The usual**, documented in [DESIGN.md](.
 | Layer                          | File                                      | Responsibility                                                       |
 | ------------------------------ | ----------------------------------------- | -------------------------------------------------------------------- |
 | Shared design tokens           | `apps/web/app/design-tokens.css`          | Theme colors, semantic states, type, spacing, radii and motion       |
+| Shared native controls         | `apps/web/app/controls.css`               | Common button, link, field, focus, invalid and disabled treatments   |
+| Reusable React controls        | `apps/web/components/ui/`                 | ActionButton, ActionLink, InputField, SelectField, TextareaField     |
 | Compatibility and components   | `apps/web/app/globals.css`                | Shared aliases, navigation, forms, catalog and split editor          |
 | Assessment component structure | `apps/web/app/live/live.css`              | Existing authoring, review, class and submission component structure |
 | Assessment theme               | `apps/web/app/live/practice.css`          | Existing practice route geometry and controlled migration exceptions |
@@ -37,6 +39,8 @@ Host Grotesk is bundled locally in `apps/web/public/fonts/` with its SIL Open Fo
 Avoid floating cards, shadows, gradients, translucent layers, ornamental backgrounds and decorative fonts. Status must carry readable text as well as a marker or color.
 
 Pair each `--dp-status-*` text color with its light `-surface` token. Use green for success, amber for waiting or action required, blue for progress or information, red for errors or failed checks, and slate for inactive states. Keep numeric grades in the primary ink color.
+
+For ordinary form controls, use the typed native components documented in [DESIGN.md](../../apps/web/DESIGN.md#components-native-controls). Their labels, descriptions and error messages are linked with native IDs, and pending actions remain disabled until the caller's real request finishes. Keep account password reveal, file dropzones, the code editor and release confirmation on their dedicated patterns. Shared styling does not replace the existing submission guard, authorization or API validation.
 
 ## Layout and behavior
 
