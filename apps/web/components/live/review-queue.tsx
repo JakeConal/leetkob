@@ -1,5 +1,7 @@
 "use client";
 
+import { PageLoading } from "../ui/recovery";
+
 import { Feedback } from "../ui/feedback";
 import { LoadMore } from "../ui/pagination";
 import { CodeRegion } from "../ui/data-region";
@@ -27,7 +29,7 @@ import { projectStudentLab } from "../../lib/live/view-rules";
 import { splitSyntaxLines } from "../../lib/syntax-tokens";
 import { SyntaxSpans } from "../syntax-spans";
 import { useReplaceNotFound } from "./live-feedback";
-import { LiveError, LiveNotFound } from "./live-status";
+import { isReadAccessError, LiveError, LiveNotFound, LiveReadError } from "./live-status";
 import { RolePanel } from "./role-gate";
 import { useLiveSession } from "./live-shell";
 import { PublishControl } from "./publish-control";
@@ -73,9 +75,17 @@ export function ReviewQueue({ labId }: { readonly labId: string }) {
     return () => clearInterval(timer);
   }, []);
 
-  if (!session.ready || session.closing) return <LoadingState>Loading…</LoadingState>;
-  if (me.isPending) return <LoadingState>Checking your role…</LoadingState>;
-  if (me.isError) return <LiveError error={me.error} />;
+  if (!session.ready || session.closing) return <PageLoading>Loading…</PageLoading>;
+  if (me.isPending) return <PageLoading>Checking your role…</PageLoading>;
+  if (me.isError)
+    return (
+      <LiveReadError
+        title="Review queue unavailable"
+        error={me.error}
+        retry={() => void me.refetch()}
+        pending={me.isFetching}
+      />
+    );
   if (me.data.user.role !== "ta" && me.data.user.role !== "admin") {
     return (
       <RolePanel
@@ -87,6 +97,8 @@ export function ReviewQueue({ labId }: { readonly labId: string }) {
   }
   const readOnly = me.data.user.role === "admin";
   if (notFound) return <LiveNotFound />;
+  if (isReadAccessError(lab.error))
+    return <LiveReadError title="Review queue unavailable" error={lab.error} />;
   if (reviews.isPending) {
     return (
       <div className="live-page">
@@ -95,7 +107,15 @@ export function ReviewQueue({ labId }: { readonly labId: string }) {
       </div>
     );
   }
-  if (reviews.isError && !reviews.isFetchNextPageError) return <LiveError error={reviews.error} />;
+  if (reviews.isError && (!reviews.isFetchNextPageError || isReadAccessError(reviews.error)))
+    return (
+      <LiveReadError
+        title="Review queue unavailable"
+        error={reviews.error}
+        retry={() => void reviews.refetch()}
+        pending={reviews.isFetching}
+      />
+    );
   const readiness = reviews.data?.pages.at(-1);
   if (!reviews.data || !readiness) return null;
 

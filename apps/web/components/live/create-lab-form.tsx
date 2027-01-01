@@ -1,8 +1,10 @@
 "use client";
 
+import { PageLoading, RecoveryPanel } from "../ui/recovery";
+
 import { Feedback } from "../ui/feedback";
 import { DataRegion, DataTable } from "../ui/data-region";
-import { StatusCue, EmptyState, LoadingState } from "../ui/surfaces";
+import { StatusCue, EmptyState } from "../ui/surfaces";
 import Link from "next/link";
 import { ActionButton, ActionLink } from "../ui/actions";
 import { InputField, TextareaField } from "../ui/fields";
@@ -27,7 +29,7 @@ import {
 } from "../../lib/live/test-file";
 import { highlightJson } from "../../lib/syntax-tokens";
 import { SyntaxSpans } from "../syntax-spans";
-import { LiveError, LiveNotFound } from "./live-status";
+import { LiveError, LiveNotFound, LiveReadError, SignInRecovery } from "./live-status";
 import { RolePanel } from "./role-gate";
 import { useLabFile } from "./use-lab-file";
 import { useLiveSession } from "./live-shell";
@@ -222,27 +224,27 @@ export function CreateLabForm({ classId }: { readonly classId: string }) {
   }
 
   if (!session.ready || session.closing || me.isPending) {
-    return <LoadingState>Loading…</LoadingState>;
+    return <PageLoading>Loading…</PageLoading>;
   }
-  if (signedOut) return <p className="live-muted">Sign in required.</p>;
-  if (!me.isSuccess) return <LiveError error={me.error} />;
+  if (signedOut) return <SignInRecovery />;
+  if (!me.isSuccess)
+    return (
+      <LiveReadError
+        title="Create lab unavailable"
+        error={me.error}
+        retry={() => void me.refetch()}
+        pending={me.isFetching}
+      />
+    );
   if (me.data.user.role === "admin") {
     return (
-      <section className="live-page" aria-labelledby="admin-create-heading">
-        <header className="live-page-head">
-          <div className="live-heading-group">
-            <p className="live-role-badge">Administrator view</p>
-            <h1 id="admin-create-heading">Create lab</h1>
-            <p className="live-muted">
-              Lab authoring is reserved for the class’s assigned teaching assistant. Administrators
-              can inspect existing labs and review evidence without changing them.
-            </p>
-          </div>
-        </header>
-        <div className="live-release-actions">
-          <ActionLink href={`/live/classes/${classId}`}>Back to class labs</ActionLink>
-        </div>
-      </section>
+      <RecoveryPanel
+        headingId="admin-create-heading"
+        title="Create lab"
+        context="Administrator view"
+        detail="Lab authoring is reserved for the class's assigned teaching assistant. Administrators can inspect existing labs and review evidence without changing them."
+        actions={<ActionLink href={`/live/classes/${classId}`}>Back to class labs</ActionLink>}
+      />
     );
   }
   if (me.data.user.role !== "ta") {

@@ -1,5 +1,7 @@
 "use client";
 
+import { PageLoading } from "../ui/recovery";
+
 import { LoadMore } from "../ui/pagination";
 import { EmptyState, LoadingState } from "../ui/surfaces";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
@@ -17,20 +19,11 @@ import { SelectField } from "../ui/fields";
 import type { ClassSummary, LabSummary, User } from "../../lib/live/api";
 import { formatDateTime } from "../../lib/live/format";
 import { livePublicationGate } from "../../lib/live/view-rules";
-import { LiveError } from "./live-status";
+import { isReadAccessError, LiveError, LiveReadError, SignInRecovery } from "./live-status";
 import { useLiveSession } from "./live-shell";
 import { PublishControl, PublishGate } from "./publish-control";
 
 const queryOptions = { retry: false, gcTime: 0, staleTime: 0 } as const;
-
-function SignInRequired() {
-  return (
-    <div className="live-empty">
-      <p>Sign in to manage or view lab results.</p>
-      <ActionLink href="/live">Sign in</ActionLink>
-    </div>
-  );
-}
 
 export function ReleaseResults() {
   const session = useLiveSession();
@@ -41,17 +34,25 @@ export function ReleaseResults() {
     enabled,
     ...queryOptions,
   });
-  if (!session.ready) return <LoadingState>Loading session…</LoadingState>;
+  if (!session.ready) return <PageLoading>Loading session…</PageLoading>;
   if (!enabled || (me.error instanceof ApiProblem && me.error.status === 401)) {
-    return <SignInRequired />;
+    return (
+      <SignInRecovery
+        title="Release results"
+        detail="Sign in to manage or view lab results."
+        action="Sign in"
+      />
+    );
   }
-  if (me.isPending) return <LoadingState>Loading your classes…</LoadingState>;
+  if (me.isPending) return <PageLoading>Loading your classes…</PageLoading>;
   if (me.isError)
     return (
-      <>
-        <LiveError error={me.error} />
-        <ActionButton onClick={() => void me.refetch()}>Retry</ActionButton>
-      </>
+      <LiveReadError
+        title="Release results unavailable"
+        error={me.error}
+        retry={() => void me.refetch()}
+        pending={me.isFetching}
+      />
     );
   if (me.data.classes.length === 0)
     return (
@@ -90,7 +91,8 @@ function ReleaseCatalog({
     getNextPageParam: (page) => page.nextCursor,
     ...queryOptions,
   });
-  const items = labs.data?.pages.flatMap((page) => page.items) ?? [];
+  const accessDenied = isReadAccessError(labs.error);
+  const items = accessDenied ? [] : (labs.data?.pages.flatMap((page) => page.items) ?? []);
   const lab = items.find((item) => item.id === selectedLab) ?? items[0];
 
   return (
@@ -136,7 +138,9 @@ function ReleaseCatalog({
         </SelectField>
       </fieldset>
       {labs.isPending ? <LoadingState>Loading labs…</LoadingState> : null}
-      {labs.isError ? (
+      {accessDenied ? (
+        <LiveReadError title="Labs unavailable" error={labs.error} headingLevel={2} />
+      ) : labs.isError ? (
         <>
           <LiveError error={labs.error} />
           <ActionButton onClick={() => void labs.refetch()}>Retry labs</ActionButton>
@@ -145,7 +149,7 @@ function ReleaseCatalog({
       {!labs.isPending && !labs.isError && lab === undefined ? (
         <EmptyState>No labs in this class yet.</EmptyState>
       ) : null}
-      {labs.hasNextPage ? (
+      {labs.hasNextPage && !accessDenied ? (
         <LoadMore
           onClick={() => void labs.fetchNextPage()}
           disabled={labs.isFetchingNextPage}
