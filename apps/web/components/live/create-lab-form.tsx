@@ -1,5 +1,6 @@
 "use client";
 
+import { Feedback } from "../ui/feedback";
 import { DataRegion, DataTable } from "../ui/data-region";
 import { StatusCue, EmptyState, LoadingState } from "../ui/surfaces";
 import Link from "next/link";
@@ -404,14 +405,16 @@ export function CreateLabForm({ classId }: { readonly classId: string }) {
       />
       {reading ? <p role="status">Reading lab files…</p> : null}
       {invalidPoints ? (
-        <p role="alert" className="live-alert">
+        <Feedback tone="error" announce="assertive">
           Enter a deduction from 0 to 10 with up to two decimal places for each constraint.
-        </p>
+        </Feedback>
       ) : null}
       {formError ? <LiveError error={formError} /> : null}
       {created ? (
         <div className="live-authoring-result">
-          <p role="status">Created {created.title}.</p>
+          <Feedback tone="success" announce="polite">
+            Created {created.title}.
+          </Feedback>
           <ActionLink variant="secondary" href={`/live/labs/${created.id}`}>
             Open lab
           </ActionLink>
@@ -421,7 +424,8 @@ export function CreateLabForm({ classId }: { readonly classId: string }) {
         <span className="live-hint">Students can see sample tests. Hidden tests stay private.</span>
         <ActionButton
           type="submit"
-          disabled={pending || blocked || created !== null || session.csrfToken === null}
+          pending={pending}
+          disabled={blocked || created !== null || session.csrfToken === null}
         >
           {pending ? "Creating…" : "Create lab"}
         </ActionButton>
@@ -500,9 +504,9 @@ function ConstraintFileImport({
         </p>
       </details>
       {error ? (
-        <p className="live-alert" role="alert">
+        <Feedback tone="error" announce="assertive">
           {error}
-        </p>
+        </Feedback>
       ) : null}
       {constraints.length === 0 ? (
         <EmptyState>No constraints imported yet. A lab needs at least one rule.</EmptyState>
@@ -627,9 +631,9 @@ function TestFileImport({
         </p>
       </details>
       {error ? (
-        <p className="live-alert" role="alert">
+        <Feedback tone="error" announce="assertive">
           {error}
-        </p>
+        </Feedback>
       ) : null}
       {tests.length === 0 ? (
         <EmptyState>No tests imported yet. A lab needs at least one test.</EmptyState>
