@@ -4,6 +4,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
+import { ActionButton } from "../ui/actions";
+import { TextareaField } from "../ui/fields";
 import { ApiProblem } from "../../lib/live/api";
 import {
   APPEAL_REASON_LIMIT,
@@ -59,13 +61,9 @@ export function StudentAppeals({
       {source.isError ? (
         <div className={styles["controls"]}>
           <LiveError error={source.error} />
-          <button
-            type="button"
-            className="live-button live-button-secondary"
-            onClick={() => void source.refetch()}
-          >
+          <ActionButton type="button" variant="secondary" onClick={() => void source.refetch()}>
             Retry evidence
-          </button>
+          </ActionButton>
         </div>
       ) : null}
       {grade.deductions.map((deduction) => (
@@ -184,26 +182,24 @@ function AppealForm({
     <details>
       <summary className={styles["openForm"]}>Appeal this deduction</summary>
       <form className={styles["form"]} onSubmit={(event) => void submit(event)}>
-        <label className="live-field" htmlFor={fieldId}>
-          Explain why this deduction should be removed
-          <textarea
-            id={fieldId}
-            value={explanation}
-            onChange={(event) => setExplanation(event.target.value)}
-            required
-            maxLength={APPEAL_REASON_LIMIT}
-            disabled={busy || closed}
-            rows={3}
-          />
-        </label>
+        <TextareaField
+          label="Explain why this deduction should be removed"
+          id={fieldId}
+          value={explanation}
+          onChange={(event) => setExplanation(event.target.value)}
+          required
+          maxLength={APPEAL_REASON_LIMIT}
+          disabled={busy || closed}
+          rows={3}
+        />
         {error ? <LiveError error={error} /> : null}
-        <button
+        <ActionButton
           type="submit"
-          className="live-button"
+
           disabled={busy || !reason || (closed && !matchingAttempt)}
         >
           {busy ? "Sending appeal…" : error && matchingAttempt ? "Retry appeal" : "Send appeal"}
-        </button>
+        </ActionButton>
       </form>
     </details>
   );

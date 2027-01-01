@@ -5,6 +5,8 @@ import type { InfiniteData } from "@tanstack/react-query";
 import { useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
+import { ActionButton } from "../ui/actions";
+import { SelectField, TextareaField } from "../ui/fields";
 import { ApiProblem } from "../../lib/live/api";
 import {
   APPEAL_REASON_LIMIT,
@@ -32,14 +34,14 @@ export function TaAppeals({ labId }: { readonly labId: string }) {
       <section className={`live-panel ${styles["list"]}`} aria-labelledby="lab-appeals-heading">
         <header className={styles["itemHeader"]}>
           <h2 id="lab-appeals-heading">Deduction appeals</h2>
-          <button
+          <ActionButton
             type="button"
-            className="live-button live-button-secondary"
+            variant="secondary"
             disabled={appeals.isFetching}
             onClick={() => void appeals.refetch()}
           >
             {appeals.isFetching ? "Checking appeals…" : "Refresh appeals"}
-          </button>
+          </ActionButton>
         </header>
         {appeals.isError ? <LiveError error={appeals.error} /> : null}
         {!appeals.isPending && !appeals.isError && items.length === 0 ? (
@@ -82,14 +84,14 @@ export function TaAppeals({ labId }: { readonly labId: string }) {
           </article>
         ))}
         {appeals.isSuccess && appeals.hasNextPage ? (
-          <button
+          <ActionButton
             type="button"
-            className="live-button live-button-secondary"
+            variant="secondary"
             disabled={appeals.isFetching}
             onClick={() => void appeals.fetchNextPage()}
           >
             {appeals.isFetchingNextPage ? "Loading more…" : "Load more appeals"}
-          </button>
+          </ActionButton>
         ) : null}
       </section>
       {appeals.isSuccess ? <TaGradeAdjustments labId={labId} /> : null}
@@ -165,32 +167,28 @@ function AppealDecision({ appeal }: { readonly appeal: AppealItem }) {
 
   return (
     <form className={styles["form"]} onSubmit={(event) => void submit(event)}>
-      <label className="live-field" htmlFor={`${fieldId}-outcome`}>
-        Appeal decision
-        <select
-          id={`${fieldId}-outcome`}
-          value={outcome}
-          onChange={(event) => setOutcome(event.target.value as AppealOutcome | "")}
-          required
-          disabled={busy}
-        >
-          <option value="">Choose a decision</option>
-          <option value="accepted">Accept and remove the deduction</option>
-          <option value="rejected">Reject and keep the deduction</option>
-        </select>
-      </label>
-      <label className="live-field" htmlFor={`${fieldId}-reason`}>
-        Reason for this decision
-        <textarea
-          id={`${fieldId}-reason`}
-          value={reason}
-          onChange={(event) => setReason(event.target.value)}
-          required
-          rows={3}
-          maxLength={APPEAL_REASON_LIMIT}
-          disabled={busy}
-        />
-      </label>
+      <SelectField
+        label="Appeal decision"
+        id={`${fieldId}-outcome`}
+        value={outcome}
+        onChange={(event) => setOutcome(event.target.value as AppealOutcome | "")}
+        required
+        disabled={busy}
+      >
+        <option value="">Choose a decision</option>
+        <option value="accepted">Accept and remove the deduction</option>
+        <option value="rejected">Reject and keep the deduction</option>
+      </SelectField>
+      <TextareaField
+        label="Reason for this decision"
+        id={`${fieldId}-reason`}
+        value={reason}
+        onChange={(event) => setReason(event.target.value)}
+        required
+        rows={3}
+        maxLength={APPEAL_REASON_LIMIT}
+        disabled={busy}
+      />
       <p className="live-muted" role="status">
         {outcome === "accepted"
           ? "Accepting removes this deduction and recalculates the published grade. "
@@ -200,9 +198,9 @@ function AppealDecision({ appeal }: { readonly appeal: AppealItem }) {
         Your decision is final. The student will see your reason.
       </p>
       {error ? <LiveError error={error} /> : null}
-      <button className="live-button" type="submit" disabled={busy || !outcome || !reason.trim()}>
+      <ActionButton type="submit" disabled={busy || !outcome || !reason.trim()}>
         {busy ? "Recording…" : "Record final decision"}
-      </button>
+      </ActionButton>
     </form>
   );
 }

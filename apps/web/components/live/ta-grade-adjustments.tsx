@@ -4,6 +4,7 @@ import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-quer
 import { useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
+import { ActionButton } from "../ui/actions";
 import { ApiProblem } from "../../lib/live/api";
 import {
   APPEAL_REASON_LIMIT,
@@ -42,13 +43,9 @@ export function TaGradeAdjustments({ labId }: { readonly labId: string }) {
       {roster.isError ? (
         <div className={styles["controls"]}>
           <LiveError error={roster.error} />
-          <button
-            type="button"
-            className="live-button live-button-secondary"
-            onClick={() => void roster.refetch()}
-          >
+          <ActionButton type="button" variant="secondary" onClick={() => void roster.refetch()}>
             Retry published grades
-          </button>
+          </ActionButton>
         </div>
       ) : null}
       {roster.isSuccess && students.length === 0 ? <p>No published student grades.</p> : null}
@@ -71,14 +68,14 @@ export function TaGradeAdjustments({ labId }: { readonly labId: string }) {
             </select>
           </div>
           {roster.hasNextPage ? (
-            <button
+            <ActionButton
               type="button"
-              className="live-button live-button-secondary"
+              variant="secondary"
               disabled={roster.isFetching}
               onClick={() => void roster.fetchNextPage()}
             >
               {roster.isFetchingNextPage ? "Loading…" : "Load more students"}
-            </button>
+            </ActionButton>
           ) : null}
         </div>
       ) : null}
@@ -182,13 +179,9 @@ function GradeAdjustmentForm({
       {grade.isError ? (
         <div className={styles["controls"]}>
           <LiveError error={grade.error} />
-          <button
-            type="button"
-            className="live-button live-button-secondary"
-            onClick={() => void grade.refetch()}
-          >
+          <ActionButton type="button" variant="secondary" onClick={() => void grade.refetch()}>
             Retry student grade
-          </button>
+          </ActionButton>
         </div>
       ) : null}
       {grade.data ? (
@@ -237,13 +230,12 @@ function GradeAdjustmentForm({
             </label>
             {error ? <LiveError error={error} /> : null}
             {saved ? <p role="status">Grade adjustment saved.</p> : null}
-            <button
-              className="live-button"
+            <ActionButton
               type="submit"
               disabled={busy || grade.isError || !target.trim() || !reason.trim()}
             >
               {busy ? "Saving…" : "Save grade adjustment"}
-            </button>
+            </ActionButton>
           </form>
           <details>
             <summary className={styles["openForm"]}>Grade version history</summary>
