@@ -1,69 +1,58 @@
-@font-face {
-  font-family: "SwissMinimalistHost";
-  src: url("/fonts/host-grotesk-latin.ttf") format("truetype");
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-}
-
+/* Compatibility names used by the existing route styles. Their source of
+   truth is the shared design-token sheet, not a second route-level palette. */
 :root {
-  --dp-color-ground: #ffffff;
-  --dp-color-ink: #000000;
-  --dp-color-surface: #f0f0f0;
-  --dp-color-accent: #c90000;
-  --dp-status-success: #166534;
-  --dp-status-success-surface: #e8f5ec;
-  --dp-status-warning: #8a4a05;
-  --dp-status-warning-surface: #fff3dc;
-  --dp-status-info: #1e4f8a;
-  --dp-status-info-surface: #eaf3ff;
-  --dp-status-danger: #a32936;
-  --dp-status-danger-surface: #fcecef;
-  --dp-status-neutral: #4b5563;
-  --dp-status-neutral-surface: #eff2f5;
-  --dp-typography-face: "SwissMinimalistHost", Arial, sans-serif;
-  --dp-typography-body: 16px;
-  --dp-typography-label: 12px;
-  --dp-typography-metadata: 14px;
-  --dp-typography-lead: 17px;
-  --dp-typography-item-title: 24px;
-  --dp-typography-regular: 400;
-  --dp-typography-strong: 700;
-  --dp-typography-display: 750;
-  --dp-typography-display-tracking: -0.025em;
-  --dp-typography-heading-tracking: -0.015em;
-  --dp-typography-label-tracking: 0.12em;
-  --dp-typography-body-leading: 1.5;
+  --dp-color-ground: var(--lk-surface);
+  --dp-color-ink: var(--lk-ink);
+  --dp-color-surface: var(--lk-surface-subtle);
+  --dp-color-accent: var(--lk-primary);
+  --dp-status-success: var(--lk-success);
+  --dp-status-success-surface: var(--lk-success-soft);
+  --dp-status-warning: var(--lk-warning);
+  --dp-status-warning-surface: var(--lk-warning-soft);
+  --dp-status-info: var(--lk-info);
+  --dp-status-info-surface: var(--lk-info-soft);
+  --dp-status-danger: var(--lk-danger);
+  --dp-status-danger-surface: var(--lk-danger-soft);
+  --dp-status-neutral: var(--lk-neutral);
+  --dp-status-neutral-surface: var(--lk-neutral-soft);
+  --dp-typography-face: var(--lk-font-sans);
+  --dp-typography-body: var(--lk-text-body);
+  --dp-typography-label: var(--lk-text-label);
+  --dp-typography-metadata: var(--lk-text-small);
+  --dp-typography-lead: var(--lk-text-lead);
+  --dp-typography-item-title: var(--lk-text-title);
+  --dp-typography-regular: var(--lk-weight-regular);
+  --dp-typography-strong: var(--lk-weight-strong);
+  --dp-typography-display: var(--lk-weight-display);
+  --dp-typography-display-tracking: var(--lk-tracking-display);
+  --dp-typography-heading-tracking: var(--lk-tracking-heading);
+  --dp-typography-label-tracking: var(--lk-tracking-label);
+  --dp-typography-body-leading: var(--lk-leading-body);
   --dp-spacing-gutter: clamp(20px, 3.3333cqw, 64px);
-  --dp-radius-control: 0;
-  --dp-border-rule: 2px;
-  --dp-motion-feedback: 0s;
-  --dp-space-small: 8px;
-  --dp-space-control: 12px;
-  --dp-space-section: 24px;
-  --dp-space-page: clamp(20px, 3vw, 40px);
-  --dp-masthead-height: 72px;
+  --dp-radius-control: var(--lk-radius-control);
+  --dp-border-rule: var(--lk-rule-emphasis);
+  --dp-motion-feedback: var(--lk-duration-feedback);
+  --dp-space-small: var(--lk-space-2);
+  --dp-space-control: var(--lk-space-3);
+  --dp-space-section: var(--lk-space-5);
+  --dp-space-page: var(--lk-page-gutter);
+  --dp-masthead-height: var(--lk-masthead-height);
   --dp-layer-masthead: 40;
-  --syntax-comment: var(--workspace-muted);
-  --syntax-directive: #9a3412;
-  --syntax-keyword: #9e0000;
-  --syntax-number: #225a94;
-  --syntax-string: #166534;
-  --syntax-property: #5b3e92;
-}
-
-/* The existing Swiss tokens stay authoritative. The workspace uses a compact
-   index rail and ruled surfaces so the problem and code remain the focus. */
-:root {
-  --workspace-rule: #dedede;
-  --workspace-muted: #666666;
+  --syntax-comment: var(--lk-syntax-comment);
+  --syntax-directive: var(--lk-syntax-directive);
+  --syntax-keyword: var(--lk-syntax-keyword);
+  --syntax-number: var(--lk-syntax-number);
+  --syntax-string: var(--lk-syntax-string);
+  --syntax-property: var(--lk-syntax-property);
+  --workspace-rule: var(--lk-rule);
+  --workspace-muted: var(--lk-muted);
   --workspace-tab-weight: 600;
 }
 * {
   box-sizing: border-box;
 }
 html {
-  background: var(--dp-color-ground);
+  background: var(--lk-canvas);
   color: var(--dp-color-ink);
 }
 body {
@@ -104,8 +93,12 @@ svg {
   display: none !important;
 }
 :focus-visible {
-  outline: 3px solid var(--dp-color-accent);
-  outline-offset: 3px;
+  outline: var(--lk-focus-width) solid var(--lk-focus);
+  outline-offset: var(--lk-focus-offset);
+}
+::selection {
+  background: var(--lk-selection);
+  color: var(--lk-ink);
 }
 .sr-only {
   position: absolute;
@@ -124,8 +117,8 @@ svg {
   left: 20px;
   z-index: 100;
   padding: 12px 20px;
-  background: #000;
-  color: #fff;
+  background: var(--lk-ink);
+  color: var(--lk-surface);
 }
 .skip-link:focus {
   top: 12px;
@@ -207,7 +200,7 @@ html:has(.sticky-masthead) {
   gap: 30px;
   min-height: var(--dp-masthead-height);
   padding: 0 32px;
-  border-bottom: 2px solid #000;
+  border-bottom: var(--lk-rule-width) solid var(--lk-rule);
 }
 .masthead .wordmark {
   letter-spacing: -0.02em;
@@ -227,8 +220,9 @@ html:has(.sticky-masthead) {
   width: 32px;
   height: 32px;
   margin-right: 9px;
-  background: #000;
-  color: #fff;
+  background: var(--lk-primary);
+  color: var(--lk-on-primary);
+  border-radius: var(--lk-radius-small);
 }
 .brand-period,
 .heading-period {
@@ -310,7 +304,7 @@ html:has(.sticky-masthead) {
   text-decoration: none;
   font-size: var(--dp-typography-metadata);
   font-weight: var(--workspace-tab-weight);
-  color: #555;
+  color: var(--lk-muted);
   border-left: 2px solid transparent;
 }
 .workspace-nav-item span {
@@ -322,13 +316,17 @@ html:has(.sticky-masthead) {
   height: 17px;
 }
 .workspace-nav-item.is-active {
-  background: var(--dp-color-surface);
-  color: #000;
+  background: var(--lk-primary-soft);
+  color: var(--lk-primary);
   border-left-color: var(--dp-color-accent);
 }
 .workspace-nav-item:hover {
   background: var(--dp-color-surface);
-  color: #000;
+  color: var(--lk-ink);
+}
+.workspace-nav-item.is-active:hover {
+  background: var(--lk-primary-soft);
+  color: var(--lk-primary);
 }
 .workspace-nav-item.is-active svg {
   color: var(--dp-color-accent);
@@ -779,11 +777,11 @@ html:has(.sticky-masthead) {
 .field textarea,
 .field select {
   width: 100%;
-  min-height: 44px;
+  min-height: var(--lk-control-height);
   padding: 11px 13px;
-  border: 1px solid #bdbdbd;
-  border-radius: 0;
-  background: #fff;
+  border: var(--lk-rule-width) solid var(--lk-control-border);
+  border-radius: var(--lk-radius-control);
+  background: var(--lk-surface);
   font-size: 13px;
 }
 .field textarea {
@@ -792,7 +790,7 @@ html:has(.sticky-masthead) {
 }
 .field input[aria-invalid="true"],
 .field textarea[aria-invalid="true"] {
-  border: 2px solid var(--dp-color-accent);
+  border: 2px solid var(--dp-status-danger);
 }
 .field-hint {
   margin: 0;
@@ -802,7 +800,7 @@ html:has(.sticky-masthead) {
 }
 .field-error {
   margin: 0;
-  color: var(--dp-color-accent);
+  color: var(--dp-status-danger);
   font-size: 12px;
 }
 .field-row {
@@ -833,8 +831,8 @@ html:has(.sticky-masthead) {
   gap: 15px;
   min-height: 41px;
   padding: 10px 17px;
-  border: 1px solid #000;
-  border-radius: 0;
+  border: var(--lk-rule-width) solid var(--lk-control-border);
+  border-radius: var(--lk-radius-control);
   font-size: 12px;
   line-height: 1.4;
   font-weight: 700;
@@ -842,24 +840,26 @@ html:has(.sticky-masthead) {
   cursor: pointer;
 }
 .primary-action {
-  color: #fff;
-  background: #000;
+  color: var(--lk-on-primary);
+  background: var(--lk-primary);
+  border-color: var(--lk-primary);
 }
 .secondary-action {
-  color: #000;
-  background: #fff;
+  color: var(--lk-ink);
+  background: var(--lk-surface);
 }
 .primary-action:hover {
-  background: #333;
+  background: var(--lk-primary-hover);
+  border-color: var(--lk-primary-hover);
 }
 .secondary-action:hover {
   background: var(--dp-color-surface);
 }
 .primary-action:disabled,
 .secondary-action:disabled {
-  background: #e4e4e4;
-  border-color: #ddd;
-  color: #777;
+  background: var(--lk-surface-subtle);
+  border-color: var(--lk-rule);
+  color: var(--lk-muted);
   cursor: not-allowed;
 }
 .inline-action {
@@ -874,7 +874,7 @@ html:has(.sticky-masthead) {
 .problem-alert {
   max-width: 760px;
   margin: 18px 0;
-  border-left: 3px solid var(--dp-color-accent);
+  border-left: 3px solid var(--dp-status-danger);
   padding: 16px 18px;
   background: var(--dp-color-surface);
   overflow-wrap: anywhere;
@@ -888,7 +888,7 @@ html:has(.sticky-masthead) {
 }
 .problem-alert-title {
   font-weight: 700;
-  color: var(--dp-color-accent);
+  color: var(--dp-status-danger);
 }
 .problem-meta {
   display: flex;
@@ -900,7 +900,7 @@ html:has(.sticky-masthead) {
 .status-line {
   margin: 15px 0;
   padding: 12px;
-  border-left: 2px solid var(--dp-color-accent);
+  border-left: 2px solid var(--dp-status-info);
   font-size: 12px;
   background: var(--dp-color-surface);
 }
@@ -948,8 +948,8 @@ html:has(.sticky-masthead) {
   background: transparent;
 }
 .status-mark--error {
-  background: var(--dp-color-accent);
-  border-color: var(--dp-color-accent);
+  background: var(--dp-status-danger);
+  border-color: var(--dp-status-danger);
 }
 .problem-region {
   margin-top: 28px;
@@ -977,7 +977,7 @@ html:has(.sticky-masthead) {
   font-size: 11px;
 }
 .problem-message--error {
-  border-left: 2px solid var(--dp-color-accent);
+  border-left: 2px solid var(--dp-status-danger);
 }
 .class-list {
   list-style: none;
@@ -1143,11 +1143,13 @@ html:has(.sticky-masthead) {
 }
 code,
 pre {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--lk-font-mono);
 }
 /* Split problem / solution workspace */
 .page-shell--wide {
-  --lab-accent: var(--dp-color-accent);
+  /* The existing lab workspace has its own visual contract until the
+     Student workspace migration; do not restyle its editor and summary here. */
+  --lab-accent: #c90000;
   --lab-accent-ink: var(--dp-color-ink);
   --lab-accent-tint: var(--dp-color-surface);
   --lab-accent-rule: var(--workspace-rule);
@@ -1177,14 +1179,14 @@ pre {
   --editor-leading: 24px;
   --editor-font: 14px;
   --editor-padding: 16px;
-  --editor-font-face: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --editor-font-face: var(--lk-font-mono);
   --editor-surface: var(--dp-color-ground);
   --editor-chrome: var(--dp-color-surface);
   --editor-rule: var(--workspace-rule);
   --editor-ink: var(--dp-color-ink);
   --editor-muted: var(--workspace-muted);
   --editor-focus: var(--dp-color-accent);
-  --editor-selection: rgb(201 0 0 / 15%);
+  --editor-selection: color-mix(in srgb, var(--lk-primary) 15%, transparent);
 }
 .lab-workspace-header {
   padding-bottom: 20px;
@@ -1542,11 +1544,11 @@ pre {
   margin-block: 12px;
 }
 .lab-result {
-  --accent: var(--dp-color-ink);
-  --ok: var(--dp-color-ink);
-  --ok-soft: var(--dp-color-surface);
-  --bad: var(--dp-color-accent);
-  --bad-soft: var(--dp-color-surface);
+  --accent: var(--lk-primary);
+  --ok: var(--dp-status-success);
+  --ok-soft: var(--dp-status-success-surface);
+  --bad: var(--dp-status-danger);
+  --bad-soft: var(--dp-status-danger-surface);
 }
 @media (min-width: 1650px) {
   .workspace {
@@ -2153,7 +2155,7 @@ pre {
   white-space: nowrap;
 }
 .release-step--attention .release-step-status {
-  color: var(--dp-color-accent);
+  color: var(--dp-status-warning);
   font-weight: 700;
 }
 .release-step--locked .release-step-status {
@@ -2250,11 +2252,11 @@ pre {
   border: 1px solid #777;
 }
 .release-review-status--attention {
-  color: var(--dp-color-accent);
+  color: var(--dp-status-warning);
 }
 .release-review-status--attention::before {
-  background: var(--dp-color-accent);
-  border-color: var(--dp-color-accent);
+  background: var(--dp-status-warning);
+  border-color: var(--dp-status-warning);
 }
 .release-guidance {
   min-width: 0;
