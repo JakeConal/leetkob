@@ -22,6 +22,8 @@ import {
   resendVerification,
   revokeInvitation,
 } from "../../lib/live/api";
+import { ActionButton, ActionLink } from "../ui/actions";
+import { InputField } from "../ui/fields";
 import type { Invitation } from "../../lib/live/api";
 import { formatDateTime } from "../../lib/live/format";
 import { useReplaceNotFound } from "./live-feedback";
@@ -122,16 +124,12 @@ export function RegisterForm() {
               If this address is eligible, another verification email has been sent.
             </p>
           ) : null}
-          <button
-            className="live-button live-button-block"
-            type="button"
-            disabled={pending}
-            onClick={() => void resend()}
-          >
+          <ActionButton block type="button" disabled={pending} onClick={() => void resend()}>
             {pending ? "Sending…" : "Resend verification email"}
-          </button>
-          <button
-            className="live-button live-button-block live-button-secondary"
+          </ActionButton>
+          <ActionButton
+            variant="secondary"
+            block
             type="button"
             disabled={pending}
             onClick={() => {
@@ -142,7 +140,7 @@ export function RegisterForm() {
             }}
           >
             Use another email
-          </button>
+          </ActionButton>
         </>
       ) : (
         <form
@@ -152,22 +150,20 @@ export function RegisterForm() {
           onSubmit={(event) => void submit(event)}
         >
           {error ? <LiveError error={error} /> : null}
-          <label className="live-field" htmlFor="register-email">
-            Email
-            <input
-              id="register-email"
-              ref={emailInput}
-              name="email"
-              type="email"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-            />
-          </label>
-          <button className="live-button live-button-block" type="submit" disabled={pending}>
+          <InputField
+            label="Email"
+            id="register-email"
+            ref={emailInput}
+            name="email"
+            type="email"
+            autoComplete="email"
+            required
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+          />
+          <ActionButton block type="submit" pending={pending}>
             {pending ? "Sending…" : "Send verification link"}
-          </button>
+          </ActionButton>
         </form>
       )}
       <p className="auth-switch">
@@ -214,9 +210,7 @@ export function VerifyForm() {
           Open the full verification link from your email. If you need a new one, start registration
           again.
         </p>
-        <Link className="live-button" href="/onboarding/register">
-          Start registration
-        </Link>
+        <ActionLink href="/onboarding/register">Start registration</ActionLink>
       </section>
     );
   }
@@ -241,37 +235,30 @@ export function VerifyForm() {
           ) : null}
         </div>
       ) : null}
-      <label className="live-field" htmlFor="verify-name">
-        Display name
-        <input
-          id="verify-name"
-          autoComplete="name"
-          required
-          maxLength={100}
-          value={displayName}
-          onChange={(event) => setDisplayName(event.target.value)}
-        />
-      </label>
-      <label className="live-field" htmlFor="verify-password">
-        Password
-        <input
-          id="verify-password"
-          type="password"
-          autoComplete="new-password"
-          aria-describedby="verify-password-hint"
-          required
-          minLength={12}
-          maxLength={128}
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-        />
-        <span id="verify-password-hint" className="live-muted">
-          Use 12–128 characters.
-        </span>
-      </label>
-      <button className="live-button live-button-block" type="submit" disabled={pending}>
+      <InputField
+        label="Display name"
+        id="verify-name"
+        autoComplete="name"
+        required
+        maxLength={100}
+        value={displayName}
+        onChange={(event) => setDisplayName(event.target.value)}
+      />
+      <InputField
+        label="Password"
+        id="verify-password"
+        type="password"
+        autoComplete="new-password"
+        description="Use 12–128 characters."
+        required
+        minLength={12}
+        maxLength={128}
+        value={password}
+        onChange={(event) => setPassword(event.target.value)}
+      />
+      <ActionButton block type="submit" pending={pending}>
         {pending ? "Creating account…" : "Create account"}
-      </button>
+      </ActionButton>
     </form>
   );
 }
@@ -342,9 +329,7 @@ export function InvitationAccept() {
           Open the full invitation from your email to join. If you’ve already joined, sign in to see
           your classes.
         </p>
-        <Link className="live-button" href="/live">
-          Sign in
-        </Link>
+        <ActionLink href="/live">Sign in</ActionLink>
       </section>
     );
   }
@@ -355,9 +340,7 @@ export function InvitationAccept() {
           Invitation accepted
         </h1>
         <p className="live-muted">{message}</p>
-        <Link className="live-button" href="/live/classes">
-          Go to classes
-        </Link>
+        <ActionLink href="/live/classes">Go to classes</ActionLink>
       </section>
     );
   }
@@ -373,31 +356,27 @@ export function InvitationAccept() {
           <p className="live-muted">Use the email address that received the invitation.</p>
         </div>
         {error ? <LiveError error={error} /> : null}
-        <label className="live-field" htmlFor="invite-email">
-          Email
-          <input
-            id="invite-email"
-            type="email"
-            autoComplete="username"
-            required
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-          />
-        </label>
-        <label className="live-field" htmlFor="invite-password">
-          Password
-          <input
-            id="invite-password"
-            type="password"
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-          />
-        </label>
-        <button className="live-button live-button-block" type="submit" disabled={pending}>
+        <InputField
+          label="Email"
+          id="invite-email"
+          type="email"
+          autoComplete="username"
+          required
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+        />
+        <InputField
+          label="Password"
+          id="invite-password"
+          type="password"
+          autoComplete="current-password"
+          required
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+        />
+        <ActionButton block type="submit" pending={pending}>
           {pending ? "Signing in…" : "Sign in"}
-        </button>
+        </ActionButton>
         <p className="enrollment-recovery live-muted">
           New here? <Link href="/onboarding/register">Create an account</Link>, verify your email,
           then reopen the invitation.
@@ -431,14 +410,9 @@ export function InvitationAccept() {
           Check that you’re using the invited account, or ask your TA for a new link.
         </p>
       ) : null}
-      <button
-        className="live-button"
-        type="button"
-        onClick={() => void accept()}
-        disabled={pending}
-      >
+      <ActionButton type="button" onClick={() => void accept()} disabled={pending}>
         {pending ? "Joining…" : "Join class"}
-      </button>
+      </ActionButton>
     </section>
   );
 }
@@ -584,20 +558,18 @@ export function ClassInvitations({ classId }: Readonly<{ classId: string }>) {
             </p>
           ) : null}
           <div className="enrollment-fields">
-            <label className="live-field" htmlFor="invite-student-email">
-              Student email
-              <input
-                id="invite-student-email"
-                type="email"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-              />
-            </label>
-            <button className="live-button" type="submit" disabled={pending}>
+            <InputField
+              label="Student email"
+              id="invite-student-email"
+              type="email"
+              autoComplete="email"
+              required
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+            />
+            <ActionButton type="submit" pending={pending}>
               {pending ? "Issuing…" : "Issue invitation"}
-            </button>
+            </ActionButton>
           </div>
         </form>
       )}
@@ -658,14 +630,15 @@ export function ClassInvitations({ classId }: Readonly<{ classId: string }>) {
                         {readOnly ? null : (
                           <td className="live-cell-action">
                             {invitation.status === "pending" ? (
-                              <button
-                                className="live-button live-button-secondary live-button-sm"
+                              <ActionButton
+                                variant="secondary"
+                                compact
                                 type="button"
                                 aria-label={`Revoke invitation for ${invitation.email}`}
                                 onClick={() => void revoke(invitation)}
                               >
                                 Revoke
-                              </button>
+                              </ActionButton>
                             ) : null}
                           </td>
                         )}
@@ -675,14 +648,14 @@ export function ClassInvitations({ classId }: Readonly<{ classId: string }>) {
                 </table>
               </div>
               {invitations.hasNextPage ? (
-                <button
-                  className="live-button live-button-secondary"
+                <ActionButton
+                  variant="secondary"
                   type="button"
                   disabled={invitations.isFetchingNextPage}
                   onClick={() => void invitations.fetchNextPage()}
                 >
                   {invitations.isFetchingNextPage ? "Loading…" : "Load more invitations"}
-                </button>
+                </ActionButton>
               ) : null}
             </>
           )}
@@ -818,30 +791,29 @@ export function AdminClasses() {
                   ))}
                 </select>
                 {classes.hasNextPage ? (
-                  <button
-                    className="live-button live-button-secondary live-button-sm"
+                  <ActionButton
+                    variant="secondary"
+                    compact
                     type="button"
                     disabled={classes.isFetchingNextPage}
                     onClick={() => void classes.fetchNextPage()}
                   >
                     {classes.isFetchingNextPage ? "Loading…" : "Load more classes"}
-                  </button>
+                  </ActionButton>
                 ) : null}
               </div>
-              <div className="live-field">
-                <label htmlFor="admin-ta-email">Verified account email</label>
-                <input
-                  id="admin-ta-email"
-                  type="email"
-                  required
-                  autoComplete="email"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                />
-              </div>
-              <button className="live-button" type="submit" disabled={pending}>
+              <InputField
+                label="Verified account email"
+                id="admin-ta-email"
+                type="email"
+                required
+                autoComplete="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+              />
+              <ActionButton type="submit" pending={pending}>
                 {pending ? "Assigning…" : "Assign TA"}
-              </button>
+              </ActionButton>
             </div>
             {currentClass ? (
               <dl className="enrollment-counts">
@@ -909,14 +881,15 @@ export function AdminClasses() {
                               </time>
                             </td>
                             <td className="live-cell-action">
-                              <button
-                                className="live-button live-button-secondary live-button-sm"
+                              <ActionButton
+                                variant="secondary"
+                                compact
                                 type="button"
                                 aria-label={`Remove ${entry.displayName}`}
                                 onClick={() => void remove(entry.userId, entry.displayName)}
                               >
                                 Remove
-                              </button>
+                              </ActionButton>
                             </td>
                           </tr>
                         ))}
@@ -924,14 +897,14 @@ export function AdminClasses() {
                     </table>
                   </div>
                   {tas.hasNextPage ? (
-                    <button
-                      className="live-button live-button-secondary"
+                    <ActionButton
+                      variant="secondary"
                       type="button"
                       disabled={tas.isFetchingNextPage}
                       onClick={() => void tas.fetchNextPage()}
                     >
                       {tas.isFetchingNextPage ? "Loading…" : "Load more TAs"}
-                    </button>
+                    </ActionButton>
                   ) : null}
                 </>
               )}

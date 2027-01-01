@@ -6,6 +6,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import type { FormEvent } from "react";
 
+import { ActionButton, ActionLink } from "../ui/actions";
+import { InputField } from "../ui/fields";
 import { ApiProblem, getCurrentUser, login } from "../../lib/live/api";
 import { dashboardPath, roleLabel } from "../../lib/live/roles";
 import { Icon } from "../icon";
@@ -70,14 +72,15 @@ export function SignInForm() {
           {hasCsrf && me.isError && !signedOut ? (
             <div className={styles["sessionRecovery"]}>
               <LiveError error={me.error} />
-              <button
-                className="live-button live-button-block live-button-secondary"
+              <ActionButton
+                variant="secondary"
+                block
                 type="button"
                 disabled={me.isFetching || pending}
                 onClick={() => void me.refetch()}
               >
                 {me.isFetching ? "Checking session…" : "Retry session check"}
-              </button>
+              </ActionButton>
             </div>
           ) : null}
           {user ? (
@@ -87,16 +90,17 @@ export function SignInForm() {
                 <strong>{user.displayName}</strong>
               </div>
               <div className={styles["sessionActions"]}>
-                <Link className="live-button live-button-block" href={dashboardPath}>
+                <ActionLink block href={dashboardPath}>
                   Open dashboard <Icon name="arrow" size={18} />
-                </Link>
-                <button
-                  className="live-button live-button-block live-button-secondary"
+                </ActionLink>
+                <ActionButton
+                  variant="secondary"
+                  block
                   type="button"
                   onClick={() => void session.logout()}
                 >
                   Switch account
-                </button>
+                </ActionButton>
               </div>
             </>
           ) : (
@@ -118,20 +122,18 @@ export function SignInForm() {
                     )}
                   </div>
                 ) : null}
-                <label className="live-field" htmlFor="email">
-                  Email
-                  <input
-                    id="email"
-                    name="email"
-                    type="email"
-                    autoComplete="username"
-                    required
-                    value={email}
-                    aria-invalid={invalidCredentials || undefined}
-                    aria-describedby={invalidCredentials ? "sign-in-error" : undefined}
-                    onChange={(event) => setEmail(event.target.value)}
-                  />
-                </label>
+                <InputField
+                  label="Email"
+                  id="email"
+                  name="email"
+                  type="email"
+                  autoComplete="username"
+                  required
+                  value={email}
+                  aria-invalid={invalidCredentials || undefined}
+                  aria-describedby={invalidCredentials ? "sign-in-error" : undefined}
+                  onChange={(event) => setEmail(event.target.value)}
+                />
                 <div className="live-field">
                   <label htmlFor="password">Password</label>
                   <div className={styles["passwordControl"]}>
@@ -157,11 +159,7 @@ export function SignInForm() {
                     </button>
                   </div>
                 </div>
-                <button
-                  className="live-button live-button-block"
-                  type="submit"
-                  disabled={checking || pending}
-                >
+                <ActionButton block type="submit" disabled={checking} pending={pending}>
                   {pending ? (
                     "Signing in…"
                   ) : checking ? (
@@ -171,7 +169,7 @@ export function SignInForm() {
                       Sign in <Icon name="arrow" size={18} />
                     </>
                   )}
-                </button>
+                </ActionButton>
               </form>
               <span className="sr-only" role="status">
                 {pending ? "Signing in…" : checking ? "Checking session…" : ""}
