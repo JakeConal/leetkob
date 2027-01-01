@@ -1,5 +1,9 @@
 "use client";
 
+import { LoadMore } from "../ui/pagination";
+import { DataRegion, DataTable } from "../ui/data-region";
+import { StatusCue, EmptyState, LoadingState } from "../ui/surfaces";
+import type { StatusTone } from "../ui/surfaces";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -120,9 +124,9 @@ export function RegisterForm() {
         <>
           {error ? <LiveError error={error} /> : null}
           {resent ? (
-            <p className="live-status live-status--ok" role="status">
+            <StatusCue as="p" tone="ok" role="status">
               If this address is eligible, another verification email has been sent.
-            </p>
+            </StatusCue>
           ) : null}
           <ActionButton block type="button" disabled={pending} onClick={() => void resend()}>
             {pending ? "Sending…" : "Resend verification email"}
@@ -201,7 +205,7 @@ export function VerifyForm() {
     }
   }
 
-  if (token === null) return <p className="live-loading">Opening verification link…</p>;
+  if (token === null) return <LoadingState>Opening verification link…</LoadingState>;
   if (token === "") {
     return (
       <section className="live-panel live-auth-panel" aria-labelledby="verify-missing-heading">
@@ -320,7 +324,7 @@ export function InvitationAccept() {
     }
   }
 
-  if (token === null) return <p className="live-loading">Opening invitation link…</p>;
+  if (token === null) return <LoadingState>Opening invitation link…</LoadingState>;
   if (token === "") {
     return (
       <section className="live-panel live-auth-panel" aria-labelledby="invite-missing-heading">
@@ -384,7 +388,7 @@ export function InvitationAccept() {
       </form>
     );
   }
-  if (me.isPending) return <p className="live-loading">Loading your account…</p>;
+  if (me.isPending) return <LoadingState>Loading your account…</LoadingState>;
   if (me.isError) return <LiveError error={me.error} />;
   if (me.data.user.role !== "student") {
     return (
@@ -417,26 +421,26 @@ export function InvitationAccept() {
   );
 }
 
-const invitationStatusClass = {
-  pending: "live-status--warn",
-  accepted: "live-status--ok",
-  revoked: "",
-  expired: "",
-} satisfies Record<Invitation["status"], string>;
+const invitationStatusTone = {
+  pending: "warn",
+  accepted: "ok",
+  revoked: "neutral",
+  expired: "neutral",
+} satisfies Record<Invitation["status"], StatusTone>;
 
-const deliveryStatusClass = {
-  queued: "live-status--info",
-  sending: "live-status--info",
-  accepted: "live-status--ok",
-  failed: "live-status--bad",
-} satisfies Record<Invitation["delivery"]["state"], string>;
+const deliveryStatusTone = {
+  queued: "info",
+  sending: "info",
+  accepted: "ok",
+  failed: "bad",
+} satisfies Record<Invitation["delivery"]["state"], StatusTone>;
 
 function Delivery({ invitation }: Readonly<{ invitation: Invitation }>) {
   const state = invitation.delivery.state;
   return (
-    <span className={`live-status ${deliveryStatusClass[state]}`}>
+    <StatusCue tone={deliveryStatusTone[state]}>
       {state === "accepted" ? "Accepted by mail server" : state}
-    </span>
+    </StatusCue>
   );
 }
 
@@ -507,7 +511,7 @@ export function ClassInvitations({ classId }: Readonly<{ classId: string }>) {
     }
   }
 
-  if (me.isPending) return <p className="live-loading">Loading…</p>;
+  if (me.isPending) return <LoadingState>Loading…</LoadingState>;
   if (me.isError) return <LiveError error={me.error} />;
   if (me.data.user.role !== "ta" && me.data.user.role !== "admin") {
     return (
@@ -553,9 +557,9 @@ export function ClassInvitations({ classId }: Readonly<{ classId: string }>) {
           <h2 id="issue-invitation-heading">Invite a student</h2>
           {error ? <LiveError error={error} /> : null}
           {notice ? (
-            <p className="live-status live-status--ok" role="status">
+            <StatusCue as="p" tone="ok" role="status">
               {notice}
-            </p>
+            </StatusCue>
           ) : null}
           <div className="enrollment-fields">
             <InputField
@@ -573,7 +577,7 @@ export function ClassInvitations({ classId }: Readonly<{ classId: string }>) {
           </div>
         </form>
       )}
-      {invitations.isPending ? <p className="live-loading">Loading invitations…</p> : null}
+      {invitations.isPending ? <LoadingState>Loading invitations…</LoadingState> : null}
       {invitations.isError ? <LiveError error={invitations.error} /> : null}
       {invitations.data ? (
         <section aria-labelledby="issued-invitations-heading">
@@ -584,15 +588,15 @@ export function ClassInvitations({ classId }: Readonly<{ classId: string }>) {
             </span>
           </h2>
           {invitationItems.length === 0 ? (
-            <p className="live-empty">
+            <EmptyState>
               {readOnly
                 ? "No invitations have been issued for this class."
                 : "No invitations yet. Enter a student’s email above to issue one."}
-            </p>
+            </EmptyState>
           ) : (
             <>
-              <div className="live-panel live-table-wrap">
-                <table className="live-table live-table--stack live-invitations-table">
+              <DataRegion panel label="Class invitations">
+                <DataTable className="live-invitations-table">
                   <thead>
                     <tr>
                       <th scope="col">Email</th>
@@ -613,11 +617,9 @@ export function ClassInvitations({ classId }: Readonly<{ classId: string }>) {
                           {invitation.email}
                         </th>
                         <td data-label="Status">
-                          <span
-                            className={`live-status ${invitationStatusClass[invitation.status]}`}
-                          >
+                          <StatusCue tone={invitationStatusTone[invitation.status]}>
                             {invitation.status}
-                          </span>
+                          </StatusCue>
                         </td>
                         <td data-label="Delivery">
                           <Delivery invitation={invitation} />
@@ -645,17 +647,16 @@ export function ClassInvitations({ classId }: Readonly<{ classId: string }>) {
                       </tr>
                     ))}
                   </tbody>
-                </table>
-              </div>
+                </DataTable>
+              </DataRegion>
               {invitations.hasNextPage ? (
-                <ActionButton
-                  variant="secondary"
-                  type="button"
-                  disabled={invitations.isFetchingNextPage}
+                <LoadMore
                   onClick={() => void invitations.fetchNextPage()}
-                >
-                  {invitations.isFetchingNextPage ? "Loading…" : "Load more invitations"}
-                </ActionButton>
+                  disabled={invitations.isFetchingNextPage}
+                  pending={invitations.isFetchingNextPage}
+                  label="Load more invitations"
+                  pendingLabel="Loading…"
+                />
               ) : null}
             </>
           )}
@@ -743,7 +744,7 @@ export function AdminClasses() {
 
   const currentClass = classItems.find((item) => item.id === classId);
 
-  if (me.isPending) return <p className="live-loading">Loading…</p>;
+  if (me.isPending) return <LoadingState>Loading…</LoadingState>;
   if (me.isError) return <LiveError error={me.error} />;
   if (me.data.user.role !== "admin") {
     return (
@@ -763,10 +764,10 @@ export function AdminClasses() {
           <p className="live-muted">New TAs need a verified email and no student history.</p>
         </div>
       </header>
-      {classes.isPending ? <p className="live-loading">Loading classes…</p> : null}
+      {classes.isPending ? <LoadingState>Loading classes…</LoadingState> : null}
       {classes.isError ? <LiveError error={classes.error} /> : null}
       {classes.data && classItems.length === 0 ? (
-        <p className="live-empty">No classes are available for TA assignment.</p>
+        <EmptyState>No classes are available for TA assignment.</EmptyState>
       ) : null}
       {classes.data && classId !== "" ? (
         <>
@@ -791,15 +792,14 @@ export function AdminClasses() {
                   ))}
                 </select>
                 {classes.hasNextPage ? (
-                  <ActionButton
-                    variant="secondary"
+                  <LoadMore
                     compact
-                    type="button"
-                    disabled={classes.isFetchingNextPage}
                     onClick={() => void classes.fetchNextPage()}
-                  >
-                    {classes.isFetchingNextPage ? "Loading…" : "Load more classes"}
-                  </ActionButton>
+                    disabled={classes.isFetchingNextPage}
+                    pending={classes.isFetchingNextPage}
+                    label="Load more classes"
+                    pendingLabel="Loading…"
+                  />
                 ) : null}
               </div>
               <InputField
@@ -829,12 +829,12 @@ export function AdminClasses() {
             ) : null}
             {error ? <LiveError error={error} /> : null}
             {notice ? (
-              <p className="live-status live-status--ok" role="status">
+              <StatusCue as="p" tone="ok" role="status">
                 {notice}
-              </p>
+              </StatusCue>
             ) : null}
           </form>
-          {tas.isPending ? <p className="live-loading">Loading TAs…</p> : null}
+          {tas.isPending ? <LoadingState>Loading TAs…</LoadingState> : null}
           {tas.isError ? <LiveError error={tas.error} /> : null}
           {tas.data ? (
             <section aria-labelledby="assigned-tas-heading">
@@ -845,11 +845,11 @@ export function AdminClasses() {
                 </span>
               </h2>
               {taItems.length === 0 ? (
-                <p className="live-empty">No TAs are assigned to this class yet.</p>
+                <EmptyState>No TAs are assigned to this class yet.</EmptyState>
               ) : (
                 <>
-                  <div className="live-panel live-table-wrap">
-                    <table className="live-table live-table--stack live-admin-tas">
+                  <DataRegion panel label="Assigned teaching assistants">
+                    <DataTable className="live-admin-tas">
                       <thead>
                         <tr>
                           <th scope="col">TA</th>
@@ -869,11 +869,9 @@ export function AdminClasses() {
                             </th>
                             <td data-label="Email">{entry.email}</td>
                             <td data-label="Verification">
-                              <span
-                                className={`live-status ${entry.verification === "verified" ? "live-status--ok" : "live-status--info"}`}
-                              >
+                              <StatusCue tone={entry.verification === "verified" ? "ok" : "info"}>
                                 {entry.verification}
-                              </span>
+                              </StatusCue>
                             </td>
                             <td data-label="Assigned">
                               <time dateTime={entry.assignedAt}>
@@ -894,17 +892,16 @@ export function AdminClasses() {
                           </tr>
                         ))}
                       </tbody>
-                    </table>
-                  </div>
+                    </DataTable>
+                  </DataRegion>
                   {tas.hasNextPage ? (
-                    <ActionButton
-                      variant="secondary"
-                      type="button"
-                      disabled={tas.isFetchingNextPage}
+                    <LoadMore
                       onClick={() => void tas.fetchNextPage()}
-                    >
-                      {tas.isFetchingNextPage ? "Loading…" : "Load more TAs"}
-                    </ActionButton>
+                      disabled={tas.isFetchingNextPage}
+                      pending={tas.isFetchingNextPage}
+                      label="Load more TAs"
+                      pendingLabel="Loading…"
+                    />
                   ) : null}
                 </>
               )}
