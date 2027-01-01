@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { ActionButton, ActionLink } from "../ui/actions";
+import { InputField, TextareaField } from "../ui/fields";
 import { parseLabBudget } from "../../lib/live/guardrails";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -235,9 +237,7 @@ export function CreateLabForm({ classId }: { readonly classId: string }) {
           </div>
         </header>
         <div className="live-release-actions">
-          <Link className="live-button" href={`/live/classes/${classId}`}>
-            Back to class labs
-          </Link>
+          <ActionLink href={`/live/classes/${classId}`}>Back to class labs</ActionLink>
         </div>
       </section>
     );
@@ -280,9 +280,9 @@ export function CreateLabForm({ classId }: { readonly classId: string }) {
             Set the problem and schedule, then import the constraints and tests.
           </p>
         </div>
-        <Link className="live-button live-button-secondary" href={`/live/classes/${classId}`}>
+        <ActionLink variant="secondary" href={`/live/classes/${classId}`}>
           Back to class labs
-        </Link>
+        </ActionLink>
       </header>
       <nav className="live-form-index" aria-label="Lab setup sections">
         <a href="#lab-problem">
@@ -300,82 +300,68 @@ export function CreateLabForm({ classId }: { readonly classId: string }) {
       </nav>
       <fieldset className="live-choice" disabled={pending} id="lab-problem">
         <legend>Problem</legend>
-        <label className="live-field" htmlFor="lab-title">
-          Title
-          <input
-            id="lab-title"
-            value={title}
-            required
-            onChange={(event) => setTitle(event.target.value)}
-          />
-        </label>
-        <label className="live-field" htmlFor="lab-statement">
-          Statement
-          <textarea
-            id="lab-statement"
-            value={statement}
-            required
-            rows={8}
-            onChange={(event) => setStatement(event.target.value)}
-          />
-        </label>
+        <InputField
+          label="Title"
+          id="lab-title"
+          value={title}
+          required
+          onChange={(event) => setTitle(event.target.value)}
+        />
+        <TextareaField
+          label="Statement"
+          id="lab-statement"
+          value={statement}
+          required
+          rows={8}
+          onChange={(event) => setStatement(event.target.value)}
+        />
       </fieldset>
       <fieldset className="live-choice" disabled={pending} id="lab-schedule">
         <legend>Schedule and limits</legend>
         <p className="live-hint">Opening time and deadline use your device’s local time.</p>
         <div className="live-panels">
-          <label className="live-field" htmlFor="lab-opens">
-            Opens
-            <input
-              id="lab-opens"
-              type="datetime-local"
-              required
-              value={opensAt}
-              onChange={(event) => setOpensAt(event.target.value)}
-            />
-          </label>
-          <label className="live-field" htmlFor="lab-deadline">
-            Deadline
-            <input
-              id="lab-deadline"
-              type="datetime-local"
-              required
-              value={deadline}
-              onChange={(event) => setDeadline(event.target.value)}
-            />
-          </label>
+          <InputField
+            label="Opens"
+            id="lab-opens"
+            type="datetime-local"
+            required
+            value={opensAt}
+            onChange={(event) => setOpensAt(event.target.value)}
+          />
+          <InputField
+            label="Deadline"
+            id="lab-deadline"
+            type="datetime-local"
+            required
+            value={deadline}
+            onChange={(event) => setDeadline(event.target.value)}
+          />
         </div>
         <div className="live-panels">
-          <label className="live-field" htmlFor="lab-cpu">
-            CPU seconds (1–5)
-            <input
-              id="lab-cpu"
-              inputMode="numeric"
-              value={cpuSeconds}
-              onChange={(event) => setCpuSeconds(event.target.value)}
-            />
-          </label>
-          <label className="live-field" htmlFor="lab-memory">
-            Memory MiB (64–512)
-            <input
-              id="lab-memory"
-              inputMode="numeric"
-              value={memoryMiB}
-              onChange={(event) => setMemoryMiB(event.target.value)}
-            />
-          </label>
-        </div>
-        <label className="live-field" htmlFor="lab-budget">
-          Model budget for the whole lab (USD)
-          <input
-            id="lab-budget"
-            inputMode="decimal"
-            required
-            aria-describedby="lab-budget-help"
-            value={budgetUsd}
-            onChange={(event) => setBudgetUsd(event.target.value)}
+          <InputField
+            label="CPU seconds (1–5)"
+            id="lab-cpu"
+            inputMode="numeric"
+            value={cpuSeconds}
+            onChange={(event) => setCpuSeconds(event.target.value)}
           />
-        </label>
+          <InputField
+            label="Memory MiB (64–512)"
+            id="lab-memory"
+            inputMode="numeric"
+            value={memoryMiB}
+            onChange={(event) => setMemoryMiB(event.target.value)}
+          />
+        </div>
+        <InputField
+          label="Model budget for the whole lab (USD)"
+          id="lab-budget"
+          inputMode="decimal"
+          required
+          aria-describedby="lab-budget-help"
+          value={budgetUsd}
+          onChange={(event) => setBudgetUsd(event.target.value)}
+        />
         <p className="live-muted" id="lab-budget-help">
           Enter 0.000001 to 0.25. If the next request would exceed the remaining budget, the checker
           sends the constraint to you for review.
@@ -424,20 +410,19 @@ export function CreateLabForm({ classId }: { readonly classId: string }) {
       {created ? (
         <div className="live-authoring-result">
           <p role="status">Created {created.title}.</p>
-          <Link className="live-button live-button-secondary" href={`/live/labs/${created.id}`}>
+          <ActionLink variant="secondary" href={`/live/labs/${created.id}`}>
             Open lab
-          </Link>
+          </ActionLink>
         </div>
       ) : null}
       <div className="live-submit-bar">
         <span className="live-hint">Students can see sample tests. Hidden tests stay private.</span>
-        <button
-          className="live-button"
+        <ActionButton
           type="submit"
           disabled={pending || blocked || created !== null || session.csrfToken === null}
         >
           {pending ? "Creating…" : "Create lab"}
-        </button>
+        </ActionButton>
       </div>
     </form>
   );
@@ -561,13 +546,9 @@ function ConstraintFileImport({
               </tbody>
             </table>
           </div>
-          <button
-            className="live-button live-button-secondary"
-            type="button"
-            onClick={clearImportedConstraints}
-          >
+          <ActionButton variant="secondary" type="button" onClick={clearImportedConstraints}>
             Remove imported constraints
-          </button>
+          </ActionButton>
         </>
       )}
     </fieldset>
@@ -692,13 +673,9 @@ function TestFileImport({
               </tbody>
             </table>
           </div>
-          <button
-            className="live-button live-button-secondary"
-            type="button"
-            onClick={clearImportedTests}
-          >
+          <ActionButton variant="secondary" type="button" onClick={clearImportedTests}>
             Remove imported tests
-          </button>
+          </ActionButton>
         </>
       )}
     </fieldset>

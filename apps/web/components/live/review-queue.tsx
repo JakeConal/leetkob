@@ -4,6 +4,8 @@ import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-quer
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 
+import { ActionButton } from "../ui/actions";
+import { TextareaField } from "../ui/fields";
 import { unsureReason } from "../../lib/live/guardrails";
 import { highlightCpp } from "../../lib/cpp-highlight";
 import {
@@ -164,14 +166,14 @@ export function ReviewQueue({ labId }: { readonly labId: string }) {
           />{" "}
           Show passes outside the sample
         </label>
-        <button
-          className="live-button live-button-secondary"
+        <ActionButton
+          variant="secondary"
           type="button"
           disabled={reviews.isFetching}
           onClick={() => void reviews.refetch()}
         >
           {reviews.isRefetching ? "Refreshing…" : "Refresh reviews"}
-        </button>
+        </ActionButton>
       </div>
       {items.length === 0 ? (
         <p className="live-empty">
@@ -227,14 +229,14 @@ export function ReviewQueue({ labId }: { readonly labId: string }) {
       )}
       {reviews.isFetchNextPageError ? <LiveError error={reviews.error} /> : null}
       {reviews.hasNextPage ? (
-        <button
-          className="live-button live-button-secondary"
+        <ActionButton
+          variant="secondary"
           type="button"
           disabled={reviews.isFetching}
           onClick={() => void reviews.fetchNextPage()}
         >
           {reviews.isFetchingNextPage ? "Loading…" : "Load more"}
-        </button>
+        </ActionButton>
       ) : null}
     </div>
   );
@@ -492,24 +494,22 @@ function FindingReview({
                 </label>
               </fieldset>
             ) : null}
-            <label className="live-field" htmlFor={`${finding.id}-reason`}>
-              Reason
-              <textarea
-                id={`${finding.id}-reason`}
-                rows={3}
-                value={reason}
-                onChange={(event) => setReason(event.target.value)}
-              />
-            </label>
+            <TextareaField
+              label="Reason"
+              id={`${finding.id}-reason`}
+              rows={3}
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+            />
             {message ? <LiveError error={message} /> : null}
             {saved ? (
               <p className="live-callout" role="status">
                 Decision saved.
               </p>
             ) : null}
-            <button className="live-button" type="submit" disabled={pending}>
+            <ActionButton type="submit" pending={pending}>
               {pending ? "Saving…" : "Save decision"}
-            </button>
+            </ActionButton>
           </form>
         )}
       </div>
