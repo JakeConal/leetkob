@@ -1,14 +1,18 @@
 "use client";
 
-import Link from "next/link";
+import React from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
 import { ApiProblem, getCurrentUser } from "../../lib/live/api";
 import { roleDestinations, roleLabel } from "../../lib/live/roles";
 import type { Role } from "../../lib/live/roles";
-import { LiveError } from "./live-status";
+import { LiveReadError, SignInRecovery } from "./live-status";
+import { ActionLink } from "../ui/actions";
+import { PageLoading, RecoveryPanel } from "../ui/recovery";
 import { useLiveSession } from "./live-shell";
+
+void React;
 
 interface RolePanelProps {
   readonly role: Role;
@@ -20,29 +24,55 @@ interface RolePanelProps {
 export function RolePanel({ role, title, detail }: RolePanelProps) {
   const destination = roleDestinations[role];
   return (
-    <div className="live-workspace practice-tools live-role-layout">
-      <section className="live-panel live-role-panel" aria-labelledby="role-panel-heading">
-        <p className="live-role-badge">
-          <span aria-hidden="true" />
-          {roleLabel(role)} workspace
-        </p>
-        <h1 id="role-panel-heading">{title}</h1>
-        <p className="live-muted">{detail ?? destination.summary}</p>
-        <div className="live-release-actions">
-          <Link className="live-button" href={destination.href}>
-            {destination.action}
-          </Link>
-        </div>
-      </section>
-    </div>
+    <RecoveryPanel
+      title={title}
+      context={`${roleLabel(role)} workspace`}
+      detail={detail ?? destination.summary}
+      actions={<ActionLink href={destination.href}>{destination.action}</ActionLink>}
+    />
   );
 }
 
 interface RoleGateProps {
   readonly allow: readonly Role[];
   readonly title: string;
-  readonly detail?: string;
+  readonly detail?: string | undefined;
   readonly children: ReactNode;
+}
+
+type AccessState =
+  | { readonly kind: "loading"; readonly message: string }
+  | { readonly kind: "signed-out" }
+  | {
+      readonly kind: "error";
+      readonly error: unknown;
+      readonly retry: () => void;
+      readonly pending: boolean;
+    }
+  | { readonly kind: "role"; readonly role: Role };
+
+/** Only the successful permitted-role branch can render the guarded children. */
+export function RoleGateView({
+  state,
+  allow,
+  title,
+  detail,
+  children,
+}: RoleGateProps & { readonly state: AccessState }) {
+  if (state.kind === "loading") return <PageLoading>{state.message}</PageLoading>;
+  if (state.kind === "signed-out") return <SignInRecovery title={title} context="Session ended" />;
+  if (state.kind === "error")
+    return (
+      <LiveReadError
+        title={title}
+        error={state.error}
+        retry={state.retry}
+        pending={state.pending}
+      />
+    );
+  if (!allow.includes(state.role))
+    return <RolePanel role={state.role} title={title} detail={detail} />;
+  return <>{children}</>;
 }
 
 /**
@@ -61,27 +91,24 @@ export function RoleGate({ allow, title, detail, children }: RoleGateProps) {
     staleTime: 30_000,
   });
 
-  if (!session.ready || session.closing) {
-    return <p className="live-loading">Loading your workspace…</p>;
-  }
-  if (me.isPending) return <p className="live-loading">Checking your access…</p>;
-  if (me.error instanceof ApiProblem && me.error.status === 401) {
-    return (
-      <section className="live-panel live-role-panel" aria-labelledby="role-sign-in-heading">
-        <p className="live-role-badge">Session ended</p>
-        <h1 id="role-sign-in-heading">{title}</h1>
-        <p className="live-muted">Sign in again to continue.</p>
-        <div className="live-release-actions">
-          <Link className="live-button" href="/live">
-            Sign in again
-          </Link>
-        </div>
-      </section>
-    );
-  }
-  if (me.isError) return <LiveError error={me.error} />;
-  if (!allow.includes(me.data.user.role)) {
-    return <RolePanel role={me.data.user.role} title={title} detail={detail} />;
-  }
-  return <>{children}</>;
+  const state: AccessState =
+    !session.ready || session.closing
+      ? { kind: "loading", message: "Loading your workspace…" }
+      : me.isPending
+        ? { kind: "loading", message: "Checking your access…" }
+        : me.error instanceof ApiProblem && me.error.status === 401
+          ? { kind: "signed-out" }
+          : me.isError
+            ? {
+                kind: "error",
+                error: me.error,
+                retry: () => void me.refetch(),
+                pending: me.isFetching,
+              }
+            : { kind: "role", role: me.data.user.role };
+  return (
+    <RoleGateView state={state} allow={allow} title={title} detail={detail}>
+      {children}
+    </RoleGateView>
+  );
 }
