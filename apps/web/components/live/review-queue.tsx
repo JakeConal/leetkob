@@ -1,5 +1,8 @@
 "use client";
 
+import { LoadMore } from "../ui/pagination";
+import { CodeRegion } from "../ui/data-region";
+import { Panel, StatusCue, EmptyState, LoadingState } from "../ui/surfaces";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
@@ -69,8 +72,8 @@ export function ReviewQueue({ labId }: { readonly labId: string }) {
     return () => clearInterval(timer);
   }, []);
 
-  if (!session.ready || session.closing) return <p className="live-loading">Loading…</p>;
-  if (me.isPending) return <p className="live-loading">Checking your role…</p>;
+  if (!session.ready || session.closing) return <LoadingState>Loading…</LoadingState>;
+  if (me.isPending) return <LoadingState>Checking your role…</LoadingState>;
   if (me.isError) return <LiveError error={me.error} />;
   if (me.data.user.role !== "ta" && me.data.user.role !== "admin") {
     return (
@@ -87,7 +90,7 @@ export function ReviewQueue({ labId }: { readonly labId: string }) {
     return (
       <div className="live-page">
         {readOnly ? null : <PublishControl loading />}
-        <p className="live-loading">Loading review queue…</p>
+        <LoadingState>Loading review queue…</LoadingState>
       </div>
     );
   }
@@ -176,10 +179,10 @@ export function ReviewQueue({ labId }: { readonly labId: string }) {
         </ActionButton>
       </div>
       {items.length === 0 ? (
-        <p className="live-empty">
+        <EmptyState>
           No findings are in this queue. Check the lab’s processing and required review status
           above.
-        </p>
+        </EmptyState>
       ) : (
         <section className="live-loaded-findings" aria-labelledby="loaded-findings">
           <header>
@@ -196,7 +199,7 @@ export function ReviewQueue({ labId }: { readonly labId: string }) {
             reviewPending={readiness.reviewPending}
           />
           {scope.visible.length === 0 ? (
-            <p className="live-empty">No required reviews on the loaded pages.</p>
+            <EmptyState>No required reviews on the loaded pages.</EmptyState>
           ) : null}
           {[...groups.entries()].map(([submissionId, findings]) => (
             <section
@@ -229,14 +232,13 @@ export function ReviewQueue({ labId }: { readonly labId: string }) {
       )}
       {reviews.isFetchNextPageError ? <LiveError error={reviews.error} /> : null}
       {reviews.hasNextPage ? (
-        <ActionButton
-          variant="secondary"
-          type="button"
-          disabled={reviews.isFetching}
+        <LoadMore
           onClick={() => void reviews.fetchNextPage()}
-        >
-          {reviews.isFetchingNextPage ? "Loading…" : "Load more"}
-        </ActionButton>
+          disabled={reviews.isFetching}
+          pending={reviews.isFetchingNextPage}
+          label="Load more"
+          pendingLabel="Loading…"
+        />
       ) : null}
     </div>
   );
@@ -346,19 +348,15 @@ function FindingReview({
         : "warn";
   const evidenceLines = new Set(finding.evidence.map((item) => item.line));
   return (
-    <article className="live-panel live-finding">
+    <Panel as="article" className="live-finding">
       <header>
         <h4>Constraint {finding.constraintId}</h4>
         <div className="live-finding-statuses">
-          <span className={`live-status live-status--${verdictTone}`}>
-            Checker {finding.checkerVerdict}
-          </span>
+          <StatusCue tone={verdictTone}>Checker {finding.checkerVerdict}</StatusCue>
           {finding.decision ? (
-            <span
-              className={`live-status ${finding.decision.verdict === "pass" ? "live-status--ok" : "live-status--bad"}`}
-            >
+            <StatusCue tone={finding.decision.verdict === "pass" ? "ok" : "bad"}>
               TA {finding.decision.verdict}
-            </span>
+            </StatusCue>
           ) : null}
         </div>
         <span className="live-finding-meta">
@@ -402,7 +400,7 @@ function FindingReview({
             )}
           </section>
           <h5>Submitted source</h5>
-          <pre className="live-source" tabIndex={0} aria-label="Submitted source">
+          <CodeRegion className="live-source" aria-label="Submitted source">
             {sourceLines.map((line, index) => (
               <span
                 key={index}
@@ -415,7 +413,7 @@ function FindingReview({
                 {"\n"}
               </span>
             ))}
-          </pre>
+          </CodeRegion>
         </div>
         {readOnly ? (
           <div>
@@ -513,6 +511,6 @@ function FindingReview({
           </form>
         )}
       </div>
-    </article>
+    </Panel>
   );
 }

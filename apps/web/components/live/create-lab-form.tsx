@@ -1,5 +1,7 @@
 "use client";
 
+import { DataRegion, DataTable } from "../ui/data-region";
+import { StatusCue, EmptyState, LoadingState } from "../ui/surfaces";
 import Link from "next/link";
 import { ActionButton, ActionLink } from "../ui/actions";
 import { InputField, TextareaField } from "../ui/fields";
@@ -219,7 +221,7 @@ export function CreateLabForm({ classId }: { readonly classId: string }) {
   }
 
   if (!session.ready || session.closing || me.isPending) {
-    return <p className="live-loading">Loading…</p>;
+    return <LoadingState>Loading…</LoadingState>;
   }
   if (signedOut) return <p className="live-muted">Sign in required.</p>;
   if (!me.isSuccess) return <LiveError error={me.error} />;
@@ -503,7 +505,7 @@ function ConstraintFileImport({
         </p>
       ) : null}
       {constraints.length === 0 ? (
-        <p className="live-empty">No constraints imported yet. A lab needs at least one rule.</p>
+        <EmptyState>No constraints imported yet. A lab needs at least one rule.</EmptyState>
       ) : (
         <>
           <div className="live-import-summary" role="status" aria-label="Imported constraints">
@@ -516,8 +518,12 @@ function ConstraintFileImport({
               <span>{formatPoints(totalDeduction)} total deduction</span>
             ) : null}
           </div>
-          <div className="live-table-wrap live-import-preview live-constraints-preview">
-            <table className="live-table">
+          <DataRegion
+            bounded
+            label="Imported constraints"
+            className="live-import-preview live-constraints-preview"
+          >
+            <DataTable layout="wide">
               <caption>Imported constraints</caption>
               <thead>
                 <tr>
@@ -544,8 +550,8 @@ function ConstraintFileImport({
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+            </DataTable>
+          </DataRegion>
           <ActionButton variant="secondary" type="button" onClick={clearImportedConstraints}>
             Remove imported constraints
           </ActionButton>
@@ -626,7 +632,7 @@ function TestFileImport({
         </p>
       ) : null}
       {tests.length === 0 ? (
-        <p className="live-empty">No tests imported yet. A lab needs at least one test.</p>
+        <EmptyState>No tests imported yet. A lab needs at least one test.</EmptyState>
       ) : (
         <>
           <div className="live-import-summary" role="status" aria-label="Imported tests">
@@ -644,8 +650,12 @@ function TestFileImport({
               This file has no sample tests. Students will not see a worked example.
             </p>
           ) : null}
-          <div className="live-table-wrap live-import-preview live-tests-preview">
-            <table className="live-table">
+          <DataRegion
+            bounded
+            label="Imported tests"
+            className="live-import-preview live-tests-preview"
+          >
+            <DataTable layout="wide">
               <caption>Imported tests</caption>
               <thead>
                 <tr>
@@ -660,19 +670,17 @@ function TestFileImport({
                   <tr key={test.id}>
                     <th scope="row">{test.id}</th>
                     <td>
-                      <span
-                        className={`live-status ${test.sample ? "live-status--ok" : "live-status--info"}`}
-                      >
+                      <StatusCue tone={test.sample ? "ok" : "info"}>
                         {test.sample ? "Sample" : "Hidden"}
-                      </span>
+                      </StatusCue>
                     </td>
                     <td>{formatBytes(encoder.encode(test.input).length)}</td>
                     <td>{formatBytes(encoder.encode(test.expectedOutput).length)}</td>
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+            </DataTable>
+          </DataRegion>
           <ActionButton variant="secondary" type="button" onClick={clearImportedTests}>
             Remove imported tests
           </ActionButton>
