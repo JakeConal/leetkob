@@ -212,7 +212,7 @@ test("registration stays generic and verification consumes a fragment token", as
   await expect(page.getByRole("heading", { name: "Finish your account" })).toBeVisible();
   assert.equal(await page.evaluate(() => document.location.hash), "");
   await page.getByLabel("Display name").fill("Synthetic Student");
-  await page.getByLabel("Password").fill("synthetic-password-1");
+  await page.getByLabel("Password", { exact: true }).fill("synthetic-password-1");
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/live\/classes/);
   const complete = calls.find((call) => call.path === "/v2/auth/verifications/complete");

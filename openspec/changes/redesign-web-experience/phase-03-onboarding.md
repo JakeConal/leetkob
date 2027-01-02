@@ -25,3 +25,9 @@ Finish disposition: **fix / integrated verification pending**. Component checks 
 ## Owner commit handoff
 
 Three coherent groups: onboarding implementation (views, feedback, adapters and scoped CSS), supplemental unit/browser tests, and the route briefs/design/OpenSpec/AI log including the owner-confirmed Phase 3.1-3.3 regression. No actual commit, PR, push, deployment, paid model request or CI result was created. Exclude generated `next-env.d.ts`, unrelated `red-team-code/` and private local fixtures/CI helper.
+
+## Follow-up: owner browser password locator regression
+
+The owner reported a strict-mode failure in the existing `registration stays generic and verification consumes a fragment token` test: `getByLabel("Password")` matched both the password field and the new `Show password` button. Observed local checkout `376c37e02b90b1ab1fe5951e9ae4f7123946bb94` has 80 feature commits beyond `main`; no complete pass count or running-server SHA was established by the report.
+
+The proposed one-line test correction uses `getByLabel("Password", { exact: true })`, retaining the existing fill, fragment, POST body, redirect and URL assertions. It preserves the useful accessible Show/Hide password names, does not alter production behavior or reduce coverage, and adds no test skips. Direct write to the existing test was denied; an ignored local patch was prepared for owner review/application. `git apply --check`, JavaScript syntax, ESLint, Prettier and official-input verification (128 pinned files) passed. Hydrated verification-component inspection reproduced two elements for the old locator and confirmed one exact password field in both visibility states, with the toggle operation intact. This is not an integrated pass. Apply the patch, rerun the original focused test and fresh 97-case suite before closing task 3.4.
