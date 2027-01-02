@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { AccountFrame } from "../../../components/live/account-frame";
 import { VerifyForm } from "../../../components/live/onboarding";
 
 export const metadata: Metadata = {
@@ -8,5 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default function VerifyPage() {
-  return <VerifyForm />;
+  return (
+    <AccountFrame>
+      <VerifyForm />
+    </AccountFrame>
+  );
 }

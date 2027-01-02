@@ -13,7 +13,7 @@ import {
 } from "react";
 import type { ReactNode } from "react";
 
-import { logout as logoutRequest } from "../../lib/live/api";
+import { ApiProblem, logout as logoutRequest } from "../../lib/live/api";
 import type { UserSession } from "../../lib/live/api";
 import { AppShell } from "../app-shell";
 import { clearProtectedSession, readCsrfToken, writeCsrfToken } from "../../lib/live/session";
@@ -122,7 +122,12 @@ export function LiveShell({ children }: { readonly children: ReactNode }) {
       }
       setBanner(null);
     } catch (error) {
-      setBanner(error);
+      if (error instanceof ApiProblem && error.status === 401) {
+        notifySessionChange();
+        setBanner(null);
+      } else {
+        setBanner(error);
+      }
     } finally {
       setClosing(false);
     }
@@ -135,9 +140,21 @@ export function LiveShell({ children }: { readonly children: ReactNode }) {
     [ready, closing, csrfToken, cacheScope, banner, acceptSession, logout, clearBanner],
   );
 
+  // Reset local form state as well as cached queries on account changes.
+  // Invitation and verification pages keep a one-use fragment through sign-in.
+  const entering = pathname === "/invitations/accept" || pathname === "/onboarding/verify";
   return (
     <LiveSessionContext.Provider value={value}>
-      <AppShell wide={/^\/live\/labs\/[^/]+$/.test(pathname)}>{children}</AppShell>
+      {pathname === "/" || pathname === "/live" || pathname === "/onboarding/register" ? (
+        children
+      ) : (
+        <AppShell
+          key={entering ? "entry" : cacheScope}
+          wide={/^\/live\/labs\/[^/]+$/.test(pathname)}
+        >
+          {children}
+        </AppShell>
+      )}
     </LiveSessionContext.Provider>
   );
 }

@@ -21,6 +21,15 @@ func TestParseSourceBounds(t *testing.T) {
 	if _, err := ParseSource([]byte(`{"source":"abc"}{"source":"def"}`)); err != ErrInvalid {
 		t.Fatalf("trailing err = %v", err)
 	}
+	if _, err := ParseSource([]byte(`{"source":"abc"}}`)); err != ErrInvalid {
+		t.Fatalf("trailing brace err = %v", err)
+	}
+	if _, err := ParseSource([]byte(`{"source":"abc","source":"def"}`)); err != ErrInvalid {
+		t.Fatalf("duplicate key err = %v", err)
+	}
+	if _, err := ParseSource([]byte("{\"source\":\"\xff\"}")); err != ErrInvalid {
+		t.Fatalf("invalid utf8 err = %v", err)
+	}
 	if _, err := ParseSource([]byte(`{"source":""}`)); err != ErrInvalid {
 		t.Fatalf("empty err = %v", err)
 	}

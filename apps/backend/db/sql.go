@@ -5,11 +5,21 @@ package db
 
 import _ "embed"
 
-// InitSQL is the idempotent schema. Running it again creates nothing new
-// and leaves existing rows in place.
-//
 //go:embed 001_init.sql
-var InitSQL string
+var baseSQL string
+
+//go:embed 004_appeals.sql
+var appealsSQL string
+
+//go:embed 005_telemetry.sql
+var telemetrySQL string
+
+//go:embed 006_operations.sql
+var operationsSQL string
+
+// InitSQL runs additive migrations under the same advisory lock.
+// Role grants remain operator-controlled, separate from the application.
+var InitSQL = baseSQL + "\n" + appealsSQL + "\n" + telemetrySQL + "\n" + operationsSQL
 
 // WorkerPermissionsSQL is the operator-applied grant script for a dedicated
 // worker login, kept separate from application schema initialization.

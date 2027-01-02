@@ -23,7 +23,7 @@ dataset independently of the product.
 
 | Component             | Pin                                             | License      |
 | --------------------- | ----------------------------------------------- | ------------ |
-| Go                    | 1.27.4 (snap, `go 1.27.4` in `go.mod`)          | BSD-3-Clause |
+| Go                    | 1.27.5 (snap, `go 1.27.5` in `go.mod`)          | BSD-3-Clause |
 | `jackc/pgx/v5`        | v5.11.0                                         | MIT          |
 | `jackc/pgpassfile`    | v1.0.0 (transitive)                             | MIT          |
 | `jackc/pgservicefile` | v0.0.0-20240606120523-5a60cdf6a761 (transitive) | MIT          |

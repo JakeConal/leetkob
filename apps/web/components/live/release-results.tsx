@@ -9,7 +9,7 @@ import {
   deadlineHasPassed,
   getCurrentUser,
   listLabs,
-  listReviews,
+  readLabReadiness,
 } from "../../lib/live/api";
 import type { ClassSummary, LabSummary, User } from "../../lib/live/api";
 import { formatDateTime } from "../../lib/live/format";
@@ -33,7 +33,7 @@ function SignInRequired() {
 
 export function ReleaseResults() {
   const session = useLiveSession();
-  const enabled = session.ready && !session.closing && session.csrfToken !== null;
+  const enabled = session.ready && !session.closing;
   const me = useQuery({
     queryKey: ["live", "me", session.cacheScope],
     queryFn: getCurrentUser,
@@ -107,11 +107,12 @@ function ReleaseCatalog({
   return (
     <>
       {user.role === "admin" ? (
-        <p className="live-hint">
+        <p className="live-callout">
           Administrator view · read-only. Only the assigned teaching assistant can publish results.
         </p>
       ) : null}
-      <div className="live-release-selectors">
+      <fieldset className="live-release-selectors">
+        <legend>Select a lab</legend>
         <div className="live-field">
           <label htmlFor="release-class">Class</label>
           <select
@@ -148,7 +149,7 @@ function ReleaseCatalog({
             )}
           </select>
         </div>
-      </div>
+      </fieldset>
       {labs.isPending ? (
         <p className="live-loading" role="status">
           Loading labs…
@@ -226,12 +227,7 @@ function LabReadiness({
   const [now, setNow] = useState(0);
   const readiness = useQuery({
     queryKey: ["live", "reviews", lab.id, "release-readiness", scope, userId],
-    queryFn: async () => {
-      const queue = await listReviews(lab.id, null);
-      // Counts cover the whole lab, not just this page. Do not keep private
-      // source/evidence in the release screen's cache or render queue items here.
-      return { reviewPending: queue.reviewPending, processingPending: queue.processingPending };
-    },
+    queryFn: ({ signal }) => readLabReadiness(lab.id, signal),
     ...queryOptions,
     refetchOnWindowFocus: true,
   });
@@ -285,9 +281,9 @@ function LabReadiness({
         />
       )}
       <p className="live-muted">
-        Every violation, unsure finding, and server-selected pass sample needs a TA decision. An
-        empty queue page is not proof of readiness. The server rechecks all conditions when
-        publishing; reviewing findings never releases grades automatically.
+        Readiness covers the whole lab. A TA must resolve every violation, unsure finding, and pass
+        selected for review, then explicitly publish. The server checks readiness again at
+        publication.
       </p>
     </>
   );

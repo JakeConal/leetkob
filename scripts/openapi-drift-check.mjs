@@ -12,7 +12,6 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const pathsSource = readFileSync(join(root, "apps/web/lib/live/paths.ts"), "utf8");
 
 const contracts = [
   { name: "PA#3", document: "docs/contract/pa3-openapi.json", marker: "liveApiPathTemplates" },
@@ -21,17 +20,31 @@ const contracts = [
     document: "docs/contract/onboarding-openapi.json",
     marker: "liveOnboardingPathTemplates",
   },
+  {
+    name: "PA5 appeals",
+    document: "docs/contract/pa5-appeals-openapi.json",
+    source: "appeal-paths.ts",
+    marker: "appealApiPathTemplates",
+  },
+  {
+    name: "PA5 operations",
+    document: "docs/contract/pa5-operations-openapi.json",
+    source: "operations-paths.ts",
+    marker: "operationsApiPathTemplates",
+  },
 ];
 
 const failures = [];
 let checked = 0;
 for (const contract of contracts) {
   const openapi = JSON.parse(readFileSync(join(root, contract.document), "utf8"));
+  const source = contract.source ?? "paths.ts";
+  const pathsSource = readFileSync(join(root, "apps/web/lib/live", source), "utf8");
   const start = pathsSource.indexOf(contract.marker);
   const end = pathsSource.indexOf("} as const;", start);
   if (start < 0 || end < 0) {
     failures.push(
-      `${contract.name}: missing ${contract.marker} block in apps/web/lib/live/paths.ts`,
+      `${contract.name}: missing ${contract.marker} block in apps/web/lib/live/${source}`,
     );
     continue;
   }

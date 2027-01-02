@@ -93,6 +93,16 @@ func (s *Store) CreateVerification(ctx context.Context, in onboarding.CreateVeri
 func (s *Store) CompleteVerification(ctx context.Context, in onboarding.CompleteVerificationInput) (onboarding.VerificationResult, error) {
 	var result onboarding.VerificationResult
 	err := s.Within(ctx, func(ctx context.Context, tx *Tx) error {
+		// Sibling challenges create the same user and consume the same rows.
+		// Serialize them before locking any individual token. Otherwise a
+		// concurrent INSERT can wait on the winner while holding a sibling
+		// row the winner needs to consume. Recheck the token under lock below.
+		if err := tx.Exec(ctx, `
+			SELECT pg_advisory_xact_lock(hashtextextended('verify-email:' || lower(email), 0))
+			FROM onboarding_tokens WHERE token_hash = $1 AND purpose = $2`,
+			in.TokenHash, onboarding.PurposeVerification); err != nil {
+			return err
+		}
 		var id, purpose, email string
 		var expiresAt time.Time
 		var consumedAt, revokedAt *time.Time

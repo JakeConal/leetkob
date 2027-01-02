@@ -1,8 +1,5 @@
-// Command api is the PA#3 production API process. It currently serves
-// the health contract; the authenticated /v2 route families arrive with
-// issue #38 tasks 2.2-2.4 and 4-6, built against the published OpenAPI
-// contract. The PA#2 compatibility API keeps running separately and is
-// never registered against production storage.
+// Command api serves LeeTKOB production routes. The PA#2 compatibility
+// process remains separate from this database and mux.
 package main
 
 import (
@@ -26,7 +23,9 @@ import (
 	"github.com/JakeConal/leetkob/backend/internal/httpapi"
 	"github.com/JakeConal/leetkob/backend/internal/mail"
 	"github.com/JakeConal/leetkob/backend/internal/onboarding"
+	"github.com/JakeConal/leetkob/backend/internal/operations"
 	"github.com/JakeConal/leetkob/backend/internal/submit"
+	"github.com/JakeConal/leetkob/backend/internal/telemetry"
 )
 
 const defaultPort = 8080
@@ -46,6 +45,8 @@ func run(logger *slog.Logger) error {
 
 	health := &httpapi.HealthHandler{}
 	mux := http.NewServeMux()
+	var handler http.Handler = mux
+	webOrigin := os.Getenv("WEB_ORIGIN")
 	if databaseURL := os.Getenv("DATABASE_URL"); databaseURL != "" {
 		store, err := postgres.New(ctx, databaseURL)
 		if err != nil {
@@ -68,7 +69,15 @@ func run(logger *slog.Logger) error {
 		if err != nil {
 			return err
 		}
-		mountProductionRoutes(mux, store, os.Getenv("WEB_ORIGIN"), sealer, trusted)
+		observerIDs, err := httpapi.ParseObserverIDs(os.Getenv("PA5_OBSERVER_IDS"))
+		if err != nil {
+			return err
+		}
+		mountProductionRoutes(mux, store, webOrigin, sealer, trusted)
+		opsRepo := &postgres.OperationsRepo{Store: store}
+		(&httpapi.OperationsHandler{Accounts: store, Repo: opsRepo, ObserverIDs: observerIDs}).Register(mux)
+		go operations.RunSLO(ctx, opsRepo, logger)
+		handler = (&telemetry.Recorder{Service: "api", Sink: store, Log: logger}).HTTP(mux)
 		logger.Info("durable store initialized")
 	} else {
 		logger.Info("no DATABASE_URL configured; health reports process state only")
@@ -92,9 +101,12 @@ func run(logger *slog.Logger) error {
 	if host != "" && net.ParseIP(host) == nil {
 		return errors.New("invalid API_HOST: expected an IP address")
 	}
+	if os.Getenv("LOCAL_WEB_ORIGIN_ALIASES") == "1" {
+		handler = withLocalWebOriginAlias(handler, webOrigin)
+	}
 	server := &http.Server{
 		Addr:              net.JoinHostPort(host, strconv.Itoa(port)),
-		Handler:           mux,
+		Handler:           handler,
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,
@@ -151,6 +163,9 @@ func mountProductionRoutes(mux *http.ServeMux, store *postgres.Store, origin str
 	}
 	mux.Handle("POST /v2/labs/{labId}/publish", publications)
 	mux.Handle("GET /v2/labs/{labId}/grades/me", publications)
+	(&httpapi.AppealsHandler{
+		Auth: authn, Appeals: &postgres.PublicationRepo{Store: store}, WebOrigin: origin,
+	}).Register(mux)
 }
 
 type sessionAuth struct {

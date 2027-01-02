@@ -1,5 +1,7 @@
 # Configure the deployed NVIDIA NIM worker
 
+For the current DeepSeek release, use [the PA#6 runbook](PA6.md). The NIM-only worker recreation example below omits the release and DeepSeek overlays. Do not run it on the PA#5 or PA#6 host.
+
 Run this setup yourself in a trusted terminal. If a token was pasted into a chat,
 revoke it in the NVIDIA account and generate a replacement before proceeding.
 Keep the replacement out of chat, Git, screenshots and Azure portal script text.
@@ -12,16 +14,22 @@ Prerequisites: Python 3, OpenSSL and Azure CLI signed in with access to
 python3 deploy/configure-nim.py
 ```
 
+For a DeepSeek key, run `python3 deploy/configure-nim.py --provider deepseek`.
+The env-file variable is then `DEEPSEEK_API_KEY`. The worker reads the provider
+settings from `/opt/leetkob-releases/model-deepseek.yml`; see
+[PA5.md](../PA5.md#how-the-deployment-is-made).
+
 On the prepared WSL workstation, the helper invokes the relocated Azure CLI
 through its bundled Python interpreter. Its `az` launcher has a stale absolute
 shebang; adding that launcher to `PATH` does not fix it. The helper checks CLI
 startup before requesting a token. No `PATH` change is needed.
 
 Enter the replacement token at the hidden terminal prompt. Alternatively, create
-a private local `.env` with `NVIDIA_NIM_API_KEY` and run
-`python3 deploy/configure-nim.py --env-file /absolute/path/to/.env`.
-The repository ignores `.env`; keep its permissions at `0600` and keep it out
-of container build contexts. This local input file is never copied to the VM.
+`~/.config/leetkob/.env` in a private directory with the selected provider variable.
+Set file permissions to `0600` and run `python3 deploy/configure-nim.py --env-file`.
+The legacy form `python3 deploy/configure-nim.py --env-file "$HOME/.config/leetkob/.env"`
+also works. The argument must exactly match the designated absolute path.
+The helper rejects aliases, symlinks and files that are shared or owned by another user. Keep it out of container build contexts. This local input file is never copied to the VM.
 
 The helper obtains a temporary RSA public key from the VM and encrypts only the
 selected token using RSA-OAEP/SHA-256. Azure Run Command receives ciphertext.

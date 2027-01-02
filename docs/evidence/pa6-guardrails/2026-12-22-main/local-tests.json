@@ -1,0 +1,124 @@
+{
+  "commit": "289409ec669e462eb96f0cc12bebbd2301d09bb3",
+  "events": [
+    {
+      "Time": "2026-12-22T17:12:44.074809+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checking",
+      "Test": "TestHardRuleDecisionDoesNotCallTheModel",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T17:12:44.07561+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checking",
+      "Test": "TestFakeModelSemanticFindingKeepsConfiguredDeduction",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T17:12:44.075888+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checking",
+      "Test": "TestInvalidModelScoreDoesNotSetTheDeduction",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T17:12:44.080582+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/semantic",
+      "Test": "TestRetryStopsWhenTheSecondReservationDoesNotFit",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T17:12:44.080905+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/semantic",
+      "Test": "TestRecheckSpendsTheSameLabBudget",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T17:12:44.081236+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/semantic",
+      "Test": "TestInvalidSchemaBecomesUnsureWithoutUnboundedRetry",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T17:12:44.112358+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/semantic",
+      "Test": "TestTimeoutBecomesUnsureWithoutNetwork",
+      "Elapsed": 0.03
+    },
+    {
+      "Time": "2026-12-22T17:12:44.112945+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/semantic",
+      "Test": "TestFabricatedEvidenceBecomesUnsure",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T17:12:44.113401+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/semantic",
+      "Test": "TestLexerKeepsStringsAndDropsComments",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T17:12:44.160868+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/labs",
+      "Test": "TestLabBudgetCapBoundaries",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-22T17:12:45.162601+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/adapters/postgres",
+      "Test": "TestBudgetEnforcesTheQuarterDollarCap",
+      "Elapsed": 0.14
+    },
+    {
+      "Time": "2026-12-22T17:12:45.246559+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/adapters/postgres",
+      "Test": "TestConcurrentReservationsStayInsideTheCap",
+      "Elapsed": 0.08
+    },
+    {
+      "Time": "2026-12-22T17:12:45.349921+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/httpapi",
+      "Test": "TestAuthorLowCapAndReviewGuardrails",
+      "Elapsed": 1.1
+    },
+    {
+      "Time": "2026-12-22T17:12:46.140304+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/httpapi",
+      "Test": "TestModelFailuresReachReviewQueue/schema-invalid",
+      "Elapsed": 0.04
+    },
+    {
+      "Time": "2026-12-22T17:12:46.15567+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/httpapi",
+      "Test": "TestModelFailuresReachReviewQueue/evidence-mismatch",
+      "Elapsed": 0.02
+    },
+    {
+      "Time": "2026-12-22T17:12:46.168183+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/httpapi",
+      "Test": "TestModelFailuresReachReviewQueue/provider-timeout",
+      "Elapsed": 0.01
+    },
+    {
+      "Time": "2026-12-22T17:12:46.178172+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/httpapi",
+      "Test": "TestModelFailuresReachReviewQueue",
+      "Elapsed": 0.83
+    }
+  ]
+}

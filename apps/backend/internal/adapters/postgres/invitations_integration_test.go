@@ -135,6 +135,99 @@ func TestInvitationIssueListAcceptAndRevoke(t *testing.T) {
 	}
 }
 
+func TestRemoveTARevokesPendingInvitationsAndAllowsReplacement(t *testing.T) {
+	store, ctx := openSchema(t)
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	classID, issuerID, replacementID, adminID := newUUID(t), newUUID(t), newUUID(t), newUUID(t)
+	studentID, enrolledID := newUUID(t), newUUID(t)
+	issuerEmail := issuerID + "@example.test"
+	studentEmail, enrolledEmail := studentID+"@example.test", enrolledID+"@example.test"
+	seedClass(t, store, classID, "Synthetic Invitation Class")
+	seedOnboardingUser(t, store, issuerID, issuerEmail, "ta", false)
+	seedOnboardingUser(t, store, replacementID, replacementID+"@example.test", "ta", false)
+	seedOnboardingUser(t, store, adminID, adminID+"@example.test", "admin", false)
+	seedOnboardingUser(t, store, studentID, studentEmail, "student", true)
+	seedOnboardingUser(t, store, enrolledID, enrolledEmail, "student", true)
+	seedMembership(t, store, issuerID, classID)
+	seedMembership(t, store, replacementID, classID)
+
+	newInvitation := func(actor, email string, at time.Time) onboarding.CreateInvitationInput {
+		token, err := onboarding.NewToken()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return onboarding.CreateInvitationInput{
+			ClassID: classID, ActorID: actor, Email: email, TokenHash: token.Hash,
+			ExpiresAt: at.Add(onboarding.InvitationTTL), Now: at, Message: onboardingInvitation(email),
+		}
+	}
+	pending := newInvitation(issuerID, studentEmail, now)
+	first, created, err := store.CreateInvitation(ctx, pending)
+	if err != nil || !created {
+		t.Fatalf("issue first invitation: created %t, err %v", created, err)
+	}
+	accepted := newInvitation(issuerID, enrolledEmail, now)
+	if _, created, err := store.CreateInvitation(ctx, accepted); err != nil || !created {
+		t.Fatalf("issue invitation for enrolled student: created %t, err %v", created, err)
+	}
+	if _, err := store.AcceptInvitation(ctx, onboarding.AcceptInvitationInput{
+		UserID: enrolledID, TokenHash: accepted.TokenHash, Now: now,
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	removedAt := now.Add(time.Minute)
+	if _, err := store.RemoveTA(ctx, onboarding.RemoveTAInput{
+		ClassID: classID, UserID: issuerID, ActorID: adminID, Now: removedAt,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if got := countRows(t, ctx, store, `SELECT count(*) FROM onboarding_tokens WHERE id = $1 AND revoked_at = $2`, first.ID, removedAt); got != 1 {
+		t.Fatal("removing the issuer did not revoke the pending invitation")
+	}
+	if _, _, err := store.CreateInvitation(ctx, newInvitation(issuerID, studentEmail, removedAt)); !errors.Is(err, onboarding.ErrNotAuthorized) {
+		t.Fatalf("removed issuer created an invitation: %v", err)
+	}
+
+	replacement := newInvitation(replacementID, studentEmail, removedAt)
+	second, created, err := store.CreateInvitation(ctx, replacement)
+	if err != nil || !created || second.ID == first.ID {
+		t.Fatalf("replacement invitation = %+v, created %t, err %v", second, created, err)
+	}
+	if _, err := store.AssignTA(ctx, onboarding.AssignTAInput{
+		ClassID: classID, ActorID: adminID, Email: issuerEmail, Now: removedAt,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.AcceptInvitation(ctx, onboarding.AcceptInvitationInput{
+		UserID: studentID, TokenHash: pending.TokenHash, Now: removedAt,
+	}); !errors.Is(err, onboarding.ErrInvitationUnavailable) {
+		t.Fatalf("old invitation became usable after reassignment: %v", err)
+	}
+	if _, err := store.AcceptInvitation(ctx, onboarding.AcceptInvitationInput{
+		UserID: studentID, TokenHash: replacement.TokenHash, Now: removedAt,
+	}); err != nil {
+		t.Fatalf("accept replacement: %v", err)
+	}
+	// Simulate a token left behind by an older version of RemoveTA.
+	if _, err := store.pool.Exec(ctx, `UPDATE onboarding_tokens SET revoked_at = NULL WHERE id = $1`, first.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.AcceptInvitation(ctx, onboarding.AcceptInvitationInput{
+		UserID: studentID, TokenHash: pending.TokenHash, Now: removedAt,
+	}); !errors.Is(err, onboarding.ErrInvitationUnavailable) {
+		t.Fatalf("legacy invitation became usable after reassignment: %v", err)
+	}
+	if _, created, err := store.CreateInvitation(ctx, newInvitation(replacementID, studentEmail, removedAt)); err != nil || !created {
+		t.Fatalf("legacy invitation blocked a fresh invitation: created %t, err %v", created, err)
+	}
+	if again, err := store.AcceptInvitation(ctx, onboarding.AcceptInvitationInput{
+		UserID: enrolledID, TokenHash: accepted.TokenHash, Now: removedAt,
+	}); err != nil || !again.AlreadyEnrolled {
+		t.Fatalf("accepted membership changed: %+v, err %v", again, err)
+	}
+}
+
 func TestInvitationRejectsWrongEmailAndCapacity(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	t.Cleanup(cancel)

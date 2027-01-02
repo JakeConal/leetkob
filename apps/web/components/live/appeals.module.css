@@ -1,0 +1,110 @@
+.list {
+  display: grid;
+  gap: 0.9rem;
+  min-width: 0;
+}
+
+.item {
+  display: grid;
+  gap: 0.75rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--dp-color-ink);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.item h3,
+.item p,
+.history dd {
+  margin: 0;
+}
+
+.itemHeader,
+.controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.itemHeader {
+  justify-content: space-between;
+}
+
+.controls > :global(.live-field) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.reason {
+  white-space: pre-wrap;
+}
+
+.form {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  min-width: 0;
+  width: 100%;
+}
+
+.form label,
+.form textarea {
+  min-width: 0;
+  width: 100%;
+}
+
+.form textarea {
+  min-height: 6rem;
+}
+
+.form select,
+.form input {
+  width: 100%;
+  min-height: 44px;
+}
+
+.openForm {
+  min-height: 44px;
+  width: fit-content;
+  padding: 0.55rem 0;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.evidence {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.evidence li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.25rem 0.6rem;
+  background: var(--dp-color-surface);
+}
+
+.evidence code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.history {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0.5rem 1rem;
+  margin: 0;
+}
+
+.history dt {
+  font-weight: 650;
+}
+
+.historyList {
+  display: grid;
+  gap: 0.75rem;
+  padding-inline-start: 1.5rem;
+}

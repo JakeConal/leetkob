@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
@@ -136,6 +137,10 @@ func (h *api) listInvitations(w http.ResponseWriter, r *http.Request) {
 		writeInvalid(w, r)
 		return
 	}
+	if h.deps.Onboarding == nil {
+		writeOnboardingUnavailable(w, r)
+		return
+	}
 	page, err := h.deps.Onboarding.ListInvitations(r.Context(), onboarding.ListInvitationsInput{
 		ClassID: classID, ActorID: authn.Principal.User.ID, ActorRole: authn.Principal.User.Role,
 		Limit: limit, Offset: offset, Now: h.now(),
@@ -186,13 +191,6 @@ func (h *api) createInvitation(w http.ResponseWriter, r *http.Request) {
 	}
 	now := h.now()
 	hour := access.WindowStart(now, time.Hour)
-	if attempts, err := h.deps.Onboarding.TakeRateLimit(r.Context(), bucketInviteClass, classID, hour); err != nil {
-		writeInternal(w, r)
-		return
-	} else if attempts > inviteClassLimit {
-		writeRateLimited(w, r, access.RetryAfterSeconds(now, hour, time.Hour))
-		return
-	}
 	if attempts, err := h.deps.Onboarding.TakeRateLimit(r.Context(), bucketInviteActor, authn.Principal.User.ID, hour); err != nil {
 		writeInternal(w, r)
 		return
@@ -205,8 +203,15 @@ func (h *api) createInvitation(w http.ResponseWriter, r *http.Request) {
 		writeOnboardingError(w, r, err, true)
 		return
 	}
+	if attempts, err := h.deps.Onboarding.TakeRateLimit(r.Context(), bucketInviteClass, classID, hour); err != nil {
+		writeInternal(w, r)
+		return
+	} else if attempts > inviteClassLimit {
+		writeRateLimited(w, r, access.RetryAfterSeconds(now, hour, time.Hour))
+		return
+	}
 	h.replayable(w, r, authn.Principal.User.ID, "onboarding.invite", classID, key,
-		fingerprintOf(body), true, func() (int, any, error) {
+		fingerprintOf(body), true, func(ctx context.Context) (int, any, error) {
 			token, err := onboarding.NewToken()
 			if err != nil {
 				return 0, nil, err
@@ -224,7 +229,7 @@ func (h *api) createInvitation(w http.ResponseWriter, r *http.Request) {
 			if err != nil {
 				return 0, nil, err
 			}
-			item, created, err := h.deps.Onboarding.CreateInvitation(r.Context(), onboarding.CreateInvitationInput{
+			item, created, err := h.deps.Onboarding.CreateInvitation(ctx, onboarding.CreateInvitationInput{
 				ClassID: classID, ActorID: authn.Principal.User.ID, Email: body,
 				TokenHash: token.Hash, ExpiresAt: expires, Now: now,
 				Message: onboarding.OutboxMessage{
@@ -267,14 +272,18 @@ func (h *api) revokeInvitation(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	if h.deps.Onboarding == nil {
+		writeOnboardingUnavailable(w, r)
+		return
+	}
 	if _, err := h.deps.Onboarding.ClassForTA(r.Context(), classID, authn.Principal.User.ID); err != nil {
 		writeOnboardingError(w, r, err, true)
 		return
 	}
 	h.replayable(w, r, authn.Principal.User.ID, "onboarding.revoke-invitation",
 		classID+"/"+invitationID, key, fingerprintOf(classID, invitationID), true,
-		func() (int, any, error) {
-			item, err := h.deps.Onboarding.RevokeInvitation(r.Context(), onboarding.RevokeInvitationInput{
+		func(ctx context.Context) (int, any, error) {
+			item, err := h.deps.Onboarding.RevokeInvitation(ctx, onboarding.RevokeInvitationInput{
 				ClassID: classID, InvitationID: invitationID, ActorID: authn.Principal.User.ID, Now: h.now(),
 			})
 			if err != nil {
@@ -300,6 +309,10 @@ func (h *api) acceptInvitation(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	if !jsonMedia(r.Header.Get("Content-Type")) {
+		writeProblem(w, http.StatusUnsupportedMediaType, "unsupported-media-type", "Unsupported media type", "The request body must be JSON.", r.URL.Path)
+		return
+	}
 	body, tooBig, err := readBounded(w, r, maxLoginBody)
 	if tooBig {
 		writeTooLarge(w, r)
@@ -312,6 +325,10 @@ func (h *api) acceptInvitation(w http.ResponseWriter, r *http.Request) {
 	var request invitationAcceptRequest
 	if !decodeClosed(body, &request) || !onboarding.ValidToken(request.Token) {
 		writeInvalid(w, r)
+		return
+	}
+	if h.deps.Onboarding == nil {
+		writeOnboardingUnavailable(w, r)
 		return
 	}
 	tokenHash := onboarding.HashToken(request.Token)
@@ -334,8 +351,8 @@ func (h *api) acceptInvitation(w http.ResponseWriter, r *http.Request) {
 	}
 	h.replayable(w, r, authn.Principal.User.ID, "onboarding.accept-invitation",
 		authn.Principal.User.ID, key, fingerprintOf(hex.EncodeToString(tokenHash)), false,
-		func() (int, any, error) {
-			result, err := h.deps.Onboarding.AcceptInvitation(r.Context(), onboarding.AcceptInvitationInput{
+		func(ctx context.Context) (int, any, error) {
+			result, err := h.deps.Onboarding.AcceptInvitation(ctx, onboarding.AcceptInvitationInput{
 				UserID: authn.Principal.User.ID, TokenHash: tokenHash, Now: now,
 			})
 			if err != nil {
@@ -360,6 +377,10 @@ func (h *api) adminListClasses(w http.ResponseWriter, r *http.Request) {
 	offset, err := decodeOffset(cursor)
 	if err != nil {
 		writeInvalid(w, r)
+		return
+	}
+	if h.deps.Onboarding == nil {
+		writeOnboardingUnavailable(w, r)
 		return
 	}
 	page, err := h.deps.Onboarding.ListAdminClasses(r.Context(), limit, offset)
@@ -398,6 +419,10 @@ func (h *api) adminListTAs(w http.ResponseWriter, r *http.Request) {
 	offset, err := decodeOffset(cursor)
 	if err != nil {
 		writeInvalid(w, r)
+		return
+	}
+	if h.deps.Onboarding == nil {
+		writeOnboardingUnavailable(w, r)
 		return
 	}
 	page, err := h.deps.Onboarding.ListTAs(r.Context(), classID, limit, offset)
@@ -444,6 +469,10 @@ func (h *api) adminAssignTA(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	if h.deps.Onboarding == nil {
+		writeOnboardingUnavailable(w, r)
+		return
+	}
 	now := h.now()
 	hour := access.WindowStart(now, time.Hour)
 	if attempts, err := h.deps.Onboarding.TakeRateLimit(r.Context(), bucketAdminChange, authn.Principal.User.ID, hour); err != nil {
@@ -454,8 +483,8 @@ func (h *api) adminAssignTA(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.replayable(w, r, authn.Principal.User.ID, "onboarding.assign-ta", classID, key,
-		fingerprintOf(body), false, func() (int, any, error) {
-			result, err := h.deps.Onboarding.AssignTA(r.Context(), onboarding.AssignTAInput{
+		fingerprintOf(body), false, func(ctx context.Context) (int, any, error) {
+			result, err := h.deps.Onboarding.AssignTA(ctx, onboarding.AssignTAInput{
 				ClassID: classID, Email: body, ActorID: authn.Principal.User.ID, Now: now,
 			})
 			if err != nil {
@@ -496,6 +525,10 @@ func (h *api) adminRemoveTA(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	if h.deps.Onboarding == nil {
+		writeOnboardingUnavailable(w, r)
+		return
+	}
 	now := h.now()
 	hour := access.WindowStart(now, time.Hour)
 	if attempts, err := h.deps.Onboarding.TakeRateLimit(r.Context(), bucketAdminChange, authn.Principal.User.ID, hour); err != nil {
@@ -506,8 +539,8 @@ func (h *api) adminRemoveTA(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.replayable(w, r, authn.Principal.User.ID, "onboarding.remove-ta", classID+"/"+userID, key,
-		fingerprintOf(classID, userID), false, func() (int, any, error) {
-			result, err := h.deps.Onboarding.RemoveTA(r.Context(), onboarding.RemoveTAInput{
+		fingerprintOf(classID, userID), false, func(ctx context.Context) (int, any, error) {
+			result, err := h.deps.Onboarding.RemoveTA(ctx, onboarding.RemoveTAInput{
 				ClassID: classID, UserID: userID, ActorID: authn.Principal.User.ID, Now: now,
 			})
 			if err != nil {
@@ -518,6 +551,10 @@ func (h *api) adminRemoveTA(w http.ResponseWriter, r *http.Request) {
 				RemovedAt: labs.FormatInstant(result.RemovedAt),
 			}, nil
 		})
+}
+
+func writeOnboardingUnavailable(w http.ResponseWriter, r *http.Request) {
+	writeProblem(w, http.StatusServiceUnavailable, "unavailable", "Service unavailable", "Onboarding is temporarily unavailable.", r.URL.Path)
 }
 
 func (h *api) requireAdmin(w http.ResponseWriter, r *http.Request) bool {
@@ -648,8 +685,37 @@ func (h *api) replayable(
 	r *http.Request,
 	actorID, operation, resource, key, fingerprint string,
 	concealed bool,
-	mutate func() (int, any, error),
+	mutate func(ctx context.Context) (int, any, error),
 ) {
+	if atomic, ok := h.deps.Onboarding.(onboarding.AtomicReplayStore); ok {
+		record, err := atomic.WithOnboardingReplay(
+			r.Context(), actorID, operation, resource, key, fingerprint,
+			func(ctx context.Context) (int, []byte, error) {
+				status, body, err := mutate(ctx)
+				if err != nil {
+					return 0, nil, err
+				}
+				payload, err := json.Marshal(body)
+				if err != nil {
+					return 0, nil, err
+				}
+				return status, payload, nil
+			},
+		)
+		if err != nil {
+			if errors.Is(err, onboarding.ErrReplayMismatch) {
+				writeConflict(w, r)
+				return
+			}
+			writeOnboardingError(w, r, err, concealed)
+			return
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(record.Status)
+		_, _ = w.Write(record.Body)
+		return
+	}
 	record, found, err := h.deps.Onboarding.FindOnboardingReplay(r.Context(), actorID, operation, resource, key)
 	if err != nil {
 		writeInternal(w, r)
@@ -666,7 +732,7 @@ func (h *api) replayable(
 		_, _ = w.Write(record.Body)
 		return
 	}
-	status, body, err := mutate()
+	status, body, err := mutate(r.Context())
 	if err != nil {
 		writeOnboardingError(w, r, err, concealed)
 		return

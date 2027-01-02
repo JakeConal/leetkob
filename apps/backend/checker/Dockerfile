@@ -8,7 +8,7 @@
 # system include paths; the Go binary is static and the analyzer runs as a
 # child process. The image contains no provider credential and requires no
 # Docker socket at runtime. Marking traffic uses the operator's HTTPS proxy.
-FROM golang@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea AS build
+FROM golang@sha256:69a66737734b5ce5a8fd0d5f4a6f2cfa052d4c5771d9617947b0603680551deb AS build
 
 WORKDIR /src
 ENV CGO_ENABLED=0 \
@@ -24,7 +24,7 @@ COPY internal ./internal
 RUN go build -o /checker ./cmd/checker \
     && go build -o /analyze-isolated ./cmd/analyze-isolated
 
-FROM debian@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2
+FROM debian@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2 AS runtime
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
@@ -58,3 +58,9 @@ ENV CHECKER_ANALYZER=/usr/local/bin/parser-launcher \
 
 USER 65534:65534
 ENTRYPOINT ["/checker"]
+
+FROM runtime AS local-analyzer
+WORKDIR /work
+ENTRYPOINT []
+
+FROM runtime AS checker

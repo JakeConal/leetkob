@@ -22,10 +22,19 @@ func clientHost(remoteAddr, forwarded string, trusted []netip.Prefix) string {
 	if !within(peer, trusted) {
 		return peer.String()
 	}
-	for _, candidate := range strings.Split(forwarded, ",") {
-		address, err := netip.ParseAddr(strings.TrimSpace(candidate))
-		if err == nil {
-			return address.Unmap().String()
+	parts := strings.Split(forwarded, ",")
+	for i := len(parts) - 1; i >= 0; i-- {
+		candidate := strings.TrimSpace(parts[i])
+		if candidate == "" {
+			continue
+		}
+		address, err := netip.ParseAddr(candidate)
+		if err != nil {
+			return peer.String()
+		}
+		address = address.Unmap()
+		if !within(address, trusted) {
+			return address.String()
 		}
 	}
 	return peer.String()

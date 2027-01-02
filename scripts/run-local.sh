@@ -33,12 +33,12 @@ node -e 'const [a,b]=process.versions.node.split(".").map(Number);if(a<22||(a===
   echo 'Node.js 22.13 or later is required.' >&2; exit 1;
 }
 GO_COMMAND="${LOCAL_GO_BIN:-$(command -v go || true)}"
-if [[ ( -z "$GO_COMMAND" || "$("$GO_COMMAND" version 2>/dev/null || true)" != 'go version go1.27.4 '* ) &&
+if [[ ( -z "$GO_COMMAND" || "$("$GO_COMMAND" version 2>/dev/null || true)" != 'go version go1.27.5 '* ) &&
       -z "${LOCAL_GO_BIN:-}" && -x /snap/go/current/bin/go ]]; then
   GO_COMMAND=/snap/go/current/bin/go
 fi
-if [[ -z "$GO_COMMAND" || "$("$GO_COMMAND" version 2>/dev/null || true)" != 'go version go1.27.4 '* ]]; then
-  echo 'Go 1.27.4 is required. Set LOCAL_GO_BIN to its executable.' >&2
+if [[ -z "$GO_COMMAND" || "$("$GO_COMMAND" version 2>/dev/null || true)" != 'go version go1.27.5 '* ]]; then
+  echo 'Go 1.27.5 is required. Set LOCAL_GO_BIN to its executable.' >&2
   exit 1
 fi
 
@@ -51,15 +51,15 @@ node -e 'const p=process.argv.slice(1).map(Number);if(p.some(v=>!Number.isIntege
 }
 
 LOCAL_STATE="$PROJECT_DIR/.local-dev/v2"
-mkdir -p "$LOCAL_STATE/bin" "$LOCAL_STATE/logs" "$LOCAL_STATE/work"
+mkdir -p "$LOCAL_STATE/bin" "$LOCAL_STATE/logs" "$LOCAL_STATE/work" "$LOCAL_STATE/inbox"
 exec 9>"$LOCAL_STATE/run.lock"
 flock -n 9 || { echo 'The local launcher is already running.' >&2; exit 1; }
 
 # Generate only a synthetic local credential; never inherit an existing secret.
-node --input-type=module - "$LOCAL_STATE/database-password" <<'NODE'
+node --input-type=module - "$LOCAL_STATE/database-password" "$LOCAL_STATE/onboarding-mail-key" <<'NODE'
 import { randomBytes } from 'node:crypto';
 import { writeFileSync, existsSync } from 'node:fs';
-for (const path of [process.argv[2], process.argv[2] + '-worker']) {
+for (const path of [process.argv[2], process.argv[2] + '-worker', process.argv[3]]) {
   if (!existsSync(path)) writeFileSync(path, randomBytes(32).toString('base64url'), {mode: 0o600, flag: 'wx'});
 }
 NODE
@@ -114,6 +114,7 @@ fi
 ANALYZER_INPUTS="$(sha256sum apps/backend/checker/Dockerfile scripts/local-analyzer.Dockerfile \
   apps/backend/cmd/analyze-isolated/*.go apps/backend/internal/checker/hardrule/*.go \
   apps/backend/internal/checker/schema/*.go apps/backend/native/cpp-analyzer/analyzer.c \
+  apps/backend/native/parser-launcher/launcher.c \
   apps/backend/go.mod apps/backend/go.sum | sha256sum)"
 ANALYZER_INPUTS="${ANALYZER_INPUTS%% *}"
 if [[ "$(local_docker image inspect --format '{{index .Config.Labels "org.leetkob.local-analyzer.inputs"}}' leetkob-local-analyzer:pa3 2>/dev/null || true)" != "$ANALYZER_INPUTS" ]]; then
@@ -122,7 +123,7 @@ if [[ "$(local_docker image inspect --format '{{index .Config.Labels "org.leetko
     --label "org.leetkob.local-analyzer.inputs=$ANALYZER_INPUTS" -t leetkob-local-analyzer:pa3 apps/backend
 fi
 echo 'Building local Go commands...'
-for executable in api worker provision; do
+for executable in api worker provision mail-dispatcher; do
   (cd apps/backend && CGO_ENABLED=0 GOTOOLCHAIN=local "$GO_COMMAND" build -o "$LOCAL_STATE/bin/$executable" "./cmd/$executable")
 done
 echo 'Starting the local database...'
@@ -166,9 +167,14 @@ wait_for() {
 }
 
 start_service api env -i PATH="$PATH" DATABASE_URL="$LOCAL_DATABASE" \
-  API_HOST=127.0.0.1 PORT="$LOCAL_API_PORT" WEB_ORIGIN="$LOCAL_ORIGIN" SECURE_COOKIES=0 \
+  PA5_OBSERVER_IDS="${PA5_OBSERVER_IDS:-}" \
+  API_HOST=127.0.0.1 PORT="$LOCAL_API_PORT" WEB_ORIGIN="$LOCAL_ORIGIN" LOCAL_WEB_ORIGIN_ALIASES=1 \
+  ONBOARDING_MAIL_KEY_FILE="$LOCAL_STATE/onboarding-mail-key" \
   "$LOCAL_STATE/bin/api"
 wait_for "http://127.0.0.1:$LOCAL_API_PORT/healthz"
+start_service mail-dispatcher env -i PATH="$PATH" DATABASE_URL="$LOCAL_DATABASE" \
+  ONBOARDING_MAIL_KEY_FILE="$LOCAL_STATE/onboarding-mail-key" \
+  "$LOCAL_STATE/bin/mail-dispatcher" -local-inbox "$LOCAL_STATE/inbox"
 
 compose exec -T postgres psql -v ON_ERROR_STOP=1 -U leetkob_local -d leetkob_local \
   < apps/backend/db/002_worker_permissions.sql >/dev/null
@@ -182,6 +188,7 @@ start_service worker env -i PATH="$PATH" DATABASE_URL="$LOCAL_WORKER_DATABASE" M
 
 echo 'Starting Next.js locally...'
 start_service web env -i PATH="$PATH" PA3_API_ORIGIN="http://127.0.0.1:$LOCAL_API_PORT" NEXT_TELEMETRY_DISABLED=1 \
+  LEETKOB_COMMIT="${LEETKOB_COMMIT:-}" \
   node "$PROJECT_DIR/node_modules/next/dist/bin/next" dev "$PROJECT_DIR/apps/web" \
   --hostname 127.0.0.1 --port "$LOCAL_WEB_PORT"
 wait_for "$LOCAL_ORIGIN/live"
@@ -191,6 +198,7 @@ if (( WITH_SMOKE )); then node scripts/e2e.mjs smoke; fi
 echo
 echo "Application ready: $LOCAL_ORIGIN/live"
 echo "Synthetic accounts/passwords and lab links: $LOCAL_STATE/state.json"
+echo "Local verification and invitation emails: $LOCAL_STATE/inbox/"
 echo "Logs: $LOCAL_STATE/logs/"
 echo 'Press Ctrl+C to stop the application. The database volume is retained.'
 # Monitor all services so an unexpected exit fails the launcher.

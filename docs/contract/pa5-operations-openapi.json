@@ -1,0 +1,1017 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "LeeTKOB PA#5 operations API",
+    "version": "1.0.0",
+    "description": "Read-only diagnostics for a server-allowlisted student session with no current class memberships."
+  },
+  "servers": [
+    {
+      "url": "https://leetkob.example"
+    }
+  ],
+  "security": [
+    {
+      "cookieAuth": []
+    }
+  ],
+  "paths": {
+    "/v2/operations/metrics": {
+      "get": {
+        "operationId": "readOperationsMetrics",
+        "summary": "Read time-windowed metrics and the current queue and budget.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Inclusive start. Defaults to one hour before to. The interval is at most seven days.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Exclusive end. Defaults to the server clock. Future values are rejected.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "labId",
+            "in": "query",
+            "description": "Select one lab by UUID. Omit for all labs.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Metrics from a consistent read-only PostgreSQL snapshot.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Metrics"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthenticationRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/RoleRequired"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v2/operations/submissions/{submissionId}": {
+      "get": {
+        "operationId": "readSubmissionTrace",
+        "summary": "Find structured diagnostic events and span links by submission ID.",
+        "parameters": [
+          {
+            "name": "submissionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Recorded logs sorted by completion time and spans sorted by start time.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionTrace"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthenticationRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/RoleRequired"
+          },
+          "404": {
+            "$ref": "#/components/responses/ResourceNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v2/operations/alerts": {
+      "get": {
+        "operationId": "readOperationsAlerts",
+        "summary": "Read the latest global SLO measurement and durable alert history.",
+        "responses": {
+          "200": {
+            "description": "Latest completed evaluation and up to 100 alerts, newest first.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Alerts"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthenticationRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/RoleRequired"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "cookieAuth": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "leetkob_session"
+      }
+    },
+    "schemas": {
+      "Metrics": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "from",
+          "to",
+          "observedAt",
+          "labId",
+          "requests",
+          "queue",
+          "judge",
+          "model",
+          "findings"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "observedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "labId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "requests": {
+            "$ref": "#/components/schemas/RequestMetrics"
+          },
+          "queue": {
+            "$ref": "#/components/schemas/QueueMetrics"
+          },
+          "judge": {
+            "$ref": "#/components/schemas/JudgeMetrics"
+          },
+          "model": {
+            "$ref": "#/components/schemas/ModelMetrics"
+          },
+          "findings": {
+            "$ref": "#/components/schemas/FindingMetrics"
+          }
+        }
+      },
+      "RequestMetrics": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["count", "ratePerSecond", "clientErrors", "serverErrors"],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "ratePerSecond": {
+            "type": "number",
+            "minimum": 0
+          },
+          "clientErrors": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "serverErrors": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "QueueMetrics": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["judge", "check"],
+        "properties": {
+          "judge": {
+            "$ref": "#/components/schemas/QueueState"
+          },
+          "check": {
+            "$ref": "#/components/schemas/QueueState"
+          }
+        }
+      },
+      "QueueState": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["depth", "oldestAgeSeconds", "drainedAt"],
+        "properties": {
+          "depth": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "oldestAgeSeconds": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "drainedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "JudgeMetrics": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["count", "p50Ms", "p95Ms"],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "p50Ms": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "p95Ms": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "ModelMetrics": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "calls",
+          "submissions",
+          "errors",
+          "timeouts",
+          "capBlockedSubmissions",
+          "p50Ms",
+          "p95Ms",
+          "costMicros",
+          "reservedMicros",
+          "pendingReservations",
+          "unknownCostReservations",
+          "unknownCostMicros",
+          "settledToDateMicros",
+          "chargedMicros",
+          "capMicros"
+        ],
+        "properties": {
+          "calls": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "submissions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "errors": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "timeouts": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "capBlockedSubmissions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "p50Ms": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "p95Ms": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "costMicros": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "reservedMicros": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "pendingReservations": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unknownCostReservations": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unknownCostMicros": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "chargedMicros": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "capMicros": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "settledToDateMicros": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "FindingMetrics": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["total", "unsure", "unsureShare"],
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unsure": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unsureShare": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "SubmissionTrace": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["submissionId", "logs", "spans"],
+        "properties": {
+          "submissionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "logs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubmissionLog"
+            }
+          },
+          "spans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubmissionSpan"
+            }
+          }
+        }
+      },
+      "OperationName": {
+        "type": "string",
+        "enum": [
+          "http.request",
+          "judge.queue",
+          "judge.sandbox",
+          "judge.store",
+          "check.queue",
+          "check.run",
+          "check.analyzer",
+          "check.hard_rules",
+          "model.call",
+          "model.budget",
+          "model.offline",
+          "check.store"
+        ]
+      },
+      "SpanStatus": {
+        "type": "string",
+        "enum": ["ok", "error", "timeout", "cancelled", "stale", "rejected"]
+      },
+      "Service": {
+        "type": "string",
+        "enum": ["api", "worker"]
+      },
+      "SubmissionLog": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "time",
+          "level",
+          "service",
+          "submissionId",
+          "traceId",
+          "event",
+          "status",
+          "attempt"
+        ],
+        "properties": {
+          "time": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "level": {
+            "type": "string",
+            "enum": ["info", "warn", "error"]
+          },
+          "service": {
+            "$ref": "#/components/schemas/Service"
+          },
+          "submissionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "traceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "event": {
+            "$ref": "#/components/schemas/OperationName"
+          },
+          "status": {
+            "$ref": "#/components/schemas/SpanStatus"
+          },
+          "attempt": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "modelAttempt": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "httpStatus": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 599
+          },
+          "method": {
+            "type": "string"
+          },
+          "route": {
+            "type": "string"
+          }
+        }
+      },
+      "SubmissionSpan": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "traceId",
+          "spanId",
+          "parentSpanId",
+          "service",
+          "name",
+          "startedAt",
+          "endedAt",
+          "durationMs",
+          "status",
+          "attempt"
+        ],
+        "properties": {
+          "traceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "spanId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "parentSpanId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "service": {
+            "$ref": "#/components/schemas/Service"
+          },
+          "name": {
+            "$ref": "#/components/schemas/OperationName"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "durationMs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "status": {
+            "$ref": "#/components/schemas/SpanStatus"
+          },
+          "attempt": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "modelAttempt": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "model": {
+            "type": "string"
+          },
+          "inputTokens": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "outputTokens": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "costMicros": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "verdict": {
+            "type": "string",
+            "enum": ["AC", "WA", "TLE", "CE", "RE", "MLE"]
+          }
+        }
+      },
+      "Alerts": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["slo", "history"],
+        "properties": {
+          "slo": {
+            "$ref": "#/components/schemas/SLOStatus"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Alert"
+            },
+            "maxItems": 100
+          }
+        }
+      },
+      "SLOStatus": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "state",
+          "target",
+          "thresholdSeconds",
+          "windowMinutes",
+          "windowStart",
+          "windowEnd",
+          "evaluatedAt",
+          "total",
+          "good",
+          "ratio"
+        ],
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": ["no-data", "healthy", "firing"]
+          },
+          "target": {
+            "const": 0.95
+          },
+          "thresholdSeconds": {
+            "const": 60
+          },
+          "windowMinutes": {
+            "const": 15
+          },
+          "windowStart": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "windowEnd": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "evaluatedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "good": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "ratio": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "Alert": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "firedAt",
+          "resolvedAt",
+          "windowStart",
+          "windowEnd",
+          "total",
+          "good",
+          "ratio"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "firedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "resolvedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "windowStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "windowEnd": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "good": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "ratio": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      },
+      "Problem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "title", "status", "detail", "instance"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "responses": {
+      "InvalidRequest": {
+        "description": "A request parameter is malformed or unsupported.",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "const": "no-store"
+            }
+          }
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                {
+                  "properties": {
+                    "type": {
+                      "const": "https://leetkob.example/problems/invalid-request"
+                    },
+                    "status": {
+                      "const": 400
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "AuthenticationRequired": {
+        "description": "No valid session was provided.",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "const": "no-store"
+            }
+          }
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                {
+                  "properties": {
+                    "type": {
+                      "const": "https://leetkob.example/problems/authentication-required"
+                    },
+                    "status": {
+                      "const": 401
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "RoleRequired": {
+        "description": "The authenticated user is not an authorized observer.",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "const": "no-store"
+            }
+          }
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                {
+                  "properties": {
+                    "type": {
+                      "const": "https://leetkob.example/problems/role-required"
+                    },
+                    "status": {
+                      "const": 403
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "ResourceNotFound": {
+        "description": "No telemetry is recorded for the submission ID.",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "const": "no-store"
+            }
+          }
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                {
+                  "properties": {
+                    "type": {
+                      "const": "https://leetkob.example/problems/resource-not-found"
+                    },
+                    "status": {
+                      "const": 404
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "InternalError": {
+        "description": "Diagnostics are temporarily unavailable.",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "const": "no-store"
+            }
+          }
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                {
+                  "properties": {
+                    "type": {
+                      "const": "https://leetkob.example/problems/internal-error"
+                    },
+                    "status": {
+                      "const": 500
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

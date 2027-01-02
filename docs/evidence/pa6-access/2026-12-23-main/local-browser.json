@@ -1,0 +1,52 @@
+{
+  "commit": "841c5bcd9ca6769bcaca296d132cf14f731ed52b",
+  "sharedProfile": {
+    "switch": "TA A to TA B to TA A",
+    "unassignedLab": 404,
+    "unassignedQueue": 404,
+    "restoredLab": 200,
+    "restoredTitleEmpty": true
+  },
+  "browser": "161.0.8219.4",
+  "matrix": [
+    {
+      "name": "TA A",
+      "labStatus": 200,
+      "queueStatus": 200,
+      "reloadMatched": true,
+      "authoring": true
+    },
+    {
+      "name": "Admin",
+      "labStatus": 200,
+      "queueStatus": 200,
+      "reloadMatched": true,
+      "authoring": false
+    },
+    {
+      "name": "Student 1",
+      "labStatus": 200,
+      "queueStatus": 404,
+      "reloadMatched": true,
+      "authoring": false
+    },
+    {
+      "name": "Student 2",
+      "labStatus": 200,
+      "queueStatus": 404,
+      "reloadMatched": true,
+      "authoring": false
+    },
+    {
+      "name": "TA B",
+      "labStatus": 404,
+      "queueStatus": 404,
+      "reloadMatched": true,
+      "authoring": false
+    }
+  ],
+  "labCreated": true,
+  "otherClassRedirects": 2,
+  "adminPublishButton": false,
+  "taPublishButton": true
+}

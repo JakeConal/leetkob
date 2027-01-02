@@ -1,6 +1,9 @@
 package mail
 
 import (
+	"crypto/rand"
+	"crypto/tls"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"net"
@@ -8,8 +11,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-
-	"crypto/tls"
 )
 
 // SMTPConfig is trusted operator configuration. It is never committed.
@@ -113,7 +114,11 @@ func buildRFC822(from, recipient string, message Message) ([]byte, error) {
 	if strings.ContainsAny(message.Subject, "\r\n") {
 		return nil, errors.New("mail: subject header injection")
 	}
-	boundary := "leetkob-onboarding-boundary"
+	var nonce [12]byte
+	if _, err := rand.Read(nonce[:]); err != nil {
+		return nil, fmt.Errorf("mail: generate boundary: %w", err)
+	}
+	boundary := "leetkob-onboarding-" + hex.EncodeToString(nonce[:])
 	var body strings.Builder
 	body.WriteString("From: " + from + "\r\n")
 	body.WriteString("To: " + recipient + "\r\n")

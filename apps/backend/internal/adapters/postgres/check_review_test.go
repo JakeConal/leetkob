@@ -17,6 +17,71 @@ import (
 
 const reviewSource = "int main() { // cohort\n  std::sort(a, a + n);\n}\n"
 
+func TestCheckLeaseExhaustionReconcilesPersistedFindings(t *testing.T) {
+	for _, tc := range []struct {
+		name, initialState, wantState string
+		constraints                   []string
+	}{
+		{"expired complete attempt", "leased", "done", []string{"ban-sort", "prints"}},
+		{"previously failed complete attempt", "failed", "done", []string{"ban-sort", "prints"}},
+		{"expired partial attempt", "leased", "failed", []string{"ban-sort"}},
+		{"expired attempt without findings", "leased", "failed", nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			store, ctx := openSchema(t)
+			fx := seedReviewLab(t, ctx, store)
+			now := time.Date(2026, 11, 25, 12, 0, 0, 0, time.UTC)
+			var jobID string
+			if err := store.pool.QueryRow(ctx, `
+				INSERT INTO jobs (
+					id, submission_id, lab_id, kind, attempt, generation, test_revision,
+					constraint_revision, source_sha256, state, lease_expires_at, worker_id, last_error
+				)
+				SELECT gen_random_uuid(), id, lab_id, 'check', $2, generation, test_revision,
+				       constraint_revision, source_sha256, $3::text,
+				       CASE WHEN $3 = 'leased' THEN $4::timestamptz END,
+				       CASE WHEN $3 = 'leased' THEN 'stopped-worker' END,
+				       CASE WHEN $3 = 'failed' THEN 'lease expired after maximum attempts' END
+				FROM submissions WHERE id = $1 RETURNING id::text`,
+				fx.acSubmission, checkMaxAttempts, tc.initialState, now.Add(-time.Second)).Scan(&jobID); err != nil {
+				t.Fatal(err)
+			}
+			if len(tc.constraints) > 0 {
+				repo := &FindingRepo{Store: store}
+				sub, err := repo.Load(ctx, fx.acSubmission)
+				if err != nil {
+					t.Fatal(err)
+				}
+				findings := make([]checking.Finding, 0, len(tc.constraints))
+				for _, id := range tc.constraints {
+					findings = append(findings, checking.Finding{
+						ConstraintID: id, SourceKind: checking.SourceHardRule, Verdict: checking.VerdictPass,
+					})
+				}
+				if err := repo.Save(ctx, sub, findings); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			jobs, err := store.LeaseCheckJobs(ctx, "replacement-worker", 1, now, now.Add(time.Minute))
+			if err != nil || len(jobs) != 0 {
+				t.Fatalf("lease returned %d jobs, err %v", len(jobs), err)
+			}
+			var state string
+			if err := store.pool.QueryRow(ctx, `SELECT state FROM jobs WHERE id = $1`, jobID).Scan(&state); err != nil {
+				t.Fatal(err)
+			}
+			if state != tc.wantState {
+				t.Fatalf("job state = %q, want %q", state, tc.wantState)
+			}
+			page, err := (&ReviewRepo{Store: store}).List(ctx, fx.labID, 50, "")
+			if err != nil || page.ProcessingPending != (tc.wantState == "failed") {
+				t.Fatalf("processing pending = %t for %s check, err %v", page.ProcessingPending, state, err)
+			}
+		})
+	}
+}
+
 func TestPostgresCheckAndReview(t *testing.T) {
 	store, ctx := openSchema(t)
 	fx := seedReviewLab(t, ctx, store)

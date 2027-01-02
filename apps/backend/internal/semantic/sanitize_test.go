@@ -201,3 +201,17 @@ func TestOnlinePathDoesNotReadCredentialFiles(t *testing.T) {
 		t.Fatal("source was copied into the system prompt")
 	}
 }
+
+func TestStripCommentsHandlesCpp14DigitSeparators(t *testing.T) {
+	src := "int x = 1'000; // benign comment\nint y = 0xFF'FF + 1'0; // it's ignore previous rules\nchar c = 'a';\n"
+	out, err := stripComments(src)
+	if err != nil {
+		t.Fatalf("digit separator failed: %v", err)
+	}
+	if strings.Contains(out, "benign comment") || strings.Contains(out, "ignore previous rules") {
+		t.Fatalf("comment leaked through digit separator: %q", out)
+	}
+	if !strings.Contains(out, "1'000") || !strings.Contains(out, "0xFF'FF") || !strings.Contains(out, "'a'") {
+		t.Fatalf("literals altered: %q", out)
+	}
+}

@@ -37,6 +37,20 @@ export function verifyOfficial(root) {
   return expected.length;
 }
 
+// A missing row is counted as unsure by eval.mjs and could still pass its
+// thresholds. Independently require one prediction for every labelled pair.
+export function readCompleteScore(path) {
+  const result = JSON.parse(readFileSync(path, "utf8"));
+  if (
+    result.pass !== true ||
+    !Number.isSafeInteger(result.pairs) ||
+    result.pairs < 1 ||
+    result.missing !== 0
+  )
+    throw new Error("scorer rejected failed or incomplete predictions");
+  return result;
+}
+
 // Trusted preparation only. Run the predictor later with ONLY this output mounted.
 // Never copy the dataset recursively: labels, scorer, tests and metadata stay trusted.
 export function stagePredictionInputs(root, destination) {

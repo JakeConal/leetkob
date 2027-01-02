@@ -1,20 +1,10 @@
 /* global window, document */
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
-import process from "node:process";
-import { resolve } from "node:path";
 import { after, before, test } from "node:test";
 import { URL } from "node:url";
+import { chromium, expect, fixtureOrigin } from "./fixture.mjs";
 
-const origin = new URL(process.env.TA_PUBLISH_TEST_ORIGIN ?? "http://127.0.0.1:31061");
-assert.equal(origin.hostname, "127.0.0.1", "Never run publication fixtures on a deployed site.");
-assert.equal(origin.protocol, "http:");
-assert.ok(process.env.TA_PUBLISH_PLAYWRIGHT_DIR);
-const requirePlaywright = createRequire(
-  resolve(process.env.TA_PUBLISH_PLAYWRIGHT_DIR, "package.json"),
-);
-const { chromium } = requirePlaywright("playwright");
-const { expect } = requirePlaywright("playwright/test");
+const origin = fixtureOrigin();
 const classA = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const classB = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const labA = "11111111-1111-4111-8111-111111111111";
@@ -123,6 +113,7 @@ async function fixture(t, options = {}) {
         },
       });
     }
+    if (/\/appeals$/.test(path)) return problem(409, "grades-not-published");
     if (/\/publish$/.test(path)) {
       assert.equal(state.role, "ta", "Only the assigned TA may publish.");
       state.posts.push({ path, headers: request.headers(), body: request.postData() });
@@ -243,7 +234,7 @@ test("class switching discards confirmation and never publishes the previous sel
   );
 });
 
-test("a late readiness response for the previous class cannot unlock the new lab", async (t) => {
+test("switching classes cancels the previous readiness request and keeps the new lab blocked", async (t) => {
   let finish;
   const delayed = new Promise((resolve) => {
     finish = resolve;
@@ -251,14 +242,18 @@ test("a late readiness response for the previous class cannot unlock the new lab
   const { page, state } = await fixture(t, { delayed });
   t.after(() => finish());
   await expect(page.getByRole("button", { name: "Publish lab", exact: true })).toBeDisabled();
+  const previousPath = `/v2/labs/${labA}/reviews`;
+  await expect.poll(() => state.reads.includes(previousPath)).toBe(true);
+  const previousReadCancelled = page.waitForEvent(
+    "requestfailed",
+    (request) => new URL(request.url()).pathname === previousPath,
+  );
   state.reviewPending = 4;
   await page.getByLabel("Class", { exact: true }).selectOption(classB);
+  const cancelled = await previousReadCancelled;
+  assert.match(cancelled.failure()?.errorText ?? "", /ERR_ABORTED/);
   await expect(page.getByText("Pending reviews: 4", { exact: true })).toBeVisible();
-  const oldResponse = page.waitForResponse((response) =>
-    response.url().includes(`${labA}/reviews`),
-  );
   finish();
-  await oldResponse;
   await expect(page.getByRole("heading", { name: "Searching lab" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Publish lab", exact: true })).toBeDisabled();
   assert.equal(state.posts.length, 0);
@@ -398,7 +393,7 @@ test("administrator observes live readiness across classes without publication o
   );
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
   assert.equal(
-    state.reads.some((p) => p.endsWith("/grades/me") || p.endsWith("/publish")),
+    state.reads.some((p) => /\/grades\/me(?:\/detail)?$/.test(p) || p.endsWith("/publish")),
     false,
   );
   assert.equal(state.posts.length, 0);

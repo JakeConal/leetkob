@@ -1,0 +1,8 @@
+**
+!apps/backend/go.mod
+!apps/backend/go.sum
+!apps/backend/cmd/pa6-demo/**
+!apps/backend/internal/**
+!apps/backend/db/**
+**/.env
+**/.env.*

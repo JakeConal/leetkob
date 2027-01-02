@@ -201,7 +201,8 @@ func (s *Store) ReadLab(ctx context.Context, userID, role, labID string, now tim
 	err := s.pool.QueryRow(ctx, `
 		SELECT l.id::text, l.class_id::text, l.title, l.statement,
 		       l.opens_at, l.deadline, l.current_revision,
-		       l.cpu_seconds, l.memory_mib, l.constraint_revision, l.test_revision
+		       l.cpu_seconds, l.memory_mib, l.constraint_revision, l.test_revision,
+		       CASE WHEN $6::bool THEN l.budget_cap_micros ELSE 0 END
 		FROM labs l
 		WHERE l.id = $1::uuid
 		  AND ($3::bool OR l.opens_at <= $4)
@@ -214,10 +215,10 @@ func (s *Store) ReadLab(ctx context.Context, userID, role, labID string, now tim
 		        AND m.removed_at IS NULL
 		    )
 		  )`,
-		labID, userID, staff, now.UTC(), observer).Scan(
+		labID, userID, staff, now.UTC(), observer, role == access.RoleTA).Scan(
 		&lab.ID, &lab.ClassID, &lab.Title, &lab.Statement,
 		&lab.OpensAt, &lab.Deadline, &lab.Revision,
-		&lab.CPUSeconds, &lab.MemoryMiB, &constraintRevision, &testRevision)
+		&lab.CPUSeconds, &lab.MemoryMiB, &constraintRevision, &testRevision, &lab.BudgetCapMicros)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return labs.VisibleLab{}, false, nil
 	}

@@ -156,3 +156,25 @@ func mustJSON(t *testing.T, body map[string]any) []byte {
 	}
 	return encoded
 }
+
+func TestLabBudgetCapBoundaries(t *testing.T) {
+	base := string(mustJSON(t, baseRequest()))
+	withLimit := func(extra string) []byte {
+		return []byte(strings.Replace(base, `"cpuSeconds":`, extra+`,"cpuSeconds":`, 1))
+	}
+	for _, extra := range []string{
+		`"budgetCapMicros":0`, `"budgetCapMicros":-1`, `"budgetCapMicros":250001`,
+		`"budgetCapMicros":1.5`, `"budgetCapMicros":"1"`, `"budgetCapMicros":null`,
+		`"BudgetCapMicros":1`, `"budgetCapMicros":1,"budgetCapMicros":2`, `"budgetCapMicros":1,"other":0`,
+	} {
+		if _, err := Validate(withLimit(extra)); !errors.Is(err, ErrInvalid) {
+			t.Errorf("accepted invalid limit %s", extra)
+		}
+	}
+	for _, raw := range [][]byte{[]byte(base), withLimit(`"budgetCapMicros":250000`)} {
+		draft, err := Validate(raw)
+		if err != nil || draft.BudgetCapMicros != 250000 {
+			t.Fatalf("cap = %d, err = %v", draft.BudgetCapMicros, err)
+		}
+	}
+}

@@ -14,6 +14,7 @@ import (
 
 	"github.com/JakeConal/leetkob/backend/internal/domain"
 	"github.com/JakeConal/leetkob/backend/internal/judge"
+	"github.com/JakeConal/leetkob/backend/internal/publication"
 	"github.com/JakeConal/leetkob/backend/internal/submit"
 )
 
@@ -127,6 +128,17 @@ func TestSubmissionAcceptanceAndJudgeRecovery(t *testing.T) {
 	}
 }
 
+// Observe the leased job before the executor returns and the verdict commits.
+type observedJudge struct {
+	judge.Executor
+	onExecute func(domain.Job)
+}
+
+func (j observedJudge) Execute(ctx context.Context, job domain.Job) (judge.Result, error) {
+	j.onExecute(job)
+	return j.Executor.Execute(ctx, job)
+}
+
 func TestStopSubmitRestartStoresOneVerdict(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	t.Cleanup(cancel)
@@ -141,7 +153,9 @@ func TestStopSubmitRestartStoresOneVerdict(t *testing.T) {
 	handler := newHandler(store, clock, world)
 
 	// The worker is stopped. The queued submission survives a new connection.
-	rec := postSubmission(t, handler, "student", world.labID, "submit-0010-aaaa", `{"source":"COMPLIANT\n"}`)
+	const key = "submit-0010-aaaa"
+	const payload = `{"source":"COMPLIANT\n"}`
+	rec := postSubmission(t, handler, "student", world.labID, key, payload)
 	if rec.Code != http.StatusAccepted {
 		t.Fatalf("status = %d %s", rec.Code, rec.Body.String())
 	}
@@ -155,12 +169,53 @@ func TestStopSubmitRestartStoresOneVerdict(t *testing.T) {
 		t.Fatalf("durable queued rows = %d", got)
 	}
 
+	expectPending := func(state string) {
+		t.Helper()
+		res := getSubmission(t, handler, "student", accepted.ID)
+		var view struct {
+			ID, LabID, State string
+			Judge            json.RawMessage
+		}
+		if err := json.Unmarshal(res.Body.Bytes(), &view); err != nil {
+			t.Fatal(err)
+		}
+		if res.Code != http.StatusOK || view.ID != accepted.ID || view.LabID != world.labID || view.State != state || view.Judge != nil {
+			t.Fatalf("expected %s without a verdict, got %d %s", state, res.Code, res.Body.String())
+		}
+	}
+	expectPending("queued")
+	if accepted.State != "queued" || countRows(t, ctx, restarted, "SELECT count(*) FROM jobs WHERE submission_id=$1 AND kind='judge' AND state='pending' AND attempt=0", accepted.ID) != 1 {
+		t.Fatal("stopped worker must leave one unleased judge job")
+	}
+	if countRows(t, ctx, restarted, "SELECT count(*) FROM judge_verdicts WHERE submission_id=$1", accepted.ID) != 0 {
+		t.Fatal("verdict exists before worker restart")
+	}
+	replay := func() {
+		t.Helper()
+		retry := postSubmission(t, handler, "student", world.labID, key, payload)
+		if retry.Code != http.StatusAccepted || decodeAccept(t, retry.Body.Bytes()) != accepted {
+			t.Fatalf("lost response retry changed the receipt: %d %s", retry.Code, retry.Body.String())
+		}
+	}
+	replay()
+	executions := 0
+	started := opens.Add(2 * time.Minute)
 	worker := &judge.Worker{
-		Queue:    restarted,
-		Exec:     sourceJudge{store: restarted},
+		Queue: restarted,
+		Exec: observedJudge{Executor: sourceJudge{store: restarted}, onExecute: func(job domain.Job) {
+			executions++
+			if job.SubmissionID != accepted.ID || job.Attempt != 1 {
+				t.Errorf("unexpected lease: %s attempt %d", job.SubmissionID, job.Attempt)
+			}
+			expectPending("judging")
+			competing, err := store.LeaseJudgeJobs(ctx, "other-worker", 1, started, started.Add(time.Minute))
+			if err != nil || len(competing) != 0 {
+				t.Errorf("competing worker leased %d jobs: %v", len(competing), err)
+			}
+		}},
 		ID:       "worker-restart",
 		LeaseFor: time.Minute,
-		Now:      func() time.Time { return opens.Add(2 * time.Minute) },
+		Now:      func() time.Time { return started },
 	}
 	n, err := worker.Process(ctx)
 	if err != nil || n != 1 {
@@ -169,8 +224,9 @@ func TestStopSubmitRestartStoresOneVerdict(t *testing.T) {
 	if got := countRows(t, ctx, store, `SELECT count(*) FROM judge_verdicts WHERE submission_id = $1`, accepted.ID); got != 1 {
 		t.Fatalf("verdict sets = %d", got)
 	}
-	// Restarting the worker delivers the finished job again and must not
-	// insert a second verdict set.
+	// Even a replay after completion must not requeue the finished submission.
+	replay()
+	worker.ID = "worker-after-restart"
 	n, err = worker.Process(ctx)
 	if err != nil || n != 0 {
 		t.Fatalf("second process = %d, %v", n, err)
@@ -182,6 +238,12 @@ func TestStopSubmitRestartStoresOneVerdict(t *testing.T) {
 		t.Fatalf("test rows = %d", got)
 	}
 
+	if executions != 1 || countRows(t, ctx, restarted, "SELECT count(*) FROM jobs WHERE submission_id=$1 AND kind='judge' AND state='done' AND attempt=1", accepted.ID) != 1 {
+		t.Fatalf("expected one completed judge attempt, got %d executions", executions)
+	}
+	if got := countRows(t, ctx, restarted, "SELECT count(*) FROM jobs WHERE submission_id=$1 AND kind='check'", accepted.ID); got != 1 {
+		t.Fatalf("downstream checker jobs = %d", got)
+	}
 	view := getSubmission(t, handler, "student", accepted.ID)
 	if view.Code != http.StatusOK {
 		t.Fatalf("get = %d %s", view.Code, view.Body.String())
@@ -228,11 +290,11 @@ func TestLateAttemptCannotCommitAndDuplicateDoesNotMultiply(t *testing.T) {
 		t.Fatalf("second lease = %+v, %v", second, err)
 	}
 	current := judge.Result{Verdict: judge.VerdictWA, Tests: []judge.TestResult{{ID: "hidden", Verdict: judge.VerdictWA, TimeMS: 5}}}
-	if err := store.CommitVerdict(ctx, second[0], current); err != nil {
+	if err := store.CommitVerdict(ctx, second[0], current, secondAt.Add(time.Second)); err != nil {
 		t.Fatal(err)
 	}
 	stale := judge.Result{Verdict: judge.VerdictAC, Tests: []judge.TestResult{{ID: "hidden", Verdict: judge.VerdictAC, TimeMS: 1}}}
-	if err := store.CommitVerdict(ctx, first[0], stale); !errors.Is(err, judge.ErrStaleAttempt) {
+	if err := store.CommitVerdict(ctx, first[0], stale, secondAt.Add(2*time.Second)); !errors.Is(err, judge.ErrStaleAttempt) {
 		t.Fatalf("stale commit err = %v", err)
 	}
 	if got := countRows(t, ctx, store, `SELECT count(*) FROM judge_verdicts WHERE submission_id = $1 AND aggregate_verdict = 'WA'`, accepted.ID); got != 1 {
@@ -243,7 +305,7 @@ func TestLateAttemptCannotCommitAndDuplicateDoesNotMultiply(t *testing.T) {
 	}
 	// Duplicate delivery of the committed attempt does not add a row, and it
 	// cannot replace WA with AC.
-	if err := store.CommitVerdict(ctx, second[0], stale); err != nil {
+	if err := store.CommitVerdict(ctx, second[0], stale, secondAt.Add(3*time.Second)); err != nil {
 		t.Fatal(err)
 	}
 	if got := countRows(t, ctx, store, `SELECT count(*) FROM judge_verdicts WHERE submission_id = $1`, accepted.ID); got != 1 {
@@ -287,7 +349,7 @@ func TestInfrastructureFailureIsNotAStudentVerdict(t *testing.T) {
 	if got := countRows(t, ctx, store, `SELECT count(*) FROM judge_verdicts WHERE submission_id = $1`, accepted.ID); got != 0 {
 		t.Fatalf("infrastructure wrote %d verdicts", got)
 	}
-	if got := countRows(t, ctx, store, `SELECT count(*) FROM submissions WHERE id = $1 AND judge_verdict IS NULL AND infrastructure_error <> ''`, accepted.ID); got != 1 {
+	if got := countRows(t, ctx, store, `SELECT count(*) FROM submissions WHERE id = $1 AND state = 'judging' AND judge_verdict IS NULL AND infrastructure_error <> ''`, accepted.ID); got != 1 {
 		t.Fatalf("visible infrastructure rows = %d", got)
 	}
 	view := getSubmission(t, handler, "student", accepted.ID)
@@ -298,8 +360,8 @@ func TestInfrastructureFailureIsNotAStudentVerdict(t *testing.T) {
 	if _, ok := body["judge"]; ok {
 		t.Fatalf("infrastructure failure was shown as a judge result: %s", view.Body.String())
 	}
-	if body["state"] == "judged" {
-		t.Fatalf("state = %v", body["state"])
+	if body["state"] != "infrastructure-failed" {
+		t.Fatalf("state = %v, want infrastructure-failed", body["state"])
 	}
 }
 
@@ -424,13 +486,13 @@ func TestLaterWAStaysCountedWhenEarlierACFinishesLast(t *testing.T) {
 	if err := store.CommitVerdict(ctx, waJob, judge.Result{
 		Verdict: judge.VerdictWA,
 		Tests:   []judge.TestResult{{ID: "hidden", Verdict: judge.VerdictWA, TimeMS: 3}},
-	}); err != nil {
+	}, now.Add(time.Second)); err != nil {
 		t.Fatal(err)
 	}
 	if err := store.CommitVerdict(ctx, acJob, judge.Result{
 		Verdict: judge.VerdictAC,
 		Tests:   []judge.TestResult{{ID: "hidden", Verdict: judge.VerdictAC, TimeMS: 2}},
-	}); err != nil {
+	}, now.Add(2*time.Second)); err != nil {
 		t.Fatal(err)
 	}
 	if countedSubmission(t, ctx, store, world) != waID {
@@ -545,6 +607,36 @@ func TestEnrollmentDeadlineEdgesAndRollback(t *testing.T) {
 	}
 	if got := countRows(t, ctx, store, `SELECT count(*) FROM jobs WHERE source_sha256 = $1`, shaOf("rolled-back\n")); got != 0 {
 		t.Fatalf("rolled-back job visible, count %d", got)
+	}
+}
+
+func TestPublicationWaitsOnlyForLeasesOpenedBeforeDeadline(t *testing.T) {
+	store, ctx := openSchema(t)
+	deadline := time.Date(2026, 11, 25, 15, 0, 0, 0, time.UTC)
+	world := seedLab(t, ctx, store, deadline.Add(-time.Hour), deadline)
+	early, err := store.BeginAdmission(ctx, world.studentID, world.labID, deadline.Add(-time.Second), deadline.Add(time.Minute))
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := deadline.Add(time.Second)
+	for _, opened := range []time.Time{deadline, now} {
+		if _, err := store.BeginAdmission(ctx, world.studentID, world.labID, opened, opened.Add(time.Minute)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	repo := &PublicationRepo{Store: store}
+	input := publication.PublishInput{
+		LabID: world.labID, ActorID: world.taID, Now: now,
+		IdempotencyKey: "publish-after-admission", Fingerprint: "empty-request",
+	}
+	if _, err := repo.Publish(ctx, input); !errors.Is(err, publication.ErrProcessingIncomplete) {
+		t.Fatalf("publish with an open pre-deadline lease: %v", err)
+	}
+	if err := store.AbortAdmission(ctx, early.ID, now); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := repo.Publish(ctx, input); err != nil {
+		t.Fatalf("publish with only post-deadline leases: %v", err)
 	}
 }
 

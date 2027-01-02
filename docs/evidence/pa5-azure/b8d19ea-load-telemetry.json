@@ -1,0 +1,905 @@
+{
+  "commit": "b8d19eac89801e1ebb3f6ee67aeda95bad46f115",
+  "labId": "701ab9a0-578f-40b5-8bad-aadd7cabedf7",
+  "origin": "https://leetkob-pa3-21ae08a0.southeastasia.cloudapp.azure.com",
+  "loadGenerator": "Docker on vm-leetkob-pa3 via public HTTPS, no bind mounts",
+  "loadResultWithoutStudentLedger": {
+    "event": "load_result",
+    "status": "passed",
+    "startedAt": "2026-12-13T14:45:13.601Z",
+    "finishedAt": "2026-12-13T14:52:36.515Z",
+    "elapsedMs": 442914,
+    "baseUrl": "https://leetkob-pa3-21ae08a0.southeastasia.cloudapp.azure.com",
+    "startCommit": "b8d19eac89801e1ebb3f6ee67aeda95bad46f115",
+    "endCommit": "b8d19eac89801e1ebb3f6ee67aeda95bad46f115",
+    "versionChanged": false,
+    "labId": "701ab9a0-578f-40b5-8bad-aadd7cabedf7",
+    "expectedStudents": 80,
+    "initialSent": 80,
+    "initialSendSpreadMs": 22,
+    "storageReceiptSpreadMs": 1792,
+    "acknowledged": 80,
+    "accepted": 80,
+    "finalJudgeResults": 80,
+    "judgeVerdicts": {
+      "AC": 80
+    },
+    "failed": 0,
+    "failedByStatus": {},
+    "unfinished": 0,
+    "unresolvedAdmissions": 0,
+    "auditedStudents": 80,
+    "historiesReconciled": true,
+    "duplicateSubmissions": 0,
+    "confirmedDuplicateSubmissions": 0,
+    "accountsWithDuplicates": 0,
+    "labSubmissionsObserved": 80,
+    "latencyMs": {
+      "samples": 80,
+      "p50": 159693,
+      "p95": 307929
+    },
+    "model": {
+      "calls": 80,
+      "submissions": 80,
+      "errors": 50,
+      "timeouts": 0,
+      "capBlockedSubmissions": 0,
+      "costMicros": 0,
+      "reservedMicros": 0,
+      "pendingReservations": 0,
+      "unknownCostReservations": 50,
+      "unknownCostMicros": 0,
+      "chargedMicros": 0,
+      "capMicros": 250000
+    },
+    "queue": {
+      "judge": {
+        "depth": 0,
+        "oldestAgeSeconds": null,
+        "drainedAt": "2026-12-13T14:50:35.335838Z",
+        "drainMsFromFirstReceipt": 317858
+      },
+      "check": {
+        "depth": 0,
+        "oldestAgeSeconds": null,
+        "drainedAt": "2026-12-13T14:52:34.788144Z",
+        "drainMsFromFirstReceipt": 437311
+      }
+    },
+    "metricsObservedAt": "2026-12-13T14:52:36.502703935Z",
+    "metricsAfterSubmissions": true,
+    "queueAndOpenModelReservationsDrained": true,
+    "attemptsByStatus": {
+      "202": 80
+    },
+    "requestStatuses": {
+      "version": {
+        "200": 2
+      },
+      "login": {
+        "200": 82
+      },
+      "membership": {
+        "200": 82
+      },
+      "createLab": {
+        "201": 1
+      },
+      "labMetrics": {
+        "200": 144
+      },
+      "submit": {
+        "202": 80
+      },
+      "judgeStatus": {
+        "200": 143
+      },
+      "studentHistory": {
+        "200": 80
+      }
+    },
+    "http5xx": 0,
+    "stoppedAt": "complete",
+    "error": null
+  },
+  "midRunObserver": {
+    "metrics": {
+      "from": "2026-12-13T13:45:45.164438141Z",
+      "to": "2026-12-13T14:45:45.164438141Z",
+      "observedAt": "2026-12-13T14:45:45.164438141Z",
+      "labId": "701ab9a0-578f-40b5-8bad-aadd7cabedf7",
+      "requests": {
+        "count": 89,
+        "ratePerSecond": 0.024722222222222222,
+        "clientErrors": 0,
+        "serverErrors": 0
+      },
+      "queue": {
+        "judge": {
+          "depth": 74,
+          "oldestAgeSeconds": 27.485447141,
+          "drainedAt": null
+        },
+        "check": {
+          "depth": 5,
+          "oldestAgeSeconds": 18.936539141,
+          "drainedAt": null
+        }
+      },
+      "judge": {
+        "count": 6,
+        "p50Ms": 8214,
+        "p95Ms": 9480.25
+      },
+      "model": {
+        "calls": 1,
+        "submissions": 1,
+        "errors": 0,
+        "timeouts": 0,
+        "capBlockedSubmissions": 0,
+        "p50Ms": 2696,
+        "p95Ms": 2696,
+        "costMicros": 0,
+        "reservedMicros": 0,
+        "pendingReservations": 1,
+        "unknownCostReservations": 0,
+        "unknownCostMicros": 0,
+        "settledToDateMicros": 0,
+        "chargedMicros": 0,
+        "capMicros": 250000
+      },
+      "findings": {
+        "total": 2,
+        "unsure": 0,
+        "unsureShare": 0
+      }
+    },
+    "slo": {
+      "state": "no-data",
+      "target": 0.95,
+      "thresholdSeconds": 60,
+      "windowMinutes": 15,
+      "windowStart": "2026-12-13T14:29:00Z",
+      "windowEnd": "2026-12-13T14:44:00Z",
+      "evaluatedAt": "2026-12-13T14:45:00Z",
+      "total": 0,
+      "good": 0,
+      "ratio": null
+    },
+    "alert": {
+      "id": 33,
+      "firedAt": "2026-12-13T14:09:00Z",
+      "resolvedAt": null,
+      "windowStart": "2026-12-13T13:53:00Z",
+      "windowEnd": "2026-12-13T14:08:00Z",
+      "total": 80,
+      "good": 12,
+      "ratio": 0.15
+    }
+  },
+  "afterReceiptWindow": {
+    "progress": {
+      "event": "load_progress",
+      "at": "2026-12-13T14:47:28.610Z",
+      "acknowledged": 80,
+      "judged": 32,
+      "queueDepth": {
+        "judge": 48,
+        "check": 20
+      },
+      "status": null,
+      "finalJudgeResults": null,
+      "elapsedMs": null
+    },
+    "sandbox": {
+      "events": 36,
+      "distinct": 36,
+      "compileMeanMs": {
+        "cleanup": 190.41,
+        "copyIn": 95.16,
+        "copyOut": 77.89,
+        "create": 621.09,
+        "inspect": 30.73,
+        "startAndWait": 1471.31
+      },
+      "executeMeanMs": {
+        "cleanup": 484.67,
+        "copyIn": 383.37,
+        "copyOut": 0,
+        "create": 1752.57,
+        "inspect": 122.43,
+        "startAndWait": 2609.26
+      }
+    },
+    "current": {
+      "lab": "701ab9a0-578f-40b5-8bad-aadd7cabedf7",
+      "received": 80,
+      "distinct": 80,
+      "AC": 36,
+      "stored": 36,
+      "within60s": 14,
+      "storedP95Ms": 140358.07,
+      "lastJudge": "2026-12-13T14:47:39.929657+00:00",
+      "firstReceipt": "2026-12-13T14:45:17.477927+00:00"
+    },
+    "baseline": {
+      "lab": "c3d87a52-18fe-4930-b58d-52ac909a60ea",
+      "received": 80,
+      "distinct": 80,
+      "AC": 80,
+      "stored": 80,
+      "within60s": 12,
+      "storedP95Ms": 335255.1,
+      "lastJudge": "2026-12-13T14:13:34.532566+00:00",
+      "firstReceipt": "2026-12-13T14:07:39.525089+00:00"
+    },
+    "latestEvaluation": ["2026-12-13 14:47:00+00", "14", "80"],
+    "latestAlert": ["33", "2026-12-13 14:09:00+00", "", "12", "80"],
+    "operations": [
+      {
+        "operation": "check.analyzer",
+        "samples": 13,
+        "meanMs": 3277.08,
+        "maxMs": 5426
+      },
+      {
+        "operation": "check.queue",
+        "samples": 14,
+        "meanMs": 49892.93,
+        "maxMs": 87025
+      },
+      {
+        "operation": "judge.queue",
+        "samples": 38,
+        "meanMs": 70709.5,
+        "maxMs": 140658
+      },
+      {
+        "operation": "judge.sandbox",
+        "samples": 36,
+        "meanMs": 7839.31,
+        "maxMs": 9642
+      },
+      {
+        "operation": "judge.store",
+        "samples": 36,
+        "meanMs": 8.86,
+        "maxMs": 49
+      },
+      {
+        "operation": "model.call",
+        "samples": 13,
+        "meanMs": 4825.38,
+        "maxMs": 19146
+      }
+    ]
+  },
+  "database": {
+    "progress": {
+      "event": "load_result",
+      "at": null,
+      "acknowledged": 80,
+      "judged": null,
+      "queueDepth": null,
+      "status": "passed",
+      "finalJudgeResults": 80,
+      "elapsedMs": 442914
+    },
+    "sandbox": {
+      "events": 80,
+      "distinct": 80,
+      "compileMeanMs": {
+        "cleanup": 204.27,
+        "copyIn": 112.53,
+        "copyOut": 79.15,
+        "create": 600.89,
+        "inspect": 39.97,
+        "startAndWait": 1455.76
+      },
+      "executeMeanMs": {
+        "cleanup": 506.31,
+        "copyIn": 402.62,
+        "copyOut": 0,
+        "create": 1765.06,
+        "inspect": 122.85,
+        "startAndWait": 2593.57
+      }
+    },
+    "current": {
+      "lab": "701ab9a0-578f-40b5-8bad-aadd7cabedf7",
+      "received": 80,
+      "distinct": 80,
+      "AC": 80,
+      "stored": 80,
+      "within60s": 14,
+      "storedP95Ms": 303101.25,
+      "lastJudge": "2026-12-13T14:50:35.335838+00:00",
+      "firstReceipt": "2026-12-13T14:45:17.477927+00:00"
+    },
+    "baseline": {
+      "lab": "c3d87a52-18fe-4930-b58d-52ac909a60ea",
+      "received": 80,
+      "distinct": 80,
+      "AC": 80,
+      "stored": 80,
+      "within60s": 12,
+      "storedP95Ms": 335255.1,
+      "lastJudge": "2026-12-13T14:13:34.532566+00:00",
+      "firstReceipt": "2026-12-13T14:07:39.525089+00:00"
+    },
+    "latestEvaluation": ["2026-12-13 14:52:00+00", "14", "80"],
+    "latestAlert": ["33", "2026-12-13 14:09:00+00", "", "12", "80"],
+    "operations": [
+      {
+        "operation": "judge.store",
+        "samples": 80,
+        "meanMs": 8.6,
+        "maxMs": 49
+      },
+      {
+        "operation": "judge.queue",
+        "samples": 80,
+        "meanMs": 153688.88,
+        "maxMs": 309554
+      },
+      {
+        "operation": "check.analyzer",
+        "samples": 80,
+        "meanMs": 2217.24,
+        "maxMs": 5426
+      },
+      {
+        "operation": "check.queue",
+        "samples": 80,
+        "meanMs": 110228.19,
+        "maxMs": 146974
+      },
+      {
+        "operation": "model.call",
+        "samples": 80,
+        "meanMs": 2692.94,
+        "maxMs": 21969
+      },
+      {
+        "operation": "judge.sandbox",
+        "samples": 80,
+        "meanMs": 7883.39,
+        "maxMs": 9674
+      }
+    ],
+    "jobs": [
+      {
+        "kind": "judge",
+        "state": "done",
+        "count": 80,
+        "maxAttempt": 1
+      },
+      {
+        "kind": "check",
+        "state": "done",
+        "count": 80,
+        "maxAttempt": 1
+      }
+    ],
+    "model": [
+      {
+        "status": "error",
+        "providerHttpError": 429,
+        "count": 50,
+        "inputTokens": null,
+        "outputTokens": null,
+        "costMicros": null
+      },
+      {
+        "status": "ok",
+        "providerHttpError": null,
+        "count": 30,
+        "inputTokens": 28050,
+        "outputTokens": 3152,
+        "costMicros": 0
+      }
+    ],
+    "findings": [
+      {
+        "id": "C2",
+        "verdict": "unsure",
+        "cause": "provider-failure",
+        "count": 50
+      },
+      {
+        "id": "C1",
+        "verdict": "pass",
+        "cause": null,
+        "count": 80
+      },
+      {
+        "id": "C2",
+        "verdict": "pass",
+        "cause": null,
+        "count": 30
+      }
+    ],
+    "provider429WithUnsureAndRequiredReview": 50,
+    "linkCheck": {
+      "submissions": 80,
+      "httpRootsMatchingJudgeJob": 80,
+      "checkStoredInOriginalTrace": 80
+    },
+    "edges": {
+      "workerEdges": 720,
+      "unmatchedParents": 0,
+      "submissions": 80
+    },
+    "c2Review": [
+      {
+        "verdict": "unsure",
+        "count": 50,
+        "requiredReview": 50
+      },
+      {
+        "verdict": "pass",
+        "count": 30,
+        "requiredReview": 1
+      }
+    ]
+  },
+  "finalObserver": {
+    "report": {
+      "lab": "701ab9a0-578f-40b5-8bad-aadd7cabedf7",
+      "readAt": "2026-12-13T14:53:46.975Z",
+      "ids": 80,
+      "lookups": 80,
+      "acceptedRoots": 80,
+      "completeTraces": 80,
+      "parentLinks": 720,
+      "invalidParents": 0,
+      "logs": 800,
+      "modelSpans": 80,
+      "callsWithUsage": 30,
+      "provider429": 50,
+      "judgeAC": 80,
+      "checkStored": 80,
+      "examples": [
+        {
+          "submissionId": "9d83c676-9050-4c1d-8e8c-f23e6acbf965",
+          "modelStatus": "ok",
+          "traceId": "3da2622b-0263-4ff7-bd3d-67c1013dad9d"
+        },
+        {
+          "submissionId": "30357333-965e-48af-9069-ec8aca590b03",
+          "modelStatus": "error",
+          "traceId": "08b39b35-bc97-4d65-b2ee-631121d891f6"
+        }
+      ],
+      "issues": [],
+      "issueCount": 0
+    },
+    "metrics": {
+      "from": "2026-12-13T13:53:46.944473851Z",
+      "to": "2026-12-13T14:53:46.944473851Z",
+      "observedAt": "2026-12-13T14:53:46.944473851Z",
+      "labId": "701ab9a0-578f-40b5-8bad-aadd7cabedf7",
+      "requests": {
+        "count": 303,
+        "ratePerSecond": 0.08416666666666667,
+        "clientErrors": 0,
+        "serverErrors": 0
+      },
+      "queue": {
+        "judge": {
+          "depth": 0,
+          "oldestAgeSeconds": null,
+          "drainedAt": "2026-12-13T14:50:35.335838Z"
+        },
+        "check": {
+          "depth": 0,
+          "oldestAgeSeconds": null,
+          "drainedAt": "2026-12-13T14:52:34.788144Z"
+        }
+      },
+      "judge": {
+        "count": 80,
+        "p50Ms": 7814,
+        "p95Ms": 9491.4
+      },
+      "model": {
+        "calls": 80,
+        "submissions": 80,
+        "errors": 50,
+        "timeouts": 0,
+        "capBlockedSubmissions": 0,
+        "p50Ms": 261,
+        "p95Ms": 10952.099999999999,
+        "costMicros": 0,
+        "reservedMicros": 0,
+        "pendingReservations": 0,
+        "unknownCostReservations": 50,
+        "unknownCostMicros": 0,
+        "settledToDateMicros": 0,
+        "chargedMicros": 0,
+        "capMicros": 250000
+      },
+      "findings": {
+        "total": 160,
+        "unsure": 50,
+        "unsureShare": 0.3125
+      }
+    },
+    "slo": {
+      "state": "firing",
+      "target": 0.95,
+      "thresholdSeconds": 60,
+      "windowMinutes": 15,
+      "windowStart": "2026-12-13T14:37:00Z",
+      "windowEnd": "2026-12-13T14:52:00Z",
+      "evaluatedAt": "2026-12-13T14:53:00Z",
+      "total": 80,
+      "good": 14,
+      "ratio": 0.175
+    },
+    "alert": {
+      "id": 33,
+      "firedAt": "2026-12-13T14:09:00Z",
+      "resolvedAt": null,
+      "windowStart": "2026-12-13T13:53:00Z",
+      "windowEnd": "2026-12-13T14:08:00Z",
+      "total": 80,
+      "good": 12,
+      "ratio": 0.15
+    }
+  },
+  "persistenceErrors": {
+    "api": 0,
+    "worker": 0
+  },
+  "notes": [
+    "The load duration includes login, submission, polling, history reconciliation and checker completion. Stored verdict latency is measured from database receipt to judge completion. The SLO target is 76 of 80 within 60 seconds.",
+    "The latest alert row records the original firing sample. Use the SLO evaluation to read the current good and total counts.",
+    "Azure Monitor samples are one-minute averages. Missing data is null. Samples include the start and end minutes of the test."
+  ],
+  "azureMonitor": [
+    {
+      "metric": "Percentage CPU",
+      "samples": [
+        {
+          "time": "2026-12-13T14:45:00Z",
+          "value": 8.435
+        },
+        {
+          "time": "2026-12-13T14:46:00Z",
+          "value": 29.99
+        },
+        {
+          "time": "2026-12-13T14:47:00Z",
+          "value": 33.975
+        },
+        {
+          "time": "2026-12-13T14:48:00Z",
+          "value": 39.62
+        },
+        {
+          "time": "2026-12-13T14:49:00Z",
+          "value": 37.215
+        },
+        {
+          "time": "2026-12-13T14:50:00Z",
+          "value": 39.505
+        },
+        {
+          "time": "2026-12-13T14:51:00Z",
+          "value": 30.01
+        },
+        {
+          "time": "2026-12-13T14:52:00Z",
+          "value": 16.55
+        }
+      ],
+      "unit": "Percent"
+    },
+    {
+      "metric": "CPU Credits Remaining",
+      "samples": [
+        {
+          "time": "2026-12-13T14:45:00Z",
+          "value": 900.39
+        },
+        {
+          "time": "2026-12-13T14:46:00Z",
+          "value": 900.22
+        },
+        {
+          "time": "2026-12-13T14:47:00Z",
+          "value": 900.03
+        },
+        {
+          "time": "2026-12-13T14:48:00Z",
+          "value": 899.82
+        },
+        {
+          "time": "2026-12-13T14:49:00Z",
+          "value": 899.65
+        },
+        {
+          "time": "2026-12-13T14:50:00Z",
+          "value": 899.41
+        },
+        {
+          "time": "2026-12-13T14:51:00Z",
+          "value": 899.41
+        },
+        {
+          "time": "2026-12-13T14:52:00Z",
+          "value": 899.41
+        }
+      ],
+      "unit": "Count"
+    },
+    {
+      "metric": "CPU Credits Consumed",
+      "samples": [
+        {
+          "time": "2026-12-13T14:45:00Z",
+          "value": 0.17
+        },
+        {
+          "time": "2026-12-13T14:46:00Z",
+          "value": 0.77
+        },
+        {
+          "time": "2026-12-13T14:47:00Z",
+          "value": 0.79
+        },
+        {
+          "time": "2026-12-13T14:48:00Z",
+          "value": 0.81
+        },
+        {
+          "time": "2026-12-13T14:49:00Z",
+          "value": 0.77
+        },
+        {
+          "time": "2026-12-13T14:50:00Z",
+          "value": 0.84
+        },
+        {
+          "time": "2026-12-13T14:51:00Z",
+          "value": 0.56
+        },
+        {
+          "time": "2026-12-13T14:52:00Z",
+          "value": 0.31
+        }
+      ],
+      "unit": "Count"
+    },
+    {
+      "metric": "Available Memory Bytes",
+      "samples": [
+        {
+          "time": "2026-12-13T14:45:00Z",
+          "value": 2466775040.0
+        },
+        {
+          "time": "2026-12-13T14:46:00Z",
+          "value": 2166882304.0
+        },
+        {
+          "time": "2026-12-13T14:47:00Z",
+          "value": 2157969408.0
+        },
+        {
+          "time": "2026-12-13T14:48:00Z",
+          "value": 2219311104.0
+        },
+        {
+          "time": "2026-12-13T14:49:00Z",
+          "value": 2357198848.0
+        },
+        {
+          "time": "2026-12-13T14:50:00Z",
+          "value": 2324168704.0
+        },
+        {
+          "time": "2026-12-13T14:51:00Z",
+          "value": 2332033024.0
+        },
+        {
+          "time": "2026-12-13T14:52:00Z",
+          "value": 2376073216.0
+        }
+      ],
+      "unit": "Bytes"
+    },
+    {
+      "metric": "OS Disk Read Bytes/sec",
+      "samples": [
+        {
+          "time": "2026-12-13T14:45:00Z",
+          "value": 4899940.85
+        },
+        {
+          "time": "2026-12-13T14:46:00Z",
+          "value": 4405455.27
+        },
+        {
+          "time": "2026-12-13T14:47:00Z",
+          "value": 5698229.65
+        },
+        {
+          "time": "2026-12-13T14:48:00Z",
+          "value": 2066085.8
+        },
+        {
+          "time": "2026-12-13T14:49:00Z",
+          "value": 224958.24
+        },
+        {
+          "time": "2026-12-13T14:50:00Z",
+          "value": 36240.4
+        },
+        {
+          "time": "2026-12-13T14:51:00Z",
+          "value": 5392.1
+        },
+        {
+          "time": "2026-12-13T14:52:00Z",
+          "value": 2047.54
+        }
+      ],
+      "unit": "BytesPerSecond"
+    },
+    {
+      "metric": "OS Disk Write Bytes/sec",
+      "samples": [
+        {
+          "time": "2026-12-13T14:45:00Z",
+          "value": 14155990.94
+        },
+        {
+          "time": "2026-12-13T14:46:00Z",
+          "value": 2689982.65
+        },
+        {
+          "time": "2026-12-13T14:47:00Z",
+          "value": 4569179.18
+        },
+        {
+          "time": "2026-12-13T14:48:00Z",
+          "value": 4861124.77
+        },
+        {
+          "time": "2026-12-13T14:49:00Z",
+          "value": 4887655.99
+        },
+        {
+          "time": "2026-12-13T14:50:00Z",
+          "value": 4969289.15
+        },
+        {
+          "time": "2026-12-13T14:51:00Z",
+          "value": 4833845.01
+        },
+        {
+          "time": "2026-12-13T14:52:00Z",
+          "value": 1935300.65
+        }
+      ],
+      "unit": "BytesPerSecond"
+    },
+    {
+      "metric": "OS Disk Queue Depth",
+      "samples": [
+        {
+          "time": "2026-12-13T14:45:00Z",
+          "value": 2.31
+        },
+        {
+          "time": "2026-12-13T14:46:00Z",
+          "value": 1.57
+        },
+        {
+          "time": "2026-12-13T14:47:00Z",
+          "value": 11.51
+        },
+        {
+          "time": "2026-12-13T14:48:00Z",
+          "value": 14.42
+        },
+        {
+          "time": "2026-12-13T14:49:00Z",
+          "value": 14.54
+        },
+        {
+          "time": "2026-12-13T14:50:00Z",
+          "value": 14.64
+        },
+        {
+          "time": "2026-12-13T14:51:00Z",
+          "value": 14.77
+        },
+        {
+          "time": "2026-12-13T14:52:00Z",
+          "value": 5.13
+        }
+      ],
+      "unit": "Count"
+    },
+    {
+      "metric": "OS Disk IOPS Consumed Percentage",
+      "samples": [
+        {
+          "time": "2026-12-13T14:45:00Z",
+          "value": 1.0
+        },
+        {
+          "time": "2026-12-13T14:46:00Z",
+          "value": 0.0
+        },
+        {
+          "time": "2026-12-13T14:47:00Z",
+          "value": 16.0
+        },
+        {
+          "time": "2026-12-13T14:48:00Z",
+          "value": 88.0
+        },
+        {
+          "time": "2026-12-13T14:49:00Z",
+          "value": 100.0
+        },
+        {
+          "time": "2026-12-13T14:50:00Z",
+          "value": 100.0
+        },
+        {
+          "time": "2026-12-13T14:51:00Z",
+          "value": 100.0
+        },
+        {
+          "time": "2026-12-13T14:52:00Z",
+          "value": 62.0
+        }
+      ],
+      "unit": "Percent"
+    },
+    {
+      "metric": "OS Disk Bandwidth Consumed Percentage",
+      "samples": [
+        {
+          "time": "2026-12-13T14:45:00Z",
+          "value": 38.0
+        },
+        {
+          "time": "2026-12-13T14:46:00Z",
+          "value": 6.0
+        },
+        {
+          "time": "2026-12-13T14:47:00Z",
+          "value": 42.0
+        },
+        {
+          "time": "2026-12-13T14:48:00Z",
+          "value": 15.0
+        },
+        {
+          "time": "2026-12-13T14:49:00Z",
+          "value": 7.0
+        },
+        {
+          "time": "2026-12-13T14:50:00Z",
+          "value": 8.0
+        },
+        {
+          "time": "2026-12-13T14:51:00Z",
+          "value": 7.0
+        },
+        {
+          "time": "2026-12-13T14:52:00Z",
+          "value": 4.0
+        }
+      ],
+      "unit": "Percent"
+    }
+  ]
+}

@@ -43,7 +43,7 @@ func TestImageMatchesTeamCaseLabels(t *testing.T) {
 	cases := filepath.Join(root, "evaluation", "team-cases")
 	labelsPath := filepath.Join(cases, "labels", "labels.jsonl")
 	if _, err := os.Stat(labelsPath); err != nil {
-		t.Skipf("team case labels are unavailable: %v", err)
+		t.Fatalf("team case labels are unavailable: %v", err)
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)

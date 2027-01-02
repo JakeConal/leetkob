@@ -1,26 +1,13 @@
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
-import process from "node:process";
-import { resolve } from "node:path";
 import { after, before, test } from "node:test";
 import { URL } from "node:url";
+import { chromium, expect, fixtureOrigin } from "./fixture.mjs";
 
-const origin = new URL(process.env.TA_PUBLISH_TEST_ORIGIN ?? "http://127.0.0.1:31061");
-assert.equal(origin.protocol, "http:");
-assert.equal(origin.hostname, "127.0.0.1", "Use the local Next.js server for this fixture.");
-assert.ok(
-  process.env.TA_PUBLISH_PLAYWRIGHT_DIR,
-  "Set TA_PUBLISH_PLAYWRIGHT_DIR to the tool directory.",
-);
-const requirePlaywright = createRequire(
-  resolve(process.env.TA_PUBLISH_PLAYWRIGHT_DIR, "package.json"),
-);
-const { chromium } = requirePlaywright("playwright");
-const { expect } = requirePlaywright("playwright/test");
+const origin = fixtureOrigin();
 
 const labId = "1b0a6a26-0f9e-4d3d-a2e1-5c7f7e9e1f01";
 const resultPath = `/live/labs/${labId}/result`;
-const gradePath = `/v2/labs/${labId}/grades/me`;
+const gradePath = `/v2/labs/${labId}/grades/me/detail`;
 const ownerReason = "Owner-only reason for this synthetic review.";
 const accounts = {
   owner: { id: "owner", displayName: "Owner Student", role: "student" },
@@ -83,10 +70,28 @@ async function openFixture(t) {
     return route.fulfill({
       json: {
         labId,
+        studentId: user.id,
         grade,
         formulaGrade: grade,
+        gradeVersion: 1,
+        publishedAt: "2026-03-01T00:00:00Z",
+        appealDeadline: "2026-03-08T00:00:00Z",
+        countedSubmissionId: null,
+        manualAdjustment: null,
         deductions:
-          account === "owner" ? [{ constraintId: "C1", amount: "3.00", reason: ownerReason }] : [],
+          account === "owner"
+            ? [
+                {
+                  id: "deduction-1",
+                  constraintId: "C1",
+                  amount: "3.00",
+                  reason: ownerReason,
+                  status: "confirmed",
+                  evidenceLines: [],
+                  appeal: null,
+                },
+              ]
+            : [],
       },
     });
   });
@@ -95,12 +100,12 @@ async function openFixture(t) {
 }
 
 async function signIn(page, account) {
-  await page.goto("/live");
+  await page.goto("/");
+  await page.getByRole("main").getByRole("link", { name: "Sign in", exact: true }).click();
   await page.getByRole("textbox", { name: "Email" }).fill(`${account}@example.test`);
-  await page.getByLabel("Password").fill("synthetic-browser-fixture");
+  await page.getByLabel("Password", { exact: true }).fill("synthetic-browser-fixture");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  // The role-based workspace lands students at their lab catalog.
-  await expect(page).toHaveURL(new URL("/", origin).href);
+  await expect(page).toHaveURL(new URL("/live/dashboard", origin).href);
 }
 
 test("publication releases the owner's grade and confirmed deductions only", async (t) => {
@@ -134,6 +139,12 @@ test("the lab is concealed from a student in another class", async (t) => {
   await expect(page.getByRole("heading", { name: "Final grade" })).toHaveCount(0);
 });
 
+// Verify both copies before requiring the entire page to be clear after logout or a switch.
+async function expectOwnerEvidence(page) {
+  await expect(page.getByRole("cell", { name: ownerReason, exact: true })).toBeVisible();
+  await expect(page.getByRole("article").getByText(ownerReason, { exact: true })).toBeVisible();
+}
+
 test("logout removes grades from the current tab, browser history, and another open tab", async (t) => {
   const { context, state } = await openFixture(t);
   state.published = true;
@@ -142,11 +153,11 @@ test("logout removes grades from the current tab, browser history, and another o
   await page.goto(resultPath);
   const otherTab = await context.newPage();
   await otherTab.goto(resultPath);
-  await expect(otherTab.getByText(ownerReason)).toBeVisible();
-  await expect(page.getByText(ownerReason)).toBeVisible();
+  await expectOwnerEvidence(otherTab);
+  await expectOwnerEvidence(page);
   const historyTab = await context.newPage();
   await historyTab.goto(resultPath);
-  await expect(historyTab.getByText(ownerReason)).toBeVisible();
+  await expectOwnerEvidence(historyTab);
   await historyTab.goto("/live");
 
   await page.getByRole("button", { name: "Sign out" }).click();
@@ -165,7 +176,7 @@ test("an account change clears the previous grade while the next owner's respons
   const resultTab = await context.newPage();
   await signIn(resultTab, "owner");
   await resultTab.goto(resultPath);
-  await expect(resultTab.getByText(ownerReason)).toBeVisible();
+  await expectOwnerEvidence(resultTab);
 
   const nextGrade = Promise.withResolvers();
   state.classmateGrade = nextGrade.promise;
@@ -182,4 +193,29 @@ test("an account change clears the previous grade while the next owner's respons
   await expect(resultTab.getByRole("main")).toContainText("10.00");
   await expect(resultTab.getByText("No confirmed deductions.", { exact: true })).toBeVisible();
   await expect(resultTab.getByText(ownerReason)).toHaveCount(0);
+});
+
+test("switching accounts works both with a CSRF token and in a new tab without one", async (t) => {
+  const { context } = await openFixture(t);
+  const firstTab = await context.newPage();
+  await signIn(firstTab, "owner");
+
+  // Same tab has a CSRF token: /live shows the signed-in card and Switch account logs out.
+  await firstTab.goto("/live");
+  await expect(firstTab.getByRole("heading", { name: "Signed in", exact: true })).toBeVisible();
+  await firstTab.getByRole("button", { name: "Switch account" }).click();
+  await expect(firstTab.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
+
+  // Sign in again, then open a fresh tab that shares the cookie but has no sessionStorage CSRF token.
+  await signIn(firstTab, "owner");
+  const newTab = await context.newPage();
+  await newTab.goto("/live");
+  await expect(newTab.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
+  await newTab.getByRole("textbox", { name: "Email" }).fill("classmate@example.test");
+  await newTab.getByLabel("Password", { exact: true }).fill("synthetic-browser-fixture");
+  await newTab.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(newTab).toHaveURL(new URL("/live/dashboard", origin).href);
+  await expect(
+    newTab.getByRole("main").getByText("Classmate Student", { exact: true }),
+  ).toBeVisible();
 });

@@ -1,0 +1,20 @@
+{
+  "model": "gemini-3.1-flash-lite",
+  "attempts": 50,
+  "outcomes": {
+    "completed": 47,
+    "provider-status": 1,
+    "timeout": 2
+  },
+  "distinctCompletedPrompts": 47,
+  "inputTokens": 55072,
+  "outputTokens": 4472,
+  "costMicroUSD": 64016,
+  "baselinePromptMatches": 47,
+  "commit": "89a3686a3f7054e830529e28dcaaacbbc39fb577",
+  "workflowRun": 51547787685,
+  "runAttempt": 1,
+  "runCapMicroUSD": 250000,
+  "heldMicroUSD": 36864,
+  "settledPlusHeldMicroUSD": 100880
+}

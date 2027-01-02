@@ -78,8 +78,9 @@ type AcceptIn struct {
 // AcceptOut is the durable acknowledgement. Body is the exact JSON that
 // was committed in the replay row.
 type AcceptOut struct {
-	Status int
-	Body   []byte
+	Status       int
+	Body         []byte
+	SubmissionID string
 }
 
 // TestView is one student-visible test result. It has no hidden I/O.

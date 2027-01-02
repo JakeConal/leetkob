@@ -2,6 +2,8 @@ package review
 
 import (
 	"context"
+	"encoding/json"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -211,6 +213,42 @@ func TestReplayReturnsTheOriginalDecision(t *testing.T) {
 	mismatch, err := store.Decide(context.Background(), changed)
 	if err != nil || !mismatch.Mismatch || store.DecisionCount(decisionFinding) != 1 {
 		t.Fatalf("mismatch = %+v err %v count %d", mismatch, err, store.DecisionCount(decisionFinding))
+	}
+}
+
+func TestApplyDecisionPreservesEmptyEvidenceArray(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		evidence []Evidence
+	}{
+		{name: "empty non-nil slice", evidence: []Evidence{}},
+		{name: "nil slice", evidence: nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			current := sampleFinding()
+			current.CheckerVerdict = "pass"
+			current.Evidence = tc.evidence
+			next, err := ApplyDecision(current, DecisionRequest{
+				ActorID:          decisionTA,
+				ExpectedRevision: 1,
+				Verdict:          "pass",
+				Reason:           "Confirmed compliant.",
+				Now:              time.Date(2026, 11, 24, 1, 2, 3, 0, time.UTC),
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if next.Evidence == nil {
+				t.Fatal("next.Evidence became nil; JSON must serialize [] not null")
+			}
+			raw, err := json.Marshal(next)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(string(raw), `"evidence":[]`) {
+				t.Fatalf("expected empty JSON array for evidence, got %s", raw)
+			}
+		})
 	}
 }
 

@@ -36,9 +36,11 @@ import {
   brokerEnvironment,
   candidateEnvironment,
   classifyEvaluationEvent,
+  geminiLimits,
+  requireCompletion,
   trustedEvaluationError,
 } from "./real-eval-policy.mjs";
-import { stagePredictionInputs, verifyOfficial } from "./sources.mjs";
+import { readCompleteScore, stagePredictionInputs, verifyOfficial } from "./sources.mjs";
 
 const repositoryRoot = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 
@@ -275,15 +277,27 @@ function main() {
   const model = requiredEnv("REAL_EVAL_MODEL");
   const allowedHosts = csvEnv("REAL_EVAL_ALLOWED_HOSTS");
   const allowedModels = csvEnv("REAL_EVAL_ALLOWED_MODELS");
-  const inputPrice = integerEnv("REAL_EVAL_INPUT_MICRO_USD_PER_TOKEN");
-  const outputPrice = integerEnv("REAL_EVAL_OUTPUT_MICRO_USD_PER_TOKEN");
-  const maxInputTokens = integerEnv("REAL_EVAL_MAX_INPUT_TOKENS", 120_000);
-  const maxOutputTokens = integerEnv("REAL_EVAL_MAX_OUTPUT_TOKENS", 1_500);
+  const settings = {
+    inputPrice: integerEnv("REAL_EVAL_INPUT_MICRO_USD_PER_TOKEN"),
+    outputPrice: integerEnv("REAL_EVAL_OUTPUT_MICRO_USD_PER_TOKEN"),
+    maxInputTokens: integerEnv("REAL_EVAL_MAX_INPUT_TOKENS", 120_000),
+    maxOutputTokens: integerEnv("REAL_EVAL_MAX_OUTPUT_TOKENS", 1_500),
+    runCapMicroUsd: integerEnv("REAL_EVAL_RUN_CAP_MICRO_USD", 200_000),
+    maxCallsPerLab: integerEnv("REAL_EVAL_MAX_CALLS_PER_LAB", 200),
+    maxCallsPerRun: integerEnv("REAL_EVAL_MAX_CALLS_PER_RUN", 200),
+  };
+  const gemini = model === "gemini-3.1-flash-lite";
+  const {
+    inputPrice,
+    outputPrice,
+    maxInputTokens,
+    maxOutputTokens,
+    maxCallsPerLab,
+    maxCallsPerRun,
+    runCapMicroUsd,
+  } = gemini ? geminiLimits(settings) : settings;
   const timeoutSeconds = integerEnv("REAL_EVAL_TIMEOUT_SECONDS", 30);
-  const runCapMicroUsd = integerEnv("REAL_EVAL_RUN_CAP_MICRO_USD", 200_000);
   const labCapMicroUsd = integerEnv("REAL_EVAL_LAB_CAP_MICRO_USD", 250_000);
-  const maxCallsPerLab = integerEnv("REAL_EVAL_MAX_CALLS_PER_LAB", 200);
-  const maxCallsPerRun = integerEnv("REAL_EVAL_MAX_CALLS_PER_RUN", 200);
   const capabilityTtlSeconds = integerEnv("REAL_EVAL_CAPABILITY_TTL_SECONDS", 7_200);
   const runTimeoutSeconds = integerEnv("REAL_EVAL_RUN_TIMEOUT_SECONDS", 1_500);
 
@@ -308,6 +322,8 @@ function main() {
     maxCallsPerRun,
     capabilityTtlSeconds,
   });
+
+  if (gemini) broker.BROKER_MIN_REQUEST_INTERVAL_MS = "6500";
 
   verifyOfficial(args.official);
   const directories = prepareDirectories(args);
@@ -472,6 +488,7 @@ function main() {
         `candidate prediction run failed with exit ${candidateRun.status}: ${tailLines(candidateRun.output, 20)}`,
       );
     }
+    requireCompletion(brokerLog, { runId, labId, model });
     const predictions = join(candidateOut, "predictions.jsonl");
     assertRegularOutput(predictions, "candidate prediction artifact");
     if (readFileSync(predictions).length === 0) {
@@ -514,6 +531,7 @@ function main() {
       throw new Error(`trusted scorer rejected invalid input (exit ${scoring.status})`);
     }
     assertRegularOutput(join(out, "summary.json"), "trusted scorer summary");
+    readCompleteScore(join(out, "summary.json"));
     verifyOfficial(args.official);
     console.log(`Real-model assessment completed; trusted artifacts: ${out}`);
   } finally {
@@ -533,7 +551,16 @@ function checkTrustedEvent() {
   const headRepository = String(process.env.REAL_EVAL_HEAD_REPOSITORY ?? "");
   const baseRepository = requiredEnv("REAL_EVAL_BASE_REPOSITORY");
   const approved = requiredEnv("REAL_EVAL_APPROVED");
-  return classifyEvaluationEvent({ eventName, ref, headRepository, baseRepository, approved });
+  return classifyEvaluationEvent({
+    eventName,
+    ref,
+    headRepository,
+    baseRepository,
+    approved,
+    sha: process.env.GITHUB_SHA,
+    confirmedSha: process.env.REAL_EVAL_CONFIRMED_SHA,
+    runAttempt: process.env.GITHUB_RUN_ATTEMPT,
+  });
 }
 
 try {

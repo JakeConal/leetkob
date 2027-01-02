@@ -1,10 +1,4 @@
-type CppTokenKind = "comment" | "directive" | "keyword" | "number" | "string";
-
-interface CppToken {
-  readonly text: string;
-  readonly offset: number;
-  readonly kind?: CppTokenKind;
-}
+import type { SyntaxToken } from "./syntax-tokens.js";
 
 const styledGroups = ["comment", "directive", "string", "number"] as const;
 const keywords = new Set(
@@ -33,8 +27,8 @@ const lexemes = new RegExp(
 );
 
 /** Breaks editor text into display spans without interpreting or executing it. */
-export function highlightCpp(source: string): CppToken[] {
-  const tokens: CppToken[] = [];
+export function highlightCpp(source: string): SyntaxToken[] {
+  const tokens: SyntaxToken[] = [];
   let offset = 0;
   for (const match of source.matchAll(lexemes)) {
     const text = match[0];

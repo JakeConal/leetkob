@@ -1,0 +1,78 @@
+{
+  "commit": "3915f3e8536e9f7b48887185b34d5c7aef7a5109",
+  "completedAt": "2026-12-22T16:20:55.001Z",
+  "browser": "161.0.8219.4",
+  "firstStudent": {
+    "acceptedResponses": 2,
+    "distinctReceiptCount": 1,
+    "distinctKeyCount": 1
+  },
+  "stages": {
+    "stopped": {
+      "submissions": 2,
+      "judgeJobs": 2,
+      "pendingAttempt0": 2,
+      "doneAttempt1": 0,
+      "verdicts": 0,
+      "testRows": 0,
+      "sandboxSpans": 0,
+      "successfulStores": 0
+    },
+    "afterRestart": {
+      "submissions": 2,
+      "judgeJobs": 2,
+      "pendingAttempt0": 0,
+      "doneAttempt1": 2,
+      "verdicts": 2,
+      "testRows": 4,
+      "sandboxSpans": 2,
+      "successfulStores": 2
+    },
+    "afterSecondRestart": {
+      "submissions": 2,
+      "judgeJobs": 2,
+      "pendingAttempt0": 0,
+      "doneAttempt1": 2,
+      "verdicts": 2,
+      "testRows": 4,
+      "sandboxSpans": 2,
+      "successfulStores": 2
+    }
+  },
+  "sessions": [
+    {
+      "width": 375,
+      "result": "AC",
+      "history": "Accepted",
+      "tests": [
+        {
+          "test": "hidden",
+          "verdict": "AC"
+        },
+        {
+          "test": "sample",
+          "verdict": "AC"
+        }
+      ],
+      "mainFrameNavigations": 0,
+      "afterReload": "AC"
+    },
+    {
+      "width": 1280,
+      "result": "WA",
+      "history": "Wrong answer",
+      "tests": [
+        {
+          "test": "hidden",
+          "verdict": "WA"
+        },
+        {
+          "test": "sample",
+          "verdict": "AC"
+        }
+      ],
+      "mainFrameNavigations": 0,
+      "afterReload": "WA"
+    }
+  ]
+}

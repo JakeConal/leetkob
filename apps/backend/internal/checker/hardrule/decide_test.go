@@ -374,3 +374,26 @@ func fixtureLine(source string, line int) (string, bool) {
 	}
 	return text, true
 }
+
+func TestAlgorithmEvidenceExcludesTransitiveIteratorOperations(t *testing.T) {
+	const source = "for (int& x : a) std::cin >> x;\nstd::swap(a[0], a[1]);\nstd::reverse(a.begin(), a.end());"
+	const ban = "Do not use `<algorithm>`."
+	for _, iterator := range []string{"__gnu_cxx::__normal_iterator::operator*", "std::__1::__wrap_iter::operator++", "std::__1::operator!="} {
+		t.Run(iterator, func(t *testing.T) {
+			refs := []Ref{
+				{Kind: "call", QualifiedName: iterator, Header: "algorithm", Resolved: true, Line: 1, Column: 1},
+				{Kind: "call", QualifiedName: "std::swap", Header: "algorithm", Resolved: true, Line: 2, Column: 1},
+			}
+			got := Decide(ban, source, okResult(refs...))
+			if !got.HardRule || got.Verdict != schema.VerdictPass || len(got.Evidence) != 0 {
+				t.Fatalf("iterator and swap should pass: %+v", got)
+			}
+			refs = append(refs, Ref{Kind: "call", QualifiedName: "std::__1::reverse", Header: "algorithm", Resolved: true, Line: 3, Column: 1})
+			got = Decide(ban, source, okResult(refs...))
+			assertViolationAt(t, source, got, 3)
+			if len(got.Evidence) != 1 {
+				t.Fatalf("unexpected extra evidence: %+v", got.Evidence)
+			}
+		})
+	}
+}

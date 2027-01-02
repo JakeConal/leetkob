@@ -1,0 +1,94 @@
+{
+  "status": "failed",
+  "startedAt": "2026-12-21T15:43:35.678Z",
+  "finishedAt": "2026-12-21T15:58:05.794Z",
+  "elapsedMs": 870116,
+  "startCommit": "7786b4dc0fe3719bfe101d5fc580969223755315",
+  "endCommit": "7786b4dc0fe3719bfe101d5fc580969223755315",
+  "versionChanged": false,
+  "labId": "fcc2f3e3-41b9-4947-a77d-3c6e35e8336d",
+  "initialSent": 80,
+  "initialSendSpreadMs": 20,
+  "storageReceiptSpreadMs": 1532,
+  "acknowledged": 80,
+  "accepted": 80,
+  "finalJudgeResults": 80,
+  "judgeVerdicts": {
+    "AC": 80
+  },
+  "failed": 0,
+  "failedByStatus": {},
+  "unfinished": 0,
+  "unresolvedAdmissions": 0,
+  "duplicateSubmissions": 0,
+  "confirmedDuplicateSubmissions": 0,
+  "http5xx": 0,
+  "latencyMs": {
+    "samples": 80,
+    "p50": 145188,
+    "p95": 275944
+  },
+  "model": {
+    "calls": 9,
+    "submissions": 9,
+    "errors": 9,
+    "timeouts": 9,
+    "capBlockedSubmissions": 0,
+    "costMicros": 0,
+    "reservedMicros": 0,
+    "pendingReservations": 1,
+    "unknownCostReservations": 9,
+    "unknownCostMicros": 0,
+    "chargedMicros": 0,
+    "capMicros": 250000
+  },
+  "queue": {
+    "judge": {
+      "depth": 0,
+      "oldestAgeSeconds": null,
+      "drainedAt": "2026-12-21T15:48:28.452811Z",
+      "drainMsFromFirstReceipt": 288369
+    },
+    "check": {
+      "depth": 71,
+      "oldestAgeSeconds": 826.596000818,
+      "drainedAt": null,
+      "drainMsFromFirstReceipt": null
+    }
+  },
+  "queueAndOpenModelReservationsDrained": false,
+  "attemptsByStatus": {
+    "202": 80
+  },
+  "requestStatuses": {
+    "version": {
+      "200": 2
+    },
+    "login": {
+      "200": 82
+    },
+    "membership": {
+      "200": 82
+    },
+    "createLab": {
+      "201": 1
+    },
+    "labMetrics": {
+      "200": 241,
+      "NETWORK_ERROR": 1
+    },
+    "submit": {
+      "202": 80
+    },
+    "judgeStatus": {
+      "200": 240,
+      "NETWORK_ERROR": 1,
+      "REQUEST_TIMEOUT": 1
+    },
+    "studentHistory": {
+      "200": 80
+    }
+  },
+  "error": null,
+  "stoppedAt": "deadline"
+}

@@ -1,23 +1,11 @@
-/* global document, process, window */
+/* global document, window */
 
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
-import { resolve } from "node:path";
 import { after, before, test } from "node:test";
 import { URL } from "node:url";
+import { chromium, expect, fixtureOrigin } from "./fixture.mjs";
 
-const origin = new URL(process.env.TA_PUBLISH_TEST_ORIGIN ?? "http://127.0.0.1:31061");
-assert.equal(origin.hostname, "127.0.0.1", "Use the local Next.js server for this fixture.");
-assert.equal(origin.protocol, "http:");
-assert.ok(
-  process.env.TA_PUBLISH_PLAYWRIGHT_DIR,
-  "Set TA_PUBLISH_PLAYWRIGHT_DIR to the tool directory.",
-);
-const requirePlaywright = createRequire(
-  resolve(process.env.TA_PUBLISH_PLAYWRIGHT_DIR, "package.json"),
-);
-const { chromium } = requirePlaywright("playwright");
-const { expect } = requirePlaywright("playwright/test");
+const origin = fixtureOrigin();
 
 const labId = "1b0a6a26-0f9e-4d3d-a2e1-5c7f7e9e1f01";
 const labApi = `/v2/labs/${labId}`;
@@ -50,6 +38,7 @@ async function openReview(t, options = {}) {
   const page = await browser.newPage({ viewport: { width: options.width ?? 1100, height: 800 } });
   t.after(() => page.close());
   const requests = [];
+  let published = false;
   await page.addInitScript((token) => {
     window.sessionStorage.setItem("leetkob.live.csrf", token);
   }, csrf);
@@ -81,6 +70,21 @@ async function openReview(t, options = {}) {
     if (path === labApi && request.method() === "GET") {
       return route.fulfill({ json: { ...lab, deadline: options.deadline ?? lab.deadline } });
     }
+    if (path === `${labApi}/appeals` && request.method() === "GET") {
+      if (published) return route.fulfill({ json: { items: [], nextCursor: null } });
+      return route.fulfill({
+        status: 409,
+        contentType: "application/problem+json",
+        json: {
+          status: 409,
+          type: "https://leetkob.example/problems/grades-not-published",
+          detail: "Publish the lab before viewing appeals.",
+        },
+      });
+    }
+    if (path === `${labApi}/grades` && request.method() === "GET") {
+      return route.fulfill({ json: { items: [], nextCursor: null } });
+    }
     if (path === `${labApi}/publish` && request.method() === "POST") {
       requests.push({ headers: request.headers(), body: request.postData() });
       if (options.stale) {
@@ -96,6 +100,7 @@ async function openReview(t, options = {}) {
           },
         });
       }
+      published = true;
       return route.fulfill({
         json: {
           labId,

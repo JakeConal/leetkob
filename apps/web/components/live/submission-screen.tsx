@@ -2,7 +2,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 
-import { getCurrentUser, readSubmission } from "../../lib/live/api";
+import { ContractError, getCurrentUser, readSubmission } from "../../lib/live/api";
+import { submissionPollInterval, submissionStatusKey } from "../../lib/live/submission-polling";
 import { projectStudentStatus } from "../../lib/live/view-rules";
 import { useReplaceNotFound } from "./live-feedback";
 import { LiveError, LiveNotFound } from "./live-status";
@@ -12,14 +13,16 @@ import { StudentSubmissionStatus } from "./student-submission-status";
 
 export function SubmissionScreen({
   submissionId,
+  labId,
   embedded = false,
 }: {
   readonly submissionId: string;
+  readonly labId?: string;
   readonly embedded?: boolean;
 }) {
   const session = useLiveSession();
   const me = useQuery({
-    queryKey: ["live", "me"],
+    queryKey: ["live", "me", session.cacheScope],
     queryFn: getCurrentUser,
     enabled: session.ready && !session.closing,
     retry: false,
@@ -27,8 +30,18 @@ export function SubmissionScreen({
     staleTime: 0,
   });
   const submission = useQuery({
-    queryKey: ["live", "submission", submissionId],
-    queryFn: () => readSubmission(submissionId),
+    queryKey: submissionStatusKey(submissionId, session.cacheScope),
+    queryFn: async ({ signal }) => {
+      const result = await readSubmission(submissionId, signal);
+      try {
+        const status = projectStudentStatus(result);
+        if (status.id !== submissionId || (labId !== undefined && status.labId !== labId))
+          throw new ContractError();
+        return status;
+      } catch {
+        throw new ContractError();
+      }
+    },
     enabled:
       session.ready &&
       !session.closing &&
@@ -36,15 +49,7 @@ export function SubmissionScreen({
     retry: false,
     gcTime: 0,
     staleTime: 0,
-    refetchInterval: (query) => {
-      if (query.state.error) return false;
-      try {
-        const status = projectStudentStatus(query.state.data);
-        return status.state === "judged" ? false : 2000;
-      } catch {
-        return false;
-      }
-    },
+    refetchInterval: (query) => submissionPollInterval(query.state.data, query.state.error),
   });
   const notFound = useReplaceNotFound(submission.error);
   if (!session.ready || session.closing) return <p className="live-loading">Loading…</p>;
@@ -61,21 +66,39 @@ export function SubmissionScreen({
   }
   if (notFound) return <LiveNotFound />;
   if (submission.isPending) return <p className="live-loading">Loading submission status…</p>;
-  if (submission.isError) return <LiveError error={submission.error} />;
-  if (submission.data === undefined) return null;
+  const reconnecting =
+    submission.isError && submissionPollInterval(submission.data, submission.error) !== false;
+  if (submission.isError && !reconnecting) return <LiveError error={submission.error} />;
+  const refreshStatus = (
+    <button
+      className="live-button live-button-secondary"
+      type="button"
+      disabled={submission.isFetching}
+      onClick={() => void submission.refetch()}
+    >
+      Refresh status
+    </button>
+  );
   return (
     <div className={embedded ? "embedded-submission" : "live-submission-page"}>
-      {me.data.user.role === "admin" ? (
-        <p className="live-hint">Read-only administrator view.</p>
+      {submission.data ? (
+        <StudentSubmissionStatus
+          payload={submission.data}
+          embedded={embedded}
+          administrator={me.data.user.role === "admin"}
+          refresh={refreshStatus}
+        />
+      ) : (
+        <header className="live-page-head">
+          {embedded ? null : <h1>Submission status</h1>}
+          {refreshStatus}
+        </header>
+      )}
+      {reconnecting ? (
+        <p className="live-muted" role="status">
+          The latest judge status is temporarily unavailable. Retrying automatically.
+        </p>
       ) : null}
-      <StudentSubmissionStatus payload={submission.data} embedded={embedded} />
-      <button
-        className="live-button live-button-secondary"
-        type="button"
-        onClick={() => void submission.refetch()}
-      >
-        Refresh status
-      </button>
     </div>
   );
 }

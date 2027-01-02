@@ -78,6 +78,9 @@ export function classifyEvaluationEvent({
   headRepository = "",
   baseRepository = "",
   approved = "",
+  sha = "",
+  confirmedSha = "",
+  runAttempt = "",
 }) {
   const event = requireText("event name", eventName);
   if (event === "pull_request") {
@@ -88,6 +91,15 @@ export function classifyEvaluationEvent({
         `fork pull request ${head} is assessed with ordinary no-secret checks only; ` +
           "a maintainer must promote the change to a same-repository branch and open a same-repository pull request before real-model assessment",
       );
+    }
+  } else if (event === "workflow_dispatch") {
+    if (
+      ref !== "refs/heads/main" ||
+      runAttempt !== "1" ||
+      !/^[0-9a-f]{40}$/.test(sha) ||
+      sha !== confirmedSha
+    ) {
+      throw trustedEvaluationError("confirm the exact main SHA in a new dispatch");
     }
   } else if (event === "push") {
     if (ref !== "refs/heads/main" && ref !== "refs/tags/pa4") {
@@ -232,4 +244,39 @@ export function brokerEnvironment({
   };
   assertNoProviderSecret(environment);
   return environment;
+}
+
+// Reserve at least the rates used in the PA6 trial, even on a free project.
+// Never expand a tighter repository limit or reduce a higher configured price.
+export function geminiLimits(settings) {
+  return {
+    inputPrice: Math.max(1, settings.inputPrice),
+    outputPrice: Math.max(2, settings.outputPrice),
+    maxInputTokens: Math.min(8192, settings.maxInputTokens),
+    maxOutputTokens: Math.min(2048, settings.maxOutputTokens),
+    maxCallsPerLab: Math.min(100, settings.maxCallsPerLab),
+    maxCallsPerRun: Math.min(100, settings.maxCallsPerRun),
+    runCapMicroUsd: Math.min(250000, settings.runCapMicroUsd),
+  };
+}
+
+// Only the isolated broker log can attest to an actual provider completion.
+export function requireCompletion(log, { runId, labId, model }) {
+  for (const line of log.split(/\r?\n/)) {
+    let row;
+    try {
+      row = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    if (
+      row?.msg === "trusted broker provider attempt" &&
+      row.outcome === "completed" &&
+      row.runId === runId &&
+      row.labId === labId &&
+      row.model === model
+    )
+      return;
+  }
+  throw trustedEvaluationError("no completed broker attempt for this run, lab and model");
 }

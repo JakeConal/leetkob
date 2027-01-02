@@ -18,6 +18,7 @@ func OpenWorker(ctx context.Context, databaseURL string) (*Store, error) {
 		store.Close()
 		return nil, err
 	}
+	store.requireCheckLease = true
 	return store, nil
 }
 
@@ -41,7 +42,10 @@ func (s *Store) verifyWorkerAccess(ctx context.Context) error {
 		        JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
 		        WHERE n.nspname = 'public'
 		          AND c.relname IN ('decisions', 'replays', 'lab_publications', 'publication_roster',
-		                            'published_grades', 'published_deductions', 'publication_audit')
+		                            'published_grades', 'published_deductions', 'publication_audit',
+		                            'deduction_appeals', 'appeal_resolutions', 'grade_adjustments',
+		                            'publication_events', 'published_deduction_evidence',
+		                            'operations_slo_latest', 'operations_slo_alerts')
 		          AND (pg_catalog.has_table_privilege(c.oid, 'INSERT, UPDATE, DELETE, TRUNCATE, TRIGGER')
 		               OR pg_catalog.has_any_column_privilege(c.oid, 'INSERT, UPDATE'))
 		    )

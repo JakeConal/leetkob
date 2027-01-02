@@ -7,7 +7,7 @@
 # credential and capability key are mounted as read-only files at run time;
 # they are never build arguments, layers or environment values. The container
 # runs non-root, read-only, and with all capabilities dropped.
-FROM golang@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea AS build
+FROM golang@sha256:69a66737734b5ce5a8fd0d5f4a6f2cfa052d4c5771d9617947b0603680551deb AS build
 
 WORKDIR /src
 ENV CGO_ENABLED=0 \

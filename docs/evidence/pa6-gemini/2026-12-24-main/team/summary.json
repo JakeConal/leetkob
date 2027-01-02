@@ -1,0 +1,19 @@
+{
+  "pairs": 10,
+  "passLabels": 6,
+  "violationLabels": 4,
+  "wrongful": 0,
+  "caught": 4,
+  "recall": 1,
+  "unsure": 0,
+  "unsureRate": 0,
+  "missing": 0,
+  "thresholds": {
+    "maxWrongful": 0,
+    "minRecall": 0.9,
+    "maxUnsure": 0.2
+  },
+  "pass": true,
+  "wrongfulPairs": [],
+  "missedPairs": []
+}

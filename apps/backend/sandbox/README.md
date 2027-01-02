@@ -33,22 +33,37 @@ attack checks a host-only synthetic canary and the Docker socket, and the
 secret attack checks environment, files, and preprocessor inclusion. Canaries
 are synthetic strings created by the test. A live credential is not a probe.
 
-## Future CI job
+## F4 sandbox checks in CI
 
-Tag CI (task 8.1) is not wired here. The job must run this from a Linux host
-whose Docker daemon can build and start containers, with no model credential
-in the environment and without changing workflow permissions in this change:
+[Sandbox attacks](../../../.github/workflows/quality.yml) runs on pull requests
+to main, on main and on the pa3 tag. It checks for a working Docker daemon
+and the absence of model keys before running the full sandbox package.
+The checkout does not retain Git credentials. The isolated hello test checks
+both compilation and execution. Each of M1–M9 uses its own fixture and a
+negative control in [live_test.go](../internal/sandbox/live_test.go).
+
+From the repository root, on a machine with the pinned Go version, Node and
+Linux Docker with cgroup v2, use Bash without model credentials.
 
 ```bash
+set -eo pipefail
 cd apps/backend
-CGO_ENABLED=0 go test ./internal/sandbox/... -count=1 -timeout 20m
+docker info >/dev/null
+go test -count=1 -json ./internal/sandbox/ |
+  node ../../scripts/evaluation/sandbox-report.mjs
 ```
 
-`go test` builds the image and runs one attack fixture per control. If the
-`docker` binary or the daemon is missing, the live tests skip with
-`docker not available` or `docker daemon not available`. A skip is not a pass.
-Unit tests still require the create argv below, so removing a control fails
-the suite even when Docker is absent.
+The [reporter](../../../scripts/evaluation/sandbox-report.mjs) reads structured
+Go events. It rejects skipped or failed tests, missing or duplicate runs and
+incomplete package results. A bare Go test may skip live tests without Docker.
+The reporting pipeline treats that as a failure. For diagnostics, rerun the
+package with `go test -count=1 -v ./internal/sandbox/` in `apps/backend`.
+
+The job summary maps the control to the fixture, test and elapsed test time.
+Elapsed time includes setup and negative controls. The JSON artifact
+`sandbox-f4-<run-id>-<attempt>` also records the checked SHA. It excludes
+raw process output, source and canaries. A PR may exercise a synthetic merge
+commit. Use the main push artifact to identify the actual merged revision.
 
 The controller's build is exactly:
 
@@ -77,7 +92,23 @@ The wall deadline is not a Docker flag. When it fires, the controller runs
 collection cap is discarded and the same kill runs. Source and compiler
 output cross the boundary only through `docker cp` into the container
 filesystem. Nothing from the host workspace is mounted, and the copied binary
-is never executed on the host.
+is never executed on the host. The worker streams regular files into
+`docker cp -` with explicit modes so a restrictive host umask cannot block
+the sandbox user from reading the source or executing the binary.
+
+With a local Unix Docker context, the worker pins the CLI to the same
+endpoint and reuses a Unix connection for container inspection, forced
+removal and the final absence check. Only generated sandbox names are
+eligible. Explicit host, context, TLS or API version overrides retain the
+CLI path. Creation, attachment, limits and kill remain on the original CLI
+path. A failure to confirm cleanup is an infrastructure error.
+
+Each judge attempt that reaches compilation emits one `judge sandbox timings`
+worker log joined by `traceId` and `spanId` to `judge.sandbox`. The `compileUs`
+and `executeUs` objects contain wall times in microseconds for creation,
+input copy, start and wait, inspection, artifact copy and cleanup. Execution
+times sum all attempted tests. The worker emits no case names or program
+data in this event. The database still receives one sandbox span per attempt.
 
 Attack fixtures live in `attacks/`: `network.cpp`, `cpu.cpp`, `wall.cpp`,
 `memory.cpp`, `processes.cpp`, `output.cpp`, `nonroot.cpp`, `mounts.cpp`,

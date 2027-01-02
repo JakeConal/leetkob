@@ -17,7 +17,9 @@ import (
 	"github.com/JakeConal/leetkob/backend/internal/checking"
 	"github.com/JakeConal/leetkob/backend/internal/domain"
 	"github.com/JakeConal/leetkob/backend/internal/judge"
+	"github.com/JakeConal/leetkob/backend/internal/operations"
 	"github.com/JakeConal/leetkob/backend/internal/submit"
+	"github.com/JakeConal/leetkob/backend/internal/telemetry"
 )
 
 const createSubmissionOperation = "createSubmission"
@@ -60,9 +62,9 @@ func (s *Store) BeginAdmission(ctx context.Context, userID, labID string, now, e
 		}
 		var id string
 		if err := tx.QueryRow(ctx, `
-			INSERT INTO admission_leases (user_id, lab_id, expires_at)
-			VALUES ($1, $2, $3)
-			RETURNING id::text`, userID, labID, expires).Scan(&id); err != nil {
+			INSERT INTO admission_leases (user_id, lab_id, expires_at, created_at)
+			VALUES ($1, $2, $3, $4)
+			RETURNING id::text`, userID, labID, expires, now).Scan(&id); err != nil {
 			return fmt.Errorf("postgres: admission: %w", err)
 		}
 		out = submit.Admission{ID: id, UserID: userID, LabID: labID, ExpiresAt: expires}
@@ -161,18 +163,19 @@ func acceptInTx(ctx context.Context, tx *Tx, in submit.AcceptIn) (submit.AcceptO
 	var storedFP string
 	var storedStatus int
 	var storedBody []byte
+	var storedID string
 	err = tx.QueryRow(ctx, `
-		SELECT request_fingerprint, status_code, response_body
+		SELECT request_fingerprint, status_code, response_body, COALESCE(response_body->>'id', '')
 		FROM replays
 		WHERE actor_user_id = $1 AND operation = $2 AND resource = $3 AND idempotency_key = $4
-		FOR UPDATE`, in.UserID, createSubmissionOperation, in.LabID, in.IdempotencyKey).Scan(&storedFP, &storedStatus, &storedBody)
+		FOR UPDATE`, in.UserID, createSubmissionOperation, in.LabID, in.IdempotencyKey).Scan(&storedFP, &storedStatus, &storedBody, &storedID)
 	switch {
 	case err == nil:
 		if err := consumeLease(ctx, tx, in.LeaseID, in.ReceivedAt); err != nil {
 			return submit.AcceptOut{}, err
 		}
 		if storedFP == fingerprint {
-			return submit.AcceptOut{Status: storedStatus, Body: storedBody}, nil
+			return submit.AcceptOut{Status: storedStatus, Body: storedBody, SubmissionID: storedID}, nil
 		}
 		return submit.AcceptOut{}, submit.IdempotencyMismatch{}
 	case errors.Is(err, pgx.ErrNoRows):
@@ -194,6 +197,16 @@ func acceptInTx(ctx context.Context, tx *Tx, in submit.AcceptIn) (submit.AcceptO
 	}
 	// Equality is closed: a body that finishes at the deadline is rejected.
 	if !in.ReceivedAt.Before(access.deadline) {
+		if err := consumeLease(ctx, tx, in.LeaseID, in.ReceivedAt); err != nil {
+			return submit.AcceptOut{}, err
+		}
+		return submit.AcceptOut{}, submit.WindowClosed{Deadline: access.deadline}
+	}
+	published, err := labPublished(ctx, tx, in.LabID)
+	if err != nil {
+		return submit.AcceptOut{}, err
+	}
+	if published {
 		if err := consumeLease(ctx, tx, in.LeaseID, in.ReceivedAt); err != nil {
 			return submit.AcceptOut{}, err
 		}
@@ -221,18 +234,20 @@ func acceptInTx(ctx context.Context, tx *Tx, in submit.AcceptIn) (submit.AcceptO
 	if err := tx.Exec(ctx, `UPDATE submissions SET generation = $1 WHERE id = $2`, generation, submissionID); err != nil {
 		return submit.AcceptOut{}, err
 	}
+	link := telemetry.CurrentLink(ctx)
 	if err := tx.Exec(ctx, `
 		INSERT INTO jobs (
 			id, submission_id, lab_id, kind, attempt, generation,
-			test_revision, constraint_revision, source_sha256, state
-		) VALUES (gen_random_uuid(), $1, $2, 'judge', 0, $3, $4, $5, $6, 'pending')`,
-		submissionID, in.LabID, generation, access.testRevision, access.constraintRevision, fingerprint); err != nil {
+			test_revision, constraint_revision, source_sha256, state, trace_id, trace_parent_span_id, available_at
+		) VALUES (gen_random_uuid(), $1, $2, 'judge', 0, $3, $4, $5, $6, 'pending',
+		          NULLIF($7, '')::uuid, NULLIF($8, '')::uuid, clock_timestamp())`,
+		submissionID, in.LabID, generation, access.testRevision, access.constraintRevision, fingerprint, link.TraceID, link.SpanID); err != nil {
 		return submit.AcceptOut{}, fmt.Errorf("postgres: insert judge job: %w", err)
 	}
 	if won {
 		if err := tx.Exec(ctx, `
 			UPDATE jobs
-			SET state = 'superseded', lease_expires_at = NULL, worker_id = NULL
+			SET state = 'superseded', lease_expires_at = NULL, worker_id = NULL, completed_at = clock_timestamp()
 			WHERE kind = 'check'
 			  AND state IN ('pending', 'leased')
 			  AND lab_id = $1
@@ -261,7 +276,7 @@ func acceptInTx(ctx context.Context, tx *Tx, in submit.AcceptIn) (submit.AcceptO
 	if err := consumeLease(ctx, tx, in.LeaseID, in.ReceivedAt); err != nil {
 		return submit.AcceptOut{}, err
 	}
-	return submit.AcceptOut{Status: 202, Body: body}, nil
+	return submit.AcceptOut{Status: 202, Body: body, SubmissionID: submissionID}, nil
 }
 
 func claimCounted(ctx context.Context, tx *Tx, labID, userID, submissionID string, received time.Time, serverSeq int64) (int, bool, error) {
@@ -375,14 +390,18 @@ func (s *Store) ListSubmissions(ctx context.Context, q submit.ListQuery) (submit
 	if err != nil {
 		return submit.Page{}, err
 	}
-	if !access.found || !access.enrolled {
+	if !access.found {
 		return submit.Page{}, submit.ErrNotFound
 	}
 	author := ""
 	switch access.role {
+	case "admin":
 	case "ta":
+		if !access.enrolled {
+			return submit.Page{}, submit.ErrNotFound
+		}
 	case "student":
-		if q.Now.Before(access.opensAt) {
+		if !access.enrolled || q.Now.Before(access.opensAt) {
 			return submit.Page{}, submit.ErrNotFound
 		}
 		author = q.UserID
@@ -448,40 +467,77 @@ func (s *Store) ListSubmissions(ctx context.Context, q submit.ListQuery) (submit
 	return submit.Page{Items: items, NextCursor: next}, nil
 }
 
+const checkMaxAttempts = 3
+const checkLeaseExpired = "lease expired after maximum attempts"
+
 // LeaseJudgeJobs claims pending or expired judge jobs and raises the attempt fence.
+// Expired leases that have already exhausted judge.MaxAttempts are transitioned to
+// failed instead of retrying indefinitely.
 func (s *Store) LeaseJudgeJobs(ctx context.Context, workerID string, max int, now, expires time.Time) ([]domain.Job, error) {
 	if workerID == "" || max < 1 || max > 16 || !expires.After(now) {
 		return nil, errors.New("postgres: invalid lease")
 	}
 	var jobs []domain.Job
 	err := s.Within(ctx, func(ctx context.Context, tx *Tx) error {
-		rows, err := tx.pg.Query(ctx, `
-			SELECT id::text
-			FROM jobs
-			WHERE kind = 'judge'
-			  AND (state = 'pending' OR (state = 'leased' AND lease_expires_at <= $1))
-			ORDER BY created_at, id
-			FOR UPDATE SKIP LOCKED
-			LIMIT $2`, now, max)
+		expiredRows, err := tx.pg.Query(ctx, `
+			UPDATE jobs
+			SET state = 'failed',
+			    lease_expires_at = NULL,
+			    worker_id = NULL,
+			    completed_at = clock_timestamp(),
+			    last_error = 'lease expired after maximum attempts'
+			WHERE id IN (
+				SELECT id FROM jobs
+				WHERE kind = 'judge'
+				  AND state = 'leased'
+				  AND lease_expires_at <= $1
+				  AND attempt >= $2
+				FOR UPDATE SKIP LOCKED
+			)
+			RETURNING submission_id::text`, now, judge.MaxAttempts)
 		if err != nil {
-			return fmt.Errorf("postgres: pick jobs: %w", err)
+			return fmt.Errorf("postgres: fail expired judge jobs: %w", err)
 		}
-		var ids []string
-		for rows.Next() {
-			var id string
-			if err := rows.Scan(&id); err != nil {
-				rows.Close()
+		var failedSubs []string
+		for expiredRows.Next() {
+			var subID string
+			if err := expiredRows.Scan(&subID); err != nil {
+				expiredRows.Close()
 				return err
 			}
-			ids = append(ids, id)
+			failedSubs = append(failedSubs, subID)
 		}
-		err = rows.Err()
-		rows.Close()
+		err = expiredRows.Err()
+		expiredRows.Close()
 		if err != nil {
 			return err
 		}
-		for _, id := range ids {
-			var job domain.Job
+		for _, subID := range failedSubs {
+			if err := tx.Exec(ctx, `
+				UPDATE submissions
+				SET infrastructure_error = 'lease expired after maximum attempts'
+				WHERE id = $1 AND judge_verdict IS NULL`, subID); err != nil {
+				return err
+			}
+		}
+		rows, err := tx.pg.Query(ctx, `
+			SELECT id::text, COALESCE(lease_expires_at, available_at, created_at)
+			FROM jobs
+			WHERE kind = 'judge'
+			  AND attempt < $3
+			  AND (state = 'pending' OR (state = 'leased' AND lease_expires_at <= $1))
+			ORDER BY created_at, id
+			FOR UPDATE SKIP LOCKED
+			LIMIT $2`, now, max, judge.MaxAttempts)
+		if err != nil {
+			return fmt.Errorf("postgres: pick jobs: %w", err)
+		}
+		picks, err := scanQueuePicks(rows)
+		if err != nil {
+			return err
+		}
+		for _, pick := range picks {
+			job := domain.Job{AvailableAt: pick.availableAt}
 			var kind string
 			err := tx.QueryRow(ctx, `
 				UPDATE jobs
@@ -492,10 +548,12 @@ func (s *Store) LeaseJudgeJobs(ctx context.Context, workerID string, max int, no
 				    last_error = NULL
 				WHERE id = $1
 				RETURNING id::text, attempt, kind, submission_id::text, lab_id::text,
-				          generation, test_revision, constraint_revision, source_sha256`,
-				id, expires, workerID).Scan(
+				          generation, test_revision, constraint_revision, source_sha256,
+				          COALESCE(trace_id::text, ''), COALESCE(trace_parent_span_id::text, ''), clock_timestamp()`,
+				pick.id, expires, workerID).Scan(
 				&job.JobID, &job.Attempt, &kind, &job.SubmissionID, &job.LabID,
-				&job.Generation, &job.TestRevision, &job.ConstraintRevision, &job.SourceSHA256)
+				&job.Generation, &job.TestRevision, &job.ConstraintRevision, &job.SourceSHA256,
+				&job.TraceID, &job.TraceParentSpanID, &job.LeasedAt)
 			if err != nil {
 				return fmt.Errorf("postgres: lease job: %w", err)
 			}
@@ -514,10 +572,13 @@ func (s *Store) LeaseJudgeJobs(ctx context.Context, workerID string, max int, no
 	return jobs, err
 }
 
-// CommitVerdict stores one verdict set when the attempt fence still owns the job.
-// A matching duplicate delivery does not insert another set. A stale attempt
-// returns ErrStaleAttempt and writes nothing.
-func (s *Store) CommitVerdict(ctx context.Context, job domain.Job, result judge.Result) error {
+// CommitVerdict stores one verdict set when the attempt fence still owns an
+// unexpired lease. A matching duplicate delivery does not insert another set.
+// A stale or expired attempt returns ErrStaleAttempt and writes nothing.
+func (s *Store) CommitVerdict(ctx context.Context, job domain.Job, result judge.Result, now time.Time) error {
+	if now.IsZero() {
+		return errors.New("postgres: invalid commit timestamp")
+	}
 	if !judge.KnownVerdict(result.Verdict) || len(result.Tests) == 0 {
 		return errors.New("postgres: verdict set is incomplete")
 	}
@@ -533,11 +594,12 @@ func (s *Store) CommitVerdict(ctx context.Context, job domain.Job, result judge.
 		var state string
 		var attempt int
 		var submissionID, sha string
+		var leaseExpiresAt *time.Time
 		err := tx.QueryRow(ctx, `
-			SELECT state, attempt, submission_id::text, source_sha256
+			SELECT state, attempt, submission_id::text, source_sha256, lease_expires_at
 			FROM jobs
 			WHERE id = $1
-			FOR UPDATE`, job.JobID).Scan(&state, &attempt, &submissionID, &sha)
+			FOR UPDATE`, job.JobID).Scan(&state, &attempt, &submissionID, &sha, &leaseExpiresAt)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return judge.ErrStaleAttempt
 		}
@@ -550,7 +612,7 @@ func (s *Store) CommitVerdict(ctx context.Context, job domain.Job, result judge.
 		if state == "done" {
 			return nil
 		}
-		if state != "leased" {
+		if state != "leased" || leaseExpiresAt == nil || !now.Before(*leaseExpiresAt) {
 			return judge.ErrStaleAttempt
 		}
 		tag, err := tx.pg.Exec(ctx, `
@@ -578,12 +640,14 @@ func (s *Store) CommitVerdict(ctx context.Context, job domain.Job, result judge.
 				WHERE id = $1`, job.SubmissionID, result.Verdict); err != nil {
 				return err
 			}
+			link := telemetry.CurrentLink(ctx)
 			if err := tx.Exec(ctx, `
 				INSERT INTO jobs (
 					id, submission_id, lab_id, kind, attempt, generation,
-					test_revision, constraint_revision, source_sha256, state
+					test_revision, constraint_revision, source_sha256, state, trace_id, trace_parent_span_id, available_at
 				)
-				SELECT gen_random_uuid(), $1, $2, 'check', 0, $3, $4, $5, $6, 'pending'
+				SELECT gen_random_uuid(), $1, $2, 'check', 0, $3, $4, $5, $6, 'pending',
+				       NULLIF($8, '')::uuid, NULLIF($9, '')::uuid, clock_timestamp()
 				WHERE $7 = 'AC'
 				  AND EXISTS (
 				      SELECT 1
@@ -595,13 +659,29 @@ func (s *Store) CommitVerdict(ctx context.Context, job domain.Job, result judge.
 				        AND c.generation = $3
 				  )
 				ON CONFLICT (submission_id, kind, generation, test_revision, constraint_revision) DO NOTHING`,
-				job.SubmissionID, job.LabID, job.Generation, job.TestRevision, job.ConstraintRevision, job.SourceSHA256, result.Verdict); err != nil {
+				job.SubmissionID, job.LabID, job.Generation, job.TestRevision, job.ConstraintRevision, job.SourceSHA256,
+				result.Verdict, link.TraceID, link.SpanID); err != nil {
 				return fmt.Errorf("postgres: enqueue check: %w", err)
+			}
+			if result.Verdict != "AC" {
+				var isCounted bool
+				if err := tx.QueryRow(ctx, `
+					SELECT EXISTS (
+						SELECT 1 FROM counted_selections
+						WHERE lab_id = $1::uuid AND submission_id = $2::uuid AND generation = $3
+					)`, job.LabID, job.SubmissionID, job.Generation).Scan(&isCounted); err != nil {
+					return err
+				}
+				if isCounted {
+					if err := finalizeSample(ctx, tx, job.LabID); err != nil && !errors.Is(err, checking.ErrPublished) {
+						return err
+					}
+				}
 			}
 		}
 		if err := tx.Exec(ctx, `
 			UPDATE jobs
-			SET state = 'done', lease_expires_at = NULL
+			SET state = 'done', lease_expires_at = NULL, completed_at = clock_timestamp()
 			WHERE id = $1 AND attempt = $2 AND state = 'leased'`, job.JobID, job.Attempt); err != nil {
 			return err
 		}
@@ -633,7 +713,9 @@ func (s *Store) FailJudge(ctx context.Context, job domain.Job, reason string) er
 		}
 		if err := tx.Exec(ctx, `
 			UPDATE jobs
-			SET state = $2, lease_expires_at = NULL, worker_id = NULL, last_error = $3
+			SET state = $2, lease_expires_at = NULL, worker_id = NULL, last_error = $3,
+			    available_at = CASE WHEN $2 = 'pending' THEN clock_timestamp() ELSE available_at END,
+			    completed_at = CASE WHEN $2 = 'failed' THEN clock_timestamp() END
 			WHERE id = $1 AND attempt = $4`, job.JobID, next, reason, job.Attempt); err != nil {
 			return err
 		}
@@ -649,6 +731,11 @@ func (s *Store) FailJudge(ctx context.Context, job domain.Job, reason string) er
 	})
 }
 
+// Prioritize four waves at the default two slots only when those jobs
+// have already spent half their SLO budget waiting. This keeps short
+// bursts concurrent with the checker.
+const judgeBurstThreshold = 8
+
 // LeaseCheckJobs claims pending or expired check jobs. It does not change
 // the student-visible submission state.
 func (s *Store) LeaseCheckJobs(ctx context.Context, workerID string, max int, now, expires time.Time) ([]domain.Job, error) {
@@ -657,33 +744,37 @@ func (s *Store) LeaseCheckJobs(ctx context.Context, workerID string, max int, no
 	}
 	var jobs []domain.Job
 	err := s.Within(ctx, func(ctx context.Context, tx *Tx) error {
+		if err := settleExhaustedChecks(ctx, tx, now); err != nil {
+			return err
+		}
+		// Defer only new checks before taking a lease. Existing retries, expired
+		// leases and checks already waiting a full window must keep progressing.
+		// The uncorrelated subquery stops at the threshold and locks no judges.
 		rows, err := tx.pg.Query(ctx, `
-			SELECT id::text
+			SELECT id::text, COALESCE(lease_expires_at, available_at, created_at)
 			FROM jobs
 			WHERE kind = 'check'
+			  AND attempt < $3
 			  AND (state = 'pending' OR (state = 'leased' AND lease_expires_at <= $1))
+			  AND (attempt > 0 OR state = 'leased' OR created_at <= $4 OR NOT EXISTS (
+			        SELECT 1 FROM jobs AS j
+			        WHERE j.kind = 'judge' AND j.state = 'pending'
+			          AND j.created_at > $4 AND j.created_at <= $5 AND j.attempt < $6
+			        LIMIT 1 OFFSET $7
+			  ))
 			ORDER BY created_at, id
 			FOR UPDATE SKIP LOCKED
-			LIMIT $2`, now, max)
+			LIMIT $2`, now, max, checkMaxAttempts, now.Add(-operations.SLOThreshold),
+			now.Add(-operations.SLOThreshold/2), judge.MaxAttempts, judgeBurstThreshold-1)
 		if err != nil {
 			return fmt.Errorf("postgres: pick check jobs: %w", err)
 		}
-		var ids []string
-		for rows.Next() {
-			var id string
-			if err := rows.Scan(&id); err != nil {
-				rows.Close()
-				return err
-			}
-			ids = append(ids, id)
-		}
-		err = rows.Err()
-		rows.Close()
+		picks, err := scanQueuePicks(rows)
 		if err != nil {
 			return err
 		}
-		for _, id := range ids {
-			var job domain.Job
+		for _, pick := range picks {
+			job := domain.Job{AvailableAt: pick.availableAt}
 			var kind string
 			err := tx.QueryRow(ctx, `
 				UPDATE jobs
@@ -694,10 +785,12 @@ func (s *Store) LeaseCheckJobs(ctx context.Context, workerID string, max int, no
 				    last_error = NULL
 				WHERE id = $1
 				RETURNING id::text, attempt, kind, submission_id::text, lab_id::text,
-				          generation, test_revision, constraint_revision, source_sha256`,
-				id, expires, workerID).Scan(
+				          generation, test_revision, constraint_revision, source_sha256,
+				          COALESCE(trace_id::text, ''), COALESCE(trace_parent_span_id::text, ''), clock_timestamp()`,
+				pick.id, expires, workerID).Scan(
 				&job.JobID, &job.Attempt, &kind, &job.SubmissionID, &job.LabID,
-				&job.Generation, &job.TestRevision, &job.ConstraintRevision, &job.SourceSHA256)
+				&job.Generation, &job.TestRevision, &job.ConstraintRevision, &job.SourceSHA256,
+				&job.TraceID, &job.TraceParentSpanID, &job.LeasedAt)
 			if err != nil {
 				return fmt.Errorf("postgres: lease check job: %w", err)
 			}
@@ -710,6 +803,73 @@ func (s *Store) LeaseCheckJobs(ctx context.Context, workerID string, max int, no
 	return jobs, err
 }
 
+type queuePick struct {
+	id          string
+	availableAt time.Time
+}
+
+func scanQueuePicks(rows pgx.Rows) ([]queuePick, error) {
+	defer rows.Close()
+	var picks []queuePick
+	for rows.Next() {
+		var pick queuePick
+		if err := rows.Scan(&pick.id, &pick.availableAt); err != nil {
+			return nil, err
+		}
+		picks = append(picks, pick)
+	}
+	return picks, rows.Err()
+}
+
+// Findings commit before the worker acknowledges the job. Recover any exhausted
+// job with a complete finding set, including jobs an earlier poll marked failed.
+func settleExhaustedChecks(ctx context.Context, tx *Tx, now time.Time) error {
+	if err := tx.Exec(ctx, `
+		UPDATE jobs
+		SET state = 'done', lease_expires_at = NULL, worker_id = NULL, last_error = NULL,
+		    completed_at = clock_timestamp()
+		WHERE id IN (
+			SELECT j.id FROM jobs j
+			WHERE j.kind = 'check'
+			  AND j.attempt >= $2
+			  AND ((j.state = 'leased' AND j.lease_expires_at <= $1)
+			    OR (j.state = 'failed' AND j.last_error = $3))
+			  AND EXISTS (
+				SELECT 1
+				FROM lab_constraints c
+				LEFT JOIN findings f
+				  ON f.submission_id = j.submission_id
+				 AND f.lab_id = j.lab_id
+				 AND f.constraint_id = c.constraint_id
+				 AND f.generation = j.generation
+				 AND f.test_revision = j.test_revision
+				 AND f.constraint_revision = j.constraint_revision
+				 AND f.source_sha256 = j.source_sha256
+				WHERE c.lab_id = j.lab_id AND c.revision = j.constraint_revision
+				GROUP BY c.lab_id, c.revision
+				HAVING count(f.id) = count(*)
+			  )
+			FOR UPDATE SKIP LOCKED
+		)`, now, checkMaxAttempts, checkLeaseExpired); err != nil {
+		return fmt.Errorf("postgres: recover completed check jobs: %w", err)
+	}
+	if err := tx.Exec(ctx, `
+		UPDATE jobs
+		SET state = 'failed', lease_expires_at = NULL, worker_id = NULL, last_error = $3,
+		    completed_at = clock_timestamp()
+		WHERE id IN (
+			SELECT id FROM jobs
+			WHERE kind = 'check'
+			  AND state = 'leased'
+			  AND lease_expires_at <= $1
+			  AND attempt >= $2
+			FOR UPDATE SKIP LOCKED
+		)`, now, checkMaxAttempts, checkLeaseExpired); err != nil {
+		return fmt.Errorf("postgres: fail expired check jobs: %w", err)
+	}
+	return nil
+}
+
 // CompleteCheck marks the leased check job done. A stale fence writes nothing.
 func (s *Store) CompleteCheck(ctx context.Context, job domain.Job) error {
 	return s.Within(ctx, func(ctx context.Context, tx *Tx) error {
@@ -718,7 +878,7 @@ func (s *Store) CompleteCheck(ctx context.Context, job domain.Job) error {
 		}
 		tag, err := tx.pg.Exec(ctx, `
 			UPDATE jobs
-			SET state = 'done', lease_expires_at = NULL
+			SET state = 'done', lease_expires_at = NULL, completed_at = clock_timestamp()
 			WHERE id = $1 AND attempt = $2 AND state = 'leased' AND kind = 'check'`,
 			job.JobID, job.Attempt)
 		if err != nil {
@@ -740,12 +900,14 @@ func (s *Store) FailCheck(ctx context.Context, job domain.Job, reason string) er
 			return err
 		}
 		next := "pending"
-		if job.Attempt >= 3 {
+		if job.Attempt >= checkMaxAttempts {
 			next = "failed"
 		}
 		tag, err := tx.pg.Exec(ctx, `
 			UPDATE jobs
-			SET state = $2, lease_expires_at = NULL, worker_id = NULL, last_error = $3
+			SET state = $2, lease_expires_at = NULL, worker_id = NULL, last_error = $3,
+			    available_at = CASE WHEN $2 = 'pending' THEN clock_timestamp() ELSE available_at END,
+			    completed_at = CASE WHEN $2 = 'failed' THEN clock_timestamp() END
 			WHERE id = $1 AND attempt = $4 AND state = 'leased' AND kind = 'check'`,
 			job.JobID, next, reason, job.Attempt)
 		if err != nil {
@@ -846,7 +1008,10 @@ func membership(ctx context.Context, q rowQuery, userID, classID string) (string
 }
 
 func visibleState(state string, verdict, infra *string) (string, bool) {
-	hasVerdict := verdict != nil && *verdict != "" && (infra == nil || *infra == "")
+	if infra != nil && *infra != "" {
+		return "infrastructure-failed", false
+	}
+	hasVerdict := verdict != nil && *verdict != ""
 	switch state {
 	case "queued":
 		return "queued", false

@@ -88,24 +88,26 @@ type Test struct {
 	Sample         bool   `json:"sample"`
 }
 
-// LimitsView is the TA-chosen CPU and memory policy returned by the API.
+// LimitsView is the role-specific lab policy returned by the API.
 // The fixed compile, wall, process, output and source limits are stored
 // on the lab and are not extra response fields.
 type LimitsView struct {
-	CPUSeconds int `json:"cpuSeconds"`
-	MemoryMiB  int `json:"memoryMiB"`
+	CPUSeconds      int   `json:"cpuSeconds"`
+	MemoryMiB       int   `json:"memoryMiB"`
+	BudgetCapMicros int64 `json:"budgetCapMicros,omitempty"`
 }
 
 // Draft is a validated creation request, including hidden tests.
 type Draft struct {
-	Title       string
-	Statement   string
-	OpensAt     time.Time
-	Deadline    time.Time
-	Constraints []Constraint
-	Tests       []Test
-	CPUSeconds  int
-	MemoryMiB   int
+	Title           string
+	Statement       string
+	OpensAt         time.Time
+	Deadline        time.Time
+	Constraints     []Constraint
+	Tests           []Test
+	CPUSeconds      int
+	MemoryMiB       int
+	BudgetCapMicros int64
 }
 
 // StoredLab is the row set inserted in one transaction.
@@ -158,17 +160,18 @@ type Summary struct {
 // VisibleLab is a lab the caller may read. SampleTests must not contain
 // hidden bodies. PresentDetail filters again before encoding.
 type VisibleLab struct {
-	ID          string
-	ClassID     string
-	Title       string
-	Statement   string
-	OpensAt     time.Time
-	Deadline    time.Time
-	Revision    int
-	Constraints []Constraint
-	CPUSeconds  int
-	MemoryMiB   int
-	SampleTests []Test
+	ID              string
+	ClassID         string
+	Title           string
+	Statement       string
+	OpensAt         time.Time
+	Deadline        time.Time
+	Revision        int
+	Constraints     []Constraint
+	CPUSeconds      int
+	MemoryMiB       int
+	BudgetCapMicros int64
+	SampleTests     []Test
 }
 
 // LabView is the 201 body. It has no tests.
@@ -216,8 +219,8 @@ func PresentLab(lab StoredLab) LabView {
 		OpensAt:     FormatInstant(lab.OpensAt),
 		Deadline:    FormatInstant(lab.Deadline),
 		Revision:    lab.Revision,
-		Constraints: append([]Constraint(nil), lab.Constraints...),
-		Limits:      LimitsView{CPUSeconds: lab.CPUSeconds, MemoryMiB: lab.MemoryMiB},
+		Constraints: copyConstraints(lab.Constraints),
+		Limits:      LimitsView{CPUSeconds: lab.CPUSeconds, MemoryMiB: lab.MemoryMiB, BudgetCapMicros: lab.BudgetCapMicros},
 		ModelNotice: ModelNotice,
 	}
 }
@@ -240,12 +243,19 @@ func PresentDetail(lab VisibleLab) LabDetailView {
 			OpensAt:     FormatInstant(lab.OpensAt),
 			Deadline:    FormatInstant(lab.Deadline),
 			Revision:    lab.Revision,
-			Constraints: append([]Constraint(nil), lab.Constraints...),
-			Limits:      LimitsView{CPUSeconds: lab.CPUSeconds, MemoryMiB: lab.MemoryMiB},
+			Constraints: copyConstraints(lab.Constraints),
+			Limits:      LimitsView{CPUSeconds: lab.CPUSeconds, MemoryMiB: lab.MemoryMiB, BudgetCapMicros: lab.BudgetCapMicros},
 			ModelNotice: ModelNotice,
 		},
 		SampleTests: samples,
 	}
+}
+
+func copyConstraints(in []Constraint) []Constraint {
+	if len(in) == 0 {
+		return []Constraint{}
+	}
+	return append([]Constraint(nil), in...)
 }
 
 // PresentSummary formats one list row.

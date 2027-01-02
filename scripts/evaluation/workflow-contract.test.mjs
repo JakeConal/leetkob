@@ -130,7 +130,7 @@ test("fork PRs fail closed before checkout with an explicit promotion path", () 
 
 test("the provider secret appears only in the trusted broker/eval step", () => {
   assert.equal((workflow.match(/secrets\./g) ?? []).length, 1);
-  assert.match(workflow, /MODEL_API_KEY: \$\{\{ secrets\.MODEL_API_KEY \}\}/);
+  assert.match(workflow, /MODEL_API_KEY: \$\{\{ secrets\.GEMINI_API_KEY \}\}/);
 
   const candidateBuild = stepNamed("Build candidate image without provider secrets");
   assert.doesNotMatch(candidateBuild, /secrets\.|MODEL_API_KEY|MODEL_TOKEN|--build-arg/);
@@ -141,11 +141,36 @@ test("the provider secret appears only in the trusted broker/eval step", () => {
   assert.match(brokerBuild, /trusted\/apps\/backend\/broker\/Dockerfile/);
 
   const trusted = stepNamed("Run trusted broker, candidate prediction, and scoring");
-  assert.match(trusted, /MODEL_API_KEY: \$\{\{ secrets\.MODEL_API_KEY \}\}/);
+  assert.match(trusted, /MODEL_API_KEY: \$\{\{ secrets\.GEMINI_API_KEY \}\}/);
   assert.match(trusted, /node trusted\/scripts\/evaluation\/real-eval\.mjs/);
   assert.match(trusted, /--official trusted\/evaluation\/official/);
   assert.match(trusted, /\$\{\{ github\.event\.pull_request\.head\.repo\.full_name \}\}/);
   assert.doesNotMatch(trusted, /actions\/checkout/);
+});
+
+test("F10 binds the Gemini secret exclusively to Flash-Lite on Google's chat endpoint", () => {
+  const step = stepNamed("Run trusted broker, candidate prediction, and scoring");
+  const expected = {
+    REAL_EVAL_PROVIDER_URL:
+      "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+    REAL_EVAL_MODEL: "gemini-3.1-flash-lite",
+    REAL_EVAL_ALLOWED_HOSTS: "generativelanguage.googleapis.com",
+    REAL_EVAL_ALLOWED_MODELS: "gemini-3.1-flash-lite",
+  };
+  for (const [name, value] of Object.entries(expected)) {
+    const lines = step
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line.startsWith(name + ":"));
+    assert.deepEqual(lines, [name + ": " + value]);
+  }
+  assert.doesNotMatch(workflow, /secrets\.MODEL_API_KEY/);
+  assert.match(step, /GEMINI_API_KEY is not configured/);
+  assert.match(jobBlock("real-model-assessment"), /vars\.REAL_EVAL_ENABLED != 'false'/);
+  assert.throws(
+    () => assertNoProviderSecret({ GEMINI_API_KEY: "synthetic" }),
+    /provider secret GEMINI_API_KEY/,
+  );
 });
 
 test("candidate build and prediction contexts have no provider credential", () => {
@@ -305,4 +330,70 @@ test("the workflow contract test is part of npm test without weakening existing 
   assert.match(packageJson.scripts.test, /scripts\/evaluation\/\*\.test\.mjs/);
   assert.match(packageJson.scripts.test, /npm run test --workspaces --if-present/);
   assert.match(packageJson.scripts.test, /scripts\/go-check\.mjs test/);
+});
+
+test("manual F10 requires the confirmed main commit and a fresh approved dispatch", () => {
+  const event = {
+    eventName: "workflow_dispatch",
+    ref: "refs/heads/main",
+    approved: "true",
+    sha: "a".repeat(40),
+    confirmedSha: "a".repeat(40),
+    runAttempt: "1",
+  };
+  assert.deepEqual(classifyEvaluationEvent(event), { trusted: true });
+  for (const change of [
+    { ref: "refs/heads/feature" },
+    { ref: "refs/tags/pa4" },
+    { confirmedSha: "" },
+    { confirmedSha: "b".repeat(40) },
+    { confirmedSha: "abc1234", sha: "abc1234" },
+    { runAttempt: "2" },
+    { approved: "false" },
+  ]) {
+    assert.throws(
+      () => classifyEvaluationEvent({ ...event, ...change }),
+      /trusted evaluation required/,
+    );
+  }
+  const job = jobBlock("real-model-assessment");
+  assert.match(
+    workflow,
+    /workflow_dispatch:\s+inputs:\s+confirm_sha:\s+description:.*\s+required: true/,
+  );
+  assert.match(job, /github.event_name == 'workflow_dispatch'/);
+  const gate = stepsOf(job)[0];
+  assert.match(gate, /inputs.confirm_sha/);
+  assert.match(gate, /GITHUB_RUN_ATTEMPT/);
+  assert.match(gate, /GITHUB_SHA/);
+  assert.match(gate, /refs\/heads\/main/);
+  assert.match(
+    stepNamed("Run trusted broker, candidate prediction, and scoring"),
+    /REAL_EVAL_CONFIRMED_SHA: .*inputs.confirm_sha/,
+  );
+});
+
+test("F4 verifies fresh sandbox results on PRs, main and the original pa3 tag", () => {
+  const job = jobBlock("sandbox-attacks");
+  const condition = job.split("\n    runs-on:")[0];
+  assert.match(condition, /github.event_name == 'pull_request'/);
+  assert.match(condition, /github.ref == 'refs\/heads\/main'/);
+  assert.match(condition, /refs\/tags\/pa3/);
+  assert.doesNotMatch(job, /secrets\.|REAL_EVAL_|--privileged/);
+  assert.match(job, /persist-credentials: false/);
+  const steps = stepsOf(job);
+  const run = steps.findIndex((step) =>
+    step.includes("go test -count=1 -json ./internal/sandbox/"),
+  );
+  for (const name of ["Provider keys must be absent", "Docker must be available"]) {
+    const preflight = steps.findIndex((step) => step.includes(name));
+    assert.ok(preflight >= 0 && preflight < run, name);
+  }
+  assert.match(steps[run], /set -eo pipefail/);
+  assert.match(steps[run], /\|\s+node .*sandbox-report\.mjs/);
+  assert.doesNotMatch(steps[run], /-skip|-run |\|\|/);
+  assert.match(job, /TestImageMatchesTeamCaseLabels/);
+  assert.match(job, /TestParserLauncherCanaries/);
+  assert.match(job, /actions\/upload-artifact@v4/);
+  assert.match(job, /if-no-files-found: error/);
 });

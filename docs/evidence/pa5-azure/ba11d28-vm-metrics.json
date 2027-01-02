@@ -1,0 +1,68 @@
+{
+  "vm": "vm-leetkob-pa3",
+  "commit": "ba11d2830c2242cb720958de3042a334bf05201a",
+  "source": "Azure Monitor",
+  "interval": "PT1M",
+  "aggregation": "Average",
+  "start": "2026-12-13T14:07:00Z",
+  "end": "2026-12-13T14:15:00Z",
+  "timestamps": [
+    "2026-12-13T14:07:00Z",
+    "2026-12-13T14:08:00Z",
+    "2026-12-13T14:09:00Z",
+    "2026-12-13T14:10:00Z",
+    "2026-12-13T14:11:00Z",
+    "2026-12-13T14:12:00Z",
+    "2026-12-13T14:13:00Z",
+    "2026-12-13T14:14:00Z"
+  ],
+  "metrics": {
+    "Percentage CPU": {
+      "unit": "Percent",
+      "values": [null, 10.645, 42.785, 43.545, 42.31, 43.585, 43.56, 35.2]
+    },
+    "CPU Credits Remaining": {
+      "unit": "Count",
+      "values": [904.07, 904.07, 903.75, 903.46, 903.12, 902.81, 902.5, 902.5]
+    },
+    "CPU Credits Consumed": {
+      "unit": "Count",
+      "values": [0.11, 0.54, 0.92, 0.89, 0.94, 0.91, 0.91, 0.56]
+    },
+    "Available Memory Bytes": {
+      "unit": "Bytes",
+      "values": [
+        null,
+        2545942528.0,
+        2338324480.0,
+        2293760000.0,
+        2243952640.0,
+        2355625984.0,
+        2355625984.0,
+        2387083264.0
+      ]
+    },
+    "OS Disk Read Bytes/sec": {
+      "unit": "BytesPerSecond",
+      "values": [4230.85, 517112.68, 6109899.7, 898811.44, 925425.48, 398526.05, 8053.68, 20551.32]
+    },
+    "OS Disk Write Bytes/sec": {
+      "unit": "BytesPerSecond",
+      "values": [
+        8122.51, 101594.16, 2746120.48, 4489051.36, 4376579.12, 4672412.33, 4723745.9, 4773580.57
+      ]
+    },
+    "OS Disk Queue Depth": {
+      "unit": "Count",
+      "values": [0.0, 0.08, 7.1, 14.99, 13.97, 14.64, 14.18, 14.4]
+    },
+    "OS Disk IOPS Consumed Percentage": {
+      "unit": "Percent",
+      "values": [0.0, 0.0, 9.0, 84.0, 96.0, 100.0, 100.0, 100.0]
+    },
+    "OS Disk Bandwidth Consumed Percentage": {
+      "unit": "Percent",
+      "values": [0.0, 1.0, 22.0, 14.0, 7.0, 7.0, 7.0, 7.0]
+    }
+  }
+}

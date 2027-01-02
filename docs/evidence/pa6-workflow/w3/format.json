@@ -1,0 +1,33 @@
+{
+  "githubJob": {
+    "conclusion": "success",
+    "head_sha": "fb70c158b507d18c08ed26258d79f169b8e9951f",
+    "html_url": "https://github.com/JakeConal/leetkob/actions/runs/51245806927/job/158292991605",
+    "name": "Format",
+    "status": "completed",
+    "steps": [
+      {
+        "completed_at": "2026-12-23T04:19:27Z",
+        "conclusion": "success",
+        "name": "Run actions/checkout@v5"
+      },
+      {
+        "completed_at": "2026-12-23T04:19:53Z",
+        "conclusion": "success",
+        "name": "Run npm run format:check"
+      }
+    ]
+  },
+  "checkoutFromLog": "e3c53e7253c48ebb632be805b616cc600aac0d0e",
+  "sharedTree": "49c2574c326fa9bcdc6886c9803fd595b51c3f1a",
+  "localCheck": {
+    "revision": "fb70c158b507d18c08ed26258d79f169b8e9951f",
+    "source": "git archive",
+    "command": "npm run format:check",
+    "node": "24.18.0",
+    "go": "1.27.5",
+    "startedAtUTC": "2026-12-23T04:20:00Z",
+    "finishedAtUTC": "2026-12-23T04:20:03Z",
+    "exitCode": 0
+  }
+}

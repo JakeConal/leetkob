@@ -1157,3 +1157,338 @@ want 10`).
   PA#4 marks were released, or as completion of task 8.3. Session cookies and
   CSRF tokens were not retained in the artifact. No model call, submission,
   review decision or publication was made.
+
+### 2026-12-13 - PA#5 local implementation, review, and offline/local verification
+
+- Tools/parts: Codex (planning, multi-workstream implementation of appeals, telemetry, operations dashboard, load container, PA#5 account provisioner, and PA#4 post-mortem), Antigravity (independent code review, defect triage, local verification, and benchmark analysis), Go 1.27.5, PostgreSQL 18, Docker, Node.js, and Playwright. No live credential was read, printed, or committed; no Azure deployment or paid model call was triggered.
+- Changed: placed the executable load harness in `load/Dockerfile` (self-contained, no bind mounts, public HTTP API only) instead of reusing `scripts/e2e.mjs`; kept the existing 2-second polling in `apps/web/components/live/submission-screen.tsx` with resilience to transient errors instead of introducing SSE; added additive PostgreSQL migrations `004_appeals.sql`, `005_telemetry.sql`, and `006_operations.sql` with a dedicated classless observer allowlist (`PA5_OBSERVER_IDS`) rather than reusing admin credentials for monitoring.
+- Changed: upgraded the pinned Go toolchain across `apps/backend/go.mod`, Dockerfiles, `scripts/go-check.mjs`, `scripts/run-local.sh`, and `.github/workflows/quality.yml` from `1.27.4` to `1.27.5` after explicit owner approval, clearing four standard-library vulnerabilities reported by `govulncheck`.
+- Caught and fixed defects during review/testing:
+  - Fixed appeal conflict precedence so an existing appeal vs expired appeal window matches `docs/contract/pa5-appeals.md` and is covered by integration tests.
+  - Reproduced and fixed a PostgreSQL deadlock (`SQLSTATE 40P01`) during concurrent email verification completion in `apps/backend/internal/adapters/postgres/onboarding.go` by serializing sibling challenges with a per-email advisory transaction lock before row locks (verified 20 consecutive passes under `-race`).
+  - Fixed a >60-second timeout under `go test -race` in `TestPA5DirectoryPreservesPasswordsAndRemovedMemberships`: `ApplyPA5Directory` in `apps/backend/internal/adapters/postgres/pa5_accounts.go` ran 85 sequential Argon2id hashes/verifications per call (30.50s idle, timing out under load). Bounded 2-worker parallel Argon2id processing (keeping peak memory <=128 MiB inside the 256 MiB API container limit) cut the test to 17.75s under `-race`.
+  - Tightened `verifyWorkerAccess` in `apps/backend/internal/adapters/postgres/worker_access.go` and `worker_access_integration_test.go` to also verify the restricted `leetkob_worker` role has no write privileges on `operations_slo_latest` and `operations_slo_alerts`.
+  - Separated judge and check polling in `apps/backend/cmd/worker/main.go` so checker/model latency cannot stall judge job leases; in clean uncontended local 80-submission runs (`MODEL_OFF=1`, real Docker sandbox), total elapsed time dropped from `102.6s` (`p50 43.3s`, `p95 95.2s`, 1 sequential worker) to `28.99s` (`p50 15.28s`, `p95 24.34s`, 2 workers, `80/80 AC`, `0` duplicates, `0` HTTP 5xx).
+- Verification (local only): clean git-visible `npm run lint` and `npm run format:check`, `npm run typecheck` (31 OpenAPI routes), `npm run build`, `npm run security` (0 npm vulnerabilities, secret scan clean, `govulncheck` clean on Go 1.27.5), `deploy/test_configure_nim.py` (7/7), offline `leetkob-load` image tests under `--network none` (5/5), full `npm test` (`GOFLAGS=-p=1`, `go test -race ./...` against disposable PostgreSQL, 61/61 web unit tests), all 8 Playwright browser suites (79/79), and `scripts/pa5-smoke.mjs` all passed.
+- Rejected / deferred pending owner approval: deploying to Azure, modifying production Compose/Caddy deployment settings, running the 80-submission load test against the public HTTPS deployment with live NVIDIA NIM calls, claiming production latency or real model spend from local `MODEL_OFF=1` runs, pushing/tagging `pa5`, or recording the post-tag video.
+
+### 2026-12-13 - PA#5 public Azure deployment, live observability, SLO alerts, and 80-submission load testing
+
+- Tools/parts:
+  - **Deployment & infrastructure:** Antigravity, Azure CLI (`vm-leetkob-pa3`, `Standard_B2als_v2`, Southeast Asia), Docker Compose, immutable `/opt/leetkob-releases/<sha>/` overlays, PostgreSQL `pg_dump`/isolated-container restore drill. No paid add-on, extra Azure resource, or credential exposure was introduced.
+  - **Dashboards & alerts:** Antigravity, built-in `/live/operations` Next.js observer UI, Go `/v2/operations/{metrics,submissions,alerts}` endpoints, PostgreSQL `operations_slo_alerts`, structured `leetkob-api-1` JSON logs, disposable public headless Chromium (`ghcr.io/puppeteer/puppeteer:latest`, removed after capture) to capture the live mid-run screenshot.
+  - **Load test:** Self-contained `load/Dockerfile` image executed with no mounts against `https://leetkob-pa3-21ae08a0.southeastasia.cloudapp.azure.com`, `docker stats` 5-second sampling, PostgreSQL `telemetry_spans` query analysis, and Go `-race` tests for the worker concurrency commit [`b0f3b64`](https://github.com/JakeConal/leetkob/commit/b0f3b64374ccb3f895c700f250d3554c54dcbae3).
+  - **Incident post-mortem:** Reviewed existing [`docs/postmortem/2026-12-01-pa4-model-provider-rate-limit.md`](docs/postmortem/2026-12-01-pa4-model-provider-rate-limit.md) against rubric requirements and linked from [`PA5.md`](PA5.md).
+- Production model and measured per-lab cost (read from live Azure metrics and `telemetry_spans`, not estimated):
+  - **Production model:** `minimaxai/minimax-m3.1-flash` on NVIDIA NIM (`https://integrate.api.nvidia.com/v1/chat/completions`), configured at developer-tier `$0.00` token pricing with durable caps of `$0.25/lab` (`capMicros: 250000`), `160` calls/lab, and `1,000` calls/UTC day.
+  - **Walkthrough lab (`6ebadbac-ee2c-4a3a-bedf-0a4f17be1579`, 2 submissions):** `2` model calls (`2 ok`, `0` errors), `1,650` input tokens (`935 + 715`), `103` output tokens (`41 + 62`), **`$0.00` settled / `$0.00` charged** against `$0.25` cap.
+  - **80-submission load lab Run 2 (`0f90aca0-5f78-415b-9abb-982391d3a3f9`, commit `b0f3b64`):** `80` submissions reached the model (`28 ok`, `52 HTTP 429` safely resolved to `unsure`), `26,180` input tokens and `1,104` output tokens across completed calls, **`$0.00` settled / `$0.00` charged** against `$0.25` cap (`0` cap-blocked, `0` open reservations at cutoff).
+- Changed / Rejected and assistant mistakes caught by real logs and metrics:
+  - **Caught mistake 1 — `provision-pa5` cgroup OOM under `256m` limit:** Earlier local reasoning assumed 2-worker Argon2id in `ApplyPA5Directory` stayed `<= 128 MiB` inside the `api` container's `256 MiB` limit. On the swapless Azure VM, `dmesg` caught two real cgroup OOM kills (`Memory cgroup out of memory: Killed process 4112232 (provision-pa5) ... anon-rss:259100kB` at `10:35:42Z` and `10:36:27Z`) because Go heap retention plus two 64 MiB Argon2id buffers crossed 256 MiB. **Changed:** executed one-off `cmd/provision-pa5` with `--memory 512m` reusing the already-written `0600` `.env.pa5-access.json` (provisioned all 85 accounts cleanly) and documented the `512m` requirement in [`PA5.md`](PA5.md), while verifying runtime `leetkob-api-1` stayed safe during 80-student load tests (`146–151.6 MiB / 256 MiB`).
+  - **Caught mistake 2 — over-estimating `WORKER_JUDGE_CONCURRENCY=2` speedup on 2 vCPUs:** After Baseline Run 1 (`c7102d7`, `391.4 s`, `p95 356.9 s`), seeing `leetkob-worker-1` at only `30.3%` CPU in `docker stats` led the assistant to predict ~40% lower judge drain with 2 concurrent judge pollers. Real Run 2 `telemetry_spans` on commit [`b0f3b64`](https://github.com/JakeConal/leetkob/commit/b0f3b64374ccb3f895c700f250d3554c54dcbae3) disproved that assumption: because `g++` and `libclang` run inside ephemeral child sandbox containers outside `worker`'s cgroup, adding a second judge poller contended for the VM's 2 vCPUs (`judge.sandbox` avg increased `1.91×` from `4.63 s` to `8.83 s`; `check.analyzer` rose `1.45×` from `2.07 s` to `3.01 s`), producing a genuine but smaller `-26.5 s` (`-6.8%`) end-to-end improvement (`364.9 s`, `p95 342.1 s`). **Changed:** recorded the real host-CPU saturation mechanism honestly in [`load/RESULT.md`](load/RESULT.md) and capped concurrency at `2` instead of pushing higher.
+  - **Caught mistake 3 — SonarCloud false-positive test classification:** PR #93's first SonarCloud run flagged test-only `os.Chmod(path, 0o644)` in `credentials_test.go` and `http://mock.invalid` in `load.test.mjs` as production security hotspots (`C` rating). **Changed:** with owner approval, extended `sonar.test.inclusions` in `.sonarcloud.properties` (`abcce8e`) to cover `**/*_test.go`, `**/*.test.mjs`, and `deploy/test_*.py`; SonarCloud returned green.
+  - **Rejected:** Adding aggressive worker-side `HTTP 429` retries/pacing to force `80/80` NVIDIA NIM `200 OK` responses during the load burst. Per-minute `telemetry_spans` proved NVIDIA NIM sustained ~4–6 RPM after the initial burst (`45/80` and `52/80` `429`s); pacing 80 calls at 5 RPM would require `>16 minutes` and breach the 15-minute load-test cutoff. Keeping fail-safe `unsure` preserved `0` wrongful deductions and a `6m 05s` completion time.
+  - **Rejected:** Using `DROP DATABASE` on the live PostgreSQL cluster for the restore drill (used an isolated `--rm` PostgreSQL container instead), creating any new Azure storage/monitoring resources, or transmitting live credentials out of the VM to capture the dashboard screenshot.
+- Verification (live Azure HTTPS):
+  - `GET /version` returns `b0f3b64374ccb3f895c700f250d3554c54dcbae3` over HTTPS (`Let's Encrypt` valid through `2027-02-26`).
+  - Pre-cutover DB backup (`pre-pa5-20261213T102738Z.sql.gz`) verified via cold restore into an ephemeral PostgreSQL container (`26` tables, `ON_ERROR_STOP=1`).
+  - Full 6-step walkthrough verified on lab `6ebadbac-ee2c-4a3a-bedf-0a4f17be1579` with live NVIDIA NIM, appeals rejection + acceptance + `409 appeal-already-resolved` + `404` early/cross-student refusals, and 10-span distributed trace.
+  - Two real SLO alerts fired and resolved in PostgreSQL (`Alert #1` rehearsal `10:42Z → 10:44Z`, `Alert #3` organic load-test breach `10:53Z → 11:29Z`), matching [`docs/evidence/pa5-azure/slo-alert-logs.jsonl`](docs/evidence/pa5-azure/slo-alert-logs.jsonl).
+  - Two full 80-submission `leetkob-load` runs passed (`80/80 AC`, `0` duplicates, `0` HTTP 5xx, `$0.00` spend) with live mid-run dashboard screenshot saved at [`docs/evidence/pa5-azure/load-dashboard.png`](docs/evidence/pa5-azure/load-dashboard.png).
+  - PR #93 CI passed `7/7` checks on `b0f3b64`. Final merge to `main`, `pa5` tag, post-tag video, and zip packaging remain pending owner go-ahead.
+
+### 2026-12-13 - PA#5 worker recovery, telemetry and Azure Run 3
+
+- Codex reproduced two failures locally. A checker could write after losing its lease, and busy application connections could cause the API to drop a trace root. [The fix](https://github.com/JakeConal/leetkob/commit/ba11d2830c2242cb720958de3042a334bf05201a) checks the lease in the write transaction, cancels stale work and gives telemetry a separate bounded connection pool. [Local regression results](docs/evidence/pa5-local/lease-telemetry.md) cover takeover and contention.
+- After deployment, the [Azure rerun](docs/evidence/pa5-azure/ba11d28-load-telemetry.json) verified 80/80 linked HTTP roots, up from 56/80. All jobs completed on attempt one. The earlier CPU diagnosis was too strong. Queue timing shows where submissions waited, while the container samples alone cannot prove host CPU saturation.
+- The [load test](load/RESULT.md#run-3-on-azure) passed in 388.845 s. Only 12/80 submissions met the 60-second SLO and alert #33 was firing at the final observation. NVIDIA NIM reported 31,790 input and 1,293 output tokens across 34 successful calls. The other 46 returned HTTP 429 without usage and required TA review. The application charged `$0.00` against the `$0.25` lab cap at the configured developer-tier price.
+
+### 2026-12-13 - PA#5 worker optimization, Azure Run 4 and release preparation
+
+- Codex used Go race tests, Docker, PostgreSQL, Azure Monitor, the read-only operations dashboard and GitHub Actions. [Worker commit b8d19ea](https://github.com/JakeConal/leetkob/commit/b8d19eac89801e1ebb3f6ee67aeda95bad46f115) and its [CI run](https://github.com/JakeConal/leetkob/actions/runs/49122841870) identify the measured implementation.
+- **Changed.** [Run 3 VM metrics](docs/evidence/pa5-azure/ba11d28-vm-metrics.json) showed the disk reaching 100% of its IOPS limit. The peak one-minute CPU average was 43.585%. Added phase timings to the worker, reused the local Docker connection for inspection and cleanup, and streamed files with explicit modes. Each test retained its own isolated container.
+- **Caught and rejected.** The assistant initially deferred new checks as soon as eight judges were waiting. The [local comparison](docs/evidence/pa5-local/phase1.md) showed 50.331 s elapsed versus 29.153 s before the change, with almost identical client p95. The final rule requires eight jobs already waiting 30 to under 60 seconds, with retries and old checks remaining eligible. A second mistaken assumption surfaced when the load runner passed with 80 compilation errors under umask 077. The [verdict breakdown](docs/evidence/pa5-local/phase1.json) caught it. Explicit copy modes restored 80 AC on both restrictive-umask reruns.
+- **Production results.** [Run 4](load/RESULT.md#run-4-on-azure) on the unchanged VM completed 80/80 AC in 442.914 s. Judge drain improved by 37.149 s while overall elapsed time increased by 54.069 s. The [observer and database](docs/evidence/pa5-azure/b8d19ea-load-telemetry.json) agreed on 14/80 results within 60 seconds. Alert #33 remained open. We kept the original SLO and recorded the miss.
+- **Measured lab cost.** For lab `701ab9a0-578f-40b5-8bad-aadd7cabedf7`, NVIDIA NIM `minimaxai/minimax-m3.1-flash` returned 30 successful calls with 28,050 input and 3,152 output tokens. All 50 HTTP 429s required review. The application ledger charged `$0.00` against a `$0.25` cap under zero developer-tier pricing. Provider usage was unavailable for the 50 rate-limited calls.
+- **Release preparation.** Codex reconciled PA5.md, the load report and self-assessment with the recorded runs. The release includes the [operations sign-in contrast fix](https://github.com/JakeConal/leetkob/commit/463db5bcba05fa4e440e4663d6d8a033631e4a0e). The private marking handoff stays outside Git. The walkthrough recording is pending at tag creation.
+
+### December 15, 2026 — PA#5 source and acceptance audit
+
+- **Tools:** Codex, OpenSpec CLI, Git/GitHub read-only metadata and task tracking, PowerShell, Node's test runner and Prettier. [Planning PR #95](https://github.com/JakeConal/leetkob/pull/95) merged as `80e47b5`; [issue #94](https://github.com/JakeConal/leetkob/issues/94) tracks apply work. The [audit](docs/evidence/pa5-acceptance/2026-12-15.md) records actual observations and verification gaps.
+- **Changed:** Reconciled the December 14 Classroom amendment: submission December 23 at 22:00 Asia/Saigon, exact `pa5` deployment retained through December 30 at 22:00. Added the six scored criteria, release identity and overlapping OpenSpec ownership mapping. A non-authenticated `/version` GET at `2026-12-15T13:07:58Z` returned the existing tag `7786b4d`; later runtime fixes on main were not represented as deployed.
+- **Changed:** Audited the four retained load outputs, exact Run 3/4 JSON matches, Run 2 screenshot and original incident timeline/CI/fix metadata. Kept the 14/80 Run 4 SLO miss, screenshot/run mismatch, pending recording and CI-only incident detection limitation visible. No new public load, alert firing, incident or deployment occurred.
+- **Caught assistant mistake:** A targeted formatter invocation initially reported success because `.prettierignore` excludes `openspec/`. `prettier --file-info` returned `ignored: true`, exposing the missing coverage. Re-ran the targeted check with `--ignore-path .gitignore`; all actual planning files then passed. A skipped file is not formatting evidence.
+- **Rejected:** Treating file presence, earlier PA#5 reports or a merged planning PR as proof of this candidate's runtime acceptance; using the installed Go 1.26.5 (Windows) or 1.27.4 (Linux) when the project pins 1.27.5; inventing provider token counts for historical HTTP 429s; moving the public release tag to match main without an explicit owner decision.
+- **Verification so far:** Windows Node v24.13.0 ran `node --test load/*.test.mjs` (5 passed, no skips) and `npm run test --workspace @leetkob/web` (62 passed, no skips). Targeted documentation formatting and whitespace checks passed. Pinned Linux tool downloads and GitHub CLI operations encountered connection resets/timeouts; no affected Go/PostgreSQL/browser/container check was counted as passed. A native download subsequently supplied Node v22.13.0, verified against the official SHA-256; `npm ci --ignore-scripts` and root `npm run build` then passed in a disposable Linux worktree at `246497c`. Other verification remains recorded in the audit as it actually completes.
+- **Measured model cost, historical:** Retained Run 4 lab `701ab9a0-578f-40b5-8bad-aadd7cabedf7` on `b8d19ea` used NVIDIA NIM `minimaxai/minimax-m3.1-flash`: 80 calls, 30 successes, 50 HTTP 429s, 28,050 input and 3,152 output tokens reported on successful calls. The application ledger charged USD 0.00 against the USD 0.25 cap under its configured zero developer-tier rate. Usage for the 50 failed calls remains unknown. This is the original measured record, not a new run or a general price estimate.
+- **Authorization boundary:** No paid model dispatch, external deployment, release-tag replacement, private credential read or coursework submission is part of this audit. The post-tag public recording and owner-managed access/archive handoff remain unfinished.
+
+### 2026-12-18 to 2026-12-21 - PA#5 walkthrough
+
+- **Recording.** On 18 December, Codex used Playwright to drive the TA, two students and a read-only observer on the public `pa5` deployment. FFmpeg combined the continuous screen recording with Vietnamese narration generated by ElevenLabs.
+- **Appeals.** The [TA deliberately misgraded C2](https://youtu.be/JFJ8ssHpuXg?t=137s) in the demo lab. This gave Student 2 two distinct deductions to appeal under FAQ-14. The TA upheld C1 and corrected C2, raising the published mark from 3 to 7.
+- **Verification.** On 21 December, Codex replaced the placeholder in [PA5.md](PA5.md#6-walkthrough-recording-ai-log-and-self-assessment) with the [YouTube recording](https://youtu.be/JFJ8ssHpuXg). Playback worked in a signed-out browser. The video ran 5:14 and the opening commit matched both `pa5` and the live `/version` response.
+- **Release checks.** [21 December results](docs/evidence/pa5-acceptance/2026-12-21.md) cover the tagged checkout, disposable PostgreSQL, browser tests and 85 marking sessions. The initial browser run stopped before the tests because the installed Playwright version lacked its matching Chromium executable. Using a matching installed pair and pointing both browser test origins at the same local build produced 42 passes. No test or application code changed.
+- **Evidence retained.** The observer found two model calls and a charge of USD 0.00 against the USD 0.25 cap for the recorded lab. These are the 18 December calls. The 21 December checks generated no new submissions or paid model calls.
+
+### 2026-12-21 - PA#5 hand-in documentation review
+
+- **Tools.** Claude Code reviewed the hand-in archive against the PA#5 rubric, including the 14 December date update. It read files and called only the public `/version` and `/live` pages. It did not sign in, run a load test or make a model call.
+- **Changed.** Corrected the marking window in the private access file to 24–30 December. Added two post-mortem follow-ups: a done row recording that provider HTTP 429 recurred in the PA#5 load tests (45, 52, 46 and 50 of 80 calls in Runs 1–4) and is now visible on the operations dashboard, and a proposed alert on the model error or `unsure` share. Named an owner for the CI summary follow-up. Explained in PA5.md why model spend reads USD 0.00. Recorded the missing checker-path alert in the self-assessment.
+- **Rejected.** Deploying the later `main` fixes `6afbd45` and `dce5534` before the deadline. The release would need a new tag, a new recording and new evidence, while neither fix repairs a walkthrough step.
+
+### 2026-12-21 - PA#5 load reruns on the tag and DeepSeek provider switch
+
+- **Tools.** Claude Code with Docker, Playwright for the read-only observer screenshots, and Azure CLI Run Command. A team member installed the DeepSeek key from their own terminal. The assistant never read or printed the key.
+- **Caught mistake.** The rebuilt hand-in archive kept every file at mode `0600`. The first Run 5 container failed before sending a request: `EACCES: permission denied, open '/load/run.mjs'`. The `node` user could not read root-owned `0600` files copied by the image. An examiner building from the archive would have hit the same failure. The archive is now built with `0644` files and `0755` directories, and its image was rebuilt and checked.
+- **Run 5 (`7786b4d`, NVIDIA NIM).** 80/80 accepted and judged AC, with no duplicates and no HTTP 5xx. All 9 model calls ran to the 90-second timeout, so the one-at-a-time checker held 71 jobs at the 14.5-minute cutoff and the script reported `failed`. Alert #63 fired at 15:45 UTC. Earlier runs had received fast HTTP 429 responses from the same provider.
+- **Changed.** Added `--provider deepseek` to `deploy/configure-nim.py`, with a test. Backed up the NIM key on the VM as `/etc/leetkob/model-token.nim.bak`. Added `/opt/leetkob-releases/model-deepseek.yml` with `deepseek-flash`, a 30-second timeout, a 24,000-token input bound and 1 micro-USD per token. Recreated only the worker at about 16:16 UTC. `/version` stayed at `7786b4d`. The 71 waiting checker jobs drained by 16:18:05 UTC.
+- **Run 6 (`7786b4d`, DeepSeek).** Passed in 353.051 s: 80/80 AC, no duplicates, no HTTP 5xx, both queues drained. All 80 model calls succeeded, with 64,000 input and 5,132 output tokens and a slowest call of 1,788 ms. **Measured cost for one 80-submission lab: 69,132 micro-USD (USD 0.069132) in the application ledger**, at a configured price above DeepSeek's list price. The judge queue saturated first. p95 was 330.798 s and only 14/80 results met the 60-second SLO.
+- **Rejected.** Pasting the key into a Run Command script, because Azure keeps script text in its records. Only lowering `MODEL_TIMEOUT_SECONDS` while staying on NIM, because 80 serial calls would still approach the cutoff if every call timed out. Deploying application changes, because `/version` must keep serving `pa5`.
+
+### 2026-12-22 – PA#6 F10 team and official evaluation
+
+- **Tool** — Codex. Baseline `b1e3f37`. [Scope, tests and observations](plans/pa6-final-demo/phase-01-build-audit.md#f10).
+- **Changed** — The original team layout failed the pinned scorer with exit 2. Adapt a temporary copy before prediction, retain independent evidence lines, and score the isolated candidate offline before paid dev evaluation. Also run the team step in Test during the pause. Require complete prediction coverage for each dataset.
+- **Rejected** — Changing labels, pooling scores, or using the offline dev result as evidence of a passing model assessment. The Docker run gave 71 unsure out of 102, correcting the checker README's earlier count of 47. Team scoring passed with four violations caught, zero wrongful deductions and no missing rows.
+- **Limits** — These are local runs. The paid job remains paused. No live model request, branch protection change or deployment was made. Human review and the combined CI run are pending.
+
+### 2026-12-22 – PA#6 Gemini CI provider
+
+- **Tool** — Codex. The user requested Gemini 3.1 Flash-Lite for CI and retained DeepSeek on the VM.
+- **Changed** — Pin Google's chat endpoint, model and allowlists in the trusted workflow step and bind only the dedicated `GEMINI_API_KEY` secret. Updated the secret-placement assertions and added provider isolation coverage.
+- **Rejected** — Repointing shared NVIDIA variables could send the old credential to a different provider on a rerun. The new step has no fallback. The pause switch, VM and previous credentials are untouched.
+- **Evidence** — Two workflow assertions failed on the earlier wiring. All 22 focused Node tests passed after the change. A local shell check with no credential failed before broker startup as intended. A temporary Go test used an injected transport for the Gemini request and response. No live request or cost measurement was made.
+
+### 2026-12-22 – PA#6 Gemini access check
+
+- **Tool** — Codex and GitHub Actions. The user authorized a live trial after the offline checks. A separate probe used the trusted broker from `b1e3f37`, the provider settings from `b161f86` and a fixed synthetic input. The broker allowed one provider attempt.
+- **Observed** — [Google returned HTTP 400](https://github.com/JakeConal/leetkob/actions/runs/51005652150/job/157469139917). The broker returned 502. A [native model metadata lookup](https://github.com/JakeConal/leetkob/actions/runs/51006035603/job/157470370468) identified `API_KEY_INVALID`. No completion, token usage or cost was established.
+- **Decision** — Stop inference pending valid authentication. Leave the repository pause, required checks and VM unchanged. The connection probe provides no F10 dataset score.
+
+### 2026-12-22 – PA#6 Gemini access restored
+
+- **Tool** — Codex and GitHub Actions. The user updated the secret and requested a retest. The [isolated probe](https://github.com/JakeConal/leetkob/actions/runs/51006904563/job/157473263260) verified model metadata before sending one synthetic example through the same pinned broker.
+- **Observed** — Both checks returned HTTP 200. Gemini 3.1 Flash-Lite returned C1 pass and C2 violation with exact evidence on line 1. The broker recorded 822 ms, 375 input tokens and 112 output tokens. Actual billing was not verified.
+- **Scope** — The probe confirms one response only. The full F10 job remains paused, and the Azure VM is unchanged.
+
+### 2026-12-22 – PA#6 full Gemini trials and bounded timeout recovery
+
+- **Tool** — Codex and GitHub Actions. The user requested a prompt revision, timeout handling and one full rerun after the [first trial](docs/evidence/pa6-gemini/2026-12-22/README.md) produced two wrongful flags, 32/37 recall and eight unsure pairs.
+- **Change** — The shared C++ prompt asks for independent rule checks, data flow, ownership and counterevidence. The broker reserves time for a retry after an initial stall within the existing deadline. Failed attempts retain their spend holds. Virtual-clock tests cover recovery, short deadlines and exhausted budget. No model traffic occurred in unit or contract tests.
+- **Result** — The [isolated retest](docs/evidence/pa6-gemini/2026-12-22-retest/README.md) on `c7b226f` scored 37/37 violations, zero wrongful, zero unsure and zero missing. The team set passed offline on the same checker. One timeout recovered on retry. Replaying both scorers confirmed the summaries.
+- **Limits** — The trial reduced the input reservation bound to 8,192 while retaining the USD 0.25 ceiling. Actual billing is unknown. The provider returned fewer errors, and the prompt was revised after examining dev failures. This single dev result cannot establish reliability on unseen submissions. Labels, scorer, thresholds, CI pause and VM deployment stayed unchanged.
+
+### 2026-12-22 – PA#6 F10 assessment on a reviewed main revision
+
+- **Tool** — Codex and GitHub CLI. The user authorized a PR, normal merge when eligible and one Gemini run on main with a USD 0.25 reservation ceiling. The existing automatic pause stays in place.
+- **Decision** — The current PR base lacks the new team driver. Keep trusted files on the base, land both drivers through review, then explicitly dispatch the existing Quality Gate job on the exact merged SHA. Reject a mismatched SHA, another ref, repeat attempts or missing approval before checkout. Keep the VM unchanged.
+- **Evidence before merge** — 25 focused Node tests and nine shell trust cases passed. Removing the SHA check, broker run ID comparison and input price floor in a temporary copy failed three tests. Restoring them passed all 25. No provider calls were made in those tests. The live job must produce its own evidence.
+
+### 2026-12-22 – PA#6 F10 verified on main
+
+- **Tool** — Codex and GitHub Actions. The [approved manual assessment](https://github.com/JakeConal/leetkob/actions/runs/51018972387/job/157513834756) ran once on merge commit `ecb638088d9fb0ce0440e504cc97ed9e7a9cdd18` after PR #99.
+- **Observed** — The same checker passed 10 team pairs offline and 102 official pairs with the broker. It caught 4/4 and 37/37 violations with zero wrongful, unsure or missing pairs. Both scorer summaries matched independent replays of the [retained predictions](docs/evidence/pa6-gemini/2026-12-22-main/README.md).
+- **Limits** — 48 completions and three retried HTTP 503 responses consumed 101,371 micro-USD in conservative accounting including retained holds. Actual billing is unknown. Automated calls stayed paused. The evidence update is documentation only and has no new Gemini result.
+
+### 2026-12-22 – PA#6 F4 sandbox reporting
+
+- **Scope** — Codex inspected the PA6 rubric and repository fixtures. The dedicated job previously ran only on the pa3 tag. A plain package success can include skipped Docker tests.
+- **Change** — Run Sandbox attacks on PRs and main too, retain the existing tag path and parser checks, and require structured Go events for isolated hello and each M1–M9 case. Keep the controller, limits, fixtures, workflow permissions and model pause unchanged.
+- **Evidence before CI** — The new workflow assertion failed against the tag-only configuration. On local Linux Docker the full package passed without skips. Log copies with M1 skipped or M2 removed were rejected. All 29 focused Node tests passed. A local pass alone cannot prove CI coverage.
+
+### 2026-12-22 – PA#6 F4 verified on main
+
+- **Evidence** — [Sandbox attacks](https://github.com/JakeConal/leetkob/actions/runs/51025021247/job/157534337669) passed on `c763f870f0c458906bd7f32ab22f618b01cb2b5e` after PR #101. The isolated compile/run test, M1–M9, checker image test and parser canaries passed. The reporting step took 72 seconds.
+- **Verification** — Codex checked the main artifact SHA, workflow run and attempt, matched each fixture to its Go test and compared the results with the separate PR artifact. The [two original JSON files](docs/evidence/pa6-sandbox/2026-12-22-main/README.md) are retained without raw test output. The PR merge ref and main commit have different SHAs. This proves CI execution only. No production deployment or real model call was requested.
+
+### 2026-12-22 – PA#6 F7 lab budgets and review reasons
+
+- **Decision** — The owner approved optional `limits.budgetCapMicros` from 1 to 250000, a 250000 default, TA authoring and private lab detail display. Codex reused the existing PostgreSQL reservation policy and kept the PA#5 deployment and automatic model pause unchanged.
+- **Changed** — The new HTTP contract test initially returned 400 for a valid one-micro-USD cap. The lab service now stores the validated value. The TA enters USD and sees plain-language reasons beside the original review codes.
+- **Verification** — The [offline cases](plans/pa6-final-demo/phase-01-build-audit.md#f7) exercise the actual ledger and review persistence with simulated AC, analyzer output and provider responses. The injection fixture still produces a hard-rule violation. Model-supplied deductions are rejected. The low-cap case recorded zero dispatches. Live G4 and G5 remain a separate rehearsal.
+
+### 2026-12-22 – PA#6 F7 evidence after PR #103
+
+- **Verified** — Codex compared the PR head tree and main commit `289409ec669e462eb96f0cc12bebbd2301d09bb3`, then reran the focused Go race suite against disposable PostgreSQL and all 64 web tests on the clean merge commit. The [evidence](docs/evidence/pa6-guardrails/2026-12-22-main/README.md) separates 14 local Go tests and three subtests from the package-level [main CI log](https://github.com/JakeConal/leetkob/actions/runs/51031037675/job/157554846214).
+- **Scope** — The browser check used a local production build and mocked HTTP responses. No real provider or VM was used. The team still needs to demonstrate G4 and G5 on its selected build.
+
+### 2026-12-22 – PA#6 F8 review queue and Publish
+
+- **Observed** — Codex found that later review pages used separate local state and could stay stale after a decision. The HTTP handler checked TA access but a direct storage regression test accepted a student actor on a ready lab. This test bypassed the handler and does not establish that a student could publish through HTTP.
+- **Changed** — The TA screen shows required findings by default, with optional passes available separately. One paginated query refreshes loaded decisions. PostgreSQL now rechecks and locks the actor role and membership before publication or replay. The API, sampling policy and grading formula stay unchanged.
+- **Verification** — [H1–H3](plans/pa6-final-demo/phase-01-build-audit.md#f8) passed on disposable PostgreSQL with fixture checker outcomes. Four Go packages passed with the race detector. All 67 web tests passed. A local Chromium check used a production build and mock HTTP responses. Live rehearsal remains outstanding.
+
+### 2026-12-22 – PA#6 F8 evidence after PR #105
+
+- **Verified** — Codex checked that the PR head tree matched `3ab562d23fb3d12936926db6ef117983f71e513a` and reran 16 focused Go tests with 17 subtests plus 67 web tests on the clean merge commit. The [named pass events](docs/evidence/pa6-review/2026-12-22-main/local-tests.json) come from that local run. The [main Test job](https://github.com/JakeConal/leetkob/actions/runs/51087647320/job/157748979298) is linked separately.
+- **Limits** — HTTP tests used disposable PostgreSQL sessions and fixture checker output. Browser testing used a mock API. The team still needs to rehearse the direct requests on the selected demo build.
+
+### 2026-12-22 – PA#6 F9 published deductions and appeals
+
+- **Observed** — The API already enforced the publication window and ownership. The web client could cache a write response for the wrong lab or student and temporarily show a removed deduction as confirmed.
+- **Changed** — Codex added response validation, explicit deduction states and a finality notice. The regression tests cover refused writes and both parties' decision history after reconnecting. The API and grading formula are unchanged.
+- **Verification** — [A1–A3](plans/pa6-final-demo/phase-01-build-audit.md#f9) passed using temporary sessions, PostgreSQL and fixture checker results. Three Go packages passed with the race detector and 72 web tests passed. Local Chromium used a production web build and Go handlers. The deployed rehearsal remains open.
+
+### 2026-12-22 – PA#6 F9 evidence after PR #107
+
+- **Verified** — Codex confirmed that the PR head and `1290670329abfbeb5ccb4cbd54ca03c5c97babee` have identical trees. On this clean merge commit 8 focused Go tests, 3 subtests and all 72 web tests passed. The [local events](docs/evidence/pa6-appeals/2026-12-22-main/local-tests.json) and [main Test job](https://github.com/JakeConal/leetkob/actions/runs/51095668528/job/157777044498) are separate records.
+- **Limits** — Chromium used local Go handlers and temporary sessions with fixture checker findings. A rehearsal on the selected deployment remains open.
+
+### 2026-12-22 – PA#6 F11 submission lookup and trace correlation
+
+- **Observed** — The student status screen omitted the lookup ID. Worker audit failures logged the trace without the submission or call span. A lookup during processing required a manual refresh that closed expanded spans.
+- **Changed** — Codex added selectable submission IDs, correlated audit failures, bounded refresh and a summary of stored results and recorded calls. No API, pricing, SLO or deployment change.
+- **Verification** — [F11 checks](plans/pa6-final-demo/phase-01-build-audit.md#f11) compared process logs and the observer projection after reconnecting to PostgreSQL. Chromium covered both simulated responses and a local Go dashboard with fixture results. The provider transport was simulated. A fresh deployed submission is still required.
+
+### 2026-12-22 – PA#6 F11 evidence after PR #109
+
+- **Verified** — Codex confirmed identical trees for the PR head and `dd4c07ab23388eeca2657c590764ccd2c11753df`. On the merge commit 13 Go tests, 8 subtests, 75 web tests and 12 Chromium tests passed. The [local events](docs/evidence/pa6-operations/2026-12-22-main/local-tests.json) and [main Test job](https://github.com/JakeConal/leetkob/actions/runs/51101081306/job/157796114233) are separate records.
+- **Limits** — The separate observer session used local Go handlers and PostgreSQL with fixture judge and analyzer results. Provider calls used a fake transport in worker tests. A deployed submission and live trace walkthrough remain open.
+
+### 2026-12-22 – PA#6 F3 submission recovery
+
+- **Decision** — Codex kept an uncertain receipt key in the mounted student lab. A lost 202 can otherwise create a second job. An edit or a confirmed resubmission starts a new request. History now follows pending work and the client rejects mismatched labs or inconsistent verdict states.
+- **Verification** — [Q1](plans/pa6-final-demo/phase-01-build-audit.md#f3) used a deterministic PostgreSQL worker test and a separate local run with two Chromium sessions, a real worker process and Docker isolation. Each queued program ran once after restart. Lease expiry mid-execution can still cause a retry. No API, provider, VM or deployment change.
+
+### 2026-12-22 – PA#6 F3 evidence after PR #111
+
+- **Verified** — Codex checked tree equality and reran the [F3 checks](docs/evidence/pa6-judging/2026-12-22-main/README.md) at `3915f3e8536e9f7b48887185b34d5c7aef7a5109`. All 16 Go tests, 3 subtests, 77 web tests and 11 Chromium cases passed. The [main Test job](https://github.com/JakeConal/leetkob/actions/runs/51107935799/job/157820242337) is separate from local execution.
+- **Scope** — [Two local sessions](docs/evidence/pa6-judging/2026-12-22-main/local-browser.json) reached AC and WA without reloading. The first student's lost response led to one distinct receipt. Each job finished on attempt one and a further worker restart left the counts unchanged. This used fixture sessions, local Go handlers, PostgreSQL and a separate Docker-backed worker with the model disabled. The deployed walkthrough remains open.
+
+### 2026-12-23 – PA#6 F5 syntax evidence and worker logs
+
+- **Finding** — Codex reproduced a false header violation on a counted AC program. The analyzer attributed a range-for iterator dereference to the first include, `<algorithm>`. The positive control also cited an input loop before the real sort.
+- **Decision** — Exclude overloaded operators from the C++17 algorithm header rule. Preserve named bans and original evidence lines. Add bounded constraint IDs only to the relevant worker log events. Keep source, TA text and provider responses out of diagnostics.
+- **Verification** — [D1](plans/pa6-final-demo/phase-01-build-audit.md#f5) used isolated Docker judging and analysis, PostgreSQL, the offline worker model and a separate fake HTTP transport. No live provider, deployment, contract or label changes.
+
+### 2026-12-23 – PA#6 F5 evidence after PR #113
+
+- **Verified** — Codex compared the PR and merge trees and reran 18 tests and 30 subtests at `0daaf0d196b93c7166aabb751a4ceefe263da571`. The [filtered events](docs/evidence/pa6-hard-rules/2026-12-23-main/local-tests.json) include the two accepted submissions and both offline attempts. See the [main Test job](https://github.com/JakeConal/leetkob/actions/runs/51223032944/job/158217484672) for CI.
+- **Scope** — Docker isolated the C++ judge and analyzer. Both hard-rule checks stored findings without budget reservations. The mixed test inspected the offline request payloads, and a separate transport simulated provider behavior. The deployed D1 demonstration remains pending.
+
+### 2026-12-23 – PA#6 F6 semantic input and evidence
+
+- **Finding** — Codex reproduced outbound case variants of known identities and email addresses, joined tokens after block comment removal, a lost final comment line, and a violation backed only by a stripped comment.
+- **Decision** — Match known terms case-insensitively and mask address-shaped text without extending worker privileges. Use the original line layout. Reject empty sanitized evidence and preserve the existing one-repair limit and TA-owned deductions.
+- **Verification** — [Offline F6](plans/pa6-final-demo/phase-01-build-audit.md#f6) exercised Docker judging, isolated analysis, PostgreSQL and an intercepted HTTP transport. Both attempts carried only C2–C4. A model-supplied grade was rejected. No provider was used in tests. The user separately approved one main Gemini assessment capped at USD 0.25 in reservations.
+
+### 2026-12-23 – PA#6 F6 evidence after PR #115
+
+- **Verified** — Codex compared the PR and merge trees and reran 20 tests and 10 subtests at `5bb1c02e096ed2766f4dae496dae04fd2c4b1189`. One [approved Gemini run](https://github.com/JakeConal/leetkob/actions/runs/51227173967/job/158231332028) completed 47 initial requests. All 47 prompt digests matched the sanitized official inputs. The [evidence](docs/evidence/pa6-semantic/2026-12-23-main/README.md) separates 71 semantic pairs from 31 hard-rule pairs. Both scorers passed again offline.
+- **Scope** — The broker recorded 64,034 micro-USD against the 250,000 micro-USD ceiling using conservative rates. Billing was not verified. The identity and TA review checks used a synthetic HTTP transport. Automatic calls stayed paused. No deployment or VM access.
+
+### 2026-12-23 – PA#6 F1 class access and session isolation
+
+- **Finding** — Codex reproduced an unassigned TA seeing the lab form and a previous TA's unsaved title surviving a session change in another tab. The API already rejected unauthorized creation.
+- **Changed** — Check the signed-in class list for lab authoring and invitations. Reset workspace component state on a session change, preserving one-use onboarding links. Keep server authorization and administrator read-only inspection unchanged.
+- **Verification** — [T1](plans/pa6-final-demo/phase-01-build-audit.md#f1) uses PostgreSQL and authenticated reads before and after membership removal. The browser regressions failed before the fix. The grade privacy tests matched two copies of the same reason, so they now require both the grade cell and appeal card to be visible before asserting zero copies after a switch or logout. No provider calls or deployment.
+
+### 2026-12-23 – PA#6 F1 evidence after PR #117
+
+- **Verified** — Codex compared the merge tree with the PR head, then rebuilt `841c5bcd9ca6769bcaca296d132cf14f731ed52b`. [Local evidence](docs/evidence/pa6-access/2026-12-23-main/README.md) includes five browser sessions against Go and PostgreSQL, a cross-tab account switch, six targeted Go tests and 84 browser fixture tests.
+- **Scope** — The populated review queue used simulated judging, analysis and model timeout in a separate PostgreSQL test. Live T1 on the eventual demonstration deployment remains pending.
+
+### 2026-12-23 – PA#6 F2 lab setup and safe retries
+
+- **Finding** — Codex reproduced a fresh key on an unchanged retry, a stale draft still eligible after a failed file replacement, and a 201 for a deduction encoded as a JSON string. The contract already requires a number.
+- **Changed** — Let the TA edit each imported deduction. Use the existing fixed-precision decoder, bound whole points before conversion, and reject malformed inputs. Ignore superseded file reads. Reuse the last key in memory for an identical request and check the receipt before linking the lab.
+- **Verification** — [F2](plans/pa6-final-demo/phase-01-build-audit.md#f2) covers rejected payloads, persisted hidden tests and safe projections. The local browser dropped a successful response and recovered the same lab. No model call, contract change or deployment.
+
+### 2026-12-23 – PA#6 F2 evidence after PR #119
+
+- **Verified** — Codex compared the merge tree with the PR head, rebuilt `747fa467b1aac8416e48a1f716129d9e782ed14d` and checked the version endpoint. [Local evidence](docs/evidence/pa6-lab-setup/2026-12-23-main/README.md) records a lost 201, the same lab ID on retry, one saved lab, three stored tests and sample-only reads after reload. Both deductions matched the TA's edits.
+- **Scope** — Four independent HTTP sessions ran separately from 8 Go tests with 19 subtests and 88 browser fixture tests. No real provider or deployment. Live F2 remains a rehearsal task.
+
+### 2026-12-23 – PA#6 W1
+
+- **Changed** — Retrospective on the [22 December record](https://github.com/JakeConal/leetkob/blob/e0a3a20c2a03d92b45123229d38fdf926b0ec70f/AI-LOG.md#L1256-L1261). After the trial on `b52f7ab`, the user questioned Gemini's context and requested a prompt revision, timeout handling and a rerun of all 102 pairs. `dcb491b` preserved the first results. Codex implemented independent constraint checks, bounded recovery and virtual-clock tests in [c7b226f](https://github.com/JakeConal/leetkob/commit/c7b226fcfeb1dd30c73f10945a874c658cdb2b36).
+- **Verified** — [W1 evidence](docs/evidence/pa6-workflow/w1/README.md) links both jobs. Offline replay reproduced 32/37 with two wrongful flags and 37/37 with none. Three broker tests and three subtests passed with the race detector on the archived fix. No new model call or deployment.
+- **Limits** — The original request did not list allowed files. Git isolates the patch but cannot establish the exact handoff time or a manual human edit. The trials also differed in provider errors and input reservation.
+
+### 2026-12-23 – PA#6 W2
+
+- **Verified** — Codex traced the [PR #93 classification mistake](https://github.com/JakeConal/leetkob/blob/f7ab6d4c86965ae44d0b6aad3db401dfd93a9888/AI-LOG.md#L1167-L1170) to the tests added in `005402a`. Both targeted tests passed on `4d1993c` and `abcce8e`. Only the SonarCloud configuration changed between those revisions. The analysis went from failed to passed.
+- **Checks** — [W2 evidence](docs/evidence/pa6-workflow/w2/README.md) records the Test jobs and actual checkouts. The main job ran `c658cc0`. The PA#5 PR job ran a temporary merge with the tag's tree. The official verifier accepted 128 files and rejected an extra newline in a temporary copy of the labels. No tracked test or label changed.
+- **Pending** — Match the final demo SHA to its test log. SonarCloud reported a separate E rating on `c658cc0` and its first parent. No model call or deployment.
+
+### 2026-12-23 – PA#6 W3
+
+- **Changed** — After the [PA#5 checkout discrepancy](docs/evidence/pa6-workflow/w2/README.md#w21), Codex updated the live stack, local ports and verification instructions in [fb70c15](https://github.com/JakeConal/leetkob/commit/fb70c158b507d18c08ed26258d79f169b8e9951f). The new rule requires the checkout SHA before attributing CI results to a revision.
+- **Rejected** — Applying [line 44](https://github.com/JakeConal/leetkob/blob/fb70c158b507d18c08ed26258d79f169b8e9951f/AGENTS.md#L44) to [PR #123](https://github.com/JakeConal/leetkob/pull/123), Codex declined to report its first Format job as a direct run on `fb70c15`. The runner used `e3c53e7`. A separate local check of the archived head passed. [Recorded results](docs/evidence/pa6-workflow/w3/format.json) distinguish the two runs.
+- **Verified** — [W3](docs/evidence/pa6-workflow/w3/README.md) also reproduces the D11 deadline check. One of two domain tests failed on `a307bb7`. Both passed on `d03e4c7` without test changes. Two Go compatibility scenarios passed on `b77ad59`. No live model call or deployment.
+
+### 2026-12-23 – PA#6 W4
+
+This retrospective links earlier decisions to their commits. The project owner confirmed the approval role and the scope of the manual task on 23 December.
+
+- **Changed** — The original publication flow checked reviews without checking the submission deadline. [D11](https://github.com/JakeConal/leetkob/blob/3d2d131ce1c2439ba5f29edecdbfc948d1ec990f/AI-LOG.md#L83-L88) links the decision to FAQ-12. `a307bb7` added the deadline cases, `d03e4c7` enforced the guard before reviews and `3d2d131` updated the instructions and dashboard.
+- **Rejected** — Deferring new checks as soon as eight judge jobs were waiting increased local elapsed time from 29.153 to 50.331 seconds. [The original record](https://github.com/JakeConal/leetkob/blob/7786b4dc0fe3719bfe101d5fc580969223755315/AI-LOG.md#L1187-L1191) describes the discarded experiment. `b8d19ea` contains the measurements and the retained age threshold.
+- **Human approval** — The project owner approved the F7 API and TA interface change before implementation. [The decision in 34a2657](https://github.com/JakeConal/leetkob/blob/34a26576b5ddc7e98f02d7175842b98787fe6b42/AI-LOG.md#L1286-L1290) covers the optional lab budget, its bounds and private TA display. Codex implemented the approved scope. This approval did not authorize provider spending.
+
+#### W4.3 — Manual credential update
+
+- **Tool: none** — On 22 December the project owner personally updated the Gemini secret in GitHub Actions without AI assistance to keep the key private. The owner confirmed this choice and reason on 23 December.
+- **Scope** — Only the secret update was unaided. Codex and GitHub Actions assisted with diagnosis and the owner-requested retest, as recorded in [b52f7ab](https://github.com/JakeConal/leetkob/blob/b52f7ab05206d369a287b43a11daa9359bc987d2/AI-LOG.md#L1244-L1254). Codex prepared the [W4 documentation](docs/evidence/pa6-workflow/w4/README.md) and checked existing evidence without accessing the key or invoking the provider.
+
+### 2026-12-23 – PA#6 W1 SonarCloud
+
+- **Changed** — The owner approved temporary PostgreSQL credentials and input path validation in the [brief](docs/evidence/pa6-workflow/w1/sonar-brief.md) at `6056046`, following the failed analysis on `e54b118`. Codex implemented the changes in `5b5a6b7`. The F4 reporter introduced in `4725c6e` now writes only to its designated file. The team evaluator checks destinations and uses fixed Docker installation paths. The operator helper reads only the designated private file when requested.
+- **Verified** — Four new Node checks failed on the original implementation. All 36 evaluation tests and 10 Python tests passed after the fix. A local integration check used disposable PostgreSQL. The [Test job](https://github.com/JakeConal/leetkob/actions/runs/51253180397/job/158317246620) checked out the exact merge commit `d626f03` and passed. The offline checker scored 10/10 team pairs. [PR #125](https://github.com/JakeConal/leetkob/pull/125) passed analysis on the changed lines.
+- **Rejected** — The owner rejected the flag-only CLI in `d626f03` because it broke existing commands even for the designated private file. The [review decision](docs/evidence/pa6-workflow/w1/sonar.md#w14) retained the path restriction and requested compatibility for that exact path.
+- **Changed** — Codex restored the explicit argument in [PR #127](https://github.com/JakeConal/leetkob/pull/127) at `860e8c4`. The argument only selects the fixed file. Both valid explicit forms exited with code 2 on the previous version. All 12 Python tests passed after the change using a temporary home and mocks.
+- **Limits** — On `d626f03` the [main analysis](docs/evidence/pa6-workflow/w1/sonar.md#w13) improved from E to C. The owner chose to leave Azure unchanged because compatibility and cost were unverified. [Main at `1d0bda5`](https://github.com/JakeConal/leetkob/runs/158327163007) still reports C with the same three Azure findings. No paid inference, live credential access or deployment.
+
+### 2026-12-24 – PA#6 offline end-to-end regression
+
+- **Changed** — The project owner approved read-only administrator access to lab details and reviews. The old smoke check expected 404 on a queue read that returned 200. Codex aligned the documentation with the existing Go checks, tested both denied writes with valid sessions and compared the queue before and after. No authorization logic changed.
+- **Caught by E2E** — A repeat run gave WA for a merge-sort fixture that previously passed. A separate delayed-writer test reproduced empty stdout and stderr before `47aa0b9`. The controller now drains both streams before waiting. The original WA did not retain raw output, so its cause is unconfirmed.
+- **Verified locally** — The [integrated flow](plans/pa6-final-demo/phase-01-build-audit.md#e2e-pa6) passed on the working tree after the fix. The worker ran offline. The deployment, provider settings, official cases and CI checks were unchanged.
+
+### 2026-12-24 – PA#6 P0 regression audit
+
+- **Baseline** — The lab authoring package passed while skipping the pinned sort-merge subtest. The older Chromium suites required an external Playwright directory. Codex reproduced both issues and tested missing and modified inputs in a temporary directory.
+- **Owner decision** — The project owner approved documenting the existing administrator reads of submission lists and judge status. A live local probe received 404 for a classless administrator's submission attempt. The test now checks the concealed problem and the two student receipts. Backend permissions were unchanged.
+- **Verification** — The [regression record](plans/pa6-final-demo/phase-01-build-audit.md#regression-pa6) separates mocked browser checks from the offline Compose run on `1668198226dd6de645a883853190772d02ce6155`. Both passed. No provider request, deployment, scoring or CI policy change.
+
+### 2026-12-24 – PA#6 full browser workflow
+
+- **Changed** — Codex extended the local Compose test to six isolated Chromium sessions. The assigned TA and students perform the complete lab and appeal flow through the web app. The administrator, unrelated TA and observer check their own screens. API probes still check authorization failures, persisted state, replay and judge counts.
+- **Corrected** — The first run timed out when the test clicked a radio input with pointer events disabled. The test now clicks the visible label and verifies the selected radio before saving. No forced click or application change was needed.
+- **Verified** — [Run on a clean checkout](plans/pa6-final-demo/phase-01-build-audit.md#e2e-pa6) at `58c42a8710f20ef52eadf55370d3024f25bd90b2` passed with a matching version and zero provider calls. The VM and model settings were unchanged.
+
+### 2026-12-24 – PA#6 deployment preflight
+
+- **Decision** — Codex separated the PA#5 marking check from the demo checkout check so a healthy older deployment cannot certify a newer demo revision.
+- **Verified** — The [public run](plans/pa6-final-demo/phase-04-demo-rehearsal.md#preflight) on `47058916f84a8f34a602a3161f1751b3791ea33c` matched the published PA#5 tag. The demo run failed only on the SHA mismatch. Host checks used synthetic data. No sign-in, provider request or deployment change.
+
+### 2026-12-24 – PA#6 F10 offline regression
+
+- **Owner decision** — Keep automatic paid assessments paused. Run both datasets in required Test and authorize one Gemini assessment on the reviewed main merge with a USD 0.25 maximum reservation. Preserve DeepSeek on the deployment.
+- **Changed** — Codex added an isolated replay of recorded semantic decisions. The checker writes fresh predictions and the unchanged scorer must accept each dataset independently. The [regression record](plans/pa6-final-demo/phase-01-build-audit.md#f10) separates replay from provider evidence.
+- **Caught** — A symlinked CLI path could return without running. Both drivers now resolve the entry point and CI requires both summary files. A changed prompt failed the Docker check. The clean checkout at `aa3f61d` passed both offline scores.
+
+### 2026-12-24 – PA#6 F10 live verification
+
+- **Verified** — Required Test scored both datasets on [the merge](docs/evidence/pa6-gemini/2026-12-24-main/README.md). A single approved main dispatch at `89a3686a3f7054e830529e28dcaaacbbc39fb577` completed 47 Gemini batches in 50 attempts. Two timeouts and one provider error recovered. Both saved prediction files passed independent rescoring.
+- **Corrected** — The initial estimate used the driver's default run cap. Checking all pages of repository variables confirmed the configured 250,000 micro-USD limit. Settled costs and outstanding holds totalled 100,880 micro-USD. Nine evidence selections differed from the recorded fixture with no verdict changes. The owner approved a documentation PR without another live run.
+
+### 2026-12-24 – PA#6 release preparation
+
+- **Decision** — The project owner authorized repository changes and an isolated rehearsal. Deployment, production backup and data recovery remain separate operator actions.
+- **Verified** — Codex ran the [recovery drill](plans/pa6-final-demo/phase-04-demo-rehearsal.md#release-pa6) on `03df2ca`. A separate PostgreSQL restore matched the synthetic source. The reverted API retained later writes. A damaged copy failed verification. Both Compose layouts were checked with synthetic configuration. No live configuration, VM, provider call or production database was used.
+
+### 2026-12-24 – PA#6 demo accounts and inputs
+
+- **Decision** — The project owner authorized a local synthetic roster and public examples. Codex separated the rehearsal seed from the E2E lab seed and the PA#5 load cohort. The PA#5 provisioner creates no Admin, so the operator needs to verify that session separately.
+- **Verified** — The [local check](plans/pa6-final-demo/phase-04-demo-rehearsal.md#demo-accounts) at `fb9afeb` confirmed six independent sign-ins, class visibility, observer-only metrics and an empty lab and submission history. No deployed account or live model was used.
+
+### 2026-12-27 – PA#6 API denial checks
+
+- **Changed** — Codex added [five checks](plans/pa6-final-demo/phase-04-demo-rehearsal.md#api-checks) for a newly created demo lab. The operator uses the signed-in windows and confirms a real H2 request once while other reviews are paused.
+- **Caught** — A student's Publish request can return the same 403 for a bad CSRF proof and a role denial. The runner first checks the proof on the appeal route. A regression test failed before this change. Local E2E passed on `b59f082`. Deployment sign-ins and live checks remain unverified.
+
+### 2026-12-28 – PA#6 worker and trace checks
+
+- **Changed** — Codex linked each [demo check](plans/pa6-final-demo/phase-04-demo-rehearsal.md#worker-checks) to a new receipt and the signed-in student, TA and observer. The project owner approved local testing with synthetic DeepSeek data. Live sessions have no worker controller.
+- **Caught** — Starting the Compose service also reran one-shot dependencies during a trial. The runner now stops and starts only the identified local worker container. The first web image build timed out during npm installation. A clean checkout of `b2f60fb` passed both Q1 restarts, the D1 worker log comparison, trace checks and the existing browser workflow. The offline result failed the DeepSeek check as expected. No live request or VM operation was performed.

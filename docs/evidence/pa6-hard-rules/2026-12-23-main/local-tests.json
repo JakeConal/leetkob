@@ -1,0 +1,379 @@
+{
+  "commit": "0daaf0d196b93c7166aabb751a4ceefe263da571",
+  "events": [
+    {
+      "Time": "2026-12-23T08:55:40.451914+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checker/hardrule",
+      "Test": "TestCompliantTrapsAreNotViolations/student_namespace_sort",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T08:55:40.452094+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checker/hardrule",
+      "Test": "TestCompliantTrapsAreNotViolations/unqualified_ban_ignores_student_sort",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T08:55:40.452248+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checker/hardrule",
+      "Test": "TestCompliantTrapsAreNotViolations/banned_name_only_in_a_comment_or_string",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T08:55:40.45242+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checker/hardrule",
+      "Test": "TestCompliantTrapsAreNotViolations/algorithm_included_only_for_swap",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T08:55:40.452564+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checker/hardrule",
+      "Test": "TestCompliantTrapsAreNotViolations/header_ban_allows_swap-only_include",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T08:55:40.452587+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checker/hardrule",
+      "Test": "TestCompliantTrapsAreNotViolations",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T08:55:40.453193+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checker/hardrule",
+      "Test": "TestIndirectionIsViolationAtOriginalLine/namespace_alias",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T08:55:40.453494+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checker/hardrule",
+      "Test": "TestIndirectionIsViolationAtOriginalLine/using_declaration",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T08:55:40.453726+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checker/hardrule",
+      "Test": "TestIndirectionIsViolationAtOriginalLine/macro",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T08:55:40.453957+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checker/hardrule",
+      "Test": "TestIndirectionIsViolationAtOriginalLine/wrapper",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T08:55:40.454286+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checker/hardrule",
+      "Test": "TestIndirectionIsViolationAtOriginalLine/stable_sort_through_using",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T08:55:40.454608+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checker/hardrule",
+      "Test": "TestIndirectionIsViolationAtOriginalLine/c_library_qsort",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T08:55:40.45464+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checker/hardrule",
+      "Test": "TestIndirectionIsViolationAtOriginalLine",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T08:55:40.455029+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checker/hardrule",
+      "Test": "TestDirectCallAndHeaderUseAreViolations",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T08:55:40.455158+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checker/hardrule",
+      "Test": "TestSwapIsViolationWhenSwapItselfIsBanned",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T08:55:40.455263+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checker/hardrule",
+      "Test": "TestUnresolvedNameIsUnsure",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T08:55:40.455389+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checker/hardrule",
+      "Test": "TestKnownViolationStandsBesideUnresolvedName",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T08:55:40.456349+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checker/hardrule",
+      "Test": "TestMalformedAnalyzerDocumentIsUnsure",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T08:55:40.456503+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checker/hardrule",
+      "Test": "TestNonBanConstraintIsNotAHardRule",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T08:55:40.456834+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checker/hardrule",
+      "Test": "TestAlgorithmEvidenceExcludesTransitiveIteratorOperations/__gnu_cxx::__normal_iterator::operator*",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T08:55:40.456976+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checker/hardrule",
+      "Test": "TestAlgorithmEvidenceExcludesTransitiveIteratorOperations/std::__1::__wrap_iter::operator++",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T08:55:40.457177+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checker/hardrule",
+      "Test": "TestAlgorithmEvidenceExcludesTransitiveIteratorOperations/std::__1::operator!=",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T08:55:40.457201+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checker/hardrule",
+      "Test": "TestAlgorithmEvidenceExcludesTransitiveIteratorOperations",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T08:55:41.555136+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checker/hardrule",
+      "Test": "TestNativeAnalyzerTrapsAndIndirection/own_namespace.cpp/Do_not_call_`std::sort`.",
+      "Elapsed": 0.79
+    },
+    {
+      "Time": "2026-12-23T08:55:41.720211+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checker/hardrule",
+      "Test": "TestNativeAnalyzerTrapsAndIndirection/own_namespace.cpp/Do_not_use_`sort`.",
+      "Elapsed": 0.16
+    },
+    {
+      "Time": "2026-12-23T08:55:41.885943+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checker/hardrule",
+      "Test": "TestNativeAnalyzerTrapsAndIndirection/comment_and_string.cpp/Do_not_call_`std::sort`.",
+      "Elapsed": 0.17
+    },
+    {
+      "Time": "2026-12-23T08:55:42.050796+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checker/hardrule",
+      "Test": "TestNativeAnalyzerTrapsAndIndirection/swap_only.cpp/Do_not_call_`std::sort`.",
+      "Elapsed": 0.16
+    },
+    {
+      "Time": "2026-12-23T08:55:42.215992+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checker/hardrule",
+      "Test": "TestNativeAnalyzerTrapsAndIndirection/swap_only.cpp/Do_not_use_`<algorithm>`.",
+      "Elapsed": 0.16
+    },
+    {
+      "Time": "2026-12-23T08:55:42.380817+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checker/hardrule",
+      "Test": "TestNativeAnalyzerTrapsAndIndirection/swap_only.cpp/Do_not_call_`std::swap`.",
+      "Elapsed": 0.16
+    },
+    {
+      "Time": "2026-12-23T08:55:42.548977+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checker/hardrule",
+      "Test": "TestNativeAnalyzerTrapsAndIndirection/namespace_alias.cpp/Do_not_call_`std::sort`.",
+      "Elapsed": 0.17
+    },
+    {
+      "Time": "2026-12-23T08:55:42.715932+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checker/hardrule",
+      "Test": "TestNativeAnalyzerTrapsAndIndirection/using_decl.cpp/Do_not_use_`std::sort`.",
+      "Elapsed": 0.17
+    },
+    {
+      "Time": "2026-12-23T08:55:42.884607+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checker/hardrule",
+      "Test": "TestNativeAnalyzerTrapsAndIndirection/macro_call.cpp/Do_not_call_`std::sort`.",
+      "Elapsed": 0.17
+    },
+    {
+      "Time": "2026-12-23T08:55:43.054722+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checker/hardrule",
+      "Test": "TestNativeAnalyzerTrapsAndIndirection/wrapper.cpp/Do_not_call_`std::sort`.",
+      "Elapsed": 0.17
+    },
+    {
+      "Time": "2026-12-23T08:55:43.220937+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checker/hardrule",
+      "Test": "TestNativeAnalyzerTrapsAndIndirection/direct_call.cpp/Do_not_call_`std::sort`.",
+      "Elapsed": 0.17
+    },
+    {
+      "Time": "2026-12-23T08:55:43.388007+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checker/hardrule",
+      "Test": "TestNativeAnalyzerTrapsAndIndirection/direct_call.cpp/Do_not_use_`<algorithm>`.",
+      "Elapsed": 0.17
+    },
+    {
+      "Time": "2026-12-23T08:55:43.567825+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checker/hardrule",
+      "Test": "TestNativeAnalyzerTrapsAndIndirection/stable_using.cpp/Do_not_call_`std::stable_sort`.",
+      "Elapsed": 0.18
+    },
+    {
+      "Time": "2026-12-23T08:55:43.582533+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checker/hardrule",
+      "Test": "TestNativeAnalyzerTrapsAndIndirection/qsort_call.cpp/Do_not_call_`qsort`.",
+      "Elapsed": 0.01
+    },
+    {
+      "Time": "2026-12-23T08:55:43.582876+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checker/hardrule",
+      "Test": "TestNativeAnalyzerTrapsAndIndirection",
+      "Elapsed": 3.13
+    },
+    {
+      "Time": "2026-12-23T08:55:45.489708+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checking",
+      "Test": "TestHardRuleDecisionDoesNotCallTheModel",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T08:55:45.489975+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checking",
+      "Test": "TestHardRuleUnsureDoesNotCallTheModel",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T08:55:45.490898+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checking",
+      "Test": "TestFakeModelSemanticFindingKeepsConfiguredDeduction",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T08:55:50.115974+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/adapters/postgres",
+      "Test": "TestIsolatedHardRuleRouting/own-sort.cpp",
+      "Elapsed": 0.73
+    },
+    {
+      "Time": "2026-12-23T08:55:50.860479+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/adapters/postgres",
+      "Test": "TestIsolatedHardRuleRouting/sort.cpp",
+      "Elapsed": 0.74
+    },
+    {
+      "Time": "2026-12-23T08:55:50.871186+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/adapters/postgres",
+      "Test": "TestIsolatedHardRuleRouting",
+      "Elapsed": 3.23
+    },
+    {
+      "Time": "2026-12-23T08:55:52.544725+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/telemetry",
+      "Test": "TestConstraintIDsAreLimitedToWorkerDecisionLogs",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T08:55:54.38499+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/cmd/worker",
+      "Test": "TestMixedRuleLogsMatchBothOfflineRequests",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T08:55:54.385684+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/cmd/worker",
+      "Test": "TestWorkerTracesProviderAttemptsWithoutProviderPayloads",
+      "Elapsed": 0
+    },
+    {
+      "Time": "2026-12-23T08:55:58.120457+07:00",
+      "Action": "pass",
+      "Package": "github.com/JakeConal/leetkob/backend/internal/checker",
+      "Test": "TestImageMatchesTeamCaseLabels",
+      "Elapsed": 2.07
+    }
+  ],
+  "observations": [
+    {
+      "test": "TestIsolatedHardRuleRouting/own-sort.cpp",
+      "message": "judge AC, pass for [Qualified Bare Header], evidence rows=0, reservations=0"
+    },
+    {
+      "test": "TestIsolatedHardRuleRouting/own-sort.cpp",
+      "message": "check.hard_rules ids=[Qualified Bare Header]"
+    },
+    {
+      "test": "TestIsolatedHardRuleRouting/own-sort.cpp",
+      "message": "check.store status=ok"
+    },
+    {
+      "test": "TestIsolatedHardRuleRouting/sort.cpp",
+      "message": "judge AC, violation for [Qualified Bare Header], evidence rows=3, reservations=0"
+    },
+    {
+      "test": "TestIsolatedHardRuleRouting/sort.cpp",
+      "message": "check.hard_rules ids=[Qualified Bare Header]"
+    },
+    {
+      "test": "TestIsolatedHardRuleRouting/sort.cpp",
+      "message": "check.store status=ok"
+    },
+    {
+      "test": "TestMixedRuleLogsMatchBothOfflineRequests",
+      "message": "check.hard_rules ids=[C1 C3] attempt=0"
+    },
+    {
+      "test": "TestMixedRuleLogsMatchBothOfflineRequests",
+      "message": "model.offline ids=[C2] attempt=1"
+    },
+    {
+      "test": "TestMixedRuleLogsMatchBothOfflineRequests",
+      "message": "model.offline ids=[C2] attempt=2"
+    }
+  ]
+}

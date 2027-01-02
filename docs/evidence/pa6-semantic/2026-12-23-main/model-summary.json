@@ -1,0 +1,26 @@
+{
+  "commit": "5bb1c02e096ed2766f4dae496dae04fd2c4b1189",
+  "model": "gemini-3.1-flash-lite",
+  "solutions": 47,
+  "solutionsWithCompletedCall": 47,
+  "semantic": {
+    "pass": 43,
+    "violation": 28
+  },
+  "hardRules": {
+    "pass": 22,
+    "violation": 9
+  },
+  "attempts": 47,
+  "outcomes": {
+    "completed": 47
+  },
+  "matchedBatches": {
+    "initial": 47
+  },
+  "inputTokens": 55072,
+  "outputTokens": 4481,
+  "completedMicros": 64034,
+  "reservedPlusSettledMicros": 64034,
+  "capMicros": 250000
+}

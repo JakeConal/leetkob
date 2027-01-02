@@ -325,17 +325,11 @@ func duplicateConstraintBody(t *testing.T) []byte {
 
 func officialSortMerge(t *testing.T) (payload []byte, sample, hiddenSnippet string) {
 	t.Helper()
+	root := repoRoot(t)
 	dir := os.Getenv("LEETKOB_OFFICIAL_DIR")
 	if dir == "" {
-		candidate := "/tmp/leetkob-official"
-		if _, err := os.Stat(filepath.Join(candidate, "problems/sort-merge/statement.md")); err == nil {
-			dir = candidate
-		}
+		dir = filepath.Join(root, "evaluation", "official")
 	}
-	if dir == "" {
-		t.Skip("LEETKOB_OFFICIAL_DIR is unset and /tmp/leetkob-official has no sort-merge statement; official sort-merge bytes were not supplied")
-	}
-	root := repoRoot(t)
 	manifestBytes, err := os.ReadFile(filepath.Join(root, "evaluation/official-source.json"))
 	if err != nil {
 		t.Fatal(err)

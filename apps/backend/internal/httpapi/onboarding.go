@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/JakeConal/leetkob/backend/internal/access"
@@ -64,17 +65,18 @@ func (h *api) createVerification(w http.ResponseWriter, r *http.Request) {
 	}
 	now := h.now()
 	hour := access.WindowStart(now, time.Hour)
+	forwarded := strings.Join(r.Header.Values("X-Forwarded-For"), ",")
+	if attempts, err := h.deps.Onboarding.TakeRateLimit(r.Context(), bucketRegisterHost, clientHost(r.RemoteAddr, forwarded, h.deps.TrustedProxies), hour); err != nil {
+		writeInternal(w, r)
+		return
+	} else if attempts > registerHostLimit {
+		writeRateLimited(w, r, access.RetryAfterSeconds(now, hour, time.Hour))
+		return
+	}
 	if attempts, err := h.deps.Onboarding.TakeRateLimit(r.Context(), bucketRegisterEmail, email, hour); err != nil {
 		writeInternal(w, r)
 		return
 	} else if attempts > registerEmailLimit {
-		writeRateLimited(w, r, access.RetryAfterSeconds(now, hour, time.Hour))
-		return
-	}
-	if attempts, err := h.deps.Onboarding.TakeRateLimit(r.Context(), bucketRegisterHost, clientHost(r.RemoteAddr, r.Header.Get("X-Forwarded-For"), h.deps.TrustedProxies), hour); err != nil {
-		writeInternal(w, r)
-		return
-	} else if attempts > registerHostLimit {
 		writeRateLimited(w, r, access.RetryAfterSeconds(now, hour, time.Hour))
 		return
 	}

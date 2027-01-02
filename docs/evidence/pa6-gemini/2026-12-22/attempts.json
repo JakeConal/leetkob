@@ -1,0 +1,323 @@
+[
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 500,
+    "inputTokens": 1080,
+    "outputTokens": 43,
+    "outcome": "completed"
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 756,
+    "providerHTTPStatus": 503,
+    "outcome": "provider-status"
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 833,
+    "inputTokens": 1075,
+    "outputTokens": 43,
+    "outcome": "completed"
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 802,
+    "inputTokens": 1194,
+    "outputTokens": 43,
+    "outcome": "completed"
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 13362,
+    "inputTokens": 1046,
+    "outputTokens": 86,
+    "outcome": "completed"
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 875,
+    "inputTokens": 1085,
+    "outputTokens": 225,
+    "outcome": "completed"
+  },
+  { "model": "gemini-3.1-flash-lite", "elapsedMs": 83830, "outcome": "timeout" },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 768,
+    "inputTokens": 1065,
+    "outputTokens": 126,
+    "outcome": "completed"
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 981,
+    "inputTokens": 1326,
+    "outputTokens": 105,
+    "outcome": "completed"
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 1464,
+    "inputTokens": 1107,
+    "outputTokens": 105,
+    "outcome": "completed"
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 1599,
+    "providerHTTPStatus": 503,
+    "outcome": "provider-status"
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 7249,
+    "inputTokens": 1304,
+    "outputTokens": 105,
+    "outcome": "completed"
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 917,
+    "inputTokens": 1052,
+    "outputTokens": 167,
+    "outcome": "completed"
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 2619,
+    "providerHTTPStatus": 503,
+    "outcome": "provider-status"
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 1641,
+    "inputTokens": 1087,
+    "outputTokens": 220,
+    "outcome": "completed"
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 1516,
+    "inputTokens": 1099,
+    "outputTokens": 202,
+    "outcome": "completed"
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 1172,
+    "inputTokens": 1129,
+    "outputTokens": 140,
+    "outcome": "completed"
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 774,
+    "inputTokens": 1144,
+    "outputTokens": 135,
+    "outcome": "completed"
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 12851,
+    "providerHTTPStatus": 503,
+    "outcome": "provider-status"
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 6475,
+    "providerHTTPStatus": 503,
+    "outcome": "provider-status"
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 16949,
+    "inputTokens": 1056,
+    "outputTokens": 140,
+    "outcome": "completed"
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 508,
+    "inputTokens": 946,
+    "outputTokens": 43,
+    "outcome": "completed"
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 33682,
+    "inputTokens": 977,
+    "outputTokens": 43,
+    "outcome": "completed"
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 599,
+    "inputTokens": 885,
+    "outputTokens": 23,
+    "outcome": "completed"
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 584,
+    "inputTokens": 861,
+    "outputTokens": 80,
+    "outcome": "completed"
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 861,
+    "inputTokens": 935,
+    "outputTokens": 81,
+    "outcome": "completed"
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 917,
+    "inputTokens": 980,
+    "outputTokens": 127,
+    "outcome": "completed"
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 1117,
+    "inputTokens": 1107,
+    "outputTokens": 186,
+    "outcome": "completed"
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 573,
+    "inputTokens": 1096,
+    "outputTokens": 74,
+    "outcome": "completed"
+  },
+  { "model": "gemini-3.1-flash-lite", "elapsedMs": 83522, "outcome": "timeout" },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 620,
+    "inputTokens": 1173,
+    "outputTokens": 74,
+    "outcome": "completed"
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 644,
+    "inputTokens": 1030,
+    "outputTokens": 115,
+    "outcome": "completed"
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 613,
+    "inputTokens": 1102,
+    "outputTokens": 168,
+    "outcome": "completed"
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 18015,
+    "inputTokens": 978,
+    "outputTokens": 173,
+    "outcome": "completed"
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 4197,
+    "inputTokens": 1096,
+    "outputTokens": 168,
+    "outcome": "completed"
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 1068,
+    "inputTokens": 1305,
+    "outputTokens": 74,
+    "outcome": "completed"
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 550,
+    "inputTokens": 874,
+    "outputTokens": 43,
+    "outcome": "completed"
+  },
+  { "model": "gemini-3.1-flash-lite", "elapsedMs": 83727, "outcome": "timeout" },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 466,
+    "inputTokens": 942,
+    "outputTokens": 43,
+    "outcome": "completed"
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 650,
+    "inputTokens": 753,
+    "outputTokens": 99,
+    "outcome": "completed"
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 627,
+    "inputTokens": 854,
+    "outputTokens": 110,
+    "outcome": "completed"
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 530,
+    "inputTokens": 896,
+    "outputTokens": 131,
+    "outcome": "completed"
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 585,
+    "inputTokens": 842,
+    "outputTokens": 133,
+    "outcome": "completed"
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 522,
+    "inputTokens": 832,
+    "outputTokens": 43,
+    "outcome": "completed"
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 970,
+    "inputTokens": 1292,
+    "outputTokens": 43,
+    "outcome": "completed"
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 545,
+    "inputTokens": 1194,
+    "outputTokens": 43,
+    "outcome": "completed"
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 630,
+    "inputTokens": 1151,
+    "outputTokens": 18,
+    "outcome": "completed"
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 3879,
+    "inputTokens": 860,
+    "outputTokens": 80,
+    "outcome": "completed"
+  },
+  {
+    "model": "gemini-3.1-flash-lite",
+    "elapsedMs": 1883,
+    "inputTokens": 1067,
+    "outputTokens": 87,
+    "outcome": "completed"
+  },
+  { "model": "gemini-3.1-flash-lite", "elapsedMs": 83528, "outcome": "timeout" }
+]

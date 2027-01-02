@@ -1,17 +1,11 @@
-/* global window, document, process */
+/* global window, document */
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
-import { resolve } from "node:path";
+import { Buffer } from "node:buffer";
 import { after, before, test } from "node:test";
 import { fileURLToPath, URL } from "node:url";
+import { chromium, expect, fixtureOrigin } from "./fixture.mjs";
 
-const origin = new URL(process.env.ONBOARDING_TEST_ORIGIN ?? "http://127.0.0.1:31063");
-assert.equal(origin.hostname, "127.0.0.1", "Run onboarding fixtures only against a local server.");
-const requirePlaywright = createRequire(
-  resolve(process.env.TA_PUBLISH_PLAYWRIGHT_DIR, "package.json"),
-);
-const { chromium } = requirePlaywright("playwright");
-const { expect } = requirePlaywright("playwright/test");
+const origin = fixtureOrigin("ONBOARDING_TEST_ORIGIN");
 
 const classId = "6f0c1a10-7b21-4a11-8c11-aaaaaaaaaaaa";
 const exampleTestFile = fileURLToPath(
@@ -41,6 +35,8 @@ async function fixture(t, role) {
     viewport: { width: 1100, height: 900 },
   });
   t.after(() => context.close());
+  // Observe the pending invitation during its seven-day lifetime.
+  await context.clock.setFixedTime(new Date("2026-12-02T11:00:00Z"));
   const calls = [];
   await context.addInitScript((token) => {
     window.sessionStorage.setItem("leetkob.live.csrf", token);
@@ -308,7 +304,7 @@ test("a TA imports JSON constraint and test files instead of adding rows", async
 test("navigation and page actions follow the signed-in role", async (t) => {
   const studentFixture = await fixture(t, "student");
   let page = await studentFixture.context.newPage();
-  await page.goto("/");
+  await page.goto("/labs");
   let nav = page.getByRole("navigation", { name: "Workspace" });
   await expect(nav.getByRole("link", { name: "Labs" })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Classes" })).toBeVisible();
@@ -328,7 +324,7 @@ test("navigation and page actions follow the signed-in role", async (t) => {
 
   const taFixture = await fixture(t, "ta");
   page = await taFixture.context.newPage();
-  await page.goto("/");
+  await page.goto("/labs");
   nav = page.getByRole("navigation", { name: "Workspace" });
   await expect(nav.getByRole("link", { name: "Classes" })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Release results" })).toBeVisible();
@@ -339,7 +335,7 @@ test("navigation and page actions follow the signed-in role", async (t) => {
 
   const adminFixture = await fixture(t, "admin");
   page = await adminFixture.context.newPage();
-  await page.goto("/");
+  await page.goto("/labs");
   nav = page.getByRole("navigation", { name: "Workspace" });
   await expect(nav.getByRole("link", { name: "TA administration" })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Labs" })).toBeVisible();
@@ -352,4 +348,170 @@ test("navigation and page actions follow the signed-in role", async (t) => {
   await expect(page.getByText("Administrator view · inspect labs")).toBeVisible();
   await page.goto("/admin/classes");
   await expect(page.getByLabel("Verified account email")).toBeVisible();
+});
+
+test("a TA outside the class has no authoring or invitation controls", async (t) => {
+  const { context, calls } = await fixture(t, "ta");
+  const page = await context.newPage();
+  const other = "/classes/6f0c1a10-7b21-4a11-8c11-bbbbbbbbbbbb";
+  for (const route of ["labs/new", "invitations"]) {
+    await page.goto(`/live${other}/${route}`);
+    await expect(page.getByRole("heading", { name: "Not found" })).toBeVisible();
+    await expect(page.locator("#lab-title, #invite-student-email")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Invite a student" })).toHaveCount(0);
+  }
+  assert.equal(
+    calls.some(({ path }) => path.startsWith(`/v2${other}/`)),
+    false,
+  );
+});
+
+test("a session change in another tab discards the previous TA's lab draft", async (t) => {
+  const { context } = await fixture(t, "ta");
+  const page = await context.newPage();
+  await page.goto(`/live/classes/${classId}/labs/new`);
+  const title = page.locator("#lab-title");
+  await title.fill("Private draft for TA one");
+  const second = await context.newPage();
+  await second.goto("/live");
+  await page.route("**/v2/auth/me", (route) =>
+    route.fulfill({
+      json: {
+        user: { id: "6f0c1a10-7b21-4a11-8c11-333333333333", displayName: "TA Two", role: "ta" },
+        classes: [{ id: classId, name: "Shared class" }],
+      },
+    }),
+  );
+  await second.evaluate(() =>
+    window.localStorage.setItem("leetkob.live.session-change", "changed"),
+  );
+  await expect(page.getByText(/Shared class/).first()).toBeVisible();
+  await expect(title).toHaveValue("");
+});
+
+async function openLabDraft(t) {
+  const { context, calls } = await fixture(t, "ta");
+  const page = await context.newPage();
+  await page.goto(`/live/classes/${classId}/labs/new`);
+  await page.locator("#lab-title").fill("F2 sorting");
+  await page.locator("#lab-statement").fill("Sort the input.");
+  await page.locator("#lab-opens").fill("2026-12-10T09:00");
+  await page.locator("#lab-deadline").fill("2026-12-17T09:00");
+  await page.locator("#lab-constraints-file").setInputFiles(exampleConstraintFile);
+  await page.locator("#lab-tests-file").setInputFiles(exampleTestFile);
+  await expect(page.getByRole("status", { name: "Imported tests" })).toContainText("2 hidden");
+  await expect(page.getByRole("status", { name: "Imported constraints" })).toContainText(
+    "2 constraints",
+  );
+  return {
+    page,
+    submit: page.locator('button[type="submit"]'),
+    posts: () => calls.filter((c) => c.method === "POST" && c.path.endsWith("/labs")),
+  };
+}
+
+test("TA edits both deductions and corrects an invalid schedule before creating a lab", async (t) => {
+  const { page, submit, posts } = await openLabDraft(t);
+  const first = page.getByLabel("Deduction for C1");
+  await first.fill("1.255");
+  await expect(first).toHaveAttribute("aria-invalid", "true");
+  await expect(submit).toBeDisabled();
+  await first.fill("1.25");
+  await page.getByLabel("Deduction for C2").fill("2,75");
+  await page.locator("#lab-deadline").fill("2026-12-10T09:00");
+  await submit.click();
+  await expect(page.locator("form").getByRole("alert")).toContainText("deadline must be after");
+  assert.equal(posts().length, 0);
+  await page.locator("#lab-deadline").fill("2026-12-17T09:00");
+  await submit.click();
+  await expect(page.getByRole("link", { name: "Open lab" })).toBeVisible();
+  assert.deepEqual(
+    JSON.parse(posts()[0].body).constraints.map((c) => c.deduction),
+    [1.25, 2.75],
+  );
+  await expect(submit).toBeDisabled();
+});
+
+test("a failed replacement cannot silently submit older tests or constraints", async (t) => {
+  const { page, submit, posts } = await openLabDraft(t);
+  for (const [kind, file] of [
+    ["tests", exampleTestFile],
+    ["constraints", exampleConstraintFile],
+  ]) {
+    const input = page.locator(`#lab-${kind}-file`);
+    await input.setInputFiles({
+      name: "broken.json",
+      mimeType: "application/json",
+      buffer: Buffer.from("{"),
+    });
+    await expect(page.locator("form").getByRole("alert")).toContainText("not valid JSON");
+    await expect(submit).toBeDisabled();
+    await input.setInputFiles(file);
+    await expect(submit).toBeEnabled();
+  }
+  assert.equal(posts().length, 0);
+});
+
+test("the newest file wins even if an earlier import finishes last", async (t) => {
+  const { page, submit, posts } = await openLabDraft(t);
+  await page.evaluate(() => {
+    const read = window.File.prototype.text;
+    window.File.prototype.text = async function () {
+      if (this.name === "slow.json") {
+        await new Promise((resolveRead) =>
+          window.addEventListener("release-file", resolveRead, { once: true }),
+        );
+      }
+      return read.call(this);
+    };
+  });
+  const input = page.locator("#lab-tests-file");
+  await input.setInputFiles({
+    name: "slow.json",
+    mimeType: "application/json",
+    buffer: Buffer.from('[{"id":"old","input":"","expectedOutput":"","sample":true}]'),
+  });
+  await expect(submit).toBeDisabled();
+  await input.setInputFiles(exampleTestFile);
+  await expect(submit).toBeEnabled();
+  await page.evaluate(() => window.dispatchEvent(new window.Event("release-file")));
+  await submit.click();
+  await expect(page.getByRole("link", { name: "Open lab" })).toBeVisible();
+  assert.deepEqual(
+    JSON.parse(posts()[0].body).tests.map((test) => test.id),
+    ["sample-1", "hidden-1", "hidden-2"],
+  );
+});
+
+test("a lost create response reuses the key and a wrong-class receipt cannot confirm the lab", async (t) => {
+  const { page, submit } = await openLabDraft(t);
+  const keys = [];
+  await page.route(`**/v2/classes/${classId}/labs`, async (route) => {
+    const req = route.request();
+    keys.push(req.headers()["idempotency-key"]);
+    if (keys.length === 1) return route.abort();
+    if (keys.length === 2)
+      return route.fulfill({
+        status: 201,
+        json: {
+          id: "8c1e0a10-7b21-4a11-8c11-999999999999",
+          classId: "other",
+          title: req.postDataJSON().title,
+          modelNotice: "Notice",
+        },
+      });
+    return route.fallback();
+  });
+  await submit.click();
+  await expect(page.locator("form").getByRole("alert")).toBeVisible();
+  await submit.click();
+  await expect.poll(() => keys.length).toBe(2);
+  assert.ok(keys[0]);
+  assert.equal(keys[1], keys[0]);
+  await expect(page.locator("form").getByRole("alert")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open lab" })).toHaveCount(0);
+  await page.locator("#lab-title").fill("Different lab");
+  await submit.click();
+  await expect(page.getByText("Created Different lab.")).toBeVisible();
+  assert.notEqual(keys[2], keys[0]);
 });

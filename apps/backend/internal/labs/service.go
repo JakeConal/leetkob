@@ -68,7 +68,7 @@ func Create(ctx context.Context, repo Repository, actor access.Principal, classI
 		MaxProcesses:       MaxProcesses,
 		MaxOutputBytes:     MaxOutputBytes,
 		MaxSourceBytes:     MaxSourceBytes,
-		BudgetCapMicros:    BudgetCapMicros,
+		BudgetCapMicros:    draft.BudgetCapMicros,
 		Revision:           1,
 		TestRevision:       1,
 		ConstraintRevision: 1,

@@ -1,9 +1,23 @@
 export type JudgeVerdict = "AC" | "WA" | "TLE" | "CE" | "RE" | "MLE";
-export type SubmissionState = "queued" | "judging" | "judged";
+export type SubmissionState = "queued" | "judging" | "judged" | "infrastructure-failed";
+
+export const verdictLabels: Record<JudgeVerdict, string> = {
+  AC: "Accepted",
+  WA: "Wrong answer",
+  TLE: "Time limit exceeded",
+  CE: "Compilation error",
+  RE: "Runtime error",
+  MLE: "Memory limit exceeded",
+};
 
 const JUDGE_VERDICTS = new Set<JudgeVerdict>(["AC", "WA", "TLE", "CE", "RE", "MLE"]);
 const MODEL_VERDICTS = new Set(["pass", "violation", "unsure"]);
-const SUBMISSION_STATES = new Set<SubmissionState>(["queued", "judging", "judged"]);
+const SUBMISSION_STATES = new Set<SubmissionState>([
+  "queued",
+  "judging",
+  "judged",
+  "infrastructure-failed",
+]);
 const FINDING_KEYS = new Set([
   "checkerVerdict",
   "evidence",
@@ -106,10 +120,14 @@ export function projectStudentStatus(payload: unknown): StudentStatus {
   };
   const judgeRaw = payload["judge"];
   if (judgeRaw === undefined || judgeRaw === null) {
+    if (status.state === "judged") throw new Error("judged submission has no verdict");
     if (ownKeys(status).some((key) => FINDING_KEYS.has(key))) {
       throw new Error("student payload includes finding fields");
     }
     return status;
+  }
+  if (status.state !== "judged") {
+    throw new Error("only judged submissions may include a verdict");
   }
   if (!isRecord(judgeRaw)) throw new Error("student payload judge is not an object");
   const verdict = judgeRaw["verdict"];

@@ -1,6 +1,6 @@
 # Trusted judging worker. Compilation and parsing happen only in separate
 # qualified containers; this image contains neither a compiler nor a parser.
-FROM golang@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea AS build
+FROM golang@sha256:69a66737734b5ce5a8fd0d5f4a6f2cfa052d4c5771d9617947b0603680551deb AS build
 WORKDIR /src
 ENV CGO_ENABLED=0 GOOS=linux GOFLAGS=-mod=readonly GOTOOLCHAIN=local
 COPY apps/backend/go.mod apps/backend/go.sum ./

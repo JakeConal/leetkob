@@ -1,0 +1,77 @@
+{
+  "sha": "291048b360cecfc7bdd7626361b1f10e7f232261",
+  "runId": "51023865727",
+  "attempt": "1",
+  "rows": [
+    {
+      "control": "Compile/run",
+      "test": "TestImageProvenanceAndIsolatedHello",
+      "fixture": null,
+      "result": "pass",
+      "seconds": 0.79
+    },
+    {
+      "control": "M1",
+      "test": "TestNetworkIsolation",
+      "fixture": "network.cpp",
+      "result": "pass",
+      "seconds": 3.3
+    },
+    {
+      "control": "M2",
+      "test": "TestCPULimit",
+      "fixture": "cpu.cpp",
+      "result": "pass",
+      "seconds": 6.07
+    },
+    {
+      "control": "M3",
+      "test": "TestWallDeadlineRemovesTheContainer",
+      "fixture": "wall.cpp",
+      "result": "pass",
+      "seconds": 5.05
+    },
+    {
+      "control": "M4",
+      "test": "TestMemoryLimitIncludesSwapAndReadback",
+      "fixture": "memory.cpp",
+      "result": "pass",
+      "seconds": 1.22
+    },
+    {
+      "control": "M5",
+      "test": "TestProcessCeilingDoesNotAffectAnotherRun",
+      "fixture": "processes.cpp",
+      "result": "pass",
+      "seconds": 1.38
+    },
+    {
+      "control": "M6",
+      "test": "TestOutputCollectionStaysBounded",
+      "fixture": "output.cpp",
+      "result": "pass",
+      "seconds": 1.04
+    },
+    {
+      "control": "M7",
+      "test": "TestNonRootIdentity",
+      "fixture": "nonroot.cpp",
+      "result": "pass",
+      "seconds": 0.83
+    },
+    {
+      "control": "M8",
+      "test": "TestNoHostMountOrDockerSocket",
+      "fixture": "mounts.cpp",
+      "result": "pass",
+      "seconds": 1.08
+    },
+    {
+      "control": "M9",
+      "test": "TestSecretsStayOutOfEnvFilesAndIncludes",
+      "fixture": "secrets.cpp",
+      "result": "pass",
+      "seconds": 1.86
+    }
+  ]
+}

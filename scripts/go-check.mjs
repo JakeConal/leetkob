@@ -28,7 +28,7 @@ function run(subcommand) {
     return 1;
   }
 
-  const requiredGoVersion = "go1.27.4";
+  const requiredGoVersion = "go1.27.5";
   const go = resolveGo();
   if (!go) {
     process.stderr.write(`go-check: Go toolchain not found; install ${requiredGoVersion}\n`);

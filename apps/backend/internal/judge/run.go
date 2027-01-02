@@ -4,10 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/JakeConal/leetkob/backend/internal/domain"
 	"github.com/JakeConal/leetkob/backend/internal/sandbox"
+	"github.com/JakeConal/leetkob/backend/internal/telemetry"
 )
 
 // Infrastructure errors. They are operational and must not be stored as
@@ -69,6 +71,7 @@ type Runtime interface {
 // SandboxJudge compiles with the sandbox and compares output tokens.
 type SandboxJudge struct {
 	Runtime Runtime
+	Log     *slog.Logger
 	Loader  Loader
 	Now     func() time.Time
 }
@@ -90,6 +93,17 @@ func (j *SandboxJudge) Execute(ctx context.Context, job domain.Job) (Result, err
 		return Result{}, ErrNoTests
 	}
 	compiled, err := j.Runtime.Compile(ctx, work.Source)
+	// Aggregate all test executions. Do not log case IDs, source, output,
+	// compiler diagnostics or Docker arguments, even on partial failures.
+	var runs sandbox.PhaseTimings
+	if j.Log != nil {
+		defer func() {
+			link := telemetry.CurrentLink(ctx)
+			j.Log.InfoContext(ctx, "judge sandbox timings", "service", "worker",
+				"traceId", link.TraceID, "spanId", link.SpanID, "submissionId", job.SubmissionID,
+				"labId", job.LabID, "attempt", job.Attempt, "compileUs", compiled.Timings, "executeUs", runs)
+		}()
+	}
 	if err != nil {
 		return Result{}, fmt.Errorf("%w", ErrCompileInfra)
 	}
@@ -112,6 +126,7 @@ func (j *SandboxJudge) Execute(ctx context.Context, job domain.Job) (Result, err
 	for _, tc := range work.Tests {
 		start := now()
 		obs, err := j.Runtime.ExecuteInput(ctx, compiled.Binary, policy, nil, []byte(tc.Input))
+		runs.Add(obs.Timings)
 		if err != nil {
 			return Result{}, fmt.Errorf("%w", ErrExecuteInfra)
 		}

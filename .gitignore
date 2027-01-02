@@ -19,5 +19,13 @@ Thumbs.db
 deploy/.env
 apps/backend/provision
 
+.claude
+.agentkit
+.codex
+
 .local-dev/
 __pycache__/
+
+# PA5 private marking handoff and local archives
+ACCESS.md
+*.zip

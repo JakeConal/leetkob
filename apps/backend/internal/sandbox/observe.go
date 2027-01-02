@@ -25,6 +25,7 @@ var (
 //   - An error returned by Compile or Execute is an infrastructure failure.
 //     It is not a student verdict.
 type Observation struct {
+	Timings           PhaseTimings
 	Name              string
 	ExitCode          int
 	Stdout            []byte
@@ -68,4 +69,24 @@ type ImageProvenance struct {
 	Compiler   string
 	Packages   string
 	Invocation []string
+}
+
+// PhaseTimings measures wall time in microseconds. Start includes attaching
+// Docker and waiting for the process, not just CPU time inside the container.
+type PhaseTimings struct {
+	Create  int64 `json:"create"`
+	CopyIn  int64 `json:"copyIn"`
+	Start   int64 `json:"startAndWait"`
+	Inspect int64 `json:"inspect"`
+	CopyOut int64 `json:"copyOut"`
+	Cleanup int64 `json:"cleanup"`
+}
+
+func (t *PhaseTimings) Add(other PhaseTimings) {
+	t.Create += other.Create
+	t.CopyIn += other.CopyIn
+	t.Start += other.Start
+	t.Inspect += other.Inspect
+	t.CopyOut += other.CopyOut
+	t.Cleanup += other.Cleanup
 }

@@ -152,10 +152,16 @@ func referenceMatches(ban string, ref Ref) bool {
 		return false
 	}
 	if isHeader(ban) {
-		if ref.Kind == "include" || ref.Header != headerToken(ban) {
+		if ref.Kind == "include" || ref.UserDeclared || ref.Header != headerToken(ban) {
 			return false
 		}
 		base := stripTemplate(normalizeQualified(ref.QualifiedName))
+		// The first include path can attribute iterator operators from a
+		// range-for to <algorithm>. C++17 algorithms are named functions,
+		// never overloaded operators. Explicit bans still match below.
+		if ref.Header == "algorithm" && strings.HasPrefix(lastComponent(base), "operator") {
+			return false
+		}
 		// Including this header only to call std::swap is not a use of the
 		// banned header's other facilities.
 		return base != "" && base != "std::swap"

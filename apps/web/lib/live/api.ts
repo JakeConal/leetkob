@@ -1,4 +1,6 @@
 import { liveApi, liveOnboardingApi, withCursor } from "./paths";
+import { projectStudentStatus } from "./view-rules";
+import type { JudgeVerdict, SubmissionState } from "./view-rules";
 
 export interface Problem {
   readonly type: string;
@@ -6,6 +8,13 @@ export interface Problem {
   readonly status: number;
   readonly detail: string;
   readonly instance: string;
+  readonly reason?: string;
+  readonly deadline?: string;
+  readonly capacity?: number;
+  readonly conflictKind?: string;
+  readonly expectedRevision?: number;
+  readonly currentRevision?: number;
+  readonly retryAfter?: number;
 }
 
 export class ApiProblem extends Error {
@@ -53,14 +62,38 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-export function parseProblem(value: unknown, status: number): Problem {
+export function parseProblem(value: unknown, status: number, retryAfter?: number): Problem {
   if (isRecord(value) && typeof value["detail"] === "string" && value["detail"].length > 0) {
+    const reason =
+      typeof value["reason"] === "string" && value["reason"].length > 0
+        ? value["reason"]
+        : undefined;
+    const deadline =
+      typeof value["deadline"] === "string" && value["deadline"].length > 0
+        ? value["deadline"]
+        : undefined;
+    const capacity = typeof value["capacity"] === "number" ? value["capacity"] : undefined;
+    const conflictKind =
+      typeof value["conflictKind"] === "string" && value["conflictKind"].length > 0
+        ? value["conflictKind"]
+        : undefined;
+    const expectedRevision =
+      typeof value["expectedRevision"] === "number" ? value["expectedRevision"] : undefined;
+    const currentRevision =
+      typeof value["currentRevision"] === "number" ? value["currentRevision"] : undefined;
     return {
       type: typeof value["type"] === "string" ? value["type"] : "about:blank",
       title: typeof value["title"] === "string" ? value["title"] : "Request failed",
       status: typeof value["status"] === "number" ? value["status"] : status,
       detail: value["detail"],
       instance: typeof value["instance"] === "string" ? value["instance"] : "",
+      ...(reason !== undefined ? { reason } : {}),
+      ...(deadline !== undefined ? { deadline } : {}),
+      ...(capacity !== undefined ? { capacity } : {}),
+      ...(conflictKind !== undefined ? { conflictKind } : {}),
+      ...(expectedRevision !== undefined ? { expectedRevision } : {}),
+      ...(currentRevision !== undefined ? { currentRevision } : {}),
+      ...(retryAfter !== undefined ? { retryAfter } : {}),
     };
   }
   return {
@@ -69,22 +102,24 @@ export function parseProblem(value: unknown, status: number): Problem {
     status,
     detail: `The request failed with status ${status}.`,
     instance: "",
+    ...(retryAfter !== undefined ? { retryAfter } : {}),
   };
 }
 
 export interface LiveRequest {
-  readonly method: "GET" | "POST";
+  readonly method: "GET" | "POST" | "PUT";
   readonly path: string;
   readonly body?: unknown;
   readonly csrfToken?: string;
   readonly idempotencyKey?: string;
   readonly signal?: AbortSignal;
   readonly expect: number | readonly number[];
+  readonly responseType?: "text";
 }
 
 export async function liveFetch(request: LiveRequest): Promise<unknown> {
   const headers: Record<string, string> = {
-    accept: "application/json, application/problem+json",
+    accept: `${request.responseType === "text" ? "text/plain" : "application/json"}, application/problem+json`,
   };
   if (request.body !== undefined) headers["content-type"] = "application/json";
   if (request.csrfToken !== undefined) headers["X-CSRF-Token"] = request.csrfToken;
@@ -106,20 +141,41 @@ export async function liveFetch(request: LiveRequest): Promise<unknown> {
 
   if (response.status === 204 && request.expect === 204) return null;
 
-  const text = await response.text();
+  let text: string;
+  try {
+    text = await response.text();
+  } catch {
+    throw new ApiConnectionError();
+  }
+  const accepted = Array.isArray(request.expect) ? request.expect : [request.expect];
+  if (request.responseType === "text" && accepted.includes(response.status)) {
+    if (response.headers.get("content-type")?.split(";")[0]?.trim() !== "text/plain") {
+      throw new ContractError();
+    }
+    return text;
+  }
   let parsed: unknown = null;
   if (text.length > 0) {
     try {
       parsed = JSON.parse(text) as unknown;
     } catch {
+      if (!accepted.includes(response.status)) {
+        throw new ApiProblem(parseProblem(null, response.status, parseRetryAfter(response)));
+      }
       throw new ContractError();
     }
   }
-  const accepted = Array.isArray(request.expect) ? request.expect : [request.expect];
   if (!accepted.includes(response.status)) {
-    throw new ApiProblem(parseProblem(parsed, response.status));
+    throw new ApiProblem(parseProblem(parsed, response.status, parseRetryAfter(response)));
   }
   return parsed;
+}
+
+function parseRetryAfter(response: Response): number | undefined {
+  const raw = response.headers.get("retry-after");
+  if (raw === null) return undefined;
+  const seconds = Number(raw);
+  return Number.isInteger(seconds) && seconds > 0 ? seconds : undefined;
 }
 
 export interface User {
@@ -160,13 +216,21 @@ export interface Finding {
   readonly constraintId: string;
   readonly constraintRevision: number;
   readonly revision?: number;
+  readonly sourceKind?: string;
   readonly source: string;
   readonly checkerVerdict: "pass" | "violation" | "unsure";
   readonly unsureCause?: string;
   readonly evidence: readonly Evidence[];
   readonly deduction: number;
   readonly requiredReview: boolean;
-  readonly decision?: { readonly verdict: "pass" | "violation"; readonly reason: string };
+  readonly decision?: {
+    readonly verdict: "pass" | "violation";
+    readonly reason: string;
+    readonly evidence?: Evidence;
+    readonly revision?: number;
+    readonly decidedBy?: string;
+    readonly decidedAt?: string;
+  };
 }
 
 export interface ReviewQueue {
@@ -210,13 +274,13 @@ export interface CreatedLab {
   readonly title: string;
 }
 
-function expectString(record: Record<string, unknown>, key: string): string {
+export function expectString(record: Record<string, unknown>, key: string): string {
   const value = record[key];
   if (typeof value !== "string" || value.length === 0) throw new ContractError();
   return value;
 }
 
-function expectRecord(value: unknown): Record<string, unknown> {
+export function expectRecord(value: unknown): Record<string, unknown> {
   if (!isRecord(value)) throw new ContractError();
   return value;
 }
@@ -243,7 +307,7 @@ export function parseUserSession(value: unknown): UserSession {
   };
 }
 
-function parseCursor(value: unknown): string | null {
+export function parseCursor(value: unknown): string | null {
   if (value === null) return null;
   if (typeof value === "string") return value;
   throw new ContractError();
@@ -327,6 +391,7 @@ function parseFinding(value: unknown): Finding {
     throw new ContractError();
   if (typeof record["requiredReview"] !== "boolean") throw new ContractError();
   const revision = record["revision"];
+  const sourceKind = record["sourceKind"];
   const unsureCause = record["unsureCause"];
   const decision = record["decision"];
   let parsedDecision: Finding["decision"];
@@ -334,7 +399,32 @@ function parseFinding(value: unknown): Finding {
     const row = expectRecord(decision);
     const verdict = row["verdict"];
     if (verdict !== "pass" && verdict !== "violation") throw new ContractError();
-    parsedDecision = { verdict, reason: expectString(row, "reason") };
+    const decisionEvidence =
+      row["evidence"] !== undefined && row["evidence"] !== null
+        ? parseEvidence(row["evidence"])
+        : undefined;
+    const decisionRevision =
+      typeof row["revision"] === "number" &&
+      Number.isInteger(row["revision"]) &&
+      row["revision"] >= 1
+        ? row["revision"]
+        : undefined;
+    const decidedBy =
+      typeof row["decidedBy"] === "string" && row["decidedBy"].length > 0
+        ? row["decidedBy"]
+        : undefined;
+    const decidedAt =
+      typeof row["decidedAt"] === "string" && row["decidedAt"].length > 0
+        ? row["decidedAt"]
+        : undefined;
+    parsedDecision = {
+      verdict,
+      reason: expectString(row, "reason"),
+      ...(decisionEvidence !== undefined ? { evidence: decisionEvidence } : {}),
+      ...(decisionRevision !== undefined ? { revision: decisionRevision } : {}),
+      ...(decidedBy !== undefined ? { decidedBy } : {}),
+      ...(decidedAt !== undefined ? { decidedAt } : {}),
+    };
   }
   return {
     id: expectString(record, "id"),
@@ -345,6 +435,7 @@ function parseFinding(value: unknown): Finding {
     ...(typeof revision === "number" && Number.isInteger(revision) && revision >= 1
       ? { revision }
       : {}),
+    ...(typeof sourceKind === "string" && sourceKind.length > 0 ? { sourceKind } : {}),
     source: record["source"],
     checkerVerdict: checkerVerdict as Finding["checkerVerdict"],
     ...(typeof unsureCause === "string" && unsureCause.length > 0 ? { unsureCause } : {}),
@@ -355,19 +446,22 @@ function parseFinding(value: unknown): Finding {
   };
 }
 
-export function parseReviewQueue(value: unknown): ReviewQueue {
-  const record = expectRecord(value);
-  if (!Array.isArray(record["items"])) throw new ContractError();
+function parseReviewReadiness(record: Record<string, unknown>) {
   const reviewPending = record["reviewPending"];
   if (typeof reviewPending !== "number" || !Number.isInteger(reviewPending) || reviewPending < 0) {
     throw new ContractError();
   }
   if (typeof record["processingPending"] !== "boolean") throw new ContractError();
+  return { reviewPending, processingPending: record["processingPending"] };
+}
+
+export function parseReviewQueue(value: unknown): ReviewQueue {
+  const record = expectRecord(value);
+  if (!Array.isArray(record["items"])) throw new ContractError();
   return {
     items: record["items"].map((item) => parseFinding(item)),
     nextCursor: parseCursor(record["nextCursor"]),
-    processingPending: record["processingPending"],
-    reviewPending,
+    ...parseReviewReadiness(record),
   };
 }
 
@@ -384,7 +478,7 @@ export function parsePublication(value: unknown): Publication {
 
 const POINTS = /^(?:10\.00|[0-9]\.\d{2})$/;
 
-function parsePoints(record: Record<string, unknown>, key: string): string {
+export function parsePoints(record: Record<string, unknown>, key: string): string {
   const value = record[key];
   if (typeof value !== "string" || !POINTS.test(value)) throw new ContractError();
   return value;
@@ -452,6 +546,20 @@ export function expectedFindingRevision(
   return finding.revision ?? finding.constraintRevision;
 }
 
+/** Extracts selectable non-empty original source lines matching the backend evidence rule. */
+export function extractSourceEvidenceOptions(source: string): Evidence[] {
+  const rawLines = source.replaceAll("\r\n", "\n").split("\n");
+  const encoder = new TextEncoder();
+  const options: Evidence[] = [];
+  for (let index = 0; index < rawLines.length; index++) {
+    const text = (rawLines[index] ?? "").replace(/\r+$/, "");
+    if (text.length > 0 && encoder.encode(text).byteLength <= 4096) {
+      options.push({ line: index + 1, text });
+    }
+  }
+  return options;
+}
+
 export async function login(email: string, password: string): Promise<UserSession> {
   const body = await liveFetch({
     method: "POST",
@@ -479,18 +587,24 @@ export async function getCurrentUser(): Promise<{ user: User; classes: ClassSumm
   };
 }
 
-export async function listClasses(): Promise<{ items: ClassSummary[]; nextCursor: string | null }> {
-  return parseClassList(await liveFetch({ method: "GET", path: liveApi.classes, expect: 200 }));
+export async function listClasses(
+  cursor: string | null = null,
+): Promise<{ items: ClassSummary[]; nextCursor: string | null }> {
+  return parseClassList(
+    await liveFetch({ method: "GET", path: withCursor(liveApi.classes, cursor), expect: 200 }),
+  );
 }
 
 export async function listLabs(
   classId: string,
   cursor: string | null = null,
+  signal?: AbortSignal,
 ): Promise<{ items: LabSummary[]; nextCursor: string | null }> {
   return parseLabList(
     await liveFetch({
       method: "GET",
       path: withCursor(liveApi.classLabs(classId), cursor),
+      ...(signal === undefined ? {} : { signal }),
       expect: 200,
     }),
   );
@@ -524,7 +638,7 @@ export async function submitSource(
   csrfToken: string,
   idempotencyKey: string,
 ): Promise<SubmissionAccept> {
-  return parseSubmissionAccept(
+  const accepted = parseSubmissionAccept(
     await liveFetch({
       method: "POST",
       path: liveApi.submissions(labId),
@@ -534,19 +648,77 @@ export async function submitSource(
       expect: 202,
     }),
   );
+  if (accepted.labId !== labId) throw new ContractError();
+  return accepted;
 }
 
-export async function readSubmission(submissionId: string): Promise<unknown> {
-  return liveFetch({ method: "GET", path: liveApi.submission(submissionId), expect: 200 });
+export async function readSubmission(submissionId: string, signal?: AbortSignal): Promise<unknown> {
+  return liveFetch({
+    method: "GET",
+    path: liveApi.submission(submissionId),
+    expect: 200,
+    ...(signal === undefined ? {} : { signal }),
+  });
 }
 
-export async function listReviews(labId: string, cursor: string | null): Promise<ReviewQueue> {
+export interface SubmissionSummary {
+  readonly id: string;
+  readonly receivedAt: string;
+  readonly state: SubmissionState;
+  readonly verdict?: JudgeVerdict;
+}
+
+export async function listSubmissions(labId: string, cursor: string | null, signal?: AbortSignal) {
+  const params = new URLSearchParams({ limit: "20" });
+  if (cursor !== null) params.set("cursor", cursor);
+  const page = expectRecord(
+    await liveFetch({
+      method: "GET",
+      path: `${liveApi.submissions(labId)}?${params.toString()}`,
+      ...(signal === undefined ? {} : { signal }),
+      expect: 200,
+    }),
+  );
+  if (!Array.isArray(page["items"])) throw new ContractError();
+  const items = page["items"].map((item): SubmissionSummary => {
+    try {
+      const { id, labId: actualLabId, receivedAt, state, judge } = projectStudentStatus(item);
+      if (actualLabId !== labId) {
+        throw new ContractError();
+      }
+      return { id, receivedAt, state, ...(judge && { verdict: judge.verdict }) };
+    } catch {
+      throw new ContractError();
+    }
+  });
+  return { items, nextCursor: parseCursor(page["nextCursor"]) };
+}
+
+export async function listReviews(
+  labId: string,
+  cursor: string | null,
+  signal?: AbortSignal,
+): Promise<ReviewQueue> {
   return parseReviewQueue(
     await liveFetch({
       method: "GET",
       path: withCursor(liveApi.reviews(labId), cursor),
+      ...(signal ? { signal } : {}),
       expect: 200,
     }),
+  );
+}
+
+export async function readLabReadiness(labId: string, signal: AbortSignal) {
+  return parseReviewReadiness(
+    expectRecord(
+      await liveFetch({
+        method: "GET",
+        path: `${liveApi.reviews(labId)}?limit=1`,
+        signal,
+        expect: 200,
+      }),
+    ),
   );
 }
 

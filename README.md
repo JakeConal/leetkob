@@ -1,5 +1,78 @@
 # LeeTKOB
 
+For the final demo, start with the [PA#6 preparation plan](plans/pa6-final-demo/plan.md)
+and the [PA#6 evidence map](openspec/PA6.md) in Vietnamese.
+
+See the [PA#5 report](PA5.md) for the marking walkthrough, appeals, operations dashboard
+and load results. The [PA#5 OpenSpec evidence map (Vietnamese)](openspec/PA5.md)
+links each criterion to its code, tests and recorded results. For a local rehearsal,
+follow the [PA#5 account setup](deploy/PA5-ACCOUNTS.md).
+
+## Run locally with Docker Compose
+
+From the repository root, with Docker running and a Linux Docker engine that supports Landlock:
+
+```sh
+docker compose up -d --build --wait
+```
+
+Open [LeeTKOB](http://127.0.0.1:3000/) and select **Sign in**. Compose starts the web app, Go API,
+PostgreSQL and C++ judging worker, and creates synthetic demo accounts and labs.
+The worker runs with the AI model disabled.
+
+To save the generated sign-ins and lab links to a local, Git-ignored file:
+
+```sh
+mkdir -p .local-dev
+docker compose cp seed:/seed/state.json .local-dev/compose-accounts.json
+```
+
+Use `docker compose down` to stop the stack and keep its data. See the
+[local setup guide](scripts/LOCAL.md) for port settings, Docker socket permissions and hot reload.
+
+## Browser regression
+
+Run [the Chromium suites](scripts/LOCAL.md#browser-regression) with `npm run test:browser`
+against a local production Next.js server. They exercise the UI with simulated API responses.
+
+## PA#6 demo preparation
+
+Run `npm run --silent demo:pa6:files` for a new folder of public lab inputs and C++ sources.
+Follow the [six-session checklist](plans/pa6-final-demo/phase-04-demo-rehearsal.md#demo-accounts)
+for Docker prerequisites and the separate deployment checks. Install full Chromium with
+`npx playwright install chromium`, then run `npm run demo:pa6:check` for a disposable check
+or `npm run demo:pa6` to keep the six signed-in windows open. Start with an empty lab list.
+Press Ctrl+C in the terminal to remove the local project and its volumes.
+
+Use the [API checks](plans/pa6-final-demo/phase-04-demo-rehearsal.md#api-checks) in the
+same terminal to demonstrate T1, A1, H2, H3 and A2 on a newly created lab. After an
+approved PA#6 deployment, `npm run demo:pa6:live` opens six isolated windows for manual
+sign-in. H2 sends a real Publish request after confirmation. Pause other reviewers first.
+
+In the same terminal, type `trace 1` or `trace 2` after the three sorting tests pass.
+The [worker and model checklist](plans/pa6-final-demo/phase-04-demo-rehearsal.md#worker-checks)
+covers the local Q1 restart, hard rules, DeepSeek usage and budget refusals.
+The checks read existing results. Submitting through the UI on a live worker can incur charges.
+Only the disposable local project accepts `worker stop` and `worker start`.
+
+## PA#6 offline end-to-end check
+
+Run `npm run test:pa6` after [installing Chromium and checking Docker](scripts/LOCAL.md#pa6-offline-e2e).
+Six isolated Chromium sessions exercise lab creation, submission, review, publication,
+appeals and monitoring. The test uses a disposable Compose project and needs no provider key.
+
+## PA#6 deployment preflight
+
+Run `git fetch origin --prune --tags` and `npm run preflight:pa6` from each clean demo
+checkout. The command compares the full SHA with the public build and checks both pages
+and three anonymous API denials. During the PA#5 marking window, use
+`npm run preflight:pa6 -- --pa5` to check the published tag separately.
+See the [pre-demo checklist](plans/pa6-final-demo/phase-04-demo-rehearsal.md#preflight)
+for exit codes, optional host checks and remaining live steps.
+
+Before an approved release, follow the [PA#6 backup and rollback runbook](deploy/PA6.md).
+Use `bash deploy/pa6-recovery.sh drill` for a disposable local PostgreSQL restore and API rollback.
+
 ## PA#3 prototype
 
 The current production prototype is the Go API/worker in `apps/backend` and the
@@ -8,7 +81,7 @@ The public application is
 <https://leetkob-pa3-21ae08a0.southeastasia.cloudapp.azure.com/live>.
 The original PA#2 documentation below describes the preserved compatibility app.
 
-For a clean PA#3 checkout, install Node.js 22.13+ and Go **1.27.4**, then prepare
+For a clean PA#3 checkout, install Node.js 22.13+ and Go **1.27.5**, then prepare
 both dependency caches before an offline check:
 
 ```bash
@@ -78,8 +151,6 @@ result are pending. Red team is awaiting target assignment.
 [Current evidence and gaps](PA4.md#red-team-and-release-evidence-still-pending) ·
 [Rubric self-assessment](SELF_ASSESSMENT_REPORT.md)
 
-Run `./scripts/run-local.sh` to start the local API, worker, Next.js and synthetic seed data. See [local setup](scripts/LOCAL.md).
-
 LeeTKOB is a teaching-assistant workflow for checking whether accepted C++ submissions follow lab constraints before marks are published. PA#2 establishes the repository harness, implements the contract of the irreversible publication step, and provides a reviewer-facing status dashboard.
 
 ## PA#2 scope
@@ -104,14 +175,14 @@ The repository is an npm-workspace modular monolith:
 - `apps/backend` contains the PA#3 Go module (`github.com/JakeConal/leetkob/backend`): the `cmd/api`, `cmd/worker` and `cmd/checker` commands share domain ports under `internal/`. See [`apps/backend/README.md`](apps/backend/README.md).
 - `docs/design/theme.md` documents the Swiss Minimalist practice workspace. Shared tokens live in `apps/web/app/globals.css`; assessment components use `apps/web/app/live/live.css` with `apps/web/app/live/practice.css`.
 
-## Requirements
+## PA#2 compatibility requirements
 
 - Node.js 22.13 or newer
 - npm 10 or newer
-- Go 1.27.4 (snap: `snap install go`; the checks fail on any other version)
+- Go 1.27.5 (snap: `snap install go`; the checks fail on any other version)
 - Git
 
-## Fresh-clone setup
+## Run the PA#2 compatibility app
 
 ```sh
 git clone https://github.com/JakeConal/leetkob.git

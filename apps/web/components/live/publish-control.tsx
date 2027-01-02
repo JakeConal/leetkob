@@ -6,11 +6,13 @@ import type { KeyboardEvent, Ref } from "react";
 
 import { ApiProblem, publishLab } from "../../lib/live/api";
 import type { Publication } from "../../lib/live/api";
+import { labAppealsKey } from "../../lib/live/appeals";
 import { formatDateTime } from "../../lib/live/format";
 import { livePublicationGate } from "../../lib/live/view-rules";
 import type { PublicationGate } from "../../lib/live/view-rules";
 import { LiveError } from "./live-status";
 import { useLiveSession } from "./live-shell";
+import { useLabAppeals } from "./use-lab-appeals";
 
 void React;
 
@@ -50,10 +52,12 @@ export function PublishGate({
 }) {
   if (loading) {
     return (
-      <section className="live-gate live-publish" aria-labelledby={HEADING_ID}>
+      <section className="live-gate live-publish" aria-labelledby={HEADING_ID} data-state="loading">
         <div>
           <h2 id={HEADING_ID}>Publication blocked</h2>
-          <p id={EXPLANATION_ID}>Publication blocked. The review queue is still loading.</p>
+          <p id={EXPLANATION_ID} role="status">
+            Publication blocked. The review queue is still loading.
+          </p>
         </div>
         {readOnly ? null : (
           <div className="live-publish-actions">
@@ -117,14 +121,21 @@ export function PublishGate({
                 ? "The deadline, processing and required-review checks are complete. This does not indicate whether results have already been published; only the assigned TA can publish."
                 : gate.explanation}
         </p>
-        <ul className="live-gate-facts">
+        <ul className="live-gate-facts" aria-label="Publication checks">
           <li data-ok={gate.deadlinePassed === null ? undefined : String(gate.deadlinePassed)}>
-            {deadline}
+            <strong>Deadline</strong>
+            <span>{deadline}</span>
           </li>
           <li data-ok={String(!gate.processingPending)}>
-            {gate.processingPending ? "Processing incomplete." : "Processing complete."}
+            <strong>Processing</strong>
+            <span>
+              {gate.processingPending ? "Processing incomplete." : "Processing complete."}
+            </span>
           </li>
-          <li data-ok={String(gate.reviewPending === 0)}>Pending reviews: {gate.reviewPending}</li>
+          <li data-ok={String(gate.reviewPending === 0)}>
+            <strong>Required reviews</strong>
+            <span>Pending reviews: {gate.reviewPending}</span>
+          </li>
         </ul>
         {error ? <LiveError error={error} /> : null}
       </div>
@@ -223,6 +234,8 @@ function PublishAction({
 }) {
   const session = useLiveSession();
   const queryClient = useQueryClient();
+  const publicationCheck = useLabAppeals(labId);
+  const knownPublished = publicationCheck.data !== undefined;
   const [confirming, setConfirming] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -258,7 +271,9 @@ function PublishAction({
   }, [gate.publishable]);
 
   async function confirmPublish() {
-    if (!gate.publishable || pending || published !== null || alreadyPublished) return;
+    if (!gate.publishable || pending || published !== null || alreadyPublished || knownPublished) {
+      return;
+    }
     if (session.csrfToken === null) {
       setConfirming(false);
       setError(new Error("Sign in again before publishing."));
@@ -271,8 +286,11 @@ function PublishAction({
       const result = await publishLab(labId, session.csrfToken, attemptKey.current);
       setPublished(result);
       setConfirming(false);
-      await queryClient.invalidateQueries({ queryKey: ["live", "reviews", labId] });
-      await queryClient.invalidateQueries({ queryKey: ["live", "lab", labId] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["live", "reviews", labId] }),
+        queryClient.invalidateQueries({ queryKey: ["live", "lab", labId] }),
+        queryClient.invalidateQueries({ queryKey: labAppealsKey(labId, session.cacheScope) }),
+      ]);
     } catch (failure) {
       if (
         failure instanceof ApiProblem &&
@@ -281,6 +299,7 @@ function PublishAction({
       ) {
         setAlreadyPublished(true);
         setConfirming(false);
+        await queryClient.invalidateQueries({ queryKey: labAppealsKey(labId, session.cacheScope) });
       } else {
         setError(failure);
       }
@@ -296,7 +315,7 @@ function PublishAction({
 
   // Keep the action mounted during refetch failures so a confirmed successful
   // POST cannot be forgotten, but never offer an action from stale readiness.
-  if (readinessError !== null && published === null && !alreadyPublished) {
+  if (readinessError !== null && published === null && !alreadyPublished && !knownPublished) {
     return <LiveError error={readinessError} />;
   }
 
@@ -306,9 +325,14 @@ function PublishAction({
       pending={pending}
       confirming={confirming}
       published={published}
-      alreadyPublished={alreadyPublished}
-      loading={refreshing && published === null && !alreadyPublished}
-      error={error}
+      alreadyPublished={published === null && (alreadyPublished || knownPublished)}
+      loading={
+        (refreshing || publicationCheck.isPending) &&
+        published === null &&
+        !alreadyPublished &&
+        !knownPublished
+      }
+      error={knownPublished ? null : error}
       onStart={() => {
         setError(null);
         setConfirming(true);
