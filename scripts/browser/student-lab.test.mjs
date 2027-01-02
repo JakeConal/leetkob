@@ -37,7 +37,7 @@ after(async () => {
   await browser?.close();
 });
 
-async function openLab(t, viewport, role = "student") {
+async function openLab(t, viewport, role = "student", { withCatalog = false } = {}) {
   const context = await browser.newContext({ baseURL: origin.origin, viewport });
   t.after(() => context.close());
   // Keep the synthetic student session inside the submission window.
@@ -46,6 +46,9 @@ async function openLab(t, viewport, role = "student") {
   const submissions = [];
   const historyRequests = [];
   const account = { id: role };
+  // The typography journey visits the catalog of the class that owns this lab.
+  // Keep the existing no-class fixture for unrelated editor/session tests.
+  const classes = withCatalog ? [{ id: lab.classId, name: "Synthetic algorithms" }] : [];
   await context.route("**/v2/**", async (route) => {
     const request = route.request();
     switch (new URL(request.url()).pathname) {
@@ -53,11 +56,28 @@ async function openLab(t, viewport, role = "student") {
         return route.fulfill({
           json: {
             user: { id: account.id, displayName: `Synthetic ${account.id}`, role },
-            classes: [],
+            classes,
           },
         });
       case "/v2/classes":
-        return route.fulfill({ json: { items: [], nextCursor: null } });
+        return route.fulfill({ json: { items: classes, nextCursor: null } });
+      case `/v2/classes/${lab.classId}/labs`:
+        if (!withCatalog || request.method() !== "GET") return route.abort();
+        return route.fulfill({
+          json: {
+            items: [
+              {
+                id: lab.id,
+                classId: lab.classId,
+                title: lab.title,
+                opensAt: lab.opensAt,
+                deadline: lab.deadline,
+                revision: lab.revision,
+              },
+            ],
+            nextCursor: null,
+          },
+        });
       case `/v2/labs/${lab.id}`:
         return route.fulfill({ json: lab });
       case `/v2/labs/${lab.id}/submissions`:
@@ -181,7 +201,7 @@ test("lab navigation and editor stay readable from desktop to narrow phones", as
 });
 
 test("tab labels keep their font size and weight when selection changes", async (t) => {
-  const { page } = await openLab(t, { width: 375, height: 812 });
+  const { page } = await openLab(t, { width: 375, height: 812 }, "student", { withCatalog: true });
   const typography = (labels) =>
     labels.evaluateAll((elements) =>
       elements.map((element) => {
@@ -216,9 +236,27 @@ test("tab labels keep their font size and weight when selection changes", async 
   await navigation.getByRole("link", { name: "Labs", exact: true }).click();
   const catalogTabs = page.locator(".catalog-tabs button");
   await expect(catalogTabs.first()).toBeVisible();
-  const catalogTypography = await typography(catalogTabs);
-  await catalogTabs.nth(1).click();
-  assert.deepEqual(await typography(catalogTabs), catalogTypography);
+  await expect(catalogTabs).toHaveCount(4);
+  await expect(page.getByRole("link", { name: lab.title, exact: true })).toBeVisible();
+  const allLabs = page.getByRole("button", { name: "All labs", exact: true });
+  const openLabs = page.getByRole("button", { name: "Open", exact: true });
+  for (const [width, height] of [
+    [375, 812],
+    [768, 1024],
+    [1440, 900],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect(allLabs).toHaveAttribute("aria-pressed", "true");
+    const catalogTypography = await typography(catalogTabs);
+    await openLabs.click();
+    await expect(openLabs).toHaveAttribute("aria-pressed", "true");
+    await expect(allLabs).toHaveAttribute("aria-pressed", "false");
+    await expect(page.getByRole("link", { name: lab.title, exact: true })).toBeVisible();
+    assert.deepEqual(await typography(catalogTabs), catalogTypography);
+    await allLabs.click();
+    await expect(allLabs).toHaveAttribute("aria-pressed", "true");
+    assert.deepEqual(await typography(catalogTabs), catalogTypography);
+  }
 });
 
 test("student can navigate tabs, edit highlighted C++, undo clear and submit", async (t) => {
