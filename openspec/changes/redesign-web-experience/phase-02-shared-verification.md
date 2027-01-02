@@ -37,6 +37,10 @@ The owner confirmed 88/88 browser tests before Phase 2.5. Phase 2.6 added a deni
 
 The full seven-stage offline CI rehearsal remains an owner-only pre-PR reminder after Phase 8. The private helper, isolated builds, fixture scripts and screenshots stay local and ignored; no CI or deployment result is claimed.
 
+### Follow-up: owner-confirmed integration pass (2027-01-02)
+
+The owner reported that all **90/90 browser tests passed** on their machine after the Phase 2.7 handoff. The observed feature-branch checkout is `c0a2edf545feb6833a173a0c185c7348109bdffd`, containing all ten proposed Phase 2.7 commits. The owner did not supply a server `/version` receipt or full test log identifying the exact tested SHA; no independent revision match or CI result is claimed. This confirmation, together with the recorded implementation and local checks, closes OpenSpec tasks 2.5-2.7 and the shared-phase gate. Historical baseline 1.2 remains open, and later route-family changes require their own fresh regressions. No production model call or deployment was performed.
+
 ## Suggested commit boundaries (owner stages/commits)
 
 1. `fix(web): tolerate restricted session storage and preserve cache eviction` - session helpers and LiveShell.
