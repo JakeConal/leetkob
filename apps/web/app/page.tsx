@@ -4,6 +4,7 @@ import { Fragment, ViewTransition } from "react";
 
 import { Icon } from "../components/icon";
 import { SyntaxSpans } from "../components/syntax-spans";
+import { ActionLink } from "../components/ui/actions";
 import { highlightCpp } from "../lib/cpp-highlight";
 import { splitSyntaxLines } from "../lib/syntax-tokens";
 import styles from "./landing.module.css";
@@ -25,17 +26,14 @@ const exampleLines = splitSyntaxLines(highlightCpp(exampleSource));
 
 const workflow = [
   {
-    icon: "labs",
     title: "Open your lab",
     description: "Read the problem, constraints, and sample cases.",
   },
   {
-    icon: "code",
     title: "Submit your solution",
     description: "Write C++17 in the browser and check the judge’s verdict.",
   },
   {
-    icon: "review",
     title: "Read reviewed feedback",
     description: "See your grade and TA-confirmed deductions after publication.",
   },
@@ -55,36 +53,40 @@ export default function HomePage() {
             </span>
             LeeTKOB<span className="brand-period">.</span>
           </Link>
-          <Link
-            className={styles["headerSignIn"]}
-            href="/live"
-            prefetch
-            transitionTypes={["sign-in"]}
-          >
-            Sign in <Icon name="arrow" size={18} />
-          </Link>
+          <nav className={styles["headerNav"]} aria-label="Main navigation">
+            <Link className={styles["headerLink"]} href="/labs">
+              Labs
+            </Link>
+            <ActionLink
+              className={styles["headerSignIn"]}
+              href="/live"
+              prefetch
+              transitionTypes={["sign-in"]}
+            >
+              Sign in <Icon name="arrow" size={18} />
+            </ActionLink>
+          </nav>
         </div>
       </header>
       <main id="main-content" className={styles["container"]} tabIndex={-1}>
         <section className={styles["hero"]} aria-labelledby="hero-heading">
           <div className={styles["heroCopy"]}>
-            <p className={styles["eyebrow"]}>C++17 programming labs</p>
             <h1 id="hero-heading">
               Write code. <span>Learn by doing.</span>
             </h1>
             <p className={styles["lead"]}>
-              Solve your class labs, check your test results, and get feedback from your teaching
-              assistant.
+              Solve your C++17 class labs, check your test results, and get feedback from your
+              teaching assistant.
             </p>
             <div className={styles["actions"]}>
-              <Link
+              <ActionLink
                 className={styles["primaryAction"]}
                 href="/live"
                 prefetch
                 transitionTypes={["sign-in"]}
               >
                 Sign in <Icon name="arrow" size={20} />
-              </Link>
+              </ActionLink>
               <a className={styles["sectionLink"]} href="#how-it-works">
                 How it works <Icon name="arrow" size={16} />
               </a>
@@ -101,6 +103,7 @@ export default function HomePage() {
                   <span>
                     <Icon name="code" size={18} /> Example lab
                   </span>
+                  <span className={styles["language"]}>C++17</span>
                 </figcaption>
                 <div className={styles["exampleProblem"]}>
                   <h2>Add two integers</h2>
@@ -126,20 +129,22 @@ export default function HomePage() {
                     </pre>
                   </div>
                 </div>
-                <div className={styles["sample"]}>
-                  <span>
-                    <Icon name="check" size={19} /> Sample passed
-                  </span>
-                  <dl>
-                    <div>
-                      <dt>Input</dt>
-                      <dd>2 3</dd>
-                    </div>
-                    <div>
-                      <dt>Output</dt>
-                      <dd>5</dd>
-                    </div>
-                  </dl>
+                <div className={styles["sampleInset"]}>
+                  <div className={styles["sample"]}>
+                    <span>
+                      <Icon name="check" size={19} /> Sample passed
+                    </span>
+                    <dl>
+                      <div>
+                        <dt>Input</dt>
+                        <dd>2 3</dd>
+                      </div>
+                      <div>
+                        <dt>Output</dt>
+                        <dd>5</dd>
+                      </div>
+                    </dl>
+                  </div>
                 </div>
               </figure>
             </ViewTransition>
@@ -152,9 +157,11 @@ export default function HomePage() {
         >
           <h2 id="workflow-heading">How it works</h2>
           <ol className={styles["steps"]} role="list">
-            {workflow.map(({ icon, title, description }) => (
+            {workflow.map(({ title, description }, index) => (
               <li key={title}>
-                <Icon name={icon} size={24} />
+                <span className={styles["stepNumber"]} aria-hidden="true">
+                  {index + 1}
+                </span>
                 <div>
                   <h3>{title}</h3>
                   <p>{description}</p>
