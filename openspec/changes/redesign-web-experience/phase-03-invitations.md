@@ -22,3 +22,7 @@ Starting checkout: `31a5001f903cfb17a4a90934d03a2d711283cc66` on `codex/redesign
 | Official input integrity | 128 pinned files verified. Existing browser tests, official cases, API contracts, backend, workflows and dependencies remain unchanged. |
 
 Finish disposition: **fix / integrated verification pending**. Component tests use synthetic callbacks rather than real Next route navigation or server identity. Do not claim integrated, CI or real deployment evidence. Keep task 3.5 open for owner browser verification. Proposed three meaningful commits: implementation, new tests, and design/OpenSpec/AI records including route brief. No commit, push, PR, paid model request or deployment created by Codex. Exclude generated `next-env.d.ts`, unrelated `red-team-code/` and private `.local-dev/` fixtures and CI runner.
+
+## Follow-up: owner-confirmed integration pass (2027-01-02)
+
+The owner reports 101/101 integrated browser tests passing, with zero failures, cancellations, skips or todo cases, in 147760.0109 ms. Inspected branch `codex/redesign-web-experience` at `dec33d79291f17f12c74ddecec69e1fa31bebd95` (84 commits beyond `main`), containing all three proposed implementation, tests and documentation commits. The owner-supplied result is not independently tied to the running server SHA or a CI job. This closes task 3.5 in combination with the prior component, build and source-integrity evidence. Phase 3.1 visual palette reconciliation and historical baseline 1.2 remain open; the report does not cover future Phase 4 work.
