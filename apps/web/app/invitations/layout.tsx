@@ -7,7 +7,7 @@ import "../live/practice.css";
 export default function InvitationsLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <div className="live-workspace practice-tools">
-      <AccountFrame>{children}</AccountFrame>
+      <AccountFrame variant="invitation">{children}</AccountFrame>
     </div>
   );
 }

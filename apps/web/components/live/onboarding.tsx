@@ -15,7 +15,6 @@ import type { FormEvent } from "react";
 
 import {
   acceptInvitation,
-  ApiProblem,
   assignTA,
   completeVerification,
   createInvitation,
@@ -35,6 +34,19 @@ import type { Invitation } from "../../lib/live/api";
 import { formatDateTime } from "../../lib/live/format";
 import { useReplaceNotFound } from "./live-feedback";
 import { isReadAccessError, LiveError, LiveNotFound, LiveReadError } from "./live-status";
+import {
+  attemptForUser,
+  canJoin,
+  invitationFailure,
+  invitationSessionState,
+} from "../../lib/live/invitation-acceptance";
+import type { OwnedInvitationAttempt } from "../../lib/live/invitation-acceptance";
+import { currentUserKey } from "../../lib/live/session";
+import {
+  InvitationJoinView,
+  InvitationRoleRecovery,
+  InvitationSignInView,
+} from "./invitation-view";
 import { RegistrationView } from "./registration-view";
 import { RolePanel } from "./role-gate";
 import { VerificationView } from "./verification-view";
@@ -110,153 +122,119 @@ export function VerifyForm() {
 export function InvitationAccept() {
   const session = useLiveSession();
   const token = useFragmentToken();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState<unknown>(null);
-  const [message, setMessage] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-  const key = useRef<string | null>(null);
-  const acceptedHeading = useRef<HTMLHeadingElement>(null);
+  const [focusJoin, setFocusJoin] = useState(false);
+  if (token === null) return <PageLoading>Opening invitation link.</PageLoading>;
+  if (token === "") return <OnboardingLinkRecovery kind="invitation" />;
+  // The fragment survives the sign-in transition. Attempts and receipts do not survive account changes.
+  return (
+    <InvitationSession
+      key={session.cacheScope}
+      token={token}
+      focusJoin={focusJoin}
+      onSignedIn={() => setFocusJoin(true)}
+    />
+  );
+}
+
+function InvitationSession({
+  token,
+  focusJoin,
+  onSignedIn,
+}: {
+  readonly token: string;
+  readonly focusJoin: boolean;
+  readonly onSignedIn: () => void;
+}) {
+  const session = useLiveSession();
+  const [ownedAttempt, setOwnedAttempt] = useState<OwnedInvitationAttempt | null>(null);
+  const retryKey = useRef<{ ownerId: string; value: string } | null>(null);
+  const requestInFlight = useRef(false);
+  const mounted = useRef(false);
   useEffect(() => {
-    if (message !== null) acceptedHeading.current?.focus();
-  }, [message]);
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
   const me = useQuery({
-    queryKey: ["live", "me", session.cacheScope],
+    queryKey: currentUserKey(session.cacheScope),
     queryFn: getCurrentUser,
-    enabled: session.ready && !session.closing,
+    enabled: session.ready && !session.closing && session.csrfToken !== null,
     ...queryOptions,
   });
+  const state = invitationSessionState({ ...session, hasCsrf: session.csrfToken !== null }, me);
 
-  async function signIn(event: FormEvent) {
-    event.preventDefault();
-    setPending(true);
-    setError(null);
-    try {
-      session.acceptSession(await login(email, password));
-    } catch (failure) {
-      setError(failure);
-    } finally {
-      setPending(false);
+  async function authenticate(email: string, password: string) {
+    const signedIn = await login(email, password);
+    if (mounted.current) {
+      onSignedIn();
+      session.acceptSession(signedIn);
     }
   }
 
-  async function accept() {
-    if (!token || pending || session.csrfToken === null) return;
-    setPending(true);
-    setError(null);
+  async function join() {
+    if (
+      state.kind !== "account" ||
+      state.user.role !== "student" ||
+      !session.csrfToken ||
+      requestInFlight.current ||
+      !canJoin(attemptForUser(ownedAttempt, state.user.id))
+    )
+      return;
+    const ownerId = state.user.id;
+    requestInFlight.current = true;
+    setOwnedAttempt({ ownerId, attempt: { kind: "pending" } });
     try {
-      key.current ??= crypto.randomUUID();
-      const result = await acceptInvitation(token, session.csrfToken, key.current);
-      setMessage(
-        result.alreadyEnrolled
-          ? `You are already enrolled in ${result.className}.`
-          : `You joined ${result.className}.`,
-      );
-    } catch (failure) {
-      if (failure instanceof ApiProblem && failure.status >= 500) {
-        // Ambiguous: retry the same key.
-      } else {
-        key.current = null;
-      }
-      setError(failure);
+      if (retryKey.current?.ownerId !== ownerId)
+        retryKey.current = { ownerId, value: crypto.randomUUID() };
+      const result = await acceptInvitation(token, session.csrfToken, retryKey.current.value);
+      setOwnedAttempt({
+        ownerId,
+        attempt: {
+          kind: "confirmed",
+          receipt: { className: result.className, alreadyEnrolled: result.alreadyEnrolled },
+        },
+      });
+    } catch (error) {
+      const failure = invitationFailure(error);
+      if (failure.kind !== "ambiguous") retryKey.current = null;
+      setOwnedAttempt({ ownerId, attempt: { kind: "failed", failure } });
     } finally {
-      setPending(false);
+      requestInFlight.current = false;
     }
   }
 
-  if (token === null) return <PageLoading>Opening invitation link…</PageLoading>;
-  if (token === "") {
-    return <OnboardingLinkRecovery kind="invitation" />;
-  }
-  if (message !== null) {
+  if (state.kind === "closing") return <PageLoading>Signing out.</PageLoading>;
+  if (state.kind === "checking") return <PageLoading>Loading your account.</PageLoading>;
+  if (state.kind === "sign-in") return <InvitationSignInView onAuthenticate={authenticate} />;
+  if (state.kind === "read-error")
     return (
-      <section className="live-panel live-auth-panel" aria-labelledby="invite-accepted-heading">
-        <h1 id="invite-accepted-heading" ref={acceptedHeading} tabIndex={-1}>
-          Invitation accepted
-        </h1>
-        <p className="live-muted">{message}</p>
-        <ActionLink href="/live/classes">Go to classes</ActionLink>
-      </section>
-    );
-  }
-  if (session.ready && session.csrfToken === null) {
-    return (
-      <form
-        className="live-panel live-auth-panel live-form"
-        aria-labelledby="invite-sign-in-heading"
-        onSubmit={(event) => void signIn(event)}
-      >
-        <div className="live-heading-group">
-          <h1 id="invite-sign-in-heading">Sign in to accept</h1>
-          <p className="live-muted">Use the email address that received the invitation.</p>
-        </div>
-        {error ? <LiveError error={error} /> : null}
-        <InputField
-          label="Email"
-          id="invite-email"
-          type="email"
-          autoComplete="username"
-          required
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-        />
-        <InputField
-          label="Password"
-          id="invite-password"
-          type="password"
-          autoComplete="current-password"
-          required
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-        />
-        <ActionButton block type="submit" pending={pending}>
-          {pending ? "Signing in…" : "Sign in"}
-        </ActionButton>
-        <p className="enrollment-recovery live-muted">
-          New here? <Link href="/onboarding/register">Create an account</Link>, verify your email,
-          then reopen the invitation.
-        </p>
-      </form>
-    );
-  }
-  if (me.isPending) return <PageLoading>Loading your account…</PageLoading>;
-  if (me.isError)
-    return (
-      <LiveReadError
+      <RecoveryPanel
         title="Account unavailable"
-        error={me.error}
-        retry={() => void me.refetch()}
-        pending={me.isFetching}
+        detail="We could not check your account. Retry before joining."
+        announce
+        actions={
+          <>
+            <ActionButton block pending={me.isFetching} onClick={() => void me.refetch()}>
+              {me.isFetching ? "Checking account." : "Retry"}
+            </ActionButton>
+            <ActionLink variant="secondary" href="/live">
+              Open sign-in
+            </ActionLink>
+          </>
+        }
       />
     );
-  if (me.data.user.role !== "student") {
-    return (
-      <RolePanel
-        role={me.data.user.role}
-        title="Accept invitation"
-        detail="Class invitations are accepted by student accounts. Teaching assistant access is assigned by an administrator."
-      />
-    );
-  }
+  if (state.user.role !== "student") return <InvitationRoleRecovery role={state.user.role} />;
   return (
-    <section className="live-panel live-auth-panel" aria-labelledby="invite-accept-heading">
-      <div className="live-heading-group">
-        <p className="enrollment-context">Signed in as {me.data.user.displayName}</p>
-        <h1 id="invite-accept-heading">Accept invitation</h1>
-      </div>
-      <p className="live-muted">
-        Join with the account whose verified email received the invitation.
-      </p>
-      {error ? <LiveError error={error} /> : null}
-      {error instanceof ApiProblem && error.problem.type.endsWith("/invitation-unavailable") ? (
-        <p className="live-muted">
-          Check that you’re using the invited account, or ask your TA for a new link.
-        </p>
-      ) : null}
-      <ActionButton type="button" onClick={() => void accept()} disabled={pending}>
-        {pending ? "Joining…" : "Join class"}
-      </ActionButton>
-    </section>
+    <InvitationJoinView
+      key={state.user.id}
+      displayName={state.user.displayName}
+      attempt={attemptForUser(ownedAttempt, state.user.id)}
+      onJoin={() => void join()}
+      focusHeading={focusJoin}
+    />
   );
 }
 

@@ -185,17 +185,17 @@
   padding-block-start: var(--s-3);
 }
 
-/* Verification is a single task panel in the existing workspace shell. Keep
-   invitation and class-management surfaces on their own migration path. */
-.verificationAccount {
+/* Account tasks share a bounded panel in the existing workspace shell. */
+.accountTask {
   inline-size: min(100%, 31rem);
   min-inline-size: 0;
   padding-block: var(--lk-space-6);
 }
 
-.verificationAccount :global(.verification-panel),
-.verificationAccount :global(.lk-recovery),
-.verificationAccount :global(.lk-page-loading) {
+.accountTask :global(.verification-panel),
+.accountTask :global(.invitation-panel),
+.accountTask :global(.lk-recovery),
+.accountTask :global(.lk-page-loading) {
   display: grid;
   gap: var(--lk-space-5);
   width: 100%;
@@ -209,7 +209,7 @@
   overflow-wrap: anywhere;
 }
 
-.verificationAccount :global(.auth-heading) h1 {
+.accountTask :global(.auth-heading) h1 {
   margin: 0;
   color: var(--lk-ink);
   font-size: 2rem;
@@ -218,43 +218,43 @@
   line-height: 1.2;
 }
 
-.verificationAccount :global(.auth-heading) p {
+.accountTask :global(.auth-heading) p {
   margin: var(--lk-space-2) 0 0;
   color: var(--lk-muted);
   font-size: var(--lk-text-body);
   line-height: var(--lk-leading-body);
 }
 
-.verificationAccount :global(.auth-form) {
+.accountTask :global(.auth-form) {
   display: grid;
   gap: var(--lk-space-4);
   min-width: 0;
   margin: 0;
 }
 
-.verificationAccount :global(.auth-form) :global(.live-field) label {
+.accountTask :global(.auth-form) :global(.live-field) label {
   color: var(--lk-ink);
   font-weight: var(--lk-weight-semibold);
 }
 
-.verificationAccount :global(.auth-form) :global(.lk-control) {
+.accountTask :global(.auth-form) :global(.lk-control) {
   min-width: 0;
   min-height: var(--lk-control-height-comfortable);
   font-size: var(--lk-text-body);
 }
 
-.verificationAccount :global(.verification-password) {
+.accountTask :is(:global(.verification-password), :global(.invitation-password)) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(44px, auto);
   min-width: 0;
 }
 
-.verificationAccount :global(.verification-password) input {
+.accountTask :is(:global(.verification-password), :global(.invitation-password)) input {
   border-start-end-radius: 0;
   border-end-end-radius: 0;
 }
 
-.verificationAccount :global(.verification-password) button {
+.accountTask :is(:global(.verification-password), :global(.invitation-password)) button {
   width: auto;
   min-height: var(--lk-control-height-comfortable);
   margin-inline-start: -1px;
@@ -267,26 +267,31 @@
   font-size: var(--lk-text-small);
 }
 
-.verificationAccount :global(.verification-password) button:hover:not(:disabled) {
+.accountTask
+  :is(:global(.verification-password), :global(.invitation-password))
+  button:hover:not(:disabled) {
   background: var(--lk-surface-subtle);
   color: var(--lk-ink);
 }
 
-.verificationAccount :global(.verification-password) button:disabled {
+.accountTask :is(:global(.verification-password), :global(.invitation-password)) button:disabled {
   border-color: var(--lk-rule);
   background: var(--lk-surface-subtle);
 }
 
-.verificationAccount :global(.verification-password) :focus-visible {
+.accountTask :is(:global(.verification-password), :global(.invitation-password)) :focus-visible {
   position: relative;
   z-index: 1;
 }
 
-.verificationAccount :global(.verification-password) input[aria-invalid="true"] + button {
+.accountTask
+  :is(:global(.verification-password), :global(.invitation-password))
+  input[aria-invalid="true"]
+  + button {
   border-inline-start-color: var(--lk-danger);
 }
 
-.verificationAccount :global(.auth-form) > button[type="submit"] {
+.accountTask :global(.auth-form) > button[type="submit"] {
   justify-content: space-between;
   gap: var(--lk-space-2);
   min-height: var(--lk-control-height-comfortable);
@@ -295,30 +300,70 @@
   overflow-wrap: anywhere;
 }
 
-.verificationAccount :global(.auth-form) > button[type="submit"] svg {
+.accountTask :global(.auth-form) > button[type="submit"] svg {
   flex: 0 0 auto;
 }
 
-.verificationAccount :global(.lk-recovery-actions) {
+.accountTask :global(.lk-recovery-actions) {
   display: grid;
   width: 100%;
 }
 
-.verificationAccount :global(.lk-recovery-actions) > a {
+.accountTask :global(.lk-recovery-actions) > a {
   width: 100%;
   min-height: var(--lk-control-height-comfortable);
   white-space: normal;
   text-align: start;
 }
 
+.accountTask :global(.invitation-identity) {
+  display: grid;
+  gap: var(--lk-space-1);
+  padding: var(--lk-space-4);
+  border: 1px solid var(--lk-rule);
+  border-radius: var(--lk-radius-panel);
+  background: var(--lk-surface-subtle);
+}
+
+.accountTask :global(.invitation-identity) p,
+.accountTask :global(.invitation-actions) p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.accountTask :global(.invitation-actions) {
+  display: grid;
+  gap: var(--lk-space-3);
+  min-width: 0;
+}
+
+.accountTask :global(.invitation-panel) :global(.live-button) {
+  min-height: var(--lk-control-height-comfortable);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.accountTask :global(.invitation-panel) :global(.live-button) svg {
+  flex: 0 0 auto;
+}
+
+.accountTask
+  :is(:global(.verification-password), :global(.invitation-password))
+  :global(.live-button) {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  min-inline-size: max-content;
+}
+
 @media (max-width: 640px) {
-  .verificationAccount {
+  .accountTask {
     padding-block: var(--lk-space-4);
   }
 
-  .verificationAccount :global(.verification-panel),
-  .verificationAccount :global(.lk-recovery),
-  .verificationAccount :global(.lk-page-loading) {
+  .accountTask :global(.verification-panel),
+  .accountTask :global(.invitation-panel),
+  .accountTask :global(.lk-recovery),
+  .accountTask :global(.lk-page-loading) {
     gap: var(--lk-space-4);
     padding: var(--lk-space-4);
   }
