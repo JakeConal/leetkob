@@ -26,3 +26,7 @@ Finish disposition: **fix / integrated verification pending**. Component fixture
 ## Owner commit handoff
 
 Two meaningful Phase 3.3 groups: implementation and supporting tests/evidence. Previous Phase 3.1 landing and 3.2 catalog implementation/tests can each be one independently reviewable commit, then commit the sign-in implementation and combined supporting tests and shared records. Group or split further only when the actual change warrants it. Do not stage generated `apps/web/next-env.d.ts`, unrelated `red-team-code/`, or ignored `.local-dev/` fixtures/CI helper. No commit, push, PR or deployment was performed.
+
+## Owner-confirmed integration pass
+
+The owner reports 94/94 browser tests passing after the catalog typography fixture correction, including the two added sign-in cases. The observed feature checkout is `1ebba1199dea0dc33c9cb402a36d1cf4a307689a`, with 77 commits beyond `main`. Together with the earlier unit, build and component evidence, this closes task 3.3. No independently verified running-server SHA or CI result is inferred. The Phase 3.4 registration and verification changes are separate and require a fresh rerun.

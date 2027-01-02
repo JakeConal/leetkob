@@ -34,3 +34,7 @@ The existing canonical tokens and sidecar specimens are unchanged; these landing
 ## Remaining acceptance
 
 Rebuild the current revision and run all browser tests locally. The screenshot comparison of the actual static build is not proof of route navigation or shared view-transition behavior after hydration. Confirm the legacy preview color exception with the owner or revise its visual contract explicitly when the protected browser test file is editable. Keep task 3.1 open until the remaining checks and review are satisfied. Historical baseline task 1.2 remains outstanding; new screenshots cannot stand in for the incumbent baseline.
+
+## Owner-confirmed browser follow-up
+
+The owner reports 94/94 browser tests passed after applying and committing the catalog typography fixture correction. The local checkout was observed at `1ebba1199dea0dc33c9cb402a36d1cf4a307689a` (77 commits beyond `main`). This closes the browser-navigation and shared-transition gate at the owner-reported level, not a verified running-server SHA or CI result. The rendered landing's documented preview palette discrepancy still needs explicit visual reconciliation; retain that open item for Phase 8 rather than claiming the owner accepted the exception by reporting the tests green. Historical baseline 1.2 remains open.
