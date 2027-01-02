@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function LiveSignInPage() {
   return (
-    <AuthCard>
+    <AuthCard variant="sign-in">
       <SignInForm />
     </AuthCard>
   );

@@ -168,3 +168,178 @@
     translate: 4px 0;
   }
 }
+
+/* /live account entry. Keep the shared account-card transition and the
+   registration presentation intact until its dedicated route migration. */
+.signInScreen {
+  padding: var(--lk-page-gutter);
+}
+
+.signInCard {
+  width: min(100%, 29rem);
+  gap: var(--lk-space-5);
+  padding: var(--lk-space-6);
+  border-color: var(--lk-rule);
+}
+
+.signInCard .masthead {
+  padding-block-end: var(--lk-space-3);
+  border-color: var(--lk-rule);
+}
+
+.signInCard :global(.auth-heading) h1 {
+  color: var(--lk-ink);
+  font-size: 2rem;
+  font-weight: var(--lk-weight-strong);
+  letter-spacing: var(--lk-tracking-heading);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.signInCard :global(.auth-heading) p {
+  margin: var(--lk-space-2) 0 0;
+  color: var(--lk-muted);
+  font-size: var(--lk-text-body);
+  line-height: var(--lk-leading-body);
+}
+
+.signInCard :global(.auth-form) {
+  gap: var(--lk-space-4);
+  min-width: 0;
+  margin: 0;
+}
+
+.signInCard :global(.auth-form) :global(.live-field) label {
+  color: var(--lk-ink);
+  font-weight: var(--lk-weight-semibold);
+}
+
+.signInCard :global(.lk-control) {
+  font-size: var(--lk-text-body);
+}
+
+.signInCard :global(.auth-form) > button[type="submit"],
+.signInCard .sessionActions > a {
+  justify-content: space-between;
+  gap: var(--lk-space-2);
+  min-block-size: var(--lk-control-height-comfortable);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.signInCard :global(.auth-form) > button[type="submit"] svg,
+.signInCard .sessionActions > a svg {
+  flex: 0 0 auto;
+}
+
+.signInCard .passwordControl {
+  grid-template-columns: minmax(0, 1fr) minmax(44px, auto);
+  min-width: 0;
+}
+
+.signInCard .passwordControl input {
+  min-width: 0;
+}
+
+.signInScreen .signInCard .passwordToggle {
+  min-height: var(--lk-control-height-comfortable);
+  padding: var(--lk-space-2) var(--lk-space-3);
+  border-color: var(--lk-control-border);
+  background: var(--lk-surface);
+  color: var(--lk-muted);
+  font-size: var(--lk-text-small);
+  white-space: normal;
+}
+
+.signInScreen .signInCard .passwordToggle:hover:not(:disabled) {
+  background: var(--lk-surface-subtle);
+  color: var(--lk-ink);
+}
+
+.signInScreen .signInCard .passwordToggle:disabled {
+  border-color: var(--lk-rule);
+  background: var(--lk-surface-subtle);
+}
+
+.signInCard .passwordControl input[aria-invalid="true"] + .passwordToggle {
+  border-inline-start-color: var(--lk-danger);
+}
+
+.signInCard .sessionIdentity {
+  gap: var(--lk-space-1);
+  min-width: 0;
+  padding: var(--lk-space-4);
+  border: 1px solid var(--lk-rule);
+  border-radius: var(--lk-radius-control);
+  background: var(--lk-surface-subtle);
+}
+
+.signInCard .sessionIdentity strong {
+  color: var(--lk-ink);
+  font-size: var(--lk-text-lead);
+  font-weight: var(--lk-weight-strong);
+  line-height: 1.45;
+}
+
+.signInCard .sessionIdentity span {
+  color: var(--lk-muted);
+  font-size: var(--lk-text-small);
+}
+
+.signInCard .sessionActions,
+.signInCard .sessionRecovery {
+  gap: var(--lk-space-3);
+  min-width: 0;
+}
+
+.signInCard .sessionActions > *,
+.signInCard .sessionRecovery > button {
+  min-height: var(--lk-control-height);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.signInCard :global(.lk-page-loading) {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  gap: var(--lk-space-4);
+  border: 0;
+  background: transparent;
+}
+
+.signInCard :global(.lk-feedback) {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.signInCard :global(.auth-switch) {
+  padding-block-start: var(--lk-space-2);
+  gap: 0 var(--lk-space-2);
+  color: var(--lk-muted);
+  font-size: var(--lk-text-small);
+}
+
+.signInCard :global(.auth-switch) a {
+  color: var(--lk-primary-pressed);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 540px), (max-height: 640px) {
+  .signInScreen {
+    align-items: start;
+    padding: var(--lk-space-4);
+  }
+
+  .signInCard {
+    padding: var(--lk-space-5);
+    gap: var(--lk-space-4);
+  }
+}
+
+@media (max-width: 360px) {
+  .signInCard {
+    padding: var(--lk-space-4);
+  }
+}
