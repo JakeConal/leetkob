@@ -91,6 +91,13 @@ The service is intended to remain up until PA#4 marks. Restart policies are
 configured, but future availability depends on the owner's credit expiry and
 operation of the VM. No earlier uptime is claimed. The current deployment runbook is `deploy/AZURE.md`.
 
+- Post-PA#4-deadline retention spot check at `2026-12-04T03:38:53Z`: HTTPS
+  `200`, valid TLS, TA sign-in, the stored PA3 lab/review data and the
+  cross-class concealed `404` were observed with no model calls, submissions
+  or decisions. This check does not prove continuous uptime or that PA#4 marks
+  were released; task 8.3 therefore stays open. Record:
+  [`docs/evidence/pa3-review/retention/`](docs/evidence/pa3-review/retention/README.md).
+
 ## End-to-end flow
 
 - Configuration and observed results:

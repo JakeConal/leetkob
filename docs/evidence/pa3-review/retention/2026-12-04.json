@@ -1,0 +1,162 @@
+{
+  "kind": "pa3-public-retention-check",
+  "checkedAt": "2026-12-04T03:38:53.556Z",
+  "origin": "https://leetkob-pa3-21ae08a0.southeastasia.cloudapp.azure.com",
+  "dns": [
+    {
+      "address": "4.194.26.32",
+      "family": 4
+    }
+  ],
+  "tls": {
+    "authorized": true,
+    "authorizationError": null,
+    "protocol": "TLSv1.3",
+    "cipher": "TLS_AES_128_GCM_SHA256",
+    "subject": {
+      "CN": "leetkob-pa3-21ae08a0.southeastasia.cloudapp.azure.com"
+    },
+    "issuer": {
+      "C": "US",
+      "O": "Let's Encrypt",
+      "CN": "YE1"
+    },
+    "validFrom": "Nov 28 00:58:54 2026 GMT",
+    "validTo": "Feb 26 00:58:53 2027 GMT",
+    "subjectAltName": "DNS:leetkob-pa3-21ae08a0.southeastasia.cloudapp.azure.com",
+    "serialNumber": "068C30A816B2B5F351ED4282F7DE35D3AD9C",
+    "fingerprint256": "E2:F7:A3:C8:3E:7C:12:1A:B2:D1:E9:37:EA:F4:A6:03:B7:42:A2:BA:A4:A7:BE:BA:C5:62:48:E7:0D:0E:6B:3C"
+  },
+  "live": {
+    "url": "https://leetkob-pa3-21ae08a0.southeastasia.cloudapp.azure.com/live",
+    "status": 200,
+    "contentType": "text/html; charset=utf-8",
+    "cacheControl": "private, no-cache, no-store, max-age=0, must-revalidate",
+    "strictTransportSecurity": "max-age=31536000; includeSubDomains",
+    "via": "1.1 Caddy",
+    "poweredBy": "Next.js",
+    "title": "LeeTKOB live",
+    "htmlBytes": 9848,
+    "elapsedMs": 138
+  },
+  "taA": {
+    "status": 200,
+    "user": {
+      "id": "6f0c1a10-7b21-4a11-8c11-222222222222",
+      "displayName": "PA3 TA A",
+      "role": "ta"
+    },
+    "csrfTokenPresent": true,
+    "expiresAt": "2026-12-04T11:37:07.104Z",
+    "cookieAttributes": [
+      "Path=/",
+      "Expires=Fri, 04 Dec 2026 11:37:07 GMT",
+      "HttpOnly",
+      "Secure",
+      "SameSite=Lax"
+    ],
+    "me": {
+      "user": {
+        "id": "6f0c1a10-7b21-4a11-8c11-222222222222",
+        "displayName": "PA3 TA A",
+        "role": "ta"
+      },
+      "classes": [
+        {
+          "id": "6f0c1a10-7b21-4a11-8c11-aaaaaaaaaaaa",
+          "name": "PA3 Class A"
+        }
+      ]
+    },
+    "classes": {
+      "items": [
+        {
+          "id": "6f0c1a10-7b21-4a11-8c11-aaaaaaaaaaaa",
+          "name": "PA3 Class A"
+        }
+      ],
+      "nextCursor": null
+    },
+    "pa3ClassALabCount": 11,
+    "officialLab": {
+      "id": "ec398a45-3b0a-495c-9df1-68b0e79236a8",
+      "title": "PA3 official sort-merge LIVE 2026-11-28T09:12:57.048Z",
+      "opensAt": "2026-11-28T00:00:00.000Z",
+      "deadline": "2027-01-31T22:00:00.000Z",
+      "revision": 1
+    },
+    "reviewQueue": {
+      "status": 200,
+      "itemCount": 4,
+      "nextCursor": null,
+      "processingPending": false,
+      "reviewPending": 3,
+      "items": [
+        {
+          "id": "274114a6-ba0e-46f6-9aef-e8ef5996e4f6",
+          "constraintId": "C1",
+          "checkerVerdict": "violation",
+          "requiredReview": true,
+          "decided": true
+        },
+        {
+          "id": "493a1b8f-2b45-4a91-9cfc-a0e5c7a292b9",
+          "constraintId": "C2",
+          "checkerVerdict": "violation",
+          "requiredReview": true,
+          "decided": false
+        },
+        {
+          "id": "13bda6ac-3523-4958-94ca-58e29f01c448",
+          "constraintId": "C1",
+          "checkerVerdict": "pass",
+          "requiredReview": true,
+          "decided": false
+        },
+        {
+          "id": "b4ba5cc4-a03d-48ab-be29-a5e93bd84a76",
+          "constraintId": "C2",
+          "checkerVerdict": "violation",
+          "requiredReview": true,
+          "decided": false
+        }
+      ]
+    }
+  },
+  "taB": {
+    "status": 200,
+    "user": {
+      "id": "6f0c1a10-7b21-4a11-8c11-333333333333",
+      "displayName": "PA3 TA B",
+      "role": "ta"
+    },
+    "classes": {
+      "items": [
+        {
+          "id": "6f0c1a10-7b21-4a11-8c11-bbbbbbbbbbbb",
+          "name": "PA3 Class B"
+        }
+      ],
+      "nextCursor": null
+    },
+    "crossClassLab": {
+      "status": 404,
+      "contentType": "application/problem+json",
+      "problem": {
+        "type": "https://leetkob.example/problems/resource-not-found",
+        "title": "Resource not found",
+        "status": 404,
+        "detail": "The requested resource does not exist.",
+        "instance": "/v2/labs/ec398a45-3b0a-495c-9df1-68b0e79236a8"
+      }
+    }
+  },
+  "effects": {
+    "authenticationSessionsCreated": 2,
+    "modelCalls": 0,
+    "submissionsWritten": 0,
+    "reviewDecisionsWritten": 0,
+    "publicationsWritten": 0,
+    "sessionOrCsrfSecretsRecorded": false
+  }
+}

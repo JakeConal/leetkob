@@ -88,7 +88,12 @@ and does not represent these review fixes. The final claim is **95/100**, with
 deductions explained in the self-assessment. An archive is released only after
 the actual merge/tag checks and clean-extraction verification pass.
 
-Keep the service reachable until PA#4 marks. The first full eval's 78.4% recall,
-open Sonar findings and moderate development-tool advisories remain disclosed.
-No teammate approval, future uptime or PA#4 threshold pass is inferred from
-this review. Coursework upload is not authorized.
+Keep the service reachable until PA#4 marks. The post-PA#4-deadline spot check
+at `2026-12-04T03:38:53Z` is recorded in
+[`retention/`](retention/README.md); it observed HTTPS, TA sign-in, stored PA3
+review data and the cross-class concealed `404`, with no model calls or review
+writes. It does not establish continuous uptime, and task 8.3 remains open until
+PA#4 marks are released. The first full eval's 78.4% recall, open Sonar findings
+and moderate development-tool advisories remain disclosed. No teammate approval,
+future uptime or PA#4 threshold pass is inferred from this review. Coursework
+upload is not authorized.
