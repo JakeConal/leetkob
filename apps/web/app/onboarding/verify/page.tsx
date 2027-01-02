@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function VerifyPage() {
   return (
-    <AccountFrame>
+    <AccountFrame variant="verification">
       <VerifyForm />
     </AccountFrame>
   );

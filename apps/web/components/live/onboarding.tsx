@@ -35,7 +35,9 @@ import type { Invitation } from "../../lib/live/api";
 import { formatDateTime } from "../../lib/live/format";
 import { useReplaceNotFound } from "./live-feedback";
 import { isReadAccessError, LiveError, LiveNotFound, LiveReadError } from "./live-status";
+import { RegistrationView } from "./registration-view";
 import { RolePanel } from "./role-gate";
+import { VerificationView } from "./verification-view";
 import { useLiveSession } from "./live-shell";
 
 void React;
@@ -85,200 +87,23 @@ function useFragmentToken() {
 }
 
 export function RegisterForm() {
-  const [email, setEmail] = useState("");
-  const [sent, setSent] = useState(false);
-  const [resent, setResent] = useState(false);
-  const [error, setError] = useState<unknown>(null);
-  const [pending, setPending] = useState(false);
-  const sentHeading = useRef<HTMLHeadingElement>(null);
-  const emailInput = useRef<HTMLInputElement>(null);
-  const restoreEmailFocus = useRef(false);
-
-  useEffect(() => {
-    if (sent) sentHeading.current?.focus();
-    if (!sent && restoreEmailFocus.current) {
-      emailInput.current?.focus();
-      restoreEmailFocus.current = false;
-    }
-  }, [sent]);
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (pending) return;
-    setPending(true);
-    setError(null);
-    setResent(false);
-    try {
-      await registerAccount(email);
-      setSent(true);
-    } catch (failure) {
-      setError(failure);
-    } finally {
-      setPending(false);
-    }
-  }
-
-  async function resend() {
-    if (pending) return;
-    setPending(true);
-    setError(null);
-    try {
-      await resendVerification(email);
-      setResent(true);
-    } catch (failure) {
-      setError(failure);
-    } finally {
-      setPending(false);
-    }
-  }
-
-  return (
-    <>
-      <div className="auth-heading">
-        <h1 id="register-heading" ref={sentHeading} tabIndex={sent ? -1 : undefined}>
-          {sent ? "Check your inbox" : "Create account"}
-        </h1>
-        <p className="live-muted">
-          {sent
-            ? "If this address is eligible, look for a verification email. Open the link within 24 hours to finish creating your account."
-            : "Student registration is verified by email. TA access is assigned by an administrator."}
-        </p>
-      </div>
-      {sent ? (
-        <>
-          {error ? <LiveError error={error} /> : null}
-          {resent ? (
-            <Feedback tone="info" announce="polite">
-              If this address is eligible, another verification email has been sent.
-            </Feedback>
-          ) : null}
-          <ActionButton block type="button" disabled={pending} onClick={() => void resend()}>
-            {pending ? "Sending…" : "Resend verification email"}
-          </ActionButton>
-          <ActionButton
-            variant="secondary"
-            block
-            type="button"
-            disabled={pending}
-            onClick={() => {
-              restoreEmailFocus.current = true;
-              setSent(false);
-              setResent(false);
-              setError(null);
-            }}
-          >
-            Use another email
-          </ActionButton>
-        </>
-      ) : (
-        <form
-          className="auth-form"
-          aria-labelledby="register-heading"
-          method="post"
-          onSubmit={(event) => void submit(event)}
-        >
-          {error ? <LiveError error={error} /> : null}
-          <InputField
-            label="Email"
-            id="register-email"
-            ref={emailInput}
-            name="email"
-            type="email"
-            autoComplete="email"
-            required
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-          />
-          <ActionButton block type="submit" pending={pending}>
-            {pending ? "Sending…" : "Send verification link"}
-          </ActionButton>
-        </form>
-      )}
-      <p className="auth-switch">
-        Already registered?{" "}
-        <Link href="/live" prefetch transitionTypes={["sign-in"]}>
-          Sign in
-        </Link>
-      </p>
-    </>
-  );
+  return <RegistrationView onRegister={registerAccount} onResend={resendVerification} />;
 }
 
 export function VerifyForm() {
   const session = useLiveSession();
   const router = useRouter();
   const token = useFragmentToken();
-  const [password, setPassword] = useState("");
-  const [displayName, setDisplayName] = useState("");
-  const [error, setError] = useState<unknown>(null);
-  const [pending, setPending] = useState(false);
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (!token || pending) return;
-    setPending(true);
-    setError(null);
-    try {
-      const signedIn = await completeVerification(token, password, displayName);
-      session.acceptSession(signedIn);
-      router.push("/live/classes");
-    } catch (failure) {
-      setError(failure);
-    } finally {
-      setPending(false);
-    }
-  }
-
-  if (token === null) return <PageLoading>Opening verification link…</PageLoading>;
-  if (token === "") {
-    return <OnboardingLinkRecovery kind="verification" />;
-  }
+  if (token === null) return <PageLoading>Opening verification link.</PageLoading>;
+  if (token === "") return <OnboardingLinkRecovery kind="verification" />;
   return (
-    <form
-      className="live-panel live-auth-panel live-form"
-      aria-labelledby="verify-heading"
-      onSubmit={(event) => void submit(event)}
-    >
-      <div className="live-heading-group">
-        <h1 id="verify-heading">Finish your account</h1>
-        <p className="live-muted">Set the name and password you’ll use in the workspace.</p>
-      </div>
-      {error ? (
-        <div>
-          <LiveError error={error} />
-          {error instanceof ApiProblem &&
-          error.problem.type.endsWith("/verification-unavailable") ? (
-            <p className="enrollment-recovery">
-              <Link href="/onboarding/register">Request a new verification link</Link>
-            </p>
-          ) : null}
-        </div>
-      ) : null}
-      <InputField
-        label="Display name"
-        id="verify-name"
-        autoComplete="name"
-        required
-        maxLength={100}
-        value={displayName}
-        onChange={(event) => setDisplayName(event.target.value)}
-      />
-      <InputField
-        label="Password"
-        id="verify-password"
-        type="password"
-        autoComplete="new-password"
-        description="Use 12–128 characters."
-        required
-        minLength={12}
-        maxLength={128}
-        value={password}
-        onChange={(event) => setPassword(event.target.value)}
-      />
-      <ActionButton block type="submit" pending={pending}>
-        {pending ? "Creating account…" : "Create account"}
-      </ActionButton>
-    </form>
+    <VerificationView
+      onComplete={async (password, displayName) => {
+        const signedIn = await completeVerification(token, password, displayName);
+        session.acceptSession(signedIn);
+        router.push("/live/classes");
+      }}
+    />
   );
 }
 

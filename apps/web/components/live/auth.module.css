@@ -169,8 +169,7 @@
   }
 }
 
-/* /live account entry. Keep the shared account-card transition and the
-   registration presentation intact until its dedicated route migration. */
+/* Sign-in and registration share the compact entry card and named transition. */
 .signInScreen {
   padding: var(--lk-page-gutter);
 }
@@ -287,16 +286,26 @@
 }
 
 .signInCard .sessionActions,
-.signInCard .sessionRecovery {
+.signInCard .sessionRecovery,
+.signInCard :global(.registration-receipt) {
   gap: var(--lk-space-3);
   min-width: 0;
 }
 
+.signInCard :global(.registration-receipt) {
+  display: grid;
+}
+
 .signInCard .sessionActions > *,
-.signInCard .sessionRecovery > button {
+.signInCard .sessionRecovery > button,
+.signInCard :global(.registration-receipt) > button {
   min-height: var(--lk-control-height);
   white-space: normal;
   overflow-wrap: anywhere;
+}
+
+.signInCard :global(.registration-receipt) > button {
+  min-height: var(--lk-control-height-comfortable);
 }
 
 .signInCard :global(.lk-page-loading) {
